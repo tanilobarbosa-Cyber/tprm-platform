@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.4 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.5 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -65,6 +65,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | Resolução CMN 4.893/2021 (BACEN) | Regulação (BR, financeiro) | Contratação de processamento, dados e nuvem |
 | Resolução Normativa ANEEL 964/2021 e rotina ONS de segurança cibernética | Regulação (BR, energia) | Setor elétrico |
 | SOC 2 (Trust Services Criteria, AICPA) | Boa prática / atestação | Muito usado por fornecedores SaaS |
+| NIST AI RMF 1.0 e ISO/IEC 42001 | Boa prática / norma | Avaliação de **fornecedores de IA**: uso de dados do cliente para treinar modelos, opt-out, retenção, transparência, licenciamento |
 | DORA (UE 2022/2554) e NIS2 (UE 2022/2555) | Regulação (UE) | **Opcional**, para empresas com operação na Europa |
 
 - **Montar o questionário:** o analista escolhe **um ou vários frameworks** (por exemplo "ISO 27001 + LGPD + CMN 4.893") ou um **perfil pronto** (Financeiro, Energia, SaaS, Dados pessoais). O sistema junta os controles internos mapeados, **sem perguntas duplicadas**, e filtra pelo tier.
@@ -75,6 +76,11 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 
 ### I2a — Envio e acompanhamento dos questionários (follow-up) · *Due diligence*
 - **Entrega:** tela **"Acompanhamento"** com cada questionário enviado: fornecedor, contato, data de envio, **prazo**, % respondido, status (`não enviado`, `enviado`, `aberto`, `em andamento`, `respondido`, `vencido`, `em revisão`) e dias de atraso; filtros por status e tier; ações **reenviar convite**, **prorrogar prazo** (com justificativa) e **cancelar**.
+- **Convite por e-mail:** modelo editável de convite (assunto, prazo, link, contato do analista, aviso de que o link é pessoal e expira, orientação sobre evidências). Na demo, só para endereços sintéticos.
+- **Formulário alternativo:** exportar o mesmo questionário em **DOCX/PDF** para fornecedores que, por política interna, não podem usar portais externos; o analista importa as respostas depois. As regras de evidência são as mesmas.
+- **Regras do formulário:** resposta **Sim ou Parcial exige evidência** anexada; **N/A exige justificativa técnica**; campos obrigatórios bloqueiam o envio; evidência de preferência em PDF; nome do arquivo ligado à pergunta.
+- **Dados gerais do serviço** (primeira seção): contato técnico, **URL técnica** do serviço (não o site institucional), modelo (SaaS, PaaS, IaaS, on-premise, híbrido), quem administra, necessidade de VPN, subcontratados, dados tratados e sensíveis, resumo da integração, endpoints, portas e protocolos, **localização dos dados**. O sistema alerta quando a URL técnica está fora do domínio principal informado.
+- **Questionário por tipo de solução:** modelos para SaaS, integração (API, banco de dados, ERP), conectividade (VPN), on-premise e **soluções de IA**; o tipo é escolhido no tiering.
 - **Portal do fornecedor:** o fornecedor responde por um **link mágico** só daquele questionário, sem criar conta. O token é aleatório, guardado só como hash, expira no prazo e pode ser revogado; tentativas têm limite.
 - **Lembretes:** automáticos em D-7, D-3, D-1 e no vencimento, por e-mail (serviço com plano gratuito, por exemplo Resend), com cópia ao dono interno. Tudo registrado na trilha de auditoria (enviado, aberto, lembrado, reenviado, prorrogado).
 - **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
@@ -118,13 +124,13 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
   - **cobertura por framework** selecionado (ex.: ISO 27001 82%, LGPD 90%, CMN 4.893 75%);
   - principais lacunas (os 5 controles com pior nota) e achados abertos;
   - **tendência entre ciclos** (nota do ciclo anterior × atual);
-  - decisão registrada: aprovar, aprovar com ressalvas (gera achados) ou recusar, com justificativa;
+  - **veredito por faixa, configurável** (exemplo de partida: 86–100 aprovado; 71–85 aprovação condicional B; 51–70 aprovação condicional A, com plano de remediação obrigatório; abaixo de 50 vetado), com justificativa e possibilidade de exceção formal registrada;
   - exportação do scorecard em PDF para anexar ao processo de compras.
 - **Aceite:** o cálculo fica em função SQL com testes; pesos e faixas de conceito vêm de tabelas editáveis só por admin; a decisão exige MFA e aparece na auditoria.
 - **Evidência:** 3 fornecedores sintéticos, um de cada tier, com conceitos diferentes e justificados.
 
 ### I4 — Painel de KPIs e KRIs · *Gestão e reporte*
-- **Entrega:** página `/painel/indicadores` com os indicadores abaixo, filtros por tier, conceito e período, e exportação em CSV.
+- **Entrega:** página `/painel/indicadores` com uma **visão executiva para a diretoria** no topo (velocímetro com a nota média da carteira, rosca com a % de fornecedores em risco crítico ou alto, barras com a distribuição por faixa e os **3 gaps mais frequentes** com o impacto no negócio, exportável em PDF), depois os indicadores abaixo, filtros por tier, conceito e período, e exportação em CSV.
 - **Aceite:** cada indicador tem definição, fórmula e fonte documentadas no código e no README; os números batem com uma consulta SQL de conferência.
 
 | Tipo | Indicador | Fórmula | Meta de exemplo |
@@ -138,6 +144,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 | KPI | Cobertura por framework | requisitos atendidos ÷ requisitos aplicáveis, por framework selecionado | acompanhar por framework |
 | KPI | Questionários respondidos no prazo | respondidos até o prazo ÷ enviados | ≥ 85% |
 | KPI | Tempo médio de resposta do fornecedor | média de (respondido − enviado) | ≤ 10 dias |
+| KPI | Divergência declarado × externo | avaliações com ao menos uma divergência ÷ avaliações com telemetria | tendência de queda |
 | KPI | Qualidade da evidência | respostas "comprova" ÷ respostas com evidência | tendência de alta |
 | KPI | Concordância humano × IA | revisões que aceitaram o parecer da IA ÷ total | acompanhar |
 | KRI | Distribuição de conceitos | quantidade e % de fornecedores por conceito A–E | tendência para A/B |
@@ -154,7 +161,12 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 | KRI | Ativo sem avaliação | fornecedores com status `ativo` sem scorecard aprovado | 0 |
 | KRI | Acesso não revogado após encerramento | fornecedores `encerrado` sem revogação de acesso comprovada | 0 |
 
-### I5 — Evidências e IA embarcada (qualitativo) · *Due diligence*
+### I5 — Evidências, triangulação e IA embarcada · *Due diligence*
+- **Triangulação em três fontes:** (1) **autodeclaração** do fornecedor; (2) **perícia da evidência** (o documento prova o controle?); (3) **telemetria externa** opcional: importação do relatório de um serviço de *security rating* da superfície de ataque (nota geral e por fator, achados por severidade). Nota híbrida configurável (padrão 50% qualitativa + 50% externa; sem telemetria, 100% qualitativa).
+- **Detecção de divergência:** o sistema marca quando o declarado conflita com o externo (por exemplo, declara gestão de vulnerabilidades madura, mas a telemetria mostra correções atrasadas).
+- **Regras de avaliação da IA:** "política existe" não é controle implementado (exige prova de operação: configuração, log, relatório, teste); evidência genérica, **vencida** ou sem data vale como falha; sem evidência, a IA escreve "não há evidência suficiente"; respostas "Não", "Não informado" e N/A sem justificativa contam como lacuna.
+- **Consistência:** temperatura baixa e fixa, **frameworks citados no prompt**, versão do prompt e do modelo gravadas, e opção de escolher o modelo (modelos melhores para ler diagramas de arquitetura e prints).
+- **Validade da evidência:** leitura de datas e assinaturas em PDFs e imagens (OCR) para marcar documentos vencidos.
 - **Entrega:** upload de evidência sintética (bucket privado); botão "Analisar com IA" que classifica a evidência (comprova / só declara / insuficiente / contradiz) com justificativa; revisão humana obrigatória; o veredito revisado alimenta o scorecard.
 - **Segurança:** chave do Gemini só no servidor; limite de chamadas por usuário (SPEC S6); defesa contra prompt injection (S7), com uma evidência sintética "maliciosa" no seed para demonstrar; modelo e versão do prompt gravados em `ai_reviews`.
 - **Aceite:** a IA nunca altera a nota sozinha; a divergência entre humano e IA alimenta o KPI de concordância.
@@ -169,7 +181,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Aceite:** tentar ativar sem os requisitos falha no banco (não só na tela) e aparece na auditoria.
 
 ### I8 — Monitoramento contínuo, achados e reavaliação · *Monitoramento e tratamento de achados*
-- **Entrega:** achados com dono, prazo, status e **resposta ao risco** em 4 opções: **tratar** (mitigar), **aceitar** (com aceite formal: quem, até quando, justificativa), **evitar** (encerrar a atividade) ou **transferir** (seguro ou contrato, lembrando que a responsabilidade legal perante o titular continua da empresa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; **incidente no fornecedor com régua de decisão**: classificar evento ⊃ incidente ⊃ violação de dados pessoais; sem risco provável → só documentar; com risco → comunicar a ANPD em **3 dias úteis** (Res. CD/ANPD 15/2024); alto risco → ANPD e titulares; o operador avisa o controlador sem demora; **toda violação fica documentada**, mesmo a não comunicada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
+- **Entrega:** achados com dono, **prazo definido pelo SLA da severidade** (configurável por nível de risco), status, evidência de correção validada pelo analista, integração opcional com **Jira** (cria e acompanha o ticket) e **resposta ao risco** em 4 opções: **tratar** (mitigar), **aceitar** (com aceite formal: quem, até quando, justificativa), **evitar** (encerrar a atividade) ou **transferir** (seguro ou contrato, lembrando que a responsabilidade legal perante o titular continua da empresa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; **incidente no fornecedor com régua de decisão**: classificar evento ⊃ incidente ⊃ violação de dados pessoais; sem risco provável → só documentar; com risco → comunicar a ANPD em **3 dias úteis** (Res. CD/ANPD 15/2024); alto risco → ANPD e titulares; o operador avisa o controlador sem demora; **toda violação fica documentada**, mesmo a não comunicada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
 - **Aceite:** KRIs de achados vencidos e reavaliações em dia mudam quando os dados mudam; aceite de risco vencido volta a ser achado aberto.
 
 ### I9 — Offboarding · *Offboarding*

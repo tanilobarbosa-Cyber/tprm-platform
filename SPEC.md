@@ -169,6 +169,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.5 | 2026-12-05 | Convite por e-mail e formulário alternativo DOCX/PDF, questionário por tipo de solução, triangulação com telemetria externa e nota híbrida, vereditos por faixa, SLA de remediação, visão executiva, avaliação de fornecedores de IA |
 | 1.4 | 2026-12-05 | ROPA ligado a fornecedores, triagem de RIPD (WP248), régua de incidentes, certificação e SoA do fornecedor, ISO 27701, SGSI e SoA da própria plataforma |
 | 1.3 | 2026-12-05 | Acompanhamento de questionários com portal do fornecedor; módulo de privacidade (LGPD, EXIN PDPF/PDPP); scorecard quantitativo + qualitativo |
 | 1.2 | 2026-12-05 | Biblioteca multi-framework com crosswalk, perfis por setor e controles customizados; regra de licenciamento |
