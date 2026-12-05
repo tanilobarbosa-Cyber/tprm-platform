@@ -75,6 +75,10 @@ export function friendlyDbError(message: string | undefined): string {
     "Cadastre o domínio",
     "Aguarde 10 minutos",
     "O domínio analisado",
+    "A origem do risco",
+    "O fornecedor do risco",
+    "Risco sem fornecedor",
+    "Risco não é apagado",
     "Só respostas",
     "Parecer da evidência",
     "Plano de remediação",
@@ -102,6 +106,8 @@ export function friendlyDbError(message: string | undefined): string {
   if (message.includes("org_settings_sla_order")) return "O SLA deve crescer do crítico para o baixo.";
   if (message.includes("finding_risks_finding_id_risk_id_key")) return "Este achado já está ligado a esse risco.";
   if (message.includes("vendors_domain_check")) return "Domínio inválido. Use só o nome, por exemplo fornecedor.com.br.";
+  if (message.includes("vendor_risks_tprm_has_vendor")) return "Risco de terceiro precisa de um fornecedor.";
+  if (message.includes("vendor_risks_vendor_id_fkey")) return "Este fornecedor tem riscos registrados: encerre o fornecedor, não apague.";
   if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";
   return "Não foi possível salvar.";
 }

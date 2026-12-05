@@ -22,7 +22,7 @@ const nav = [
   { href: "/painel/solicitacoes", label: "Solicitações", icon: FilePlus2, ready: true },
   { href: "/painel/fornecedores", label: "Fornecedores", icon: Building2, ready: true },
   { href: "/painel/aprovacoes", label: "Aprovações", icon: Stamp, ready: true },
-  { href: "#", label: "Riscos", icon: ShieldAlert, ready: false },
+  { href: "/painel/riscos", label: "Registro de riscos", icon: ShieldAlert, ready: true },
   { href: "/painel/questionarios", label: "Questionários", icon: ListChecks, ready: true },
   { href: "/painel/avaliacoes", label: "Avaliações", icon: ClipboardList, ready: true },
   { href: "#", label: "Privacidade", icon: UserLock, ready: false },

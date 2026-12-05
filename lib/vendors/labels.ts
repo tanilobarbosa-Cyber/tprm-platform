@@ -56,6 +56,16 @@ export const RISK_CATEGORIES = {
   reputacao: "Reputação",
 } as const;
 
+/** Module that sent the risk to the core register (migration 020). */
+export const RISK_SOURCES = {
+  tprm: "Terceiros (TPRM)",
+  privacidade: "Privacidade",
+  ia: "Governança de IA",
+  vulnerabilidades: "Vulnerabilidades",
+  acessos: "Acessos",
+  manual: "Registro manual",
+} as const;
+
 export const RESPONSES = {
   tratar: "Tratar",
   aceitar: "Aceitar",
