@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { FINDING_STATUS, LEVEL_LABEL, RISK_CATEGORIES } from "@/lib/vendors/labels";
@@ -21,8 +22,8 @@ function int15(fd: FormData, key: string): number {
   return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 1;
 }
 
-function back(vendorId: string, kind: "erro" | "ok", msg: string): never {
-  redirect(`/painel/fornecedores/${vendorId}?${kind}=${encodeURIComponent(msg)}#achados`);
+function back(vendorId: string, kind: "erro" | "ok", msg: string, anchor = "achados"): never {
+  redirect(`/painel/fornecedores/${vendorId}?${kind}=${encodeURIComponent(msg)}#${anchor}`);
 }
 
 function check(vendorId: string, findingId?: string) {
@@ -196,4 +197,51 @@ export async function reviewRisk(vendorId: string, riskId: string, fd: FormData)
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=revisao_risco#riscos`);
+}
+
+// ---------------------------------------------------------------------
+// Vendor portal for the action plan (migration 010)
+// ---------------------------------------------------------------------
+
+/** New link (the previous one stops working). Shown once through a short-lived httpOnly cookie, never in the URL. */
+export async function sendActionLink(vendorId: string) {
+  check(vendorId);
+  const { supabase } = await requireStaff();
+  const { data: token, error } = await supabase.rpc("send_action_link", { p_vendor: vendorId });
+  if (error || typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
+    console.error("[actions] link", error?.message);
+    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error?.message))}#plano`);
+  }
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  (await cookies()).set("plano_link", `${proto}://${host}/portal/plano/${token}`, {
+    httpOnly: true,
+    secure: proto === "https",
+    sameSite: "strict",
+    maxAge: 120,
+    path: `/painel/fornecedores/${vendorId}`,
+  });
+  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  redirect(`/painel/fornecedores/${vendorId}?ok=plano_link#plano`);
+}
+
+export async function revokeActionLink(vendorId: string) {
+  check(vendorId);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("revoke_action_link", { p_vendor: vendorId });
+  if (error) back(vendorId, "erro", friendlyDbError(error.message), "plano");
+  done(vendorId, "plano_revogado");
+}
+
+export async function setActionVisibility(vendorId: string, actionId: string, visible: boolean) {
+  check(vendorId, actionId);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase
+    .from("remediation_actions")
+    .update({ visible_to_vendor: visible })
+    .eq("id", actionId)
+    .eq("vendor_id", vendorId);
+  if (error) back(vendorId, "erro", friendlyDbError(error.message), "plano");
+  done(vendorId, "acao_status");
 }

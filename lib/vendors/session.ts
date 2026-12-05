@@ -62,6 +62,7 @@ export function friendlyDbError(message: string | undefined): string {
     "Este achado",
     "Achado",
     "Ação",
+    "Nenhuma ação aberta",
     "Prazo da ação",
     "Só analista",
     "Mudança de status",

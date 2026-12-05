@@ -4,7 +4,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
-import { addAction, moveAction } from "@/app/painel/fornecedores/findings-actions";
+import { Eye, EyeOff } from "lucide-react";
+import { addAction, moveAction, revokeActionLink, sendActionLink, setActionVisibility } from "@/app/painel/fornecedores/findings-actions";
+import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +25,11 @@ export type RemediationAction = {
   validation_note: string | null;
   validated_by: string | null;
   validated_at: string | null;
+  visible_to_vendor: boolean;
+  submitted_via: "app" | "portal" | null;
 };
+
+export type ActionLink = { expires_at: string; last_used_at: string | null; created_at: string } | null;
 
 type Ref = { id: string; label: string };
 type Member = { user_id: string; display_name: string; is_active: boolean };
@@ -41,6 +47,8 @@ export function ActionsSection({
   userId,
   isStaff,
   today,
+  link,
+  freshLink,
 }: {
   vendorId: string;
   actions: RemediationAction[];
@@ -50,7 +58,10 @@ export function ActionsSection({
   userId: string;
   isStaff: boolean;
   today: string;
+  link: ActionLink;
+  freshLink?: string;
 }) {
+  const vendorPending = actions.some((a) => a.visible_to_vendor && (a.status === "aberta" || a.status === "em_andamento"));
   const name = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
   const sorted = [...actions].sort(
     (a, b) => Number(DONE.includes(a.status)) - Number(DONE.includes(b.status)) || a.due_date.localeCompare(b.due_date),
@@ -72,6 +83,47 @@ export function ActionsSection({
           O prazo da ação não passa do SLA do achado. Quem envia a evidência ou é dono da ação não valida; o achado só encerra
           com ação validada por outra pessoa.
         </p>
+        {isStaff && (
+          <div className="mb-4 space-y-2 rounded-lg border p-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p>
+                <span className="font-medium">Portal do fornecedor: </span>
+                {link
+                  ? `link ativo até ${fmt(link.expires_at)} · ${link.last_used_at ? `último acesso ${fmt(link.last_used_at)}` : "ainda não aberto"}`
+                  : "sem link ativo"}
+              </p>
+              <div className="flex gap-2">
+                {vendorPending && (
+                  <form action={sendActionLink.bind(null, vendorId)}>
+                    <Button type="submit" size="sm" variant="outline">{link ? "Gerar novo link" : "Gerar link do plano"}</Button>
+                  </form>
+                )}
+                {link && (
+                  <form action={revokeActionLink.bind(null, vendorId)}>
+                    <Button type="submit" size="sm" variant="outline">Revogar</Button>
+                  </form>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              O fornecedor vê só título, prazo e status das ações marcadas &quot;no portal&quot; e envia a evidência. Válido por 30 dias;
+              um link novo invalida o anterior.
+            </p>
+            {freshLink && (
+              <div className="space-y-1 border-t pt-2">
+                <Label htmlFor="plano-link" className="text-xs">Link (aparece só agora; o sistema guarda só o hash)</Label>
+                <Input id="plano-link" readOnly value={freshLink} className="font-mono text-xs" />
+                <Textarea
+                  readOnly
+                  rows={5}
+                  aria-label="Modelo de mensagem"
+                  className="text-xs"
+                  value={`Olá,\n\nSegue o plano de ação da avaliação de segurança. Para cada item, envie a evidência da correção até o prazo indicado.\n\nLink (pessoal, não compartilhe; válido por 30 dias): ${freshLink}\n\nDúvidas: responda este e-mail.`}
+                />
+              </div>
+            )}
+          </div>
+        )}
         <table className="w-full text-sm">
           <caption className="sr-only">Ações do plano</caption>
           <thead className="border-b text-left text-muted-foreground">
@@ -97,7 +149,7 @@ export function ActionsSection({
                     {target && <span className="block text-xs text-muted-foreground">{target}</span>}
                     {a.evidence_note && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Evidência ({name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
+                        Evidência ({a.submitted_via === "portal" ? "fornecedor, pelo portal" : name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
                       </p>
                     )}
                     {a.validation_note && <p className="mt-1 text-xs text-muted-foreground">Parecer: {a.validation_note}</p>}
@@ -108,6 +160,17 @@ export function ActionsSection({
                   <td className="py-2.5 pr-2">
                     {ACTION_PARTY[a.owner_party]}
                     {a.owner_id && <span className="block text-xs text-muted-foreground">{name(a.owner_id) ?? "–"}</span>}
+                    <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      {a.visible_to_vendor ? <Eye className="size-3" aria-hidden="true" /> : <EyeOff className="size-3" aria-hidden="true" />}
+                      {a.visible_to_vendor ? "no portal" : "só interno"}
+                    </span>
+                    {isStaff && !closed && (
+                      <form action={setActionVisibility.bind(null, vendorId, a.id, !a.visible_to_vendor)}>
+                        <button type="submit" className="text-xs text-primary hover:underline">
+                          {a.visible_to_vendor ? "Ocultar do fornecedor" : "Mostrar ao fornecedor"}
+                        </button>
+                      </form>
+                    )}
                   </td>
                   <td className={cn("whitespace-nowrap py-2.5 pr-2 tabular-nums", isLate && "font-medium text-destructive")}>
                     {fmt(a.due_date)}
