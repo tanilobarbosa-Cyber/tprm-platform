@@ -150,9 +150,14 @@ Categoria sem dado (ex.: crt.sh fora do ar) sai do cálculo e os pesos são reno
 | Vulnerabilidades e logs | ISO A.8.8, A.8.15, A.8.16 | 10 |
 | Privacidade (LGPD) | Base legal (art. 7º/11), direitos do titular (art. 18), encarregado (art. 41), transferência internacional (art. 33), suboperadores, retenção e eliminação (art. 16) | 15 |
 
-**Nota da pergunta** (após revisão humana): `comprova` = 100 · `so_declara` = 50 · `insuficiente` = 25 · `contradiz` ou resposta "Não" = 0 · N/A sai do cálculo. Resposta "Parcial" limita a nota a 50.
+**Scorecard (migração 018), duas dimensões lado a lado:**
 
-**Nota do domínio** = média das perguntas. **Nota final** = média ponderada dos domínios (0–100).
+- **Quantitativa (o que o fornecedor diz):** nota da pergunta pela resposta: Sim = 100 · Parcial = 50 · Não = 0 · N/A sai do cálculo; evidência marcada "contradiz" zera a pergunta. **Nota do domínio** = média das perguntas ponderada pelo peso do controle (1–5). **Nota final** = média dos domínios ponderada por `score_domains.weight` (domínio sem nota sai e os pesos são renormalizados). **Segurança** e **privacidade** separadas (`dimension`).
+- **Qualitativa (qualidade da evidência):** na revisão, o analista dá o parecer de cada Sim/Parcial: comprova · só declara · insuficiente · contradiz (insuficiente e contradiz exigem justificativa). % de evidência = comprova ÷ (Sim + Parcial). Abaixo de `org_settings.evidence_min_pct` (padrão 60%) a **confiança é baixa**; nota A/B com confiança baixa pede diligência adicional. Se o fornecedor mudar a resposta depois, o parecer é descartado.
+- **De fora (nota externa, 5.1e):** a última análise aparece ao lado, e o sistema marca divergências (TP-CRI-01 "Sim" com HTTPS fraco; TP-VUL-01 "Sim" sem cabeçalhos básicos; conceito A/B por dentro e D/E por fora).
+- **Conceito** A ≥ 90 · B ≥ 80 · C ≥ 60 · D ≥ 40 · E < 40. **Veredito por faixa:** aprovado ≥ 86 · condicional B ≥ 71 · condicional A ≥ 51 (plano de remediação obrigatório: todo achado aberto da avaliação com ação) · vetado até 50. Pesos e faixas em tabelas que só o admin altera (auditado, faixas sempre em ordem).
+- **Bloqueio** (força "vetado"): "Não" ou "contradiz" em TP-INC-02 (Tier 1), TP-CRI-02 (dado sensível) ou TP-PRI-03 (`score_blockers`).
+- **Decisão:** analista ou admin com MFA, avaliação concluída, justificativa. O banco calcula e **congela** o scorecard (foto com os pesos usados). Veredito mais brando que o calculado é **exceção**: fica pendente até outra pessoa aprovar com justificativa e **validade de até 12 meses** (migração 019): CISO ou comitê; para fornecedor crítico, só o comitê (o admin técnico não aprova decisão de negócio, como na alçada da 003); quem decidiu não aprova. Exceção vencida libera uma nova decisão. Uma decisão vigente por fornecedor (a anterior vira "substituída"). Tudo no `audit_log`.
 
 **Nível de risco residual** (cruzando com o tier):
 
@@ -232,6 +237,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.17 | 2026-12-05 | Scorecard do questionário: nota por resposta + qualidade da evidência, conceito, veredito por faixa, bloqueios, comparação com a nota externa e decisão com exceção aprovada por outra pessoa |
 | 1.16 | 2026-12-05 | Nota externa por domínio (SPF/DMARC, TLS, cabeçalhos, subdomínios no crt.sh, DNSSEC), passiva, com proteção contra SSRF, histórico e rodada semanal |
 | 1.15 | 2026-12-05 | Validação com checklist e parecer; encerramento automático do achado e aviso de revisão de risco |
 | 1.14 | 2026-12-05 | Upload de evidência (arquivo + observação) no portal do fornecedor, com hash e imutabilidade |

@@ -278,3 +278,34 @@ export const FINDING_ORIGIN = {
   regra: "Gerado pela resposta",
   manual: "Manual",
 } as const;
+
+/** Evidence review (migration 018): qualitative dimension of the scorecard. */
+export const EVIDENCE_REVIEW: Record<string, { label: string; cls: string }> = {
+  comprova: { label: "Comprova", cls: "bg-success/12 text-success" },
+  so_declara: { label: "Só declara", cls: "bg-warning/15 text-warning" },
+  insuficiente: { label: "Insuficiente", cls: "bg-destructive/10 text-destructive" },
+  contradiz: { label: "Contradiz", cls: "bg-destructive/10 text-destructive" },
+};
+
+export const VERDICT_CLASS: Record<string, string> = {
+  aprovado: "bg-success/12 text-success",
+  condicional_b: "bg-warning/15 text-warning",
+  condicional_a: "bg-warning/15 text-warning",
+  vetado: "bg-destructive/10 text-destructive",
+};
+
+export const DECISION_STATUS: Record<string, string> = {
+  pendente: "Aguardando aprovação da exceção",
+  vigente: "Vigente",
+  recusada: "Exceção recusada",
+  substituida: "Substituída",
+  vencida: "Exceção vencida",
+};
+
+export const GRADE_CLASS: Record<string, string> = {
+  A: "bg-success/12 text-success",
+  B: "bg-success/12 text-success",
+  C: "bg-warning/15 text-warning",
+  D: "bg-destructive/10 text-destructive",
+  E: "bg-destructive/10 text-destructive",
+};

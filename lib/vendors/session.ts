@@ -79,6 +79,16 @@ export function friendlyDbError(message: string | undefined): string {
     "O fornecedor do risco",
     "Risco sem fornecedor",
     "Risco não é apagado",
+    "Só respostas",
+    "Parecer da evidência",
+    "Plano de remediação",
+    "Veredito inválido",
+    "Só CISO ou comitê",
+    "Só o comitê",
+    "Validade da exceção",
+    "Esta decisão",
+    "Faixas de",
+    "Somente membros",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
