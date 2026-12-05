@@ -17,6 +17,13 @@ const OK: Record<string, string> = {
   pessoa: "Área da pessoa atualizada.",
   desativada: "Pessoa desativada. Fornecedores e riscos dela foram para o gestor da área.",
   questionario: "Questionário salvo. As perguntas ficaram congeladas, mesmo se a biblioteca mudar.",
+  avaliacao_criada: "Avaliação criada como rascunho. Gere o link para enviar ao fornecedor.",
+  link: "Link gerado. Ele aparece uma única vez nesta tela; o link anterior, se havia, parou de funcionar.",
+  prorrogada: "Prazo prorrogado. A justificativa ficou na trilha de auditoria.",
+  cancelada: "Avaliação cancelada. O link do fornecedor parou de funcionar.",
+  revisao_iniciar: "Revisão iniciada. O link do fornecedor foi revogado.",
+  revisao_concluir: "Avaliação concluída.",
+  revisao_devolver: "Devolvida ao fornecedor. Gere um novo link para ele corrigir.",
   limpo: "Dados de demonstração removidos.",
 };
 

@@ -1,0 +1,105 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function text(fd: FormData, key: string, max = 200): string {
+  return String(fd.get(key) ?? "").trim().slice(0, max);
+}
+
+function go(path: string, kind: "erro" | "ok", msg: string): never {
+  redirect(`${path}?${kind}=${encodeURIComponent(msg)}`);
+}
+
+export async function createAssessment(questionnaireId: string, fd: FormData) {
+  if (!UUID.test(questionnaireId)) redirect("/painel/questionarios");
+  const back = `/painel/questionarios/${questionnaireId}`;
+  const vendor = text(fd, "vendor_id", 36);
+  const due = text(fd, "due_date", 10);
+  if (!UUID.test(vendor)) go(back, "erro", "Escolha o fornecedor.");
+  if (!DATE.test(due)) go(back, "erro", "Informe o prazo.");
+  const { supabase } = await requireStaff();
+  const { data, error } = await supabase
+    .from("assessments")
+    .insert({
+      questionnaire_id: questionnaireId,
+      vendor_id: vendor,
+      contact_name: text(fd, "contact_name", 120),
+      contact_email: text(fd, "contact_email", 200).toLowerCase(),
+      due_date: due,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    console.error("[assessments] create", error?.message);
+    go(back, "erro", friendlyDbError(error?.message));
+  }
+  revalidatePath("/painel/avaliacoes");
+  redirect(`/painel/avaliacoes/${data.id}?ok=avaliacao_criada`);
+}
+
+/**
+ * Sends or re-sends: the database returns a new token once (only its hash is stored).
+ * The link goes to a short-lived httpOnly cookie, never to the URL or the logs.
+ */
+export async function sendAssessment(id: string) {
+  if (!UUID.test(id)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { data: token, error } = await supabase.rpc("send_assessment", { p_assessment: id });
+  if (error || typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
+    console.error("[assessments] send", error?.message);
+    go(back, "erro", friendlyDbError(error?.message));
+  }
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  (await cookies()).set("portal_link", `${proto}://${host}/portal/${token}`, {
+    httpOnly: true,
+    secure: proto === "https",
+    sameSite: "strict",
+    maxAge: 120,
+    path: back,
+  });
+  revalidatePath("/painel/avaliacoes");
+  redirect(`${back}?ok=link`);
+}
+
+export async function extendAssessment(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("extend_assessment", {
+    p_assessment: id,
+    p_due: text(fd, "due_date", 10),
+    p_reason: text(fd, "reason", 500),
+  });
+  if (error) go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  go(back, "ok", "prorrogada");
+}
+
+export async function cancelAssessment(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("cancel_assessment", { p_assessment: id, p_reason: text(fd, "reason", 500) });
+  if (error) go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  go(back, "ok", "cancelada");
+}
+
+export async function reviewAssessment(id: string, step: "iniciar" | "concluir" | "devolver") {
+  if (!UUID.test(id) || !["iniciar", "concluir", "devolver"].includes(step)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("review_assessment", { p_assessment: id, p_step: step });
+  if (error) go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  go(back, "ok", `revisao_${step}`);
+}

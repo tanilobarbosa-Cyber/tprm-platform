@@ -83,6 +83,18 @@ O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, i
 - **Direitos autorais:** ISO, SOC 2 e CIS aparecem só pelo ID e por um título curto nosso. Um teste roda antes de todo build e bloqueia o deploy se encontrar trecho típico de norma protegida (`npm run check:copyright`).
 - Fonte da biblioteca: `scripts/library_data.py` gera `supabase/library/biblioteca.sql` e os modelos `templates/controles.csv` e `templates/mapeamentos.csv`.
 
+### I2a: envio ao fornecedor e acompanhamento
+
+| Acompanhamento | Portal do fornecedor (sem login, pelo link) |
+|---|---|
+| ![Acompanhamento](docs/screenshots/i2a-acompanhamento.png) | ![Portal](docs/screenshots/i2a-portal-fornecedor.png) |
+
+- **Link mágico por avaliação:** token aleatório de 244 bits guardado **só como hash SHA-256**; expira no fim do prazo; reenviar gera outro e invalida o anterior; cancelar ou iniciar a revisão revoga. O link aparece uma única vez para o analista (cookie httpOnly de 2 minutos, nunca na URL do painel).
+- **Fornecedor sem conta e sem acesso a tabelas:** só chama três funções do banco que conferem o token; link errado, vencido ou antigo dá a mesma resposta ("inválido ou expirado").
+- **Regras no banco:** Sim/Parcial exigem evidência, N/A exige justificativa técnica, só envia com tudo respondido; prazo mínimo de 3 dias; prorrogar e cancelar exigem justificativa. Página do portal com `Referrer-Policy: no-referrer`, `noindex` e sem cache.
+- **Acompanhamento:** status (não enviado, enviado, em andamento, vencido, respondido, em revisão, concluído), % respondido, dias de atraso, filtros por status e tier.
+- Próximos: anexar arquivos de evidência, lembretes automáticos por e-mail e portal persistente do fornecedor com cofre de evidências (I2c).
+
 ## Segurança desde o início
 
 - Segredos só em variáveis de ambiente da Vercel; `.env*` fica fora do Git (ver `.gitignore`), e `.env.example` lista só os nomes.

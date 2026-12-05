@@ -171,3 +171,32 @@ export const FRAMEWORK_KIND: Record<string, string> = {
   regulacao: "Regulação",
   boa_pratica: "Boa prática",
 };
+
+export const ASSESSMENT_STATUS: Record<string, string> = {
+  rascunho: "Não enviado",
+  enviado: "Enviado",
+  em_andamento: "Em andamento",
+  vencido: "Vencido",
+  respondido: "Respondido",
+  em_revisao: "Em revisão",
+  concluido: "Concluído",
+  cancelado: "Cancelado",
+};
+
+export const ASSESSMENT_STATUS_CLASS: Record<string, string> = {
+  rascunho: "bg-muted text-muted-foreground",
+  enviado: "bg-primary/10 text-primary",
+  em_andamento: "bg-primary/10 text-primary",
+  vencido: "bg-destructive/10 text-destructive",
+  respondido: "bg-warning/15 text-warning",
+  em_revisao: "bg-warning/15 text-warning",
+  concluido: "bg-primary text-primary-foreground",
+  cancelado: "bg-muted text-muted-foreground",
+};
+
+export const ANSWER_LABEL: Record<string, string> = { sim: "Sim", parcial: "Parcial", nao: "Não", na: "N/A" };
+
+/** "vencido" is computed: deadline passed and the vendor has not submitted yet. */
+export function effectiveStatus(status: string, dueDate: string, today = new Date().toISOString().slice(0, 10)): string {
+  return (status === "enviado" || status === "em_andamento") && dueDate < today ? "vencido" : status;
+}

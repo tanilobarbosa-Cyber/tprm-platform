@@ -22,7 +22,19 @@ if (publicKey.startsWith("sb_secret_") || publicKey.includes("service_role")) {
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Vendor portal: the token is in the URL, so never send it as a referrer
+      // and keep the page out of search engines and caches.
+      {
+        source: "/portal/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+    ];
   },
 };
 

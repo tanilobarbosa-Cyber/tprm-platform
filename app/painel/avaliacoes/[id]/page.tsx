@@ -1,0 +1,210 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/app/app-shell";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/field";
+import { FlashMessage } from "@/components/vendors/flash";
+import { requireStaff } from "@/lib/vendors/session";
+import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, ROLE_LABEL } from "@/lib/vendors/labels";
+import { cn } from "@/lib/utils";
+import { LogoutButton } from "../../LogoutButton";
+import { cancelAssessment, extendAssessment, reviewAssessment, sendAssessment } from "../actions";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Avaliação" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+type Item = { position: number; domain: string; code: string; question: string; refs: string[]; weight: number };
+type Answer = { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null };
+
+export default async function AvaliacaoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const sp = await searchParams;
+  const { supabase, name, role } = await requireStaff();
+  const staff = role === "admin" || role === "analyst";
+
+  const { data: a } = await supabase
+    .from("assessments")
+    .select("id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, token_expires_at, link_version, sent_at, first_opened_at, last_activity_at, submitted_at, closed_at, status_reason, is_demo")
+    .eq("id", id)
+    .maybeSingle();
+  if (!a) notFound();
+  const [{ data: v }, { data: q }, { data: it }, { data: an }] = await Promise.all([
+    supabase.from("vendors").select("id, name").eq("id", a.vendor_id).maybeSingle(),
+    supabase.from("questionnaires").select("id, name").eq("id", a.questionnaire_id).maybeSingle(),
+    supabase.from("questionnaire_items").select("position, domain, code, question, refs, weight").eq("questionnaire_id", a.questionnaire_id).order("position"),
+    supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
+  ]);
+  const items = (it ?? []) as Item[];
+  const answers = (an ?? []) as Answer[];
+  const eff = effectiveStatus(a.status, a.due_date);
+  const open = ["rascunho", "enviado", "em_andamento"].includes(a.status);
+  const link = (await cookies()).get("portal_link")?.value;
+  const counts = Object.fromEntries(Object.keys(ANSWER_LABEL).map((k) => [k, answers.filter((x) => x.answer === k).length]));
+  const invite = link
+    ? `Olá, ${a.contact_name}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
+    : "";
+
+  return (
+    <AppShell active="/painel/avaliacoes" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            <Link href="/painel/avaliacoes" className="hover:underline">Acompanhamento</Link> › {v?.name}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">{v?.name}</h1>
+            <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", ASSESSMENT_STATUS_CLASS[eff])}>{ASSESSMENT_STATUS[eff]}</span>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            <Link href={`/painel/questionarios/${a.questionnaire_id}`} className="hover:underline">{q?.name}</Link> · contato {a.contact_name} ({a.contact_email}) · prazo {fmt(a.due_date)}
+          </p>
+        </div>
+
+        <FlashMessage erro={sp.erro} ok={sp.ok} />
+
+        {link && (
+          <Card className="space-y-3 border-primary p-5">
+            <h2 className="font-semibold">Link do fornecedor (aparece só agora)</h2>
+            <p className="text-sm text-muted-foreground">
+              Copie e envie ao contato. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar). Nesta
+              demonstração nenhum e-mail é enviado de verdade.
+            </p>
+            <Input readOnly value={link} aria-label="Link do fornecedor" className="font-mono text-xs" />
+            <Label htmlFor="invite" className="text-xs">Modelo de convite</Label>
+            <Textarea id="invite" readOnly value={invite} rows={8} className="text-xs" />
+          </Card>
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Info label="Enviado" value={fmt(a.sent_at)} note={a.link_version > 1 ? `${a.link_version}º link` : a.link_version ? "1º link" : "ainda não"} />
+          <Info label="Aberto pelo fornecedor" value={fmt(a.first_opened_at)} note={a.last_activity_at ? `última atividade ${fmt(a.last_activity_at)}` : "sem atividade"} />
+          <Info label="Respondido" value={`${answers.length}/${items.length}`} note={a.submitted_at ? `enviado em ${fmt(a.submitted_at)}` : "não enviado"} />
+          <Info label="Respostas" value={`${counts.sim} sim · ${counts.parcial} parc.`} note={`${counts.nao} não · ${counts.na} N/A`} />
+        </div>
+        {a.status_reason && <p className="text-sm text-muted-foreground">Último registro: {a.status_reason}</p>}
+
+        {staff && (
+          <div className="grid gap-4 lg:grid-cols-3">
+            {open && (
+              <Card className="space-y-3 p-5">
+                <h2 className="font-semibold">{a.status === "rascunho" ? "Enviar ao fornecedor" : "Reenviar link"}</h2>
+                <p className="text-sm text-muted-foreground">
+                  {a.status === "rascunho"
+                    ? "Gera o link mágico, válido até o fim do prazo."
+                    : "Gera um link novo e invalida o anterior (por exemplo, se o contato perdeu o e-mail)."}
+                </p>
+                <form action={sendAssessment.bind(null, id)}>
+                  <Button type="submit">{a.status === "rascunho" ? "Gerar link" : "Gerar novo link"}</Button>
+                </form>
+              </Card>
+            )}
+            {open && (
+              <Card className="p-5">
+                <h2 className="font-semibold">Prorrogar prazo</h2>
+                <form action={extendAssessment.bind(null, id)} className="mt-3 space-y-2">
+                  <Label htmlFor="due_date" className="text-xs">Novo prazo</Label>
+                  <Input id="due_date" name="due_date" type="date" required />
+                  <Label htmlFor="ext-reason" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
+                  <Input id="ext-reason" name="reason" required minLength={10} maxLength={500} />
+                  <Button type="submit" variant="outline" size="sm">Prorrogar</Button>
+                </form>
+              </Card>
+            )}
+            {(a.status === "respondido" || a.status === "em_revisao") && (
+              <Card className="space-y-3 p-5">
+                <h2 className="font-semibold">Revisão</h2>
+                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado.</p>
+                <div className="flex flex-wrap gap-2">
+                  {a.status === "respondido" && (
+                    <form action={reviewAssessment.bind(null, id, "iniciar")}><Button type="submit" size="sm">Iniciar revisão</Button></form>
+                  )}
+                  {a.status === "em_revisao" && (
+                    <form action={reviewAssessment.bind(null, id, "concluir")}><Button type="submit" size="sm">Concluir</Button></form>
+                  )}
+                  <form action={reviewAssessment.bind(null, id, "devolver")}><Button type="submit" size="sm" variant="outline">Devolver ao fornecedor</Button></form>
+                </div>
+              </Card>
+            )}
+            {!["concluido", "cancelado"].includes(a.status) && (
+              <Card className="p-5">
+                <h2 className="font-semibold">Cancelar</h2>
+                <form action={cancelAssessment.bind(null, id)} className="mt-3 space-y-2">
+                  <Label htmlFor="cancel-reason" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
+                  <Input id="cancel-reason" name="reason" required minLength={10} maxLength={500} />
+                  <Button type="submit" variant="outline" size="sm">Cancelar avaliação</Button>
+                </form>
+              </Card>
+            )}
+          </div>
+        )}
+
+        <Card className="overflow-x-auto p-5">
+          <h2 className="mb-3 font-semibold">Respostas</h2>
+          <table className="w-full text-sm">
+            <caption className="sr-only">Respostas do fornecedor</caption>
+            <thead className="border-b text-left text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-2 pr-3 font-medium">#</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Pergunta</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Resposta</th>
+                <th scope="col" className="py-2 font-medium">Evidência / justificativa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((i) => {
+                const x = answers.find((y) => y.position === i.position);
+                return (
+                  <tr key={i.position} className="border-b align-top last:border-0">
+                    <td className="py-2.5 pr-3 tabular-nums">{i.position}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="text-xs text-muted-foreground">{DOMAIN[i.domain]} · {i.code} · peso {i.weight}</span>
+                      <span className="block">{i.question}</span>
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      {x ? (
+                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", x.answer === "nao" ? "bg-destructive/10 text-destructive" : x.answer === "parcial" ? "bg-warning/15 text-warning" : "bg-muted")}>
+                          {ANSWER_LABEL[x.answer]}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">sem resposta</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 text-xs">
+                      {x?.evidence_note && <span className="block">Evidência: {x.evidence_note}</span>}
+                      {x?.na_justification && <span className="block">N/A: {x.na_justification}</span>}
+                      {x?.comment && <span className="block text-muted-foreground">{x.comment}</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Card>
+      </div>
+    </AppShell>
+  );
+}
+
+function Info({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <Card className="p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+      <p className="text-xs text-muted-foreground">{note}</p>
+    </Card>
+  );
+}

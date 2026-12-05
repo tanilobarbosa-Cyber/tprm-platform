@@ -51,6 +51,12 @@ export function friendlyDbError(message: string | undefined): string {
     "Escolha pelo menos um framework",
     "Nenhum controle se aplica",
     "Controle da biblioteca",
+    "O questionário foi montado",
+    "Prazo mínimo",
+    "Prazo vencido",
+    "Novo prazo",
+    "Esta avaliação",
+    "Passo de revisão",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
@@ -60,6 +66,8 @@ export function friendlyDbError(message: string | undefined): string {
     return "A mesma pessoa não pode assinar dois níveis do mesmo aceite.";
   if (message.includes("acceptance_approvals_acceptance_id_level_key")) return "Este nível já foi assinado.";
   if (message.includes("risk_acceptances_one_pending")) return "Já existe um pedido de aceite pendente para este risco.";
+  if (message.includes("assessments_demo_email")) return "Fornecedor de demonstração só aceita contato @example.com.";
+  if (message.includes("assessments_contact_email_check")) return "E-mail do contato inválido.";
   if (message.includes("business_areas_name_key")) return "Já existe uma área com esse nome.";
   if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";
   return "Não foi possível salvar.";
