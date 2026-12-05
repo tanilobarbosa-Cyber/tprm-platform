@@ -1,0 +1,45 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+/** Server-side guard for staff pages: session + MFA (aal2) + profile. RLS still decides what is visible. */
+export async function requireStaff() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/login");
+  if (claims.aal !== "aal2") redirect("/mfa");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, display_name")
+    .eq("user_id", claims.sub)
+    .maybeSingle();
+
+  return {
+    supabase,
+    userId: claims.sub as string,
+    name: (profile?.display_name as string | undefined) ?? "usuário",
+    role: (profile?.role as "admin" | "analyst" | undefined) ?? null,
+  };
+}
+
+/** Only messages written by our own database rules are shown to the user; anything else is generic. */
+export function friendlyDbError(message: string | undefined): string {
+  if (!message) return "Não foi possível salvar.";
+  const ours = [
+    "Justificativa obrigatória",
+    "Segregação de funções",
+    "Validade do aceite",
+    "Aceite de risco já decidido",
+    "Risco só fica",
+    "Um aceite de risco",
+    "Somente admin",
+  ];
+  if (ours.some((p) => message.startsWith(p))) return message;
+  if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
+  if (message.includes("residual_le_inherent")) return "O risco residual não pode ser maior que o inerente.";
+  if (message.includes("row-level security")) return "Você não tem permissão para esta ação.";
+  if (message.includes("risk_acceptances_one_pending")) return "Já existe um pedido de aceite pendente para este risco.";
+  if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";
+  return "Não foi possível salvar.";
+}
