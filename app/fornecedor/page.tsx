@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/field";
 import { createClient } from "@/lib/supabase/server";
+import { NotificationBell } from "@/components/notifications/bell";
 import { cn } from "@/lib/utils";
 import { vendorOpenQuestionnaire, vendorSignOut, vendorSubmitEvidence } from "./actions";
 
@@ -70,6 +71,7 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
             <span className="hidden items-center gap-1.5 text-xs text-muted-foreground sm:flex">
               <ShieldCheck className="size-4" aria-hidden="true" /> Portal do fornecedor
             </span>
+            <NotificationBell />
             <form action={vendorSignOut}>
               <Button type="submit" size="sm" variant="ghost"><LogOut aria-hidden="true" /> Sair</Button>
             </form>
