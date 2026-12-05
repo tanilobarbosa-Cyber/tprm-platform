@@ -50,17 +50,6 @@ export async function registerEvidence(path: string, fileName: string): Promise<
   return { ok: true };
 }
 
-/** Opens the questionnaire with a fresh link (the previous one stops working). */
-export async function vendorOpenQuestionnaire(assessmentId: string) {
-  if (!UUID.test(assessmentId)) redirect("/fornecedor");
-  const supabase = await createClient();
-  const { data: token, error } = await supabase.rpc("vendor_open_assessment", { p_assessment: assessmentId });
-  if (error || typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
-    redirect(`/fornecedor?erro=${encodeURIComponent(vendorError(error?.message))}#questionarios`);
-  }
-  redirect(`/portal/${token}`);
-}
-
 export async function vendorSignOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

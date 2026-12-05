@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { FileDown } from "lucide-react";
+import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
 import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -51,6 +53,16 @@ export default async function AvaliacaoPage({
     supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
     supabase.from("answer_reviews").select("position, verdict, note, reviewed_at").eq("assessment_id", id),
   ]);
+  // File evidence per answer (migration 023). Missing table = older database: list stays empty.
+  const { data: af } = await supabase.from("answer_evidence_files").select("id, position, file_name, size_bytes, sha256, created_at").eq("assessment_id", id).order("created_at");
+  const answerFiles = (af ?? []) as AnswerFile[];
+  // Who the database notifies on "enviado" (migration 012): the vendor's ACTIVE portal contacts.
+  const { data: ct } = await supabase.from("vendor_contacts").select("name, email").eq("vendor_id", a.vendor_id).eq("active", true).order("name");
+  const contacts = (ct ?? []) as { name: string; email: string }[];
+  const contactHasPortal = contacts.some((c) => c.email.toLowerCase() === a.contact_email.toLowerCase());
+  // Delivery status per portal contact (migration 022). Missing function = older database: just hide the card.
+  const { data: dl } = a.status === "rascunho" ? { data: [] } : await supabase.rpc("assessment_delivery", { p_assessment: id });
+  const delivery = (dl ?? []) as { contact_name: string; contact_email: string; notified_at: string; email_status: string; emailed_at: string | null; read_at: string | null }[];
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
   const items = (it ?? []) as Item[];
@@ -60,7 +72,7 @@ export default async function AvaliacaoPage({
   const link = (await cookies()).get("portal_link")?.value;
   const counts = Object.fromEntries(Object.keys(ANSWER_LABEL).map((k) => [k, answers.filter((x) => x.answer === k).length]));
   const invite = link
-    ? `Olá, ${a.contact_name}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
+    ? `Olá, ${a.contact_name}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink direto (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
     : "";
 
   return (
@@ -83,14 +95,65 @@ export default async function AvaliacaoPage({
 
         {link && (
           <Card className="space-y-3 border-primary p-5">
-            <h2 className="font-semibold">Link do fornecedor (aparece só agora)</h2>
+            <h2 className="font-semibold">Enviado ao fornecedor</h2>
+            {contacts.length > 0 ? (
+              <p className="text-sm">
+                Pronto: o portal avisou no sino e por e-mail {contacts.length === 1 ? "o contato" : `os ${contacts.length} contatos`} do
+                fornecedor (veja o status de cada um em &quot;Envio ao fornecedor&quot;, abaixo). Eles entram em <code>/fornecedor/entrar</code> com um
+                código no e-mail e respondem por lá. <strong>Não precisa enviar nada.</strong>
+              </p>
+            ) : (
+              <p className="text-sm text-destructive">
+                Este fornecedor não tem contato ativo no portal, então ninguém foi avisado. Cadastre um contato em{" "}
+                <Link href={`/painel/fornecedores/${a.vendor_id}#contatos`} className="underline">Contatos do portal</Link> ou envie o link abaixo.
+              </p>
+            )}
+            {contacts.length > 0 && !contactHasPortal && (
+              <p className="text-sm text-warning">
+                O contato desta avaliação ({a.contact_email}) não tem acesso ao portal e não recebeu aviso. Cadastre-o como contato ou envie o link abaixo.
+              </p>
+            )}
+            <h3 className="pt-2 text-sm font-medium">Link direto (alternativa, aparece só agora)</h3>
             <p className="text-sm text-muted-foreground">
-              Copie e envie ao contato. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar). Nesta
-              demonstração nenhum e-mail é enviado de verdade.
+              Para quem não usa o portal. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar). E-mails só saem
+              para os contatos do portal; endereços de demonstração (example.com) nunca recebem.
             </p>
             <Input readOnly value={link} aria-label="Link do fornecedor" className="font-mono text-xs" />
             <Label htmlFor="invite" className="text-xs">Modelo de convite</Label>
             <Textarea id="invite" readOnly value={invite} rows={8} className="text-xs" />
+          </Card>
+        )}
+
+        {delivery.length > 0 && (
+          <Card className="overflow-x-auto p-5">
+            <h2 className="font-semibold">Envio ao fornecedor</h2>
+            <p className="mb-3 text-sm text-muted-foreground">Quem o portal avisou quando a avaliação foi enviada, e o que aconteceu com cada aviso.</p>
+            <table className="w-full text-sm">
+              <caption className="sr-only">Status do aviso por contato do portal</caption>
+              <thead className="border-b text-left text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">Contato do portal</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Avisado no sino</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">E-mail</th>
+                  <th scope="col" className="py-2 font-medium">Abriu o aviso</th>
+                </tr>
+              </thead>
+              <tbody>
+                {delivery.map((d, i) => (
+                  <tr key={i} className="border-b last:border-0">
+                    <td className="py-2 pr-3">{d.contact_name} <span className="text-xs text-muted-foreground">{d.contact_email}</span></td>
+                    <td className="py-2 pr-3 tabular-nums">{fmt(d.notified_at)}</td>
+                    <td className="py-2 pr-3">
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", EMAIL_STATUS[d.email_status]?.cls ?? "bg-muted")}>
+                        {EMAIL_STATUS[d.email_status]?.label ?? d.email_status}
+                      </span>
+                      {d.emailed_at && d.email_status === "enviado" && <span className="ml-2 text-xs text-muted-foreground">{fmt(d.emailed_at)}</span>}
+                    </td>
+                    <td className="py-2">{d.read_at ? `Sim, ${fmt(d.read_at)}` : <span className="text-muted-foreground">ainda não</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Card>
         )}
 
@@ -207,6 +270,14 @@ export default async function AvaliacaoPage({
                     </td>
                     <td className="py-2.5 pr-3 text-xs">
                       {x?.evidence_note && <span className="block">Evidência: {x.evidence_note}</span>}
+                      {answerFiles.filter((f) => f.position === i.position).map((f) => (
+                        <a key={f.id} href={`/evidencia/${f.id}`} title={`SHA-256 ${f.sha256}`} className="mt-0.5 flex items-center gap-1 text-primary hover:underline">
+                          <FileDown className="size-3" aria-hidden="true" /> {f.file_name} <span className="text-muted-foreground">({formatBytes(f.size_bytes)})</span>
+                        </a>
+                      ))}
+                      {(x?.answer === "sim" || x?.answer === "parcial") && !answerFiles.some((f) => f.position === i.position) && (
+                        <span className="mt-0.5 block font-medium text-warning">Sem arquivo anexado</span>
+                      )}
                       {x?.na_justification && <span className="block">N/A: {x.na_justification}</span>}
                       {x?.comment && <span className="block text-muted-foreground">{x.comment}</span>}
                     </td>
@@ -244,6 +315,13 @@ export default async function AvaliacaoPage({
     </AppShell>
   );
 }
+
+const EMAIL_STATUS: Record<string, { label: string; cls: string }> = {
+  enviado: { label: "Enviado", cls: "bg-success/12 text-success" },
+  pendente: { label: "Na fila (sai em instantes)", cls: "bg-warning/15 text-warning" },
+  ignorado: { label: "Não enviado (endereço de demonstração ou limite)", cls: "bg-muted text-muted-foreground" },
+  erro: { label: "Falhou: confira o e-mail do contato", cls: "bg-destructive/10 text-destructive" },
+};
 
 function Info({ label, value, note }: { label: string; value: string; note: string }) {
   return (

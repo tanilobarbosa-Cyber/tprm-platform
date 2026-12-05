@@ -109,8 +109,10 @@ function Questionnaire({ token, p, erro, ok }: { token: string; p: Portal; erro?
       )}
 
       <Card className="p-4 text-sm text-muted-foreground">
-        Regras: <strong className="text-foreground">Sim</strong> ou <strong className="text-foreground">Parcial</strong> pedem a
-        evidência (nome do documento ou onde encontrá-la). <strong className="text-foreground">N/A</strong> pede uma justificativa
+        Regras: <strong className="text-foreground">Sim</strong> ou <strong className="text-foreground">Parcial</strong> pedem um
+        arquivo de evidência, que só pode ser anexado no{" "}
+        <a href="/fornecedor/entrar" className="font-medium text-primary hover:underline">Portal do fornecedor (entrar com seu e-mail)</a>.
+        Por este link você pode adiantar as respostas, mas o envio final com Sim/Parcial é feito lá. <strong className="text-foreground">N/A</strong> pede uma justificativa
         técnica. Só é possível enviar com todas as perguntas respondidas.
       </Card>
 
