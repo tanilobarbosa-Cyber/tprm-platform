@@ -42,10 +42,11 @@ async function handle(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
 
   const path = request.nextUrl.pathname;
-  const needsLogin = path.startsWith("/painel") || path.startsWith("/mfa");
+  const needsLogin =
+    path.startsWith("/painel") || path.startsWith("/mfa") || (path.startsWith("/fornecedor") && !path.startsWith("/fornecedor/entrar"));
   if (needsLogin && !signedIn) {
     const to = request.nextUrl.clone();
-    to.pathname = "/login";
+    to.pathname = path.startsWith("/fornecedor") ? "/fornecedor/entrar" : "/login";
     to.search = "";
     return NextResponse.redirect(to);
   }
@@ -54,5 +55,5 @@ async function handle(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/painel/:path*", "/mfa/:path*", "/login"],
+  matcher: ["/painel/:path*", "/mfa/:path*", "/login", "/fornecedor/:path*", "/fornecedor"],
 };

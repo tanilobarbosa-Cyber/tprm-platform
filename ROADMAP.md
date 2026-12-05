@@ -112,6 +112,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - Risco: normas mudam (ex.: CMN 5.274/2025, BCB 448/2025 e Res. Susep 90/2026). Cada framework mostra a data de conferência; revisar a cada 6 meses e quando o ONS publicar a revisão da rotina (prevista para 2026).
 
 ### I2c — Portal persistente do fornecedor · *Due diligence e monitoramento*
+- **Em andamento:** migração 011 entrega login por código, contatos e painel "O que fazer". Próximos: notificações no portal e e-mail automático. Cofre de evidências e MFA do fornecedor continuam pendentes.
 - **Entrega:** área do fornecedor com login próprio (código por e-mail + MFA, sessão que expira), vendo **só os dados da própria empresa** (RLS por `vendor_id`): status das avaliações, achados e planos de ação com prazo (responder e anexar evidência de correção), certificados e evidências vencendo, reavaliações futuras.
 - **Cofre de evidências:** cada evidência enviada fica guardada com **validade** (ex.: certificado ISO até a data do certificado, relatório de pentest por 12 meses). Na reavaliação, o fornecedor **reaproveita** a evidência ainda válida em vez de enviar de novo; o analista vê de qual avaliação ela veio. Evidência vencida pede reenvio.
 - **Pedido de correção:** o analista devolve uma pergunta específica (não o questionário inteiro) com o motivo; o fornecedor reenvia só aquela resposta ou evidência, e tudo fica na trilha de auditoria.

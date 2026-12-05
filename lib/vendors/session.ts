@@ -62,6 +62,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Este achado",
     "Achado",
     "Ação",
+    "Contato",
+    "Este e-mail é de um usuário interno",
     "Nenhuma ação aberta",
     "Prazo da ação",
     "Só analista",
@@ -80,6 +82,7 @@ export function friendlyDbError(message: string | undefined): string {
   if (message.includes("assessments_demo_email")) return "Fornecedor de demonstração só aceita contato @example.com.";
   if (message.includes("assessments_contact_email_check")) return "E-mail do contato inválido.";
   if (message.includes("business_areas_name_key")) return "Já existe uma área com esse nome.";
+  if (message.includes("vendor_contacts_email_active")) return "Este e-mail já tem acesso ativo (talvez em outro fornecedor).";
   if (message.includes("vendor_risks_target_le_inherent")) return "O risco alvo não pode ser maior que o inerente.";
   if (message.includes("org_settings_sla_order")) return "O SLA deve crescer do crítico para o baixo.";
   if (message.includes("finding_risks_finding_id_risk_id_key")) return "Este achado já está ligado a esse risco.";
