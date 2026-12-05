@@ -106,6 +106,11 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
 - **Custo e risco:** o plano gratuito de e-mail tem limite mensal; e-mail para endereço real só na versão da empresa (guia I10).
 
+### Biblioteca v3 — Regulação por setor · *Due diligence* (entregue)
+- Setor da empresa (admin, com motivo auditado) liga um pacote de normas; marcações do fornecedor (cartão, OT, saúde, nuvem relevante) puxam o restante; o questionário vem com as normas sugeridas marcadas.
+- Normas: BCB 85/2021 + 448/2025, PCI DSS 4.0.1 (só IDs), ANEEL 964/2021, ONS RO-CB.BR.01, SUSEP 638/2021, ANATEL 740/2020 + 767/2024, CFM 1.821/2007, HIPAA (referência).
+- Risco: normas mudam (ex.: CMN 5.274/2025 e BCB 448/2025). Cada framework mostra a data de conferência; revisar a cada 6 meses e quando o ONS publicar a revisão da rotina (prevista para 2026).
+
 ### I2c — Portal persistente do fornecedor · *Due diligence e monitoramento*
 - **Entrega:** área do fornecedor com login próprio (código por e-mail + MFA, sessão que expira), vendo **só os dados da própria empresa** (RLS por `vendor_id`): status das avaliações, achados e planos de ação com prazo (responder e anexar evidência de correção), certificados e evidências vencendo, reavaliações futuras.
 - **Cofre de evidências:** cada evidência enviada fica guardada com **validade** (ex.: certificado ISO até a data do certificado, relatório de pentest por 12 meses). Na reavaliação, o fornecedor **reaproveita** a evidência ainda válida em vez de enviar de novo; o analista vê de qual avaliação ela veio. Evidência vencida pede reenvio.
