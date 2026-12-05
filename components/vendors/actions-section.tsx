@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, FileDown } from "lucide-react";
+import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
 import { addAction, moveAction, revokeActionLink, sendActionLink, setActionVisibility } from "@/app/painel/fornecedores/findings-actions";
 import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
@@ -27,6 +28,7 @@ export type RemediationAction = {
   validated_at: string | null;
   visible_to_vendor: boolean;
   submitted_via: "app" | "portal" | null;
+  evidence_comment: string | null;
 };
 
 export type ActionLink = { expires_at: string; last_used_at: string | null; created_at: string } | null;
@@ -41,6 +43,7 @@ const DONE = ["concluida", "cancelada"];
 export function ActionsSection({
   vendorId,
   actions,
+  files,
   findings,
   risks,
   members,
@@ -52,6 +55,7 @@ export function ActionsSection({
 }: {
   vendorId: string;
   actions: RemediationAction[];
+  files: EvidenceFile[];
   findings: Ref[];
   risks: Ref[];
   members: Member[];
@@ -151,6 +155,21 @@ export function ActionsSection({
                       <p className="mt-1 text-xs text-muted-foreground">
                         Evidência ({a.submitted_via === "portal" ? "fornecedor, pelo portal" : name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
                       </p>
+                    )}
+                    {a.evidence_comment && <p className="mt-1 text-xs text-muted-foreground">Observação do fornecedor: {a.evidence_comment}</p>}
+                    {files.some((f) => f.action_id === a.id) && (
+                      <ul className="mt-1 space-y-0.5">
+                        {files.filter((f) => f.action_id === a.id).map((f) => (
+                          <li key={f.id} className="text-xs">
+                            <a href={`/evidencia/${f.id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
+                              <FileDown className="size-3" aria-hidden="true" /> {f.file_name}
+                            </a>
+                            <span className="ml-1.5 text-muted-foreground" title={`SHA-256 ${f.sha256}`}>
+                              {formatBytes(f.size_bytes)} · {fmt(f.created_at)} · SHA-256 {f.sha256.slice(0, 12)}…
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                     {a.validation_note && <p className="mt-1 text-xs text-muted-foreground">Parecer: {a.validation_note}</p>}
                     {a.validated_by && (

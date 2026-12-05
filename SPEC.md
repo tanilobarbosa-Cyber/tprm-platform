@@ -171,6 +171,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | S10 | Validação de entrada | Schema (zod) em todo formulário e rota de API |
 | S11 | Dependências | Versões fixas, `npm audit` no CI, Dependabot |
 | S13 | Cadastro fechado | Auth Hook "Before User Created" (migração 014): só cria conta para contato de fornecedor ativo ou e-mail liberado por admin (`signup_allowlist`, 7 dias, uso único); o resto recebe 403 |
+| S14 | Evidências em arquivo | Bucket privado `evidencias` (PDF/PNG/JPG, 5 MB, até 5 por ação); fornecedor só envia para ações abertas dele; tipo real checado pelos primeiros bytes no servidor; SHA-256 gravado; arquivo imutável (sem update/delete); download só por link assinado de 60 s que força download |
 | S12 | Trocabilidade do modelo | Interface `AiProvider` única; Gemini é a primeira implementação; modelo e versão do prompt gravados em `ai_reviews` |
 
 ## 7. Riscos e decisões registradas
@@ -185,6 +186,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Senha do banco e códigos de recuperação em .txt no OneDrive | Mover para gerenciador de senhas antes de publicar o repositório |
 | Vercel Hobby é para uso não comercial | Uso como portfólio pessoal, sem cobrança |
 | Resposta do "enviar código" revela se o e-mail é contato cadastrado (403 x 200) | Risco residual aceito: impacto baixo, rate limit do Supabase; tentativas recusadas ficam no log do Auth |
+| Arquivo enviado mas não registrado (ex.: tipo inválido) fica no bucket, inacessível pelo app | Risco aceito; limpeza manual pelo admin no Storage |
 | Um único humano analisa e aprova (sem SoD) | Risco aceito e registrado; papéis separados já existem no modelo de dados |
 
 ## 8. Critérios de aceite do MVP
@@ -209,6 +211,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.14 | 2026-12-05 | Upload de evidência (arquivo + observação) no portal do fornecedor, com hash e imutabilidade |
 | 1.13 | 2026-12-05 | Cadastro fechado: só contatos de fornecedor ativos ou e-mails liberados por admin criam conta |
 | 1.12 | 2026-12-05 | E-mail das notificações pelo Gmail do projeto, com fila protegida por chave |
 | 1.11 | 2026-12-05 | Notificações no portal e no painel (sino), com fila para e-mail |
