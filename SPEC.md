@@ -107,6 +107,8 @@ Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, al
 
 **Plano de ação no portal (migração 010):** o analista gera um **link do plano** por fornecedor (só o hash é guardado; 30 dias; um link novo revoga o anterior; pode ser revogado). O fornecedor vê **só título, prazo e status** das ações marcadas "no portal" (padrão: responsável = fornecedor) e envia a evidência; nunca vê descrição do achado, riscos, notas ou nomes internos. A evidência chega como "aguardando validação" e o analista valida ou devolve. A auditoria registra o portal como `fornecedor_portal`.
 
+**Portal do fornecedor com login (migração 011):** o analista cadastra os **contatos** do fornecedor. Cada contato entra em `/fornecedor/entrar` com um **código enviado ao e-mail** e vê um painel "O que fazer" só da própria empresa: questionários (responder abre um link novo), ações com prazo, devoluções do analista e o status de cada evidência. O fornecedor não tem acesso direto a tabelas: tudo passa por funções que filtram pelo `vendor_id` do contato. Um usuário interno nunca é contato. Desativar o contato corta o acesso na próxima requisição. Risco aceito: o cadastro por e-mail fica ligado para o primeiro acesso, então qualquer pessoa cria uma conta **vazia**, sem perfil nem contato, que não vê nada.
+
 ### 5.2 Domínios, controles e pesos (risco residual)
 
 > A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
@@ -201,6 +203,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.10 | 2026-12-05 | Portal do fornecedor com login por código no e-mail, contatos e painel "O que fazer" |
 | 1.9 | 2026-12-05 | Plano de ação no portal do fornecedor, com link próprio e envio de evidência |
 | 1.8 | 2026-12-05 | Rating externo próprio com checagens passivas e gratuitas (e-mail, TLS, cabeçalhos, superfície exposta, DNSSEC), sem varredura ativa, atualização semanal, novos KRIs |
 | 1.8 | 2026-12-05 | Plano de ação com validação por outra pessoa, achado descartado, risco alvo e revisão periódica do risco |

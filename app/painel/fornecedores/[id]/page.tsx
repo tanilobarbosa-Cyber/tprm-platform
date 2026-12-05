@@ -13,6 +13,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
 import { cookies } from "next/headers";
+import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import { requireStaff } from "@/lib/vendors/session";
 import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
@@ -151,6 +152,13 @@ export default async function FornecedorPage({
     .maybeSingle();
   const actionLink = (linkRow ?? null) as ActionLink;
   const freshPlanLink = (await cookies()).get("plano_link")?.value;
+  const { data: contactData } = await supabase
+    .from("vendor_contacts")
+    .select("id, name, email, active, user_id, last_login_at, deactivated_at")
+    .eq("vendor_id", id)
+    .order("active", { ascending: false })
+    .order("created_at");
+  const contacts = (contactData ?? []) as VendorContact[];
 
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as Member[];
@@ -476,6 +484,8 @@ export default async function FornecedorPage({
           link={actionLink}
           freshLink={freshPlanLink}
         />
+
+        <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />
 
         {pending.length > 0 && (
           <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">

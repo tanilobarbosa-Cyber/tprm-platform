@@ -36,6 +36,8 @@ const OK: Record<string, string> = {
   revisao_risco: "Risco revisado. A próxima revisão foi recalculada pelo nível residual.",
   plano_link: "Link do plano de ação gerado. Ele aparece uma única vez; o link anterior parou de funcionar.",
   plano_revogado: "Link do plano de ação revogado.",
+  contato: "Contato cadastrado. Ele entra em /fornecedor/entrar com um código enviado ao e-mail.",
+  contato_desativado: "Contato desativado. O acesso ao portal foi cortado.",
   sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
