@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.3 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.4 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -58,6 +58,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 |---|---|---|
 | ISO/IEC 27001:2022 Anexo A e 27002:2022 | Norma | Base de SGSI mais pedida em TPRM |
 | ISO/IEC 27036 (segurança em relação com fornecedores) | Norma | Específica de terceiros |
+| ISO/IEC 27701 (gestão da informação de privacidade) | Norma | Controles de privacidade: Anexo A (controlador) e Anexo B (operador) |
 | NIST CSF 2.0 (incluindo GV.SC, gestão de risco da cadeia de suprimentos) | Boa prática | Referência global, linguagem de governança |
 | CIS Controls v8.1 (Controle 15, provedores de serviço) | Boa prática | Controles práticos e priorizados |
 | LGPD (Lei 13.709/2018) + guias e regulamentos da ANPD (incidentes, transferência internacional, agentes de tratamento) | Regulação (BR) | Obrigatória para dados pessoais |
@@ -79,14 +80,30 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
 - **Custo e risco:** o plano gratuito de e-mail tem limite mensal; e-mail para endereço real só na versão da empresa (guia I10).
 
-### I2b — Módulo de privacidade (LGPD) · *Due diligence e contratação*
-Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** e da LGPD para dar à privacidade o mesmo peso da segurança.
-- **Papel do fornecedor:** operador, suboperador ou controlador conjunto (arts. 5º, 37, 39 e 42); define quais perguntas aparecem.
-- **Mapa de dados do serviço:** categorias de dados e de titulares, finalidade, **base legal** (arts. 7º e 11), retenção e eliminação (arts. 15 e 16), compartilhamentos e **transferência internacional** (art. 33 e regulamento da ANPD), ligado ao **ROPA** da empresa (art. 37).
-- **Gatilho de RIPD:** dado sensível, dado de criança ou adolescente, grande volume, monitoramento sistemático ou uso de IA com dado pessoal marcam o fornecedor como **"exige RIPD"** (art. 38), com prazo e responsável.
-- **Controles de privacidade by design e by default:** minimização, pseudonimização, atendimento aos **direitos do titular** (art. 18) com SLA, **notificação de incidente** à empresa em prazo que permita cumprir o regulamento da ANPD, encarregado (art. 41), treinamento, suboperadores aprovados.
+### I2b — Módulo de privacidade (LGPD): ROPA, triagem de RIPD e incidentes · *Due diligence e contratação*
+Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
+
+**a) ROPA ligado ao fornecedor (art. 37 LGPD; art. 30 GDPR)**
+- Tabela de **atividades de tratamento** da empresa (finalidade, base legal, categorias de dados e de titulares, retenção, transferência internacional) e, em cada uma, **quais fornecedores atuam como operador ou suboperador**.
+- Na ficha do fornecedor: "participa de N atividades do ROPA". Novo fornecedor, mudança de escopo ou offboarding geram a tarefa **"atualizar ROPA"**.
+- Regra do curso respeitada: o controlador registra **finalidades**; para o operador, registram-se as **categorias de tratamento por controlador**.
+
+**b) Papel do fornecedor e due diligence de operador (art. 39 LGPD; art. 28(1) GDPR)**
+- Papel: operador, suboperador, controlador ou controlador conjunto (art. 26 GDPR).
+- A avaliação do operador é **due diligence de "garantias suficientes"**, não uma DPIA; o questionário pergunta sobre medidas técnicas e organizacionais.
+
+**c) Triagem de RIPD/DPIA (art. 38 LGPD; art. 35 GDPR; WP248)**
+- Checklist com os **3 casos obrigatórios** (decisão automatizada com efeito jurídico, dado sensível em grande escala, monitoramento de área pública em grande escala) e os **9 critérios do WP248** (pontuação ou perfil, decisão automatizada, monitoramento sistemático, dado sensível, grande escala, combinação de bases, titulares vulneráveis, tecnologia inovadora como IA, impedir exercício de direito).
+- **2 ou mais critérios → "RIPD recomendado"**, com dono e prazo. Decidir **não** fazer exige justificativa registrada.
+- Modelo de RIPD com o **conteúdo mínimo** (descrição e finalidades, necessidade e proporcionalidade, riscos aos titulares, medidas) e espaço para a consulta ao encarregado (DPO).
+- Foco no **risco ao titular** (discriminação, fraude de identidade, perda financeira, perda de controle sobre os dados), não só ao negócio.
+
+**d) Controles de privacidade by design e by default**
+- Minimização, pseudonimização, criptografia, retenção e eliminação, **direitos do titular** (art. 18) com SLA, encarregado (art. 41), treinamento, **suboperadores só com autorização por escrito**.
+- Mapeados também para a **ISO/IEC 27701** (Anexo A para controlador, Anexo B para operador), que entra na biblioteca do I2.
+
 - **Nota de privacidade separada da nota de segurança** no scorecard (I3).
-- **Aceite:** um fornecedor com dado sensível sem RIPD aparece no KRI correspondente; a base legal é obrigatória para fechar a avaliação.
+- **Aceite:** fornecedor com 2+ critérios de RIPD e sem RIPD concluído aparece no KRI; a base legal é obrigatória para fechar a avaliação; atividade do ROPA sem operador cadastrado gera alerta.
 
 ### I3 — Scorecard do fornecedor · *Avaliação e decisão*
 - **Entrega:** página de scorecard por fornecedor com:
@@ -97,6 +114,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** e da LGPD para da
   - **nota de segurança** e **nota de privacidade** separadas (I2b);
   - **conceito A a E** (A ≥ 90 · B 80–89 · C 60–79 · D 40–59 · E < 40), configurável;
   - risco inerente (tier) × risco residual (SPEC 5.2), com as regras de bloqueio em destaque;
+  - **certificações do fornecedor (ISO 27001, ISO 27701, SOC 2):** organismo certificador, validade, **o escopo cobre o serviço contratado?** e **SoA do fornecedor** solicitada; controle excluído na SoA que é relevante para o serviço vira achado. Certificação válida e com escopo correto pode reduzir perguntas ("comprovado por certificação");
   - **cobertura por framework** selecionado (ex.: ISO 27001 82%, LGPD 90%, CMN 4.893 75%);
   - principais lacunas (os 5 controles com pior nota) e achados abertos;
   - **tendência entre ciclos** (nota do ciclo anterior × atual);
@@ -128,7 +146,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** e da LGPD para da
 | KRI | Achados vencidos | achados abertos com `due_date` < hoje, por severidade | 0 críticos |
 | KRI | Dado sensível sem evidência forte | fornecedores com dado sensível cuja criptografia foi "só declara" ou pior | 0 |
 | KRI | Questionários vencidos | enviados sem resposta após o prazo, por tier | 0 Tier 1 |
-| KRI | Dado sensível sem RIPD | fornecedores marcados "exige RIPD" sem RIPD concluído | 0 |
+| KRI | RIPD pendente | fornecedores com 2+ critérios de RIPD sem RIPD concluído ou dispensa justificada | 0 |
+| KRI | Certificação vencida ou fora do escopo | fornecedores cuja certificação venceu ou não cobre o serviço | 0 Tier 1 |
+| KRI | Violações de fornecedor sem decisão | incidentes de fornecedor sem decisão de comunicação registrada | 0 |
 | KRI | Nota alta com evidência fraca | fornecedores com conceito A/B e qualidade de evidência < 50% | acompanhar |
 | KRI | Transferência internacional sem base | fornecedores com transferência e sem mecanismo do art. 33 da LGPD | 0 |
 | KRI | Ativo sem avaliação | fornecedores com status `ativo` sem scorecard aprovado | 0 |
@@ -144,16 +164,16 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** e da LGPD para da
 - **Aceite:** todo texto gerado fica marcado como "sugerido por IA" até ser aprovado por uma pessoa e aparece na trilha de auditoria.
 
 ### I7 — Contratação e onboarding · *Contratação e onboarding*
-- **Entrega:** checklist de cláusulas por tier (DPA ou cláusulas de tratamento de dados da LGPD, direito de auditoria, notificação de incidente com prazo, confidencialidade, suboperadores, transferência internacional, SLA de segurança, devolução e eliminação de dados no fim do contrato); campo de evidência por cláusula (trecho do contrato sintético); bloqueio: o status `ativo` só é liberado com scorecard aprovado e cláusulas mínimas do tier marcadas.
+- **Entrega:** checklist de cláusulas por tier (DPA ou cláusulas de tratamento de dados da LGPD, direito de auditoria, notificação de incidente com prazo, confidencialidade, suboperadores, transferência internacional, SLA de segurança, devolução ou eliminação de dados no fim do contrato, **à escolha da empresa contratante**; conteúdo mínimo do contrato com operador inspirado no art. 28(3) do GDPR e no art. 39 da LGPD); campo de evidência por cláusula (trecho do contrato sintético); bloqueio: o status `ativo` só é liberado com scorecard aprovado e cláusulas mínimas do tier marcadas.
 - **Reprodutibilidade:** cláusulas em `templates/clausulas.csv`, editáveis pela empresa.
 - **Aceite:** tentar ativar sem os requisitos falha no banco (não só na tela) e aparece na auditoria.
 
 ### I8 — Monitoramento contínuo, achados e reavaliação · *Monitoramento e tratamento de achados*
-- **Entrega:** achados com dono, prazo, status e **aceite formal de risco** (quem aceitou, até quando, justificativa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
+- **Entrega:** achados com dono, prazo, status e **resposta ao risco** em 4 opções: **tratar** (mitigar), **aceitar** (com aceite formal: quem, até quando, justificativa), **evitar** (encerrar a atividade) ou **transferir** (seguro ou contrato, lembrando que a responsabilidade legal perante o titular continua da empresa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; **incidente no fornecedor com régua de decisão**: classificar evento ⊃ incidente ⊃ violação de dados pessoais; sem risco provável → só documentar; com risco → comunicar a ANPD em **3 dias úteis** (Res. CD/ANPD 15/2024); alto risco → ANPD e titulares; o operador avisa o controlador sem demora; **toda violação fica documentada**, mesmo a não comunicada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
 - **Aceite:** KRIs de achados vencidos e reavaliações em dia mudam quando os dados mudam; aceite de risco vencido volta a ser achado aberto.
 
 ### I9 — Offboarding · *Offboarding*
-- **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução ou eliminação de dados com certificado (evidência), encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
+- **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução **ou** eliminação de dados, conforme escolha da empresa, com certificado (evidência); atualização do ROPA, encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
 - **Aceite:** fornecedor encerrado sai dos KPIs de ativos e entra no KRI de acesso não revogado até a evidência ser anexada.
 
 ### I10 — Guia de reprodução ("use na sua empresa")
@@ -161,8 +181,15 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** e da LGPD para da
 - **Aceite:** uma pessoa sem acompanhamento sobe uma cópia limpa seguindo só o guia (teste com uma conta nova).
 
 ### I11 — Demo pública e publicação
-- **Entrega:** `/demo` só leitura com dados pré-processados (sem chamar a IA), incluindo scorecards e painel; README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
+- **Entrega:** `/demo` só leitura com dados pré-processados (sem chamar a IA), incluindo scorecards e painel; **`docs/SGSI.md` da própria plataforma**: escopo, riscos do app, e uma **SoA da plataforma** (controles da ISO 27001 Anexo A aplicados ou não, com justificativa e ligação para o código e as evidências: MFA, RLS, auditoria, gestão de segredos, incidente 2026-12-05-01); README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
 - **Aceite:** varredura de segredos no histórico antes de tornar o repositório público; demo funciona sem login.
+
+## Suíte GRC (depois do TPRM)
+
+A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão humana) vira outros módulos do portfólio:
+- **Gerador de ROPA completo** (modelo do guia gov.br), partindo do ROPA ligado a fornecedores do I2b.
+- **RIPD completo**, partindo da triagem e do modelo do I2b.
+- **SGSI e SoA**: calculadora de gap da ISO 27001 e 27701 com SoA editável, reaproveitando a biblioteca multi-framework do I2.
 
 ## Ordem e dependências
 

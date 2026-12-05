@@ -77,7 +77,7 @@ Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Q
 
 ### 5.2 Domínios, controles e pesos (risco residual)
 
-> A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
+> A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
 
 ~30 perguntas no MVP. Pesos por domínio somam 100.
 
@@ -169,6 +169,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.4 | 2026-12-05 | ROPA ligado a fornecedores, triagem de RIPD (WP248), régua de incidentes, certificação e SoA do fornecedor, ISO 27701, SGSI e SoA da própria plataforma |
 | 1.3 | 2026-12-05 | Acompanhamento de questionários com portal do fornecedor; módulo de privacidade (LGPD, EXIN PDPF/PDPP); scorecard quantitativo + qualitativo |
 | 1.2 | 2026-12-05 | Biblioteca multi-framework com crosswalk, perfis por setor e controles customizados; regra de licenciamento |
 | 1.1 | 2026-12-05 | Direção do produto: reproduzível em empresas, KPIs/KRIs e IA embarcada. Incrementos em [`ROADMAP.md`](ROADMAP.md) |
