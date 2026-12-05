@@ -75,12 +75,13 @@ O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, i
 |---|---|
 | ![Biblioteca](docs/screenshots/i2-biblioteca.png) | ![Montar](docs/screenshots/i2-montar-questionario.png) |
 
-- **37 controles com texto próprio** mapeados para **124 requisitos de 7 frameworks**: ISO/IEC 27001:2022 Anexo A, NIST CSF 2.0, CIS Controls 8.1, LGPD, Resolução CMN 4.893 (com a 5.274/2025), SOC 2 e NIST AI RMF.
+- **37 controles com texto próprio** mapeados para **183 requisitos de 12 frameworks**: ISO/IEC 27001:2022, 27701, 27036 e 42001, NIST CSF 2.0, NIST SP 800-161, NIST AI RMF, CIS Controls 8.1, CSA CCM/CAIQ v4, SOC 2, LGPD e Resolução CMN 4.893 (com a 5.274/2025).
+- **Crosswalk com status de revisão:** NIST CSF 2.0, LGPD e CMN 4.893 foram conferidos no texto oficial; nos demais (normas pagas ou protegidas) a tela avisa "crosswalk do autor, sujeito a revisão".
 - **Uma pergunta, vários frameworks:** o questionário junta os controles sem repetir pergunta (ex.: ISO 27001 + CMN 4.893 + LGPD em tier 2 SaaS = 32 perguntas no lugar de 77).
 - **Profundidade por tier** (tier 3 só o essencial) e filtro por tipo de solução (perguntas de IA só para fornecedor de IA).
 - **Cobertura por framework** calculada no banco; o questionário salvo fica congelado, mesmo se a biblioteca mudar.
 - **Direitos autorais:** ISO, SOC 2 e CIS aparecem só pelo ID e por um título curto nosso. Um teste roda antes de todo build e bloqueia o deploy se encontrar trecho típico de norma protegida (`npm run check:copyright`).
-- Fonte da biblioteca: `scripts/library_data.py` gera `supabase/library/biblioteca_v1.sql` e os modelos `templates/controles.csv` e `templates/mapeamentos.csv`.
+- Fonte da biblioteca: `scripts/library_data.py` gera `supabase/library/biblioteca.sql` e os modelos `templates/controles.csv` e `templates/mapeamentos.csv`.
 
 ## Segurança desde o início
 

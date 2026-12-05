@@ -14,7 +14,7 @@ import { LogoutButton } from "../LogoutButton";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biblioteca de controles" };
 
-type Framework = { id: string; code: string; name: string; version: string | null; kind: string; jurisdiction: string | null; licensed: boolean };
+type Framework = { id: string; code: string; name: string; version: string | null; kind: string; jurisdiction: string | null; licensed: boolean; mapping_verified?: boolean };
 type Requirement = { id: string; framework_id: string; ref: string; short_title: string };
 type Control = {
   id: string;
@@ -40,7 +40,7 @@ export default async function BibliotecaPage({
   const { supabase, name, role } = await requireStaff();
 
   const [{ data: fw }, { data: rq }, { data: ct }, { data: mp }] = await Promise.all([
-    supabase.from("frameworks").select("id, code, name, version, kind, jurisdiction, licensed").eq("active", true).order("code"),
+    supabase.from("frameworks").select("*").eq("active", true).order("code"),
     supabase.from("framework_requirements").select("id, framework_id, ref, short_title"),
     supabase.from("controls").select("*").order("code"),
     supabase.from("control_mappings").select("control_id, requirement_id"),
@@ -101,6 +101,9 @@ export default async function BibliotecaPage({
                 <p className="mt-2 text-xs">
                   <span className="font-medium tabular-nums">{total}</span> requisitos mapeados
                   {f.licensed && <span className="text-muted-foreground"> · só IDs (texto protegido)</span>}
+                </p>
+                <p className={cn("mt-1 text-xs", f.mapping_verified ? "text-primary" : "text-muted-foreground")}>
+                  {f.mapping_verified ? "IDs conferidos na fonte oficial" : "Crosswalk do autor, sujeito a revisão"}
                 </p>
               </Link>
             );
@@ -177,13 +180,14 @@ export default async function BibliotecaPage({
 
         {controls.length === 0 && (
           <Card className="p-10 text-center text-sm text-muted-foreground">
-            Nenhum controle. Rode a carga da biblioteca (supabase/library/biblioteca_v1.sql) ou mude o filtro.
+            Nenhum controle. Rode a carga da biblioteca (supabase/library/biblioteca.sql) ou mude o filtro.
           </Card>
         )}
 
         <p className="text-xs text-muted-foreground">
           Textos de controle próprios. ISO/IEC, SOC 2 (AICPA) e CIS aparecem só pelo ID de referência e por um título curto
-          nosso; o texto das normas não é reproduzido.
+          nosso; o texto das normas não é reproduzido. O crosswalk foi elaborado pelo autor do projeto: onde indicado, os IDs
+          foram conferidos na fonte oficial; nos demais, use como referência e valide antes de uma auditoria.
         </p>
       </div>
     </AppShell>

@@ -306,3 +306,134 @@ PROFILES = [
     ("ia", "Fornecedor de IA", "Serviços com modelos de IA", ["NISTAIRMF", "LGPD", "ISO27001"]),
     ("essencial", "Essencial (CIS + NIST)", "Base prática para qualquer fornecedor", ["CIS", "NISTCSF"]),
 ]
+
+# ---------------------------------------------------------------------------
+# Library V2 additions: ISO 27701, ISO 27036, ISO 42001, CSA CCM/CAIQ, NIST SP 800-161
+# ISO and CSA are referenced by ID only (protected / licensed text).
+# ---------------------------------------------------------------------------
+FRAMEWORKS += [
+    ("ISO27701", "ISO/IEC 27701 (privacidade)", "2019 (numeração Anexos A e B)", "norma", "Internacional", None, True, "https://www.iso.org/standard/71670.html"),
+    ("ISO27036", "ISO/IEC 27036 (fornecedores)", "partes 2, 3 e 4", "norma", "Internacional", None, True, "https://www.iso.org/standard/82905.html"),
+    ("ISO42001", "ISO/IEC 42001 (sistema de gestão de IA)", "2023", "norma", "Internacional", "IA", True, "https://www.iso.org/standard/81230.html"),
+    ("CSACCM", "CSA Cloud Controls Matrix / CAIQ", "4", "boa_pratica", "Internacional", "Nuvem", True, "https://cloudsecurityalliance.org/research/cloud-controls-matrix/"),
+    ("NIST800161", "NIST SP 800-161 (C-SCRM)", "Rev. 1", "boa_pratica", "Internacional", None, False, "https://csrc.nist.gov/pubs/sp/800/161/r1/upd1/final"),
+]
+
+REQUIREMENTS += [
+    ("ISO27701", "A.7.2.1", "Finalidade identificada e documentada"),
+    ("ISO27701", "A.7.2.6", "Contrato com operadores"),
+    ("ISO27701", "A.7.2.8", "Registros do tratamento (controlador)"),
+    ("ISO27701", "A.7.3.6", "Acesso, correção e eliminação pelo titular"),
+    ("ISO27701", "A.7.4.5", "Desidentificação e eliminação ao fim do tratamento"),
+    ("ISO27701", "A.7.5.1", "Base para transferência entre jurisdições"),
+    ("ISO27701", "B.8.2.1", "Acordo com o cliente"),
+    ("ISO27701", "B.8.2.2", "Finalidades do operador limitadas"),
+    ("ISO27701", "B.8.4.2", "Devolução, transferência ou descarte"),
+    ("ISO27701", "B.8.5.1", "Base para transferência internacional (operador)"),
+    ("ISO27701", "B.8.5.6", "Divulgação dos subcontratados"),
+    ("ISO27036", "27036-2", "Requisitos para relação com fornecedores"),
+    ("ISO27036", "27036-3", "Cadeia de suprimentos de hardware, software e serviços"),
+    ("ISO27036", "27036-4", "Segurança de serviços em nuvem"),
+    ("ISO42001", "A.3.3", "Relato de preocupações sobre IA"),
+    ("ISO42001", "A.6.2.6", "Operação e monitoramento do sistema de IA"),
+    ("ISO42001", "A.7.3", "Aquisição de dados"),
+    ("ISO42001", "A.7.5", "Proveniência dos dados"),
+    ("ISO42001", "A.10.2", "Divisão de responsabilidades"),
+    ("ISO42001", "A.10.3", "Fornecedores"),
+    ("CSACCM", "GRC-05", "Programa de segurança"),
+    ("CSACCM", "HRS-01", "Verificação de antecedentes"),
+    ("CSACCM", "HRS-10", "Acordos de confidencialidade"),
+    ("CSACCM", "HRS-11", "Treinamento de conscientização"),
+    ("CSACCM", "IAM-05", "Menor privilégio"),
+    ("CSACCM", "IAM-07", "Alteração e revogação de acesso"),
+    ("CSACCM", "IAM-14", "Autenticação forte"),
+    ("CSACCM", "CEK-03", "Criptografia de dados"),
+    ("CSACCM", "DSP-03", "Inventário de dados"),
+    ("CSACCM", "DSP-12", "Limitação de finalidade"),
+    ("CSACCM", "DSP-13", "Suboperadores de dados pessoais"),
+    ("CSACCM", "DSP-16", "Retenção e eliminação"),
+    ("CSACCM", "DSP-19", "Localização dos dados"),
+    ("CSACCM", "LOG-02", "Proteção dos logs"),
+    ("CSACCM", "LOG-03", "Monitoramento e alertas"),
+    ("CSACCM", "TVM-03", "Prazo de correção de vulnerabilidades"),
+    ("CSACCM", "TVM-06", "Teste de intrusão"),
+    ("CSACCM", "AIS-04", "Desenvolvimento seguro de aplicações"),
+    ("CSACCM", "SEF-03", "Planos de resposta a incidentes"),
+    ("CSACCM", "SEF-07", "Notificação de violação"),
+    ("CSACCM", "BCR-08", "Backup"),
+    ("CSACCM", "BCR-09", "Plano de resposta a desastres"),
+    ("CSACCM", "STA-09", "Acordo contratual do serviço"),
+    ("CSACCM", "STA-12", "Conformidade com o acordo de serviço"),
+    ("CSACCM", "STA-14", "Avaliação de segurança da cadeia"),
+    ("NIST800161", "SR-2", "Plano de gestão de risco da cadeia"),
+    ("NIST800161", "SR-6", "Avaliação e revisão de fornecedores"),
+    ("NIST800161", "SR-8", "Acordos de notificação"),
+    ("NIST800161", "SR-12", "Descarte de componentes"),
+    ("NIST800161", "SA-4", "Requisitos na aquisição"),
+    ("NIST800161", "SA-9", "Serviços de sistemas externos"),
+    ("NIST800161", "PS-7", "Pessoal externo"),
+    ("NIST800161", "IA-2", "Identificação e autenticação"),
+    ("NIST800161", "SC-8", "Proteção na transmissão"),
+    ("NIST800161", "SC-28", "Proteção em repouso"),
+    ("NIST800161", "CP-9", "Backup do sistema"),
+    ("NIST800161", "RA-5", "Monitoramento de vulnerabilidades"),
+    ("NIST800161", "CA-8", "Teste de intrusão"),
+    ("NIST800161", "IR-6", "Relato de incidentes"),
+]
+
+EXTRA_MAPPINGS = {
+    "TP-GOV-01": {"CSACCM": ["GRC-05"]},
+    "TP-PES-01": {"CSACCM": ["HRS-11"]},
+    "TP-PES-02": {"CSACCM": ["HRS-01", "HRS-10"], "NIST800161": ["PS-7"]},
+    "TP-IAM-01": {"CSACCM": ["IAM-14"], "NIST800161": ["IA-2"]},
+    "TP-IAM-02": {"CSACCM": ["IAM-14"]},
+    "TP-IAM-03": {"CSACCM": ["IAM-07"]},
+    "TP-IAM-04": {"CSACCM": ["IAM-05"]},
+    "TP-DAD-01": {"CSACCM": ["DSP-03"], "ISO27701": ["A.7.2.8"]},
+    "TP-DAD-02": {"CSACCM": ["DSP-19"], "ISO27036": ["27036-4"]},
+    "TP-DAD-03": {"ISO27036": ["27036-4"]},
+    "TP-CRI-01": {"NIST800161": ["SC-8"]},
+    "TP-CRI-02": {"CSACCM": ["CEK-03"], "NIST800161": ["SC-28"]},
+    "TP-OPS-01": {"CSACCM": ["LOG-02"]},
+    "TP-OPS-02": {"CSACCM": ["LOG-03"]},
+    "TP-VUL-01": {"CSACCM": ["TVM-03"], "NIST800161": ["RA-5"]},
+    "TP-VUL-02": {"CSACCM": ["TVM-06"], "NIST800161": ["CA-8"]},
+    "TP-DEV-01": {"CSACCM": ["AIS-04"]},
+    "TP-INC-01": {"CSACCM": ["SEF-03"]},
+    "TP-INC-02": {"CSACCM": ["SEF-07"], "NIST800161": ["SR-8", "IR-6"]},
+    "TP-BCP-01": {"CSACCM": ["BCR-08"], "NIST800161": ["CP-9"]},
+    "TP-BCP-02": {"CSACCM": ["BCR-09"]},
+    "TP-TER-01": {"CSACCM": ["STA-14"], "ISO27036": ["27036-2", "27036-3"], "NIST800161": ["SR-2", "SR-6"], "ISO27701": ["B.8.5.6"]},
+    "TP-TER-02": {"CSACCM": ["STA-09"], "ISO27036": ["27036-2"], "NIST800161": ["SA-4", "SA-9"], "ISO27701": ["A.7.2.6", "B.8.2.1"]},
+    "TP-TER-03": {"CSACCM": ["STA-12"], "NIST800161": ["SA-9"]},
+    "TP-PRI-01": {"ISO27701": ["A.7.3.6"]},
+    "TP-PRI-02": {"CSACCM": ["DSP-12"], "ISO27701": ["A.7.2.1", "B.8.2.2"]},
+    "TP-PRI-03": {"ISO27701": ["A.7.5.1", "B.8.5.1"], "CSACCM": ["DSP-13"]},
+    "TP-SAI-01": {"CSACCM": ["DSP-16"], "ISO27701": ["A.7.4.5", "B.8.4.2"], "ISO27036": ["27036-2"], "NIST800161": ["SR-12"]},
+    "TP-IA-01": {"ISO42001": ["A.7.3", "A.10.3"]},
+    "TP-IA-02": {"ISO42001": ["A.7.5"]},
+    "TP-IA-03": {"ISO42001": ["A.10.2", "A.10.3", "A.6.2.6"]},
+    "TP-GOV-02": {"ISO42001": []},
+}
+
+_idx = {c[0]: c for c in CONTROLS}
+for _code, _extra in EXTRA_MAPPINGS.items():
+    for _fw, _refs in _extra.items():
+        if _refs:
+            _idx[_code][8].setdefault(_fw, []).extend(r for r in _refs if r not in _idx[_code][8].get(_fw, []))
+
+# A.3.3 (reporting concerns) fits the incident notice control for AI vendors.
+_idx["TP-INC-02"][8].setdefault("ISO42001", []).append("A.3.3")
+
+PROFILES += [
+    ("privacidade_iso", "Privacidade (ISO 27701 + LGPD)", "Operador ou controlador de dados pessoais", ["ISO27701", "LGPD"]),
+    ("nuvem", "Nuvem (CSA CAIQ)", "Provedores de nuvem e SaaS", ["CSACCM", "ISO27001", "ISO27036"]),
+    ("cadeia", "Cadeia de suprimentos (NIST 800-161)", "Foco em risco da cadeia de suprimentos", ["NIST800161", "NISTCSF", "ISO27036"]),
+]
+# The AI profile now also carries ISO 42001.
+PROFILES[:] = [(p[0], p[1], p[2], p[3] + ["ISO42001"]) if p[0] == "ia" else p for p in PROFILES]
+
+# Frameworks whose IDs and meanings were checked against the official public text
+# (NIST CSWP 29 for CSF 2.0, planalto.gov.br for LGPD, CMN 4.893 consolidated text).
+# The others are the author's crosswalk, shown in the app as "sujeito a revisão".
+VERIFIED = {"NISTCSF", "LGPD", "CMN4893"}
