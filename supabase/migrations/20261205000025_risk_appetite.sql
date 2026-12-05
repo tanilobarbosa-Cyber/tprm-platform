@@ -23,7 +23,8 @@
 --   (SQL Editor path) and marked as such. Change them in the app through
 --   the proposal + committee approval flow.
 --
--- SYNTHETIC DATA ONLY. Run once in Supabase > SQL Editor, after 024.
+-- SYNTHETIC DATA ONLY. Run once in Supabase > SQL Editor, after 021 (independent
+-- of 022 to 024, which touch questionnaires only).
 -- =====================================================================
 
 begin;
