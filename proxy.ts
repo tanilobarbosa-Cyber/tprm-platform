@@ -6,6 +6,19 @@ import { supabaseEnv } from "./lib/supabase/env";
 // protected area for anyone not signed in. MFA (aal2) is checked again
 // on the page itself and, for data, by RLS in the database.
 export async function proxy(request: NextRequest) {
+  try {
+    return await handle(request);
+  } catch (err) {
+    // Shows up in Vercel > Project > Logs. Never includes secret values.
+    console.error("[proxy]", err instanceof Error ? err.message : "unknown error");
+    return new NextResponse(
+      "Erro de configuração do servidor. Veja Vercel > Logs, mensagem [proxy].",
+      { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } },
+    );
+  }
+}
+
+async function handle(request: NextRequest) {
   let response = NextResponse.next({ request });
   const { url, key } = supabaseEnv();
 

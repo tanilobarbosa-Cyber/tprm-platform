@@ -9,6 +9,16 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+// Build-time guard: a secret key in a NEXT_PUBLIC_ variable would be baked
+// into the JavaScript sent to every browser. Fail the build instead.
+const publicKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
+if (publicKey.startsWith("sb_secret_") || publicKey.includes("service_role")) {
+  throw new Error(
+    "BUILD BLOCKED: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY contains a SECRET key. " +
+      "Use the sb_publishable_ key and rotate the secret in Supabase.",
+  );
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
