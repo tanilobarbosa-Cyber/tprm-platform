@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Library,
   ShieldAlert,
+  Stamp,
   UserLock,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -15,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 const nav = [
   { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
   { href: "/painel/fornecedores", label: "Fornecedores", icon: Building2, ready: true },
+  { href: "/painel/aprovacoes", label: "Aprovações", icon: Stamp, ready: true },
   { href: "#", label: "Riscos", icon: ShieldAlert, ready: false },
   { href: "#", label: "Avaliações", icon: ClipboardList, ready: false },
   { href: "#", label: "Privacidade", icon: UserLock, ready: false },

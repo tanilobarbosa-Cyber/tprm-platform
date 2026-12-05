@@ -10,6 +10,7 @@ import { Select } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { LogoutButton } from "../LogoutButton";
 import { requireStaff } from "@/lib/vendors/session";
+import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LEVEL_CLASS, LEVEL_LABEL, riskLevel, STATUS, TIER_CLASS, TIER_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
@@ -63,7 +64,7 @@ export default async function FornecedoresPage({
   const overdue = rows.filter((r) => r.next_review_at && r.next_review_at < today).length;
 
   return (
-    <AppShell active="/painel/fornecedores" user={{ name, role: role ?? "sem papel" }} logout={<LogoutButton />}>
+    <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -72,9 +73,11 @@ export default async function FornecedoresPage({
               Inventário com tier calculado no banco, marca de crítico e riscos abertos.
             </p>
           </div>
-          <Link href="/painel/fornecedores/novo" className={buttonVariants()}>
-            <Plus aria-hidden="true" /> Novo fornecedor
-          </Link>
+          {(role === "admin" || role === "analyst") && (
+            <Link href="/painel/fornecedores/novo" className={buttonVariants()}>
+              <Plus aria-hidden="true" /> Novo fornecedor
+            </Link>
+          )}
         </div>
 
         <FlashMessage erro={sp.erro} ok={sp.ok} />

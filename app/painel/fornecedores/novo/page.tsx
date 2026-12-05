@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app/app-shell";
 import { FlashMessage } from "@/components/vendors/flash";
 import { VendorForm } from "@/components/vendors/vendor-form";
 import { requireStaff } from "@/lib/vendors/session";
+import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../../LogoutButton";
 import { createVendor } from "../actions";
 
@@ -18,7 +19,7 @@ export default async function NovoFornecedorPage({
   const sp = await searchParams;
   const { name, role } = await requireStaff();
   return (
-    <AppShell active="/painel/fornecedores" user={{ name, role: role ?? "sem papel" }} logout={<LogoutButton />}>
+    <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <p className="text-sm text-muted-foreground">

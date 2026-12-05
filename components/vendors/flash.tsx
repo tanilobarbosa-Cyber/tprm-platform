@@ -6,8 +6,9 @@ const OK: Record<string, string> = {
   salvo: "Alterações salvas e registradas na trilha de auditoria.",
   criticidade: "Criticidade atualizada e registrada na auditoria.",
   risco: "Risco registrado.",
-  aceite: "Pedido de aceite enviado. Outra pessoa precisa decidir.",
-  decisao: "Decisão registrada.",
+  aceite: "Pedido de aceite enviado para a alçada certa.",
+  decisao: "Assinatura registrada na trilha de auditoria.",
+  dono: "Dono do risco definido.",
   limpo: "Dados de demonstração removidos.",
 };
 

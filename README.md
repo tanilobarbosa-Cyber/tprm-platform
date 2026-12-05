@@ -32,6 +32,20 @@ Prints gerados com dados sintéticos (QR code de demonstração, usuário "Admin
 - **Aceite de risco com segregação de funções**: quem registrou o risco ou pediu o aceite não decide; validade de no máximo 12 meses; só o aceite aprovado muda o risco para "aceito". Regras no banco, testadas.
 - **Dados de demonstração** em `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios, e-mails só em `@example.com` (o banco recusa outro domínio em dados demo), botão de limpeza só para admin.
 
+### Matriz de alçada para aceite de risco
+
+| Fila do aprovador | Aceite com dois níveis |
+|---|---|
+| ![Aprovações](docs/screenshots/i1b-aprovacoes.png) | ![Alçada](docs/screenshots/i1b-aceite-alcada.png) |
+
+| Risco residual | Quem aprova | Validade máxima |
+|---|---|---|
+| Baixo / moderado (1–9) | Dono do risco | 12 meses |
+| Alto (10–16) | Dono do risco + CISO | 6 meses |
+| Crítico (20–25) ou fornecedor crítico | Dono do risco + comitê/diretoria | 3 meses |
+
+O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, impede que quem registrou ou pediu assine, impede a mesma pessoa em dois níveis, e grava cada assinatura (que não pode ser editada nem apagada) na trilha de auditoria.
+
 ## Stack
 
 - Next.js (App Router) na Vercel (plano Hobby)

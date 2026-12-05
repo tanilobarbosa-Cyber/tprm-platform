@@ -109,3 +109,24 @@ export const TIER_CLASS: Record<number, string> = {
   2: LEVEL_CLASS.medio,
   3: LEVEL_CLASS.baixo,
 };
+
+export const ROLE_LABEL: Record<string, string> = {
+  admin: "Administrador",
+  analyst: "Analista de risco",
+  risk_owner: "Dono de risco",
+  ciso: "CISO",
+  committee: "Comitê / diretoria",
+};
+
+export const APPROVAL_LEVEL: Record<string, string> = {
+  owner: "Dono do risco",
+  ciso: "CISO",
+  committee: "Comitê / diretoria",
+};
+
+/** Mirrors the database rule (migration 003); the database is the one that enforces it. */
+export function approvalRule(residual: number, vendorCritical: boolean): { levels: string[]; months: number } {
+  if (residual >= 20 || vendorCritical) return { levels: ["owner", "committee"], months: 3 };
+  if (residual >= 10) return { levels: ["owner", "ciso"], months: 6 };
+  return { levels: ["owner"], months: 12 };
+}
