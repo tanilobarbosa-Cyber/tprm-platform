@@ -1,5 +1,6 @@
 "use server";
 
+import { sendEmailsSoon } from "@/lib/email/outbox";
 import { redirect } from "next/navigation";
 import { createAnonClient } from "@/lib/supabase/anon";
 
@@ -14,6 +15,7 @@ function portalError(message: string | undefined): string {
 
 /** Vendor sends evidence for one action. The database checks the token, the vendor and the status on every call. */
 export async function submitActionEvidence(token: string, actionId: string, fd: FormData) {
+  sendEmailsSoon();
   if (!TOKEN.test(token) || !UUID.test(actionId)) redirect("/portal/invalido");
   const { error } = await createAnonClient().rpc("portal_action_submit", {
     p_token: token,

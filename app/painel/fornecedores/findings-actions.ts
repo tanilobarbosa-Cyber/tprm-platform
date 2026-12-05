@@ -1,5 +1,6 @@
 "use server";
 
+import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -136,6 +137,7 @@ export async function linkFindingRisk(vendorId: string, findingId: string, fd: F
 const ACTION_NEXT = ["em_andamento", "aguardando_validacao", "concluida", "cancelada"] as const;
 
 export async function addAction(vendorId: string, fd: FormData) {
+  sendEmailsSoon();
   check(vendorId);
   const target = text(fd, "target", 40);
   const [kind, targetId] = target.split(":");
@@ -161,6 +163,7 @@ export async function addAction(vendorId: string, fd: FormData) {
 }
 
 export async function moveAction(vendorId: string, actionId: string, fd: FormData) {
+  sendEmailsSoon();
   check(vendorId, actionId);
   const status = text(fd, "status", 25) as (typeof ACTION_NEXT)[number];
   if (!ACTION_NEXT.includes(status)) back(vendorId, "erro", "Status inválido.");
@@ -235,6 +238,7 @@ export async function revokeActionLink(vendorId: string) {
 }
 
 export async function setActionVisibility(vendorId: string, actionId: string, visible: boolean) {
+  sendEmailsSoon();
   check(vendorId, actionId);
   const { supabase } = await requireStaff();
   const { error } = await supabase

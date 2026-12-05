@@ -1,5 +1,6 @@
 "use server";
 
+import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,7 @@ function vendorError(message: string | undefined): string {
 
 /** The database checks that the action belongs to the signed-in contact's vendor. */
 export async function vendorSubmitEvidence(actionId: string, fd: FormData) {
+  sendEmailsSoon();
   if (!UUID.test(actionId)) redirect("/fornecedor");
   const supabase = await createClient();
   const { error } = await supabase.rpc("vendor_action_submit", {

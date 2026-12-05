@@ -111,6 +111,8 @@ Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, al
 
 **Notificações (migração 012):** um sino no portal do fornecedor e no painel interno. Fornecedor: questionário novo, ação nova, ação devolvida, evidência validada e prazo em 7/3/1 dias. Analista: questionário respondido e evidência para validar. Geradas por gatilhos no banco (ninguém digita), lidas só por funções que devolvem as do próprio usuário; a mesma tabela é a fila de e-mail do próximo passo.
 
+**E-mail (migração 013):** o servidor envia a fila pelo **Gmail do projeto** (SMTP com senha de app), logo depois da ação que gerou a notificação e numa rodada diária de segurança (Vercel Cron). O servidor não tem chave de serviço do Supabase: usa uma **chave da fila** (só o hash fica no banco, gerada por `rotate_outbox_key()`). Domínios sintéticos (`example.com`, `.test`) nunca recebem; limite de 400 envios por dia; nenhum log com destinatário ou conteúdo. Risco aceito: remetente Gmail pode cair no spam; domínio próprio com SPF/DKIM/DMARC fica para a versão da empresa.
+
 ### 5.2 Domínios, controles e pesos (risco residual)
 
 > A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
@@ -205,6 +207,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.12 | 2026-12-05 | E-mail das notificações pelo Gmail do projeto, com fila protegida por chave |
 | 1.11 | 2026-12-05 | Notificações no portal e no painel (sino), com fila para e-mail |
 | 1.10 | 2026-12-05 | Portal do fornecedor com login por código no e-mail, contatos e painel "O que fazer" |
 | 1.9 | 2026-12-05 | Plano de ação no portal do fornecedor, com link próprio e envio de evidência |

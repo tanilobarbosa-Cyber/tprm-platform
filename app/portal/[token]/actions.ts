@@ -1,5 +1,6 @@
 "use server";
 
+import { sendEmailsSoon } from "@/lib/email/outbox";
 import { redirect } from "next/navigation";
 import { createAnonClient } from "@/lib/supabase/anon";
 
@@ -14,6 +15,7 @@ function portalError(message: string | undefined): string {
 
 /** Saves every answered question; with intent=enviar, also submits. The database validates the token on each call. */
 export async function savePortal(token: string, fd: FormData) {
+  sendEmailsSoon();
   if (!TOKEN.test(token)) redirect("/portal/invalido");
   const supabase = createAnonClient();
   const positions = fd.getAll("position").map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 1000);
