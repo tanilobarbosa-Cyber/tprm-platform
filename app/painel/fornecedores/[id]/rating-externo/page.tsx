@@ -12,12 +12,12 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../LogoutButton";
-import { runExternalScan, setVendorDomain } from "../../external-actions";
+import { runExternalScan, setVendorDomain } from "../../external-rating-actions";
 
 export const dynamic = "force-dynamic";
 // The manual run collects public data (DNS, one HTTPS request, crt.sh): give it time.
 export const maxDuration = 60;
-export const metadata: Metadata = { title: "Nota externa" };
+export const metadata: Metadata = { title: "Rating externo" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fmt = (d: string) => new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
@@ -68,7 +68,7 @@ const GRADE_CLS: Record<string, string> = {
   E: "bg-destructive/10 text-destructive",
 };
 
-export default async function NotaExternaPage({
+export default async function RatingExternoPage({
   params,
   searchParams,
 }: {
@@ -100,13 +100,14 @@ export default async function NotaExternaPage({
         <div>
           <p className="text-sm text-muted-foreground">
             <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> ›{" "}
-            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Nota externa
+            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Rating externo
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Nota externa (de fora para dentro)</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Rating externo (de fora para dentro)</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Visão parcial, só com dados públicos do domínio: DNS, certificados públicos (crt.sh), uma conexão HTTPS e os
-            cabeçalhos da página inicial. Sem varredura de portas ou de vulnerabilidades e sem acesso aos subdomínios. Não
-            substitui a avaliação por questionário.
+            Nota automática da <strong>fachada pública</strong> do fornecedor, no estilo SecurityScorecard e BitSight, calculada só com dados
+            públicos do domínio: DNS, certificados públicos (crt.sh), uma conexão HTTPS e os cabeçalhos da página inicial. Sem varredura de
+            portas ou de vulnerabilidades e sem acesso aos subdomínios. É um <strong>sinal de alerta</strong>: não vê os controles internos e não
+            decide sozinho. A decisão fica no <Link href={`/painel/fornecedores/${id}/perfil-risco`} className="text-primary hover:underline">perfil de risco</Link>.
           </p>
         </div>
 
@@ -138,7 +139,7 @@ export default async function NotaExternaPage({
             <p className="text-sm text-muted-foreground">Leva até 30 segundos. Limite de 1 análise a cada 10 minutos; a rodada automática é semanal.</p>
             {staff && (
               <form action={runExternalScan.bind(null, id)}>
-                <Button type="submit" size="sm" disabled={!vendor.domain}>Calcular nota externa</Button>
+                <Button type="submit" size="sm" disabled={!vendor.domain}>Calcular rating externo</Button>
               </form>
             )}
           </Card>
@@ -241,7 +242,7 @@ export default async function NotaExternaPage({
             <Card className="overflow-x-auto p-5">
               <h2 className="mb-3 font-semibold">Histórico</h2>
               <table className="w-full text-sm">
-                <caption className="sr-only">Histórico da nota externa</caption>
+                <caption className="sr-only">Histórico do rating externo</caption>
                 <thead className="border-b text-left text-muted-foreground">
                   <tr>
                     <th scope="col" className="py-2 pr-3 font-medium">Data</th>

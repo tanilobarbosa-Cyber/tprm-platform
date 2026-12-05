@@ -7,7 +7,7 @@
 1. **Multi-framework e customizável.** Biblioteca única de controles mapeada para normas, regulações e boas práticas; a empresa combina os frameworks que precisa e adiciona controles próprios.
 2. **Reproduzível em empresas reais.** Qualquer equipe de GRC deve conseguir subir a própria cópia (fork + Vercel + Supabase), trocar o catálogo de controles, os pesos e as cláusulas, e usar com os próprios dados **no próprio ambiente**. O repositório público só tem dados sintéticos.
 3. **Ciclo de vida completo de TPRM.** Do planejamento ao encerramento do fornecedor, cada etapa com dono, evidência e trilha de auditoria.
-4. **Scorecard do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
+4. **Perfil de risco do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
 5. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
 6. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
 7. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
@@ -144,7 +144,8 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Nota de privacidade separada da nota de segurança** no scorecard (I3).
 - **Aceite:** fornecedor com 2+ critérios de RIPD e sem RIPD concluído aparece no KRI; a base legal é obrigatória para fechar a avaliação; atividade do ROPA sem operador cadastrado gera alerta.
 
-### I3 — Scorecard do fornecedor · *Avaliação e decisão*
+### I3 — Perfil de risco do fornecedor (antes "scorecard") · *Avaliação e decisão*
+- **Nomes (SPEC 5.1f):** *rating externo* = de fora para dentro, automático; *avaliação do questionário* = o que o fornecedor declara; *qualidade da evidência* = o quanto comprova; *perfil de risco* = a tela que cruza tudo e registra a decisão. Entregue nas migrações 017, 018 e 019.
 - **Entrega:** página de scorecard por fornecedor com:
   - **duas dimensões, lado a lado:**
     - **quantitativa:** nota por domínio (0–100) com peso, nota final ponderada e conceito;

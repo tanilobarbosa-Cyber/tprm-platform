@@ -14,10 +14,10 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../LogoutButton";
-import { approveDecision, decideVendor } from "../../scorecard-actions";
+import { approveDecision, decideVendor } from "../../risk-profile-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Scorecard" };
+export const metadata: Metadata = { title: "Perfil de risco" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString("pt-BR") : "–");
@@ -63,7 +63,7 @@ type Decision = {
   exception_valid_until: string | null;
 };
 
-export default async function ScorecardPage({
+export default async function PerfilRiscoPage({
   params,
   searchParams,
 }: {
@@ -94,12 +94,13 @@ export default async function ScorecardPage({
         <div>
           <p className="text-sm text-muted-foreground">
             <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> ›{" "}
-            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Scorecard
+            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Perfil de risco
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Scorecard do fornecedor</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Perfil de risco do fornecedor</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            O que o fornecedor <strong>diz</strong> (questionário), a <strong>qualidade da evidência</strong> e o que se <strong>vê de fora</strong> (nota
-            externa), lado a lado. O cálculo é feito no banco; a decisão guarda uma foto da nota naquele momento.
+            Junta as fontes num só lugar: a <strong>avaliação do questionário</strong> (o que o fornecedor declara), a <strong>qualidade da
+            evidência</strong> (o quanto ele comprova) e o <strong>rating externo</strong> (o que se vê de fora). Mostra onde elas se contradizem, o
+            veredito calculado e a decisão. Quem decide o veredito é a avaliação do questionário; o rating externo é um sinal de alerta.
           </p>
         </div>
         <FlashMessage erro={sp.erro} ok={sp.ok} />
@@ -170,7 +171,7 @@ export default async function ScorecardPage({
       {/* Headline: three sources side by side */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="flex flex-col items-center gap-2 p-6 text-center">
-          <p className="text-xs text-muted-foreground">O que diz (questionário)</p>
+          <p className="text-xs text-muted-foreground">Avaliação do questionário · o que declara</p>
           <p className="text-5xl font-semibold tabular-nums">{s.final_score ?? "–"}</p>
           {s.grade && <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", GRADE_CLASS[s.grade])}>Conceito {s.grade}</span>}
           <p className="text-xs text-muted-foreground">Segurança {s.security_score ?? "–"} · Privacidade {s.privacy_score ?? "–"}</p>
@@ -181,7 +182,7 @@ export default async function ScorecardPage({
           )}
         </Card>
         <Card className="flex flex-col items-center gap-2 p-6 text-center">
-          <p className="text-xs text-muted-foreground">Qualidade da evidência</p>
+          <p className="text-xs text-muted-foreground">Qualidade da evidência · o que comprova</p>
           <p className="text-5xl font-semibold tabular-nums">{s.evidence.pct != null ? `${s.evidence.pct}%` : "–"}</p>
           {s.confidence && (
             <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", s.confidence === "alta" ? "bg-success/12 text-success" : "bg-warning/15 text-warning")}>
@@ -193,12 +194,12 @@ export default async function ScorecardPage({
           </p>
         </Card>
         <Card className="flex flex-col items-center gap-2 p-6 text-center">
-          <p className="text-xs text-muted-foreground">O que se vê de fora (nota externa)</p>
+          <p className="text-xs text-muted-foreground">Rating externo · o que se vê de fora</p>
           <p className="text-5xl font-semibold tabular-nums">{s.external?.score ?? "–"}</p>
           {s.external?.grade && <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", GRADE_CLASS[s.external.grade])}>Conceito {s.external.grade}</span>}
           <p className="text-xs text-muted-foreground">
-            {s.external ? `${s.external.domain} · ${fmt(s.external.scanned_at)}` : "Sem análise externa"} ·{" "}
-            <Link href={`/painel/fornecedores/${id}/externa`} className="text-primary hover:underline">abrir</Link>
+            {s.external ? `${s.external.domain} · ${fmt(s.external.scanned_at)}` : "Domínio não analisado"} ·{" "}
+            <Link href={`/painel/fornecedores/${id}/rating-externo`} className="text-primary hover:underline">abrir</Link>
           </p>
         </Card>
       </div>
@@ -211,10 +212,10 @@ export default async function ScorecardPage({
       )}
       {s.divergences.length > 0 && (
         <Card className="space-y-2 border-warning/50 p-5">
-          <h2 className="flex items-center gap-2 font-semibold"><Globe className="size-4" aria-hidden="true" /> Declarado × visto de fora ({s.divergences.length})</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><Globe className="size-4" aria-hidden="true" /> Contradições: declarado × visto de fora ({s.divergences.length})</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {s.divergences.map((d, i) => (
-              <li key={i}>{d.title}{d.code && <span className="text-muted-foreground"> · {d.code}</span>}{d.external != null && <span className="text-muted-foreground"> · nota externa {d.external}</span>}</li>
+              <li key={i}>{d.title}{d.code && <span className="text-muted-foreground"> · {d.code}</span>}{d.external != null && <span className="text-muted-foreground"> · rating externo {d.external}</span>}</li>
             ))}
           </ul>
         </Card>
@@ -222,7 +223,8 @@ export default async function ScorecardPage({
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-5 lg:col-span-2">
-          <h2 className="mb-3 font-semibold">Nota por domínio</h2>
+          <h2 className="font-semibold">Avaliação do questionário por domínio</h2>
+          <p className="mb-3 text-xs text-muted-foreground">Nota de cada resposta: Sim 100, Parcial 50, Não 0, N/A fora; evidência que contradiz zera a pergunta.</p>
           <ul className="space-y-3">
             {s.domains.map((d) => (
               <li key={d.domain}>
