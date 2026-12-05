@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.6 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.7 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -86,6 +86,21 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Regras do formulário:** resposta **Sim ou Parcial exige evidência** anexada; **N/A exige justificativa técnica**; campos obrigatórios bloqueiam o envio; evidência de preferência em PDF; nome do arquivo ligado à pergunta.
 - **Dados gerais do serviço** (primeira seção): contato técnico, **URL técnica** do serviço (não o site institucional), modelo (SaaS, PaaS, IaaS, on-premise, híbrido), quem administra, necessidade de VPN, subcontratados, dados tratados e sensíveis, resumo da integração, endpoints, portas e protocolos, **localização dos dados**. O sistema alerta quando a URL técnica está fora do domínio principal informado.
 - **Questionário por tipo de solução:** modelos para SaaS, integração (API, banco de dados, ERP), conectividade (VPN), on-premise e **soluções de IA**; o tipo é escolhido no tiering.
+- **Revisão de arquitetura e fluxo de dados** (para fornecedor com integração): o fornecedor envia o diagrama ou o analista desenha um simples na tela (sistemas, setas e o que passa em cada seta). Cada integração vira um registro com **cenário**, sentido, dados trafegados e classificação (público, interno, confidencial, pessoal, sensível), volume e frequência.
+- **Cenários de integração e perguntas específicas:**
+
+| Cenário | Exemplo sintético | Perguntas-chave |
+|---|---|---|
+| API direta (REST, SOAP, GraphQL) | "Fornecedor Alfa" lê pedidos do ERP via API | Como autentica (OAuth 2.0 client credentials, mTLS, chave estática)? Rotação e validade da credencial? Escopos mínimos? TLS 1.2+? Limite de chamadas? Lista de IPs? Logs de acesso e retenção? |
+| Conector de mercado ou iPaaS | conector pronto entre um ERP (por exemplo SAP) e um SaaS, via plataforma de integração | Quem mantém o conector (fabricante, fornecedor, terceiro)? Onde ele roda e onde guarda credenciais? Usa usuário técnico com perfil mínimo no ERP? Os dados passam ou ficam armazenados na plataforma? Subcontratado entra no ROPA? |
+| SaaS isolado | "Beta Analytics" recebe uploads de planilhas | Onde ficam os dados (país e região)? SSO e MFA para nossos usuários? Isolamento entre clientes? Exportação e eliminação no fim do contrato? |
+| Add-on ou plugin dentro de um sistema nosso | extensão instalada no ERP ou no pacote de escritório | Que permissões pede na instalação? Roda com o usuário logado ou com conta de serviço? Envia dados para fora? Como recebe atualizações e quem aprova? Tem assinatura de código? |
+| Troca de arquivos (SFTP, bucket) | arquivo diário de folha sintética | Chave SSH ou certificado (não senha)? Arquivo criptografado? Quem apaga e quando? |
+| Acesso de rede (VPN site-to-site ou acesso remoto) | suporte do fornecedor ao servidor on-premise | **Precisa mesmo de VPN?** Acesso por usuário nominal com MFA, sem conta compartilhada? Segmentação (só os IPs e portas necessários)? Janela de acesso e gravação de sessão? Revogação no offboarding? |
+| Agente instalado on-premise | agente de coleta no servidor | Roda com qual privilégio? Abre porta de entrada ou só conexão de saída? Atualização automática assinada? |
+
+- **Regras automáticas:** dado sensível + chave estática sem rotação → achado alto; VPN com conta compartilhada → achado alto; add-on que envia dados para fora sem constar no contrato → achado e tarefa de atualizar o ROPA; integração com dado pessoal alimenta o ROPA e a triagem de RIPD.
+- **IA (I5):** lê o diagrama e aponta lacunas (por exemplo "a seta com CPF não indica criptografia"); o analista confirma.
 - **Portal do fornecedor:** o fornecedor responde por um **link mágico** só daquele questionário, sem criar conta. O token é aleatório, guardado só como hash, expira no prazo e pode ser revogado; tentativas têm limite.
 - **Lembretes:** automáticos em D-7, D-3, D-1 e no vencimento, por e-mail (serviço com plano gratuito, por exemplo Resend), com cópia ao dono interno. Tudo registrado na trilha de auditoria (enviado, aberto, lembrado, reenviado, prorrogado).
 - **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
@@ -159,6 +174,8 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 | KRI | Críticos com risco residual alto | fornecedores críticos com risco residual alto ou crítico | tendência de queda |
 | KRI | Riscos aceitos vencidos | aceites de risco com validade expirada e sem revisão | 0 |
 | KRI | Concentração | % de processos essenciais que dependem de um único fornecedor | acompanhar |
+| KRI | Integrações frágeis | integrações com dado pessoal ou sensível sem autenticação forte (OAuth, mTLS ou certificado) ou sem TLS 1.2+ | 0 |
+| KRI | Acessos remotos sem MFA | VPN ou acesso remoto de fornecedor sem usuário nominal com MFA | 0 |
 | KRI | Achados vencidos | achados abertos com `due_date` < hoje, por severidade | 0 críticos |
 | KRI | Dado sensível sem evidência forte | fornecedores com dado sensível cuja criptografia foi "só declara" ou pior | 0 |
 | KRI | Questionários vencidos | enviados sem resposta após o prazo, por tier | 0 Tier 1 |

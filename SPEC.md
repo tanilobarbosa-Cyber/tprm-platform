@@ -62,6 +62,8 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `criticality_answers` | `vendor_id`, `essential_process`, `hard_to_replace`, `no_alternative`, `downtime_over_tolerance`, `sensitive_data_at_scale`, `regulatory_relevant`, `suggested_critical` |
 | `vendor_risks` | `vendor_id`, `finding_id` (opcional), `title`, `category`, `likelihood` (1–5), `impact` (1–5), `inherent_score`, `existing_controls`, `residual_likelihood`, `residual_impact`, `residual_score`, `response` (`tratar`/`aceitar`/`evitar`/`transferir`), `owner_name`, `due_date`, `status` (`aberto`/`em_tratamento`/`aceito`/`encerrado`) |
 | `risk_acceptances` | `risk_id`, `requested_by`, `approved_by` (≠ `requested_by`), `justification`, `valid_until`, `decided_at` |
+| `integrations` | `vendor_id`, `scenario` (`api`/`conector`/`saas`/`addon`/`arquivo`/`rede_vpn`/`agente`), `direction` (`envia`/`recebe`/`ambos`), `auth_method`, `credential_rotation_days`, `tls_min`, `ip_allowlist`, `needs_vpn`, `named_users_mfa`, `diagram_evidence_id` |
+| `data_flows` | `integration_id`, `source`, `destination`, `data_categories`, `classification` (`publico`/`interno`/`confidencial`/`pessoal`/`sensivel`), `volume`, `frequency`, `ropa_activity_id` |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `before` (jsonb), `after` (jsonb), `ip_hash`, `at` — **append-only** |
 
 ## 5. Critérios de risco
@@ -180,6 +182,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.7 | 2026-12-05 | Revisão de arquitetura e fluxo de dados, cenários de integração (API, conector de mercado, SaaS, add-on, arquivo, VPN, agente) com perguntas próprias e regras automáticas, novos KRIs |
 | 1.6 | 2026-12-05 | Marca de fornecedor crítico separada do tier, plano de saída, registro de riscos de terceiros com probabilidade × impacto, aceite de risco com segregação de funções, matriz de calor, novos KRIs |
 | 1.5 | 2026-12-05 | Convite por e-mail e formulário alternativo DOCX/PDF, questionário por tipo de solução, triangulação com telemetria externa e nota híbrida, vereditos por faixa, SLA de remediação, visão executiva, avaliação de fornecedores de IA |
 | 1.4 | 2026-12-05 | ROPA ligado a fornecedores, triagem de RIPD (WP248), régua de incidentes, certificação e SoA do fornecedor, ISO 27701, SGSI e SoA da própria plataforma |
