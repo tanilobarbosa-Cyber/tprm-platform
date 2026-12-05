@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotificationBell } from "@/components/notifications/bell";
 import {
   BarChart3,
   Building2,
@@ -86,6 +87,7 @@ export function AppShell({
             <Brand className="text-sm" />
           </Link>
           <div className="ml-auto flex items-center gap-3">
+            <NotificationBell />
             <div className="text-right leading-tight">
               <p className="text-sm font-medium">{user.name}</p>
               <p className="text-xs text-muted-foreground">{user.role}</p>

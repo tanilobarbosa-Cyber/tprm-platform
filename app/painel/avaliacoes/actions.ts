@@ -1,5 +1,6 @@
 "use server";
 
+import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -48,6 +49,7 @@ export async function createAssessment(questionnaireId: string, fd: FormData) {
  * The link goes to a short-lived httpOnly cookie, never to the URL or the logs.
  */
 export async function sendAssessment(id: string) {
+  sendEmailsSoon();
   if (!UUID.test(id)) redirect("/painel/avaliacoes");
   const back = `/painel/avaliacoes/${id}`;
   const { supabase } = await requireStaff();
@@ -95,6 +97,7 @@ export async function cancelAssessment(id: string, fd: FormData) {
 }
 
 export async function reviewAssessment(id: string, step: "iniciar" | "concluir" | "devolver") {
+  sendEmailsSoon();
   if (!UUID.test(id) || !["iniciar", "concluir", "devolver"].includes(step)) redirect("/painel/avaliacoes");
   const back = `/painel/avaliacoes/${id}`;
   const { supabase } = await requireStaff();
