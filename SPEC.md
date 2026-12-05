@@ -47,7 +47,11 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `profiles` | `user_id`, `role` (`admin`/`analyst`), `display_name` |
 | `vendors` | `name`, `synthetic_tax_id`, `service_category`, `tier`, `status` (`draft`/`in_assessment`/`in_review`/`approved`), `next_review_at`, `is_demo` |
 | `tiering_answers` | `vendor_id`, `data_type`, `access_level`, `criticality`, `volume`, `computed_tier` |
-| `controls` | `code` (ex.: `A.5.19`, `LGPD-46`), `framework` (`ISO27001:2022`/`LGPD`), `domain`, `title`, `weight` |
+| `frameworks` | `name`, `version`, `kind` (`norma`/`regulacao`/`boa_pratica`), `jurisdiction`, `sector`, `is_active` |
+| `framework_requirements` | `framework_id`, `ref_id` (ex.: `A.5.19`, `GV.SC-05`, `Art. 46`), `short_title` (texto próprio) |
+| `controls` | `code` interno, `domain`, `title` e `description` (texto próprio), `weight`, `origin` (`biblioteca`/`customizado`) |
+| `control_mappings` | `control_id`, `requirement_id`, `source` (`crosswalk_oficial`/`mapeamento_proprio`) |
+| `assessment_frameworks` | `assessment_id`, `framework_id` (frameworks escolhidos na avaliação) |
 | `questions` | `control_id`, `text`, `guidance`, `min_tier` (pergunta aparece do tier X para cima) |
 | `assessments` | `vendor_id`, `cycle` (1, 2, …), `started_at`, `submitted_at`, `approved_at`, `approved_by`, `final_score`, `risk_level` |
 | `answers` | `assessment_id`, `question_id`, `response` (`yes`/`partial`/`no`/`na`), `comment` |
@@ -72,6 +76,8 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
 
 ### 5.2 Domínios, controles e pesos (risco residual)
+
+> A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
 
 ~30 perguntas no MVP. Pesos por domínio somam 100.
 
@@ -163,4 +169,5 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.2 | 2026-12-05 | Biblioteca multi-framework com crosswalk, perfis por setor e controles customizados; regra de licenciamento |
 | 1.1 | 2026-12-05 | Direção do produto: reproduzível em empresas, KPIs/KRIs e IA embarcada. Incrementos em [`ROADMAP.md`](ROADMAP.md) |

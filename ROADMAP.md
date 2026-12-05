@@ -1,22 +1,23 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.1 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.2 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
-1. **Reproduzível em empresas reais.** Qualquer equipe de GRC deve conseguir subir a própria cópia (fork + Vercel + Supabase), trocar o catálogo de controles, os pesos e as cláusulas, e usar com os próprios dados **no próprio ambiente**. O repositório público só tem dados sintéticos.
-2. **Ciclo de vida completo de TPRM.** Do planejamento ao encerramento do fornecedor, cada etapa com dono, evidência e trilha de auditoria.
-3. **Scorecard do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
-4. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
-5. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
-6. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
+1. **Multi-framework e customizável.** Biblioteca única de controles mapeada para normas, regulações e boas práticas; a empresa combina os frameworks que precisa e adiciona controles próprios.
+2. **Reproduzível em empresas reais.** Qualquer equipe de GRC deve conseguir subir a própria cópia (fork + Vercel + Supabase), trocar o catálogo de controles, os pesos e as cláusulas, e usar com os próprios dados **no próprio ambiente**. O repositório público só tem dados sintéticos.
+3. **Ciclo de vida completo de TPRM.** Do planejamento ao encerramento do fornecedor, cada etapa com dono, evidência e trilha de auditoria.
+4. **Scorecard do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
+5. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
+6. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
+7. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
 
 ## Ciclo de vida de TPRM coberto
 
 | # | Etapa do ciclo | O que a plataforma faz | Incrementos |
 |---|---|---|---|
 | 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente) | I1 |
-| 2 | Due diligence | Questionário por tier, evidências, análise por IA com revisão humana | I2, I5, I6 |
+| 2 | Due diligence | Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I5, I6 |
 | 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 |
 | 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 |
 | 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 |
@@ -48,16 +49,35 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Entrega:** lista, cadastro e edição de fornecedores sintéticos, com dono interno e categoria do serviço; formulário de tiering (SPEC 5.1) que calcula o tier e a data da próxima reavaliação; status do ciclo de vida (`planejado`, `em_due_diligence`, `em_contratacao`, `ativo`, `em_offboarding`, `encerrado`); histórico de mudanças lido do `audit_log`.
 - **Aceite:** o tier é calculado no banco (função SQL), não no navegador; mudar o tier ou o status gera linha de auditoria com antes e depois.
 
-### I2 — Catálogo de controles e questionário · *Due diligence*
-- **Entrega:** tabelas `controls`, `questions`, `assessments` e `answers`; seed com aproximadamente 30 perguntas (ISO 27001 Anexo A + LGPD); questionário filtrado pelo tier.
-- **Reprodutibilidade:** o catálogo é importado de um **CSV modelo** (`templates/controles.csv`). A empresa troca o CSV, sem mexer no código.
-- **Aceite:** importar o CSV de novo não duplica perguntas; o questionário de Tier 3 mostra só os domínios essenciais.
+### I2 — Biblioteca unificada de controles (multi-framework) e questionário · *Due diligence*
+- **Ideia central:** um **controle interno** (texto próprio, por exemplo "O fornecedor exige MFA para acesso administrativo") é mapeado para **vários frameworks ao mesmo tempo** (crosswalk). Uma resposta do fornecedor vale para todos os frameworks mapeados.
+- **Modelo de dados:** `frameworks` (nome, versão, tipo: norma, regulação ou boa prática, jurisdição, setor) → `framework_requirements` (só o **ID de referência** e um título curto próprio) → `control_mappings` (N:N entre controle interno e requisitos) → `controls` (texto próprio, domínio, peso, origem: `biblioteca` ou `customizado`).
+- **Frameworks iniciais (V1 da biblioteca):**
+
+| Framework | Tipo | Por que entra |
+|---|---|---|
+| ISO/IEC 27001:2022 Anexo A e 27002:2022 | Norma | Base de SGSI mais pedida em TPRM |
+| ISO/IEC 27036 (segurança em relação com fornecedores) | Norma | Específica de terceiros |
+| NIST CSF 2.0 (incluindo GV.SC, gestão de risco da cadeia de suprimentos) | Boa prática | Referência global, linguagem de governança |
+| CIS Controls v8.1 (Controle 15, provedores de serviço) | Boa prática | Controles práticos e priorizados |
+| LGPD (Lei 13.709/2018) + guias e regulamentos da ANPD (incidentes, transferência internacional, agentes de tratamento) | Regulação (BR) | Obrigatória para dados pessoais |
+| Resolução CMN 4.893/2021 (BACEN) | Regulação (BR, financeiro) | Contratação de processamento, dados e nuvem |
+| Resolução Normativa ANEEL 964/2021 e rotina ONS de segurança cibernética | Regulação (BR, energia) | Setor elétrico |
+| SOC 2 (Trust Services Criteria, AICPA) | Boa prática / atestação | Muito usado por fornecedores SaaS |
+| DORA (UE 2022/2554) e NIS2 (UE 2022/2555) | Regulação (UE) | **Opcional**, para empresas com operação na Europa |
+
+- **Montar o questionário:** o analista escolhe **um ou vários frameworks** (por exemplo "ISO 27001 + LGPD + CMN 4.893") ou um **perfil pronto** (Financeiro, Energia, SaaS, Dados pessoais). O sistema junta os controles internos mapeados, **sem perguntas duplicadas**, e filtra pelo tier.
+- **Customização:** admin cria **controles próprios** (políticas internas da empresa), ajusta pesos, desativa controles e cria perfis. Tudo pela tela e por **CSV modelo** (`templates/controles.csv`, `templates/mapeamentos.csv`), sem mexer no código.
+- **Cobertura por framework:** cada avaliação mostra a % de requisitos de cada framework selecionado que foram cobertos e atendidos. Isso alimenta o scorecard (I3) e os indicadores (I4).
+- **Licenciamento (importante):** ISO, SOC 2 (AICPA) e outros textos são protegidos por direitos autorais. O repositório guarda **só o texto próprio dos controles e os IDs de referência** (por exemplo `ISO27001:2022 A.5.19`, `NIST CSF 2.0 GV.SC-05`), **nunca** o texto das normas. Regulações públicas (LGPD, CMN, ANEEL, DORA, NIS2) podem ser citadas com fonte.
+- **Aceite:** um controle aparece uma vez só no questionário mesmo que esteja em 3 frameworks; importar o CSV de novo não duplica nada; a cobertura por framework bate com uma consulta SQL de conferência; um teste automatizado falha se algum arquivo do repositório tiver um trecho longo copiado de norma protegida (verificação por lista de frases-chave).
 
 ### I3 — Scorecard do fornecedor · *Avaliação e decisão*
 - **Entrega:** página de scorecard por fornecedor com:
   - nota por domínio (0–100) com peso, barra e cor; nota final ponderada;
   - **conceito A a E** (A ≥ 90 · B 80–89 · C 60–79 · D 40–59 · E < 40), configurável;
   - risco inerente (tier) × risco residual (SPEC 5.2), com as regras de bloqueio em destaque;
+  - **cobertura por framework** selecionado (ex.: ISO 27001 82%, LGPD 90%, CMN 4.893 75%);
   - principais lacunas (os 5 controles com pior nota) e achados abertos;
   - **tendência entre ciclos** (nota do ciclo anterior × atual);
   - decisão registrada: aprovar, aprovar com ressalvas (gera achados) ou recusar, com justificativa;
@@ -77,6 +97,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | KPI | Planos de ação no prazo | achados fechados até `due_date` ÷ achados fechados | ≥ 85% |
 | KPI | Contratos com cláusulas mínimas | fornecedores ativos com checklist de cláusulas completo ÷ ativos | 100% Tier 1 |
 | KPI | Offboarding concluído no prazo | encerramentos com checklist completo em até 30 dias ÷ encerramentos | ≥ 95% |
+| KPI | Cobertura por framework | requisitos atendidos ÷ requisitos aplicáveis, por framework selecionado | acompanhar por framework |
 | KPI | Concordância humano × IA | revisões que aceitaram o parecer da IA ÷ total | acompanhar |
 | KRI | Distribuição de conceitos | quantidade e % de fornecedores por conceito A–E | tendência para A/B |
 | KRI | Fornecedores críticos ou altos | quantidade e % por risco residual | tendência de queda |
@@ -129,4 +150,6 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | Uso com dado real em empresa sem análise jurídica | O guia I10 exige DPA com o provedor de IA, região adequada e RIPD antes de usar com dados reais |
 | Escopo crescer e travar a entrega | Cada incremento só começa quando o anterior está juntado no main |
 | Design consumir tempo demais | I0 limitado a layout base, login e MFA; telas novas já nascem com os componentes |
+| Direitos autorais de normas (ISO, AICPA) | Só texto próprio + IDs de referência; teste automatizado contra cópia de texto protegido |
+| Mapeamentos entre frameworks imprecisos | Cada mapeamento tem fonte (crosswalk oficial quando existir, como NIST ↔ ISO) ou marca "mapeamento próprio"; revisão por admin |
 | Cláusulas contratuais parecerem aconselhamento jurídico | Checklist apresentado como modelo de referência, não como parecer jurídico |
