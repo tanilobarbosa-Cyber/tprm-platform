@@ -38,6 +38,9 @@ type Row = {
   due_date: string | null;
   next_review_at: string | null;
   is_demo: boolean;
+  acceptance_status: "pendente" | "aprovado" | null;
+  acceptance_valid_until: string | null;
+  last_closed_acceptance_status: "vencido" | "invalidado" | null;
 };
 
 const LEVELS: RiskLevel[] = ["critico", "alto", "medio", "baixo"];
@@ -54,7 +57,7 @@ export default async function RiscosPage({
   let query = supabase
     .from("risk_register")
     .select(
-      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, status, risk_owner_id, due_date, next_review_at, is_demo",
+      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status",
     )
     .order("residual_score", { ascending: false })
     .order("title");
@@ -78,6 +81,15 @@ export default async function RiscosPage({
   const noOwner = open.filter((r) => !r.risk_owner_id).length;
   const reviewOverdue = open.filter((r) => r.next_review_at && r.next_review_at < today).length;
   const sources = new Set(open.map((r) => r.source)).size;
+  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  // Approved but past validity counts as lapsed even before the daily job runs.
+  const isLapsed = (r: Row) =>
+    (r.acceptance_status === "aprovado" && !!r.acceptance_valid_until && r.acceptance_valid_until < today) ||
+    (!r.acceptance_status && !!r.last_closed_acceptance_status && r.status === "aberto");
+  const lapsed = open.filter(isLapsed).length;
+  const expiringSoon = open.filter(
+    (r) => r.acceptance_status === "aprovado" && r.acceptance_valid_until && r.acceptance_valid_until >= today && r.acceptance_valid_until <= in30,
+  ).length;
 
   return (
     <AppShell active="/painel/riscos" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -90,11 +102,13 @@ export default async function RiscosPage({
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="Riscos na lista" value={open.length} />
           <Stat label="Altos ou críticos (residual)" value={highOrCritical} warn={highOrCritical > 0} />
           <Stat label="Sem dono" value={noOwner} warn={noOwner > 0} />
           <Stat label="Revisão vencida" value={reviewOverdue} warn={reviewOverdue > 0} />
+          <Stat label="Aceites vencidos ou invalidados, sem novo aceite" value={lapsed} warn={lapsed > 0} />
+          <Stat label="Aceites que vencem em 30 dias" value={expiringSoon} warn={expiringSoon > 0} />
         </div>
 
         <form className="flex flex-wrap items-end gap-3" role="search">
@@ -177,6 +191,17 @@ export default async function RiscosPage({
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-xs">
                     {RISK_STATUS[r.status]}
+                    {r.acceptance_status === "aprovado" && r.acceptance_valid_until && (
+                      <span className={cn("block", r.acceptance_valid_until < today ? "font-medium text-destructive" : "text-muted-foreground")}>
+                        aceito até {new Date(r.acceptance_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}
+                      </span>
+                    )}
+                    {r.acceptance_status === "pendente" && <span className="block text-muted-foreground">aceite pendente</span>}
+                    {!r.acceptance_status && r.last_closed_acceptance_status && r.status === "aberto" && (
+                      <span className="block font-medium text-warning">
+                        {r.last_closed_acceptance_status === "vencido" ? "aceite vencido: revisar" : "aceite invalidado: revisar"}
+                      </span>
+                    )}
                     {r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && (
                       <span className="block font-medium text-destructive">prazo vencido</span>
                     )}
