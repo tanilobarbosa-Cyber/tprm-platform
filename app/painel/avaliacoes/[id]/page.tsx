@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/field";
+import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, ROLE_LABEL } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, EVIDENCE_REVIEW, ROLE_LABEL } from "@/lib/vendors/labels";
+import { reviewAnswer } from "../../fornecedores/scorecard-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { cancelAssessment, extendAssessment, reviewAssessment, sendAssessment } from "../actions";
@@ -21,6 +22,7 @@ export const metadata: Metadata = { title: "Avaliação" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
 type Item = { position: number; domain: string; code: string; question: string; refs: string[]; weight: number };
+type Review = { position: number; verdict: string; note: string | null; reviewed_at: string };
 type Answer = { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null };
 
 export default async function AvaliacaoPage({
@@ -42,12 +44,15 @@ export default async function AvaliacaoPage({
     .eq("id", id)
     .maybeSingle();
   if (!a) notFound();
-  const [{ data: v }, { data: q }, { data: it }, { data: an }] = await Promise.all([
+  const [{ data: v }, { data: q }, { data: it }, { data: an }, { data: rv }] = await Promise.all([
     supabase.from("vendors").select("id, name").eq("id", a.vendor_id).maybeSingle(),
     supabase.from("questionnaires").select("id, name").eq("id", a.questionnaire_id).maybeSingle(),
     supabase.from("questionnaire_items").select("position, domain, code, question, refs, weight").eq("questionnaire_id", a.questionnaire_id).order("position"),
     supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
+    supabase.from("answer_reviews").select("position, verdict, note, reviewed_at").eq("assessment_id", id),
   ]);
+  const reviews = (rv ?? []) as Review[];
+  const canReview = staff && a.status === "em_revisao";
   const items = (it ?? []) as Item[];
   const answers = (an ?? []) as Answer[];
   const eff = effectiveStatus(a.status, a.due_date);
@@ -98,6 +103,13 @@ export default async function AvaliacaoPage({
         {a.status_reason && <p className="text-sm text-muted-foreground">Último registro: {a.status_reason}</p>}
         {a.status === "concluido" && (
           <p className="text-sm">
+            <Link href={`/painel/fornecedores/${a.vendor_id}/scorecard?avaliacao=${id}`} className="font-medium text-primary hover:underline">
+              Ver o scorecard e registrar a decisão
+            </Link>
+          </p>
+        )}
+        {a.status === "concluido" && (
+          <p className="text-sm">
             <Link href={`/painel/fornecedores/${a.vendor_id}#achados`} className="font-medium text-primary hover:underline">
               Ver os achados gerados por esta avaliação
             </Link>
@@ -134,7 +146,7 @@ export default async function AvaliacaoPage({
             {(a.status === "respondido" || a.status === "em_revisao") && (
               <Card className="space-y-3 p-5">
                 <h2 className="font-semibold">Revisão</h2>
-                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
+                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Durante a revisão, dê o parecer da evidência de cada &quot;Sim&quot; ou &quot;Parcial&quot; na tabela abaixo ({reviews.length} de {answers.filter((x) => x.answer === "sim" || x.answer === "parcial").length} feitos). Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
                 <div className="flex flex-wrap gap-2">
                   {a.status === "respondido" && (
                     <form action={reviewAssessment.bind(null, id, "iniciar")}><Button type="submit" size="sm">Iniciar revisão</Button></form>
@@ -168,14 +180,17 @@ export default async function AvaliacaoPage({
                 <th scope="col" className="py-2 pr-3 font-medium">#</th>
                 <th scope="col" className="py-2 pr-3 font-medium">Pergunta</th>
                 <th scope="col" className="py-2 pr-3 font-medium">Resposta</th>
-                <th scope="col" className="py-2 font-medium">Evidência / justificativa</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Evidência / justificativa</th>
+                <th scope="col" className="py-2 font-medium">Parecer da evidência</th>
               </tr>
             </thead>
             <tbody>
               {items.map((i) => {
                 const x = answers.find((y) => y.position === i.position);
+                const r = reviews.find((y) => y.position === i.position);
+                const reviewable = x && (x.answer === "sim" || x.answer === "parcial");
                 return (
-                  <tr key={i.position} className="border-b align-top last:border-0">
+                  <tr key={i.position} id={`q${i.position}`} className="border-b align-top last:border-0">
                     <td className="py-2.5 pr-3 tabular-nums">{i.position}</td>
                     <td className="py-2.5 pr-3">
                       <span className="text-xs text-muted-foreground">{DOMAIN[i.domain]} · {i.code} · peso {i.weight}</span>
@@ -190,10 +205,34 @@ export default async function AvaliacaoPage({
                         <span className="text-xs text-muted-foreground">sem resposta</span>
                       )}
                     </td>
-                    <td className="py-2.5 text-xs">
+                    <td className="py-2.5 pr-3 text-xs">
                       {x?.evidence_note && <span className="block">Evidência: {x.evidence_note}</span>}
                       {x?.na_justification && <span className="block">N/A: {x.na_justification}</span>}
                       {x?.comment && <span className="block text-muted-foreground">{x.comment}</span>}
+                    </td>
+                    <td className="min-w-56 py-2.5 text-xs">
+                      {r && (
+                        <span className="mb-1 block">
+                          <span className={cn("rounded-full px-2 py-0.5 font-medium", EVIDENCE_REVIEW[r.verdict]?.cls)}>{EVIDENCE_REVIEW[r.verdict]?.label}</span>
+                          {r.note && <span className="mt-1 block text-muted-foreground">{r.note}</span>}
+                        </span>
+                      )}
+                      {!r && reviewable && !canReview && <span className="text-muted-foreground">não revisada</span>}
+                      {!reviewable && <span className="text-muted-foreground">–</span>}
+                      {reviewable && canReview && (
+                        <form action={reviewAnswer.bind(null, id, i.position)} className="space-y-1">
+                          <Label htmlFor={`verdict-${i.position}`} className="sr-only">Parecer da evidência da pergunta {i.position}</Label>
+                          <Select id={`verdict-${i.position}`} name="verdict" defaultValue={r?.verdict ?? ""} required className="h-8 text-xs">
+                            <option value="" disabled>Parecer…</option>
+                            {Object.entries(EVIDENCE_REVIEW).map(([k, v]) => (
+                              <option key={k} value={k}>{v.label}</option>
+                            ))}
+                          </Select>
+                          <Label htmlFor={`note-${i.position}`} className="sr-only">Justificativa da pergunta {i.position}</Label>
+                          <Input id={`note-${i.position}`} name="note" defaultValue={r?.note ?? ""} maxLength={1000} placeholder="Justificativa (obrigatória se insuficiente ou contradiz)" className="h-8 text-xs" />
+                          <Button type="submit" size="sm" variant="outline">{r ? "Atualizar" : "Salvar"}</Button>
+                        </form>
+                      )}
                     </td>
                   </tr>
                 );

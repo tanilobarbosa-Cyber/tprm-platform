@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRightLeft, Globe, Pencil, Plus, Star, UserRoundCheck } from "lucide-react";
+import { ArrowRightLeft, Gauge, Globe, Pencil, Plus, Star, UserRoundCheck } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -270,6 +270,9 @@ export default async function FornecedorPage({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <Link href={`/painel/fornecedores/${id}/scorecard`} className={buttonVariants({ variant: "outline" })}>
+                <Gauge aria-hidden="true" /> Scorecard
+              </Link>
               <Link href={`/painel/fornecedores/${id}/externa`} className={buttonVariants({ variant: "outline" })}>
                 <Globe aria-hidden="true" /> Nota externa
                 {lastScan?.score_total != null && (
