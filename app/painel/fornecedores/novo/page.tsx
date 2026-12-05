@@ -17,7 +17,8 @@ export default async function NovoFornecedorPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
-  const { name, role } = await requireStaff();
+  const { supabase, name, role } = await requireStaff();
+  const { data: areas } = await supabase.from("business_areas").select("id, name").order("name");
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-4xl space-y-6">
@@ -29,7 +30,7 @@ export default async function NovoFornecedorPage({
           <p className="mt-1 text-sm text-muted-foreground">Use apenas dados fictícios.</p>
         </div>
         <FlashMessage erro={sp.erro} />
-        <VendorForm action={createVendor} submitLabel="Cadastrar fornecedor" showDemo />
+        <VendorForm action={createVendor} submitLabel="Cadastrar fornecedor" showDemo areas={areas ?? []} />
       </div>
     </AppShell>
   );

@@ -12,11 +12,13 @@ export function VendorForm({
   values = {},
   submitLabel,
   showDemo,
+  areas,
 }: {
   action: (fd: FormData) => Promise<void>;
   values?: VendorValues;
   submitLabel: string;
   showDemo?: boolean;
+  areas: { id: string; name: string }[];
 }) {
   const v = (k: string) => (values[k] as string | null | undefined) ?? "";
   return (
@@ -42,7 +44,16 @@ export function VendorForm({
               ))}
             </Select>
           </div>
-          <Field id="internal_owner" label="Dono interno (área)" defaultValue={v("internal_owner")} maxLength={120} />
+          <div className="space-y-2">
+            <Label htmlFor="area_id">Área contratante</Label>
+            <Select id="area_id" name="area_id" defaultValue={v("area_id")}>
+              <option value="">Sem área</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+            </Select>
+            <p className="text-xs text-muted-foreground">Sem dono definido, o gestor da área vira o dono de negócio.</p>
+          </div>
           <Field id="contact_email" label="E-mail de contato" type="email" placeholder="contato@example.com" defaultValue={v("contact_email")} />
           <div className="space-y-2">
             <Label htmlFor="status">Status no ciclo de vida</Label>

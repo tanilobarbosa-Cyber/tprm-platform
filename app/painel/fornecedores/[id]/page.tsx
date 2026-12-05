@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Plus, Star } from "lucide-react";
+import { ArrowRightLeft, Pencil, Plus, Star, UserRoundCheck } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,7 +30,7 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, requestAcceptance, setCritical, setRiskOwner, signApproval } from "../actions";
+import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setRiskOwner, signApproval } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -48,6 +48,8 @@ type Risk = {
   existing_controls: string | null;
   response: keyof typeof RESPONSES;
   owner_name: string | null;
+  owner_change_reason: string | null;
+  owner_transferred_at: string | null;
   due_date: string | null;
   status: keyof typeof RISK_STATUS;
   risk_owner_id: string | null;
@@ -67,7 +69,7 @@ type Acceptance = {
 };
 
 type Approval = { id: string; acceptance_id: string; level: string; approver_id: string; decision: string; note: string | null; decided_at: string };
-type Member = { user_id: string; display_name: string; role: string };
+type Member = { user_id: string; display_name: string; role: string; area_id: string | null; is_active: boolean };
 
 type AuditRow = { id: number; at: string; actor_id: string | null; action: string; entity: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
 
@@ -118,7 +120,15 @@ export default async function FornecedorPage({
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as Member[];
   const memberName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
-  const riskOwners = members.filter((m) => m.role === "risk_owner");
+  const riskOwners = members.filter((m) => m.role === "risk_owner" && m.is_active);
+
+  const { data: area } = vendor.area_id
+    ? await supabase.from("business_areas").select("id, name, manager_id").eq("id", vendor.area_id).maybeSingle()
+    : { data: null };
+  const { data: request } = vendor.request_id
+    ? await supabase.from("vendor_requests").select("id, requester_id, business_need, created_at").eq("id", vendor.request_id).maybeSingle()
+    : { data: null };
+  const businessOwner = memberName(vendor.business_owner_id);
   const canEdit = role === "admin" || role === "analyst";
 
   // audit_log is readable only by admin (RLS). Analysts see a note instead.
@@ -157,7 +167,7 @@ export default async function FornecedorPage({
                 {[
                   vendor.synthetic_tax_id && `CNPJ fictício ${vendor.synthetic_tax_id}`,
                   vendor.service_category,
-                  vendor.internal_owner && `Dono interno: ${vendor.internal_owner}`,
+                  area && `Área: ${area.name}`,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -193,6 +203,53 @@ export default async function FornecedorPage({
         </div>
 
         <FlashMessage erro={sp.erro} ok={sp.ok} />
+
+        <Card className="flex flex-wrap items-start justify-between gap-4 p-5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+              <UserRoundCheck className="size-4" />
+            </span>
+            <div className="text-sm">
+              <p className="text-xs text-muted-foreground">Dono de negócio</p>
+              <p className="font-semibold">{businessOwner ?? "Sem dono definido"}</p>
+              <p className="text-xs text-muted-foreground">
+                {vendor.owner_transferred_at
+                  ? vendor.owner_change_reason
+                  : request
+                    ? `Herdado da solicitação de ${memberName(request.requester_id) ?? "contratação"} em ${fmt(request.created_at)}`
+                    : area?.manager_id && area.manager_id === vendor.business_owner_id
+                      ? `Gestor da área ${area.name}`
+                      : vendor.owner_change_reason ?? (area ? `Área ${area.name}` : "Defina a área no cadastro")}
+              </p>
+              {vendor.owner_transferred_at && (
+                <Badge variant="warning" className="mt-2">
+                  <ArrowRightLeft className="size-3" aria-hidden="true" /> Dono transferido em {fmt(vendor.owner_transferred_at)}: confirme ou troque
+                </Badge>
+              )}
+              {!vendor.business_owner_id && (
+                <p className="mt-2 text-xs font-medium text-destructive">Sem dono, os riscos novos ficam sem dono e não podem ser aceitos.</p>
+              )}
+            </div>
+          </div>
+          {canEdit && (
+            <details className="w-full text-sm sm:w-80">
+              <summary className="cursor-pointer text-primary">Trocar dono de negócio</summary>
+              <form action={setBusinessOwner.bind(null, id)} className="mt-2 space-y-2">
+                <Label htmlFor="business_owner_id" className="text-xs">Novo dono</Label>
+                <Select id="business_owner_id" name="business_owner_id" required defaultValue="">
+                  <option value="" disabled>Escolha</option>
+                  {riskOwners.filter((m) => m.user_id !== vendor.business_owner_id).map((m) => (
+                    <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                  ))}
+                </Select>
+                <Label htmlFor="owner-reason" className="text-xs">Justificativa (vai para a trilha de auditoria)</Label>
+                <Textarea id="owner-reason" name="reason" required={!!vendor.business_owner_id} minLength={10} maxLength={500} />
+                <p className="text-xs text-muted-foreground">Os riscos já registrados mantêm o dono atual. Troque um a um se precisar.</p>
+                <Button type="submit" size="sm" variant="outline">Salvar dono</Button>
+              </form>
+            </details>
+          )}
+        </Card>
 
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Kpi label="Scorecard" value="–" note="chega no I3" muted />
@@ -287,17 +344,26 @@ export default async function FornecedorPage({
                       </td>
                       <td className="py-2.5 pr-2">
                         {memberName(r.risk_owner_id) ?? r.owner_name ?? "–"}
-                        {!r.risk_owner_id && canEdit && r.status !== "encerrado" && (
-                          <form action={setRiskOwner.bind(null, id, r.id)} className="mt-1 flex gap-1">
-                            <label htmlFor={`o-${r.id}`} className="sr-only">Dono do risco</label>
-                            <Select id={`o-${r.id}`} name="risk_owner_id" className="h-8 py-0 text-xs" required defaultValue="">
-                              <option value="" disabled>Definir dono</option>
-                              {riskOwners.map((m) => (
-                                <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
-                              ))}
-                            </Select>
-                            <Button type="submit" size="sm" variant="outline">OK</Button>
-                          </form>
+                        {r.owner_transferred_at && r.status !== "encerrado" && (
+                          <span className="block text-xs font-medium text-warning">transferido em {fmt(r.owner_transferred_at)}</span>
+                        )}
+                        {canEdit && r.status !== "encerrado" && r.status !== "aceito" && (
+                          <details className="mt-1 text-xs">
+                            <summary className="cursor-pointer text-primary">{r.risk_owner_id ? "Trocar" : "Definir dono"}</summary>
+                            <form action={setRiskOwner.bind(null, id, r.id)} className="mt-1 w-48 space-y-1">
+                              <label htmlFor={`o-${r.id}`} className="sr-only">Dono do risco</label>
+                              <Select id={`o-${r.id}`} name="risk_owner_id" className="h-8 py-0 text-xs" required defaultValue="">
+                                <option value="" disabled>Escolha</option>
+                                {riskOwners.filter((m) => m.user_id !== r.risk_owner_id).map((m) => (
+                                  <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                                ))}
+                              </Select>
+                              {r.risk_owner_id && (
+                                <Input name="reason" required minLength={10} maxLength={500} placeholder="Justificativa" aria-label="Justificativa da troca" className="h-8 text-xs" />
+                              )}
+                              <Button type="submit" size="sm" variant="outline">Salvar</Button>
+                            </form>
+                          </details>
                         )}
                       </td>
                       <td className={cn("whitespace-nowrap py-2.5 tabular-nums", r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && "font-medium text-destructive")}>
@@ -410,7 +476,7 @@ export default async function FornecedorPage({
             <div className="space-y-2">
               <Label htmlFor="risk_owner_id">Dono do risco</Label>
               <Select id="risk_owner_id" name="risk_owner_id" defaultValue="">
-                <option value="">Definir depois</option>
+                <option value="">{businessOwner ? `Herdar do fornecedor: ${businessOwner}` : "Herdar do fornecedor (sem dono)"}</option>
                 {riskOwners.map((m) => (
                   <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
                 ))}
@@ -522,7 +588,15 @@ const ENTITY: Record<string, string> = {
   risk_acceptances: "Aceite de risco",
   acceptance_approvals: "Assinatura de aceite",
 };
-const IGNORE = new Set(["updated_at", "tier_score", "critical_confirmed_at", "critical_confirmed_by", "decided_at", "decided_by"]);
+const IGNORE = new Set(["owner_transferred_at", "updated_at", "tier_score", "critical_confirmed_at", "critical_confirmed_by", "decided_at", "decided_by"]);
+
+const FIELD: Record<string, string> = {
+  risk_owner_id: "dono do risco",
+  business_owner_id: "dono de negócio",
+  area_id: "área",
+  status: "status",
+  is_critical: "crítico",
+};
 
 function describe(e: AuditRow): string {
   const what = ENTITY[e.entity] ?? e.entity;
@@ -533,5 +607,7 @@ function describe(e: AuditRow): string {
     (k) => !IGNORE.has(k) && JSON.stringify(e.after?.[k]) !== JSON.stringify(e.before?.[k]),
   );
   if (e.entity === "risk_acceptances" && e.after?.status) return `Aceite ${e.after.status}`;
-  return `${what} alterado${title ? ` (${title})` : ""}: ${changed.slice(0, 4).join(", ") || "sem mudança visível"}`;
+  const reason = changed.includes("owner_change_reason") && e.after?.owner_change_reason ? ` · motivo: ${e.after.owner_change_reason}` : "";
+  const fields = changed.filter((k) => k !== "owner_change_reason").map((k) => FIELD[k] ?? k);
+  return `${what} alterado${title ? ` (${title})` : ""}: ${fields.slice(0, 4).join(", ") || "sem mudança visível"}${reason}`;
 }

@@ -24,6 +24,7 @@ export default async function EditarFornecedorPage({
   const { supabase, name, role } = await requireStaff();
   const { data } = await supabase.from("vendors").select("*").eq("id", id).maybeSingle();
   if (!data) notFound();
+  const { data: areas } = await supabase.from("business_areas").select("id, name").order("name");
 
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -36,7 +37,7 @@ export default async function EditarFornecedorPage({
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Editar fornecedor</h1>
         </div>
         <FlashMessage erro={sp.erro} />
-        <VendorForm action={updateVendor.bind(null, id)} values={data as VendorValues} submitLabel="Salvar alterações" />
+        <VendorForm action={updateVendor.bind(null, id)} values={data as VendorValues} submitLabel="Salvar alterações" areas={areas ?? []} />
       </div>
     </AppShell>
   );
