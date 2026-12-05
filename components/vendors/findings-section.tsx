@@ -57,11 +57,12 @@ export function FindingsSection({
 }) {
   const sorted = [...findings].sort(
     (a, b) =>
-      Number(a.status === "encerrado") - Number(b.status === "encerrado") ||
+      Number(isClosed(a)) - Number(isClosed(b)) ||
       SEV_ORDER[a.severity] - SEV_ORDER[b.severity] ||
       a.due_date.localeCompare(b.due_date),
   );
-  const open = findings.filter((f) => f.status !== "encerrado");
+  const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
+  const open = findings.filter((f) => !isClosed(f));
   const overdue = open.filter((f) => f.due_date < today).length;
   const unlinked = open.filter((f) => !links.some((l) => l.finding_id === f.id)).length;
   const openRisks = risks.filter((r) => r.status !== "encerrado");
@@ -79,7 +80,7 @@ export function FindingsSection({
         </div>
         <p className="mb-3 text-sm text-muted-foreground">
           Respostas &quot;Não&quot; e &quot;Parcial&quot; viram achados quando a revisão da avaliação é concluída (regra v1: peso do
-          controle × tier, &quot;Parcial&quot; desce um nível). O prazo vem do SLA da severidade e só muda por prorrogação justificada.
+          controle × tier, &quot;Parcial&quot; desce um nível). O prazo vem do SLA da severidade e só muda por prorrogação justificada. Encerrar exige ação validada por outra pessoa; falso positivo é descartado por quem não registrou o achado.
         </p>
         <table className="w-full text-sm">
           <caption className="sr-only">Achados do fornecedor</caption>
@@ -94,7 +95,7 @@ export function FindingsSection({
           </thead>
           <tbody>
             {sorted.map((f) => {
-              const closed = f.status === "encerrado";
+              const closed = isClosed(f);
               const late = !closed && f.due_date < today;
               const linked = links.filter((l) => l.finding_id === f.id).map((l) => risks.find((r) => r.id === l.risk_id)).filter(Boolean) as RiskRef[];
               const linkable = openRisks.filter((r) => !linked.some((x) => x.id === r.id));
@@ -116,7 +117,7 @@ export function FindingsSection({
                       </details>
                     )}
                     {closed && f.closure_note && (
-                      <p className="mt-1 text-xs text-muted-foreground">Correção: {f.closure_note}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{f.status === "descartado" ? "Descarte" : "Correção"}: {f.closure_note}</p>
                     )}
                   </td>
                   <td className="py-2.5 pr-2">
@@ -203,7 +204,7 @@ export function FindingsSection({
                         <summary className="cursor-pointer text-primary">{closed ? "Reabrir" : "Atualizar"}</summary>
                         <form action={setFindingStatus.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`st-${f.id}`} className="sr-only">Status</label>
-                          <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue={closed ? "aberto" : f.status === "aberto" ? "em_tratamento" : "encerrado"}>
+                          <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue={closed ? "aberto" : "encerrado"}>
                             {Object.entries(FINDING_STATUS)
                               .filter(([k]) => k !== f.status)
                               .map(([k, l]) => (
@@ -211,7 +212,7 @@ export function FindingsSection({
                               ))}
                           </Select>
                           {!closed && (
-                            <Input name="closure_note" maxLength={1000} placeholder="Como foi corrigido (para encerrar)" aria-label="Como foi corrigido" className="h-8 text-xs" />
+                            <Input name="closure_note" maxLength={1000} placeholder="Correção ou motivo do descarte" aria-label="Correção ou motivo do descarte" className="h-8 text-xs" />
                           )}
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
                         </form>

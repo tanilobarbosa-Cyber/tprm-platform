@@ -127,3 +127,73 @@ export async function linkFindingRisk(vendorId: string, findingId: string, fd: F
   }
   done(vendorId, "vinculado");
 }
+
+// ---------------------------------------------------------------------
+// Action plans (migration 009). Transitions and segregation of duties are
+// enforced by remediation_actions_guard in the database.
+// ---------------------------------------------------------------------
+const ACTION_NEXT = ["em_andamento", "aguardando_validacao", "concluida", "cancelada"] as const;
+
+export async function addAction(vendorId: string, fd: FormData) {
+  check(vendorId);
+  const target = text(fd, "target", 40);
+  const [kind, targetId] = target.split(":");
+  if (!["f", "r"].includes(kind) || !UUID.test(targetId ?? "")) back(vendorId, "erro", "Escolha o achado ou risco da ação.");
+  const party = text(fd, "owner_party", 12) === "interno" ? "interno" : "fornecedor";
+  const owner = text(fd, "owner_id", 36);
+  const due = text(fd, "due_date", 10);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("remediation_actions").insert({
+    finding_id: kind === "f" ? targetId : null,
+    risk_id: kind === "r" ? targetId : null,
+    title: text(fd, "title"),
+    owner_party: party,
+    owner_id: party === "interno" && UUID.test(owner) ? owner : null,
+    // Empty: the database uses the finding's SLA date (or the risk's due date).
+    due_date: DATE.test(due) ? due : null,
+  });
+  if (error) {
+    console.error("[actions] add", error.message);
+    back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  done(vendorId, "acao");
+}
+
+export async function moveAction(vendorId: string, actionId: string, fd: FormData) {
+  check(vendorId, actionId);
+  const status = text(fd, "status", 25) as (typeof ACTION_NEXT)[number];
+  if (!ACTION_NEXT.includes(status)) back(vendorId, "erro", "Status inválido.");
+  const patch: Record<string, string> = { status };
+  if (fd.has("evidence_note")) patch.evidence_note = text(fd, "evidence_note", 2000);
+  if (fd.has("validation_note")) patch.validation_note = text(fd, "validation_note", 1000);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("remediation_actions").update(patch).eq("id", actionId).eq("vendor_id", vendorId);
+  if (error) {
+    console.error("[actions] move", error.message);
+    back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  done(vendorId, "acao_status");
+}
+
+export async function reviewRisk(vendorId: string, riskId: string, fd: FormData) {
+  check(vendorId, riskId);
+  const tl = fd.get("target_likelihood") ? int15(fd, "target_likelihood") : null;
+  const ti = fd.get("target_impact") ? int15(fd, "target_impact") : null;
+  const tdate = text(fd, "target_date", 10);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("review_risk", {
+    p_risk: riskId,
+    p_res_likelihood: int15(fd, "residual_likelihood"),
+    p_res_impact: int15(fd, "residual_impact"),
+    p_tgt_likelihood: tl,
+    p_tgt_impact: ti,
+    p_tgt_date: DATE.test(tdate) ? tdate : null,
+    p_note: text(fd, "note", 1000),
+  });
+  if (error) {
+    console.error("[risks] review", error.message);
+    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#riscos`);
+  }
+  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  redirect(`/painel/fornecedores/${vendorId}?ok=revisao_risco#riscos`);
+}

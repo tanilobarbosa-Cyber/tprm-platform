@@ -31,6 +31,9 @@ const OK: Record<string, string> = {
   achado_prorrogado: "Prazo do achado prorrogado. O motivo ficou na trilha de auditoria.",
   promovido: "Risco criado a partir do achado, já ligado a ele. Ajuste o residual quando houver controle.",
   vinculado: "Achado ligado ao risco.",
+  acao: "Ação criada. O achado passou para \"em tratamento\".",
+  acao_status: "Ação atualizada e registrada na trilha de auditoria.",
+  revisao_risco: "Risco revisado. A próxima revisão foi recalculada pelo nível residual.",
   sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
