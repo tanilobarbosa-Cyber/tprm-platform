@@ -22,6 +22,12 @@
 
 Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e **evidência para o portfólio**.
 
+### I0 — Design system e login caprichado (primeiro, porque é vitrine)
+- **Entrega:** Tailwind CSS + componentes shadcn/ui; identidade visual sóbria de GRC (cores neutras, uma cor de destaque, tipografia legível, modo claro e escuro); layout base com menu lateral e cabeçalho; telas de login e MFA redesenhadas (cartão centralizado, campo de código em 6 caixas, mensagens de erro claras, estado de carregamento); página inicial com apresentação do projeto.
+- **Acessibilidade:** contraste WCAG 2.2 AA, navegação por teclado, foco visível, `label` em todo campo, mensagens com `aria-live`; textos em português.
+- **Aceite:** Lighthouse ≥ 90 em acessibilidade e boas práticas nas telas de login e MFA; nenhuma regressão de segurança (cabeçalhos, MFA, RLS).
+- **Evidência:** prints antes e depois no README.
+
 ### I1 — Cadastro de fornecedores e tiering
 - **Entrega:** lista, cadastro e edição de fornecedores sintéticos; formulário de tiering (SPEC 5.1) que calcula o tier e a data da próxima reavaliação; histórico de mudanças do fornecedor lido do `audit_log`.
 - **Aceite:** o tier é calculado no banco (função SQL), não no navegador; mudar o tier gera linha de auditoria com antes e depois.
@@ -77,7 +83,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e **ev
 
 ## Ordem e dependências
 
-`I1 → I2 → I3 → I4` é o caminho mínimo para ter indicadores de verdade. `I5` e `I6` podem começar depois de `I2`. `I8` e `I9` fecham a versão 1.0 pública.
+`I0 → I1 → I2 → I3 → I4` é o caminho mínimo para ter indicadores de verdade. `I5` e `I6` podem começar depois de `I2`. `I8` e `I9` fecham a versão 1.0 pública.
 
 ## Riscos do roadmap
 
@@ -86,3 +92,4 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e **ev
 | Cota gratuita do Gemini insuficiente para a demo | Demo com análises pré-processadas; IA ao vivo só para usuários logados |
 | Uso com dado real em empresa sem análise jurídica | O guia I8 exige DPA com o provedor de IA, região adequada e avaliação de impacto (RIPD) antes de usar com dados reais |
 | Escopo crescer e travar a entrega | Cada incremento só começa quando o anterior está juntado no main |
+| Design consumir tempo demais | I0 limitado a layout base, login e MFA; telas novas já nascem com os componentes |
