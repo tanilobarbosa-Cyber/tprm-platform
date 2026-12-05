@@ -37,6 +37,8 @@ export type FindingLink = { finding_id: string; risk_id: string };
 type RiskRef = { id: string; n: number; title: string; status: string };
 
 const SEV_ORDER: Record<RiskLevel, number> = { critico: 0, alto: 1, medio: 2, baixo: 3 };
+// Module level: the sort below calls it, so it must exist before the component body runs.
+const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
 const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
 
 /** Findings (achados) of a vendor: from questionnaire answers (rule v1) or manual; due date by SLA. */
@@ -61,7 +63,6 @@ export function FindingsSection({
       SEV_ORDER[a.severity] - SEV_ORDER[b.severity] ||
       a.due_date.localeCompare(b.due_date),
   );
-  const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
   const open = findings.filter((f) => !isClosed(f));
   const overdue = open.filter((f) => f.due_date < today).length;
   const unlinked = open.filter((f) => !links.some((l) => l.finding_id === f.id)).length;
