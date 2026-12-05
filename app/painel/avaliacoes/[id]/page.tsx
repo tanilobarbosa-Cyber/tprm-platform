@@ -55,6 +55,9 @@ export default async function AvaliacaoPage({
   const { data: ct } = await supabase.from("vendor_contacts").select("name, email").eq("vendor_id", a.vendor_id).eq("active", true).order("name");
   const contacts = (ct ?? []) as { name: string; email: string }[];
   const contactHasPortal = contacts.some((c) => c.email.toLowerCase() === a.contact_email.toLowerCase());
+  // Delivery status per portal contact (migration 022). Missing function = older database: just hide the card.
+  const { data: dl } = a.status === "rascunho" ? { data: [] } : await supabase.rpc("assessment_delivery", { p_assessment: id });
+  const delivery = (dl ?? []) as { contact_name: string; contact_email: string; notified_at: string; email_status: string; emailed_at: string | null; read_at: string | null }[];
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
   const items = (it ?? []) as Item[];
@@ -87,12 +90,12 @@ export default async function AvaliacaoPage({
 
         {link && (
           <Card className="space-y-3 border-primary p-5">
-            <h2 className="font-semibold">Fornecedor avisado</h2>
+            <h2 className="font-semibold">Enviado ao fornecedor</h2>
             {contacts.length > 0 ? (
               <p className="text-sm">
-                O sistema avisou no sino e por e-mail os contatos ativos do portal:{" "}
-                <strong>{contacts.map((c) => `${c.name} (${c.email})`).join(", ")}</strong>. Eles entram em <code>/fornecedor/entrar</code> com
-                um código no e-mail e respondem por lá. Não precisa enviar nada.
+                Pronto: o portal avisou no sino e por e-mail {contacts.length === 1 ? "o contato" : `os ${contacts.length} contatos`} do
+                fornecedor (veja o status de cada um em &quot;Envio ao fornecedor&quot;, abaixo). Eles entram em <code>/fornecedor/entrar</code> com um
+                código no e-mail e respondem por lá. <strong>Não precisa enviar nada.</strong>
               </p>
             ) : (
               <p className="text-sm text-destructive">
@@ -113,6 +116,39 @@ export default async function AvaliacaoPage({
             <Input readOnly value={link} aria-label="Link do fornecedor" className="font-mono text-xs" />
             <Label htmlFor="invite" className="text-xs">Modelo de convite</Label>
             <Textarea id="invite" readOnly value={invite} rows={8} className="text-xs" />
+          </Card>
+        )}
+
+        {delivery.length > 0 && (
+          <Card className="overflow-x-auto p-5">
+            <h2 className="font-semibold">Envio ao fornecedor</h2>
+            <p className="mb-3 text-sm text-muted-foreground">Quem o portal avisou quando a avaliação foi enviada, e o que aconteceu com cada aviso.</p>
+            <table className="w-full text-sm">
+              <caption className="sr-only">Status do aviso por contato do portal</caption>
+              <thead className="border-b text-left text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">Contato do portal</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Avisado no sino</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">E-mail</th>
+                  <th scope="col" className="py-2 font-medium">Abriu o aviso</th>
+                </tr>
+              </thead>
+              <tbody>
+                {delivery.map((d, i) => (
+                  <tr key={i} className="border-b last:border-0">
+                    <td className="py-2 pr-3">{d.contact_name} <span className="text-xs text-muted-foreground">{d.contact_email}</span></td>
+                    <td className="py-2 pr-3 tabular-nums">{fmt(d.notified_at)}</td>
+                    <td className="py-2 pr-3">
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", EMAIL_STATUS[d.email_status]?.cls ?? "bg-muted")}>
+                        {EMAIL_STATUS[d.email_status]?.label ?? d.email_status}
+                      </span>
+                      {d.emailed_at && d.email_status === "enviado" && <span className="ml-2 text-xs text-muted-foreground">{fmt(d.emailed_at)}</span>}
+                    </td>
+                    <td className="py-2">{d.read_at ? `Sim, ${fmt(d.read_at)}` : <span className="text-muted-foreground">ainda não</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Card>
         )}
 
@@ -266,6 +302,13 @@ export default async function AvaliacaoPage({
     </AppShell>
   );
 }
+
+const EMAIL_STATUS: Record<string, { label: string; cls: string }> = {
+  enviado: { label: "Enviado", cls: "bg-success/12 text-success" },
+  pendente: { label: "Na fila (sai em instantes)", cls: "bg-warning/15 text-warning" },
+  ignorado: { label: "Não enviado (endereço de demonstração ou limite)", cls: "bg-muted text-muted-foreground" },
+  erro: { label: "Falhou: confira o e-mail do contato", cls: "bg-destructive/10 text-destructive" },
+};
 
 function Info({ label, value, note }: { label: string; value: string; note: string }) {
   return (
