@@ -64,6 +64,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `risk_acceptances` | `risk_id`, `requested_by`, `approved_by` (≠ `requested_by`), `justification`, `valid_until`, `decided_at` |
 | `integrations` | `vendor_id`, `scenario` (`api`/`conector`/`saas`/`addon`/`arquivo`/`rede_vpn`/`agente`), `direction` (`envia`/`recebe`/`ambos`), `auth_method`, `credential_rotation_days`, `tls_min`, `ip_allowlist`, `needs_vpn`, `named_users_mfa`, `diagram_evidence_id` |
 | `data_flows` | `integration_id`, `source`, `destination`, `data_categories`, `classification` (`publico`/`interno`/`confidencial`/`pessoal`/`sensivel`), `volume`, `frequency`, `ropa_activity_id` |
+| `external_scans` | `vendor_id`, `domain`, `scanned_at`, `source` (`passivo_interno`/`importado`), `score_total`, `score_email`, `score_tls`, `score_headers`, `score_surface`, `score_dnssec`, `raw` (jsonb), `subdomain_count` |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `before` (jsonb), `after` (jsonb), `ip_hash`, `at` — **append-only** |
 
 ## 5. Critérios de risco
@@ -182,6 +183,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.8 | 2026-12-05 | Rating externo próprio com checagens passivas e gratuitas (e-mail, TLS, cabeçalhos, superfície exposta, DNSSEC), sem varredura ativa, atualização semanal, novos KRIs |
 | 1.7 | 2026-12-05 | Revisão de arquitetura e fluxo de dados, cenários de integração (API, conector de mercado, SaaS, add-on, arquivo, VPN, agente) com perguntas próprias e regras automáticas, novos KRIs |
 | 1.6 | 2026-12-05 | Marca de fornecedor crítico separada do tier, plano de saída, registro de riscos de terceiros com probabilidade × impacto, aceite de risco com segregação de funções, matriz de calor, novos KRIs |
 | 1.5 | 2026-12-05 | Convite por e-mail e formulário alternativo DOCX/PDF, questionário por tipo de solução, triangulação com telemetria externa e nota híbrida, vereditos por faixa, SLA de remediação, visão executiva, avaliação de fornecedores de IA |

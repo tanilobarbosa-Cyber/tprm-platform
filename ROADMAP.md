@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.7 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.8 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -176,6 +176,8 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 | KRI | Concentração | % de processos essenciais que dependem de um único fornecedor | acompanhar |
 | KRI | Integrações frágeis | integrações com dado pessoal ou sensível sem autenticação forte (OAuth, mTLS ou certificado) ou sem TLS 1.2+ | 0 |
 | KRI | Acessos remotos sem MFA | VPN ou acesso remoto de fornecedor sem usuário nominal com MFA | 0 |
+| KRI | Queda no rating externo | fornecedores Tier 1 ou críticos cuja nota externa caiu 10 pontos ou mais em 30 dias | 0 sem análise |
+| KRI | Domínio sem proteção de e-mail | fornecedores sem DMARC com política `quarantine` ou `reject` | tendência de queda |
 | KRI | Achados vencidos | achados abertos com `due_date` < hoje, por severidade | 0 críticos |
 | KRI | Dado sensível sem evidência forte | fornecedores com dado sensível cuja criptografia foi "só declara" ou pior | 0 |
 | KRI | Questionários vencidos | enviados sem resposta após o prazo, por tier | 0 Tier 1 |
@@ -189,6 +191,8 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 ### I5 — Evidências, triangulação e IA embarcada · *Due diligence*
 - **Triangulação em três fontes:** (1) **autodeclaração** do fornecedor; (2) **perícia da evidência** (o documento prova o controle?); (3) **telemetria externa** opcional: importação do relatório de um serviço de *security rating* da superfície de ataque (nota geral e por fator, achados por severidade). Nota híbrida configurável (padrão 50% qualitativa + 50% externa; sem telemetria, 100% qualitativa).
+- **Rating externo próprio (passivo e gratuito):** a partir do domínio do fornecedor, a plataforma calcula uma nota de 0 a 100 por categoria, só com **checagens passivas** de informação pública: e-mail (SPF, DKIM, DMARC com política), certificado e TLS (validade, versão mínima, HTTPS forçado), cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, X-Content-Type-Options), superfície exposta (subdomínios em registros públicos de certificados, crt.sh) e DNSSEC. Histórico por data, alerta quando a nota cai, e a nota entra como 3ª fonte da triangulação (ou o relatório de um serviço pago é importado no lugar, se a empresa tiver).
+- **Limites do rating externo:** **sem varredura ativa** (portas, vulnerabilidades, força bruta) sem autorização escrita do fornecedor, por risco legal (Lei 12.737/2012) e termos dos provedores; checagem de vazamentos fora por enquanto (as fontes gratuitas exigem provar a posse do domínio); atualização semanal com limite de chamadas para caber no plano gratuito; a tela diz que é uma visão de fora e não substitui a avaliação; cada coleta grava data, fonte e resultado bruto (trilha de auditoria).
 - **Detecção de divergência:** o sistema marca quando o declarado conflita com o externo (por exemplo, declara gestão de vulnerabilidades madura, mas a telemetria mostra correções atrasadas).
 - **Regras de avaliação da IA:** "política existe" não é controle implementado (exige prova de operação: configuração, log, relatório, teste); evidência genérica, **vencida** ou sem data vale como falha; sem evidência, a IA escreve "não há evidência suficiente"; respostas "Não", "Não informado" e N/A sem justificativa contam como lacuna.
 - **Consistência:** temperatura baixa e fixa, **frameworks citados no prompt**, versão do prompt e do modelo gravadas, e opção de escolher o modelo (modelos melhores para ler diagramas de arquitetura e prints).
