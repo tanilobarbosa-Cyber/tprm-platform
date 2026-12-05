@@ -69,6 +69,19 @@ O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, i
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos abertos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 - Áreas e gestores são mantidos pelo admin aqui; numa empresa real viriam do provedor de identidade (SCIM).
 
+### I2: biblioteca de controles multi-framework e questionário
+
+| Biblioteca com crosswalk | Montar questionário |
+|---|---|
+| ![Biblioteca](docs/screenshots/i2-biblioteca.png) | ![Montar](docs/screenshots/i2-montar-questionario.png) |
+
+- **37 controles com texto próprio** mapeados para **124 requisitos de 7 frameworks**: ISO/IEC 27001:2022 Anexo A, NIST CSF 2.0, CIS Controls 8.1, LGPD, Resolução CMN 4.893 (com a 5.274/2025), SOC 2 e NIST AI RMF.
+- **Uma pergunta, vários frameworks:** o questionário junta os controles sem repetir pergunta (ex.: ISO 27001 + CMN 4.893 + LGPD em tier 2 SaaS = 32 perguntas no lugar de 77).
+- **Profundidade por tier** (tier 3 só o essencial) e filtro por tipo de solução (perguntas de IA só para fornecedor de IA).
+- **Cobertura por framework** calculada no banco; o questionário salvo fica congelado, mesmo se a biblioteca mudar.
+- **Direitos autorais:** ISO, SOC 2 e CIS aparecem só pelo ID e por um título curto nosso. Um teste roda antes de todo build e bloqueia o deploy se encontrar trecho típico de norma protegida (`npm run check:copyright`).
+- Fonte da biblioteca: `scripts/library_data.py` gera `supabase/library/biblioteca_v1.sql` e os modelos `templates/controles.csv` e `templates/mapeamentos.csv`.
+
 ## Segurança desde o início
 
 - Segredos só em variáveis de ambiente da Vercel; `.env*` fica fora do Git (ver `.gitignore`), e `.env.example` lista só os nomes.

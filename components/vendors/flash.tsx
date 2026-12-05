@@ -16,6 +16,7 @@ const OK: Record<string, string> = {
   gestor: "Gestor da área atualizado.",
   pessoa: "Área da pessoa atualizada.",
   desativada: "Pessoa desativada. Fornecedores e riscos dela foram para o gestor da área.",
+  questionario: "Questionário salvo. As perguntas ficaram congeladas, mesmo se a biblioteca mudar.",
   limpo: "Dados de demonstração removidos.",
 };
 

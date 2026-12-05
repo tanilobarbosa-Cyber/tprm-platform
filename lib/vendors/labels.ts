@@ -142,3 +142,32 @@ export const REQUEST_STATUS_CLASS: Record<string, string> = {
   em_avaliacao: "bg-primary/10 text-primary",
   recusada: "bg-muted text-muted-foreground",
 };
+
+export const DOMAIN: Record<string, string> = {
+  governanca: "Governança",
+  pessoas: "Pessoas",
+  acesso: "Identidade e acesso",
+  dados: "Dados",
+  criptografia: "Criptografia",
+  operacao: "Operação",
+  vulnerabilidades: "Vulnerabilidades",
+  desenvolvimento: "Desenvolvimento",
+  incidentes: "Incidentes",
+  continuidade: "Continuidade",
+  terceiros: "Terceiros do fornecedor",
+  privacidade: "Privacidade",
+  saida: "Saída do contrato",
+  ia: "Inteligência artificial",
+};
+
+export const DEPTH: Record<string, string> = {
+  essencial: "Essencial · todos os tiers",
+  padrao: "Padrão · tiers 1 e 2",
+  aprofundado: "Aprofundado · só tier 1",
+};
+
+export const FRAMEWORK_KIND: Record<string, string> = {
+  norma: "Norma",
+  regulacao: "Regulação",
+  boa_pratica: "Boa prática",
+};
