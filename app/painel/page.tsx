@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/app/app-shell";
+import { Overview } from "@/components/app/overview";
 import { LogoutButton } from "./LogoutButton";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Painel" };
 
 export default async function PainelPage() {
   const supabase = await createClient();
@@ -18,18 +22,12 @@ export default async function PainelPage() {
     .eq("user_id", claims.sub)
     .maybeSingle();
 
+  const name = profile?.display_name ?? "usuário";
+  const role = profile?.role ?? null;
+
   return (
-    <main style={{ maxWidth: 640, margin: "4rem auto", padding: "0 1rem" }}>
-      <h1>Painel</h1>
-      <p>Login com MFA confirmado.</p>
-      {profile ? (
-        <p>
-          Olá, <strong>{profile.display_name}</strong>. Papel: <code>{profile.role}</code>
-        </p>
-      ) : (
-        <p>Seu usuário ainda não tem papel atribuído. Peça a um admin.</p>
-      )}
-      <LogoutButton />
-    </main>
+    <AppShell user={{ name, role: role ?? "sem papel" }} logout={<LogoutButton />}>
+      <Overview name={name.split(" ")[0]} role={role} />
+    </AppShell>
   );
 }

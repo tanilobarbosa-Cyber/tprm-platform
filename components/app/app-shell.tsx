@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { BarChart3, Building2, ClipboardList, FileSignature, LayoutDashboard } from "lucide-react";
+import { Brand } from "@/components/brand";
+import { Badge } from "@/components/ui/badge";
+
+const nav = [
+  { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
+  { href: "#", label: "Fornecedores", icon: Building2, ready: false },
+  { href: "#", label: "Avaliações", icon: ClipboardList, ready: false },
+  { href: "#", label: "Contratos", icon: FileSignature, ready: false },
+  { href: "#", label: "Indicadores", icon: BarChart3, ready: false },
+];
+
+export function AppShell({
+  user,
+  logout,
+  children,
+}: {
+  user: { name: string; role: string };
+  logout: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-dvh">
+      <aside className="hidden w-64 shrink-0 flex-col border-r bg-card md:flex" aria-label="Navegação principal">
+        <div className="flex h-16 items-center border-b px-5">
+          <Link href="/painel" className="rounded-md">
+            <Brand className="text-sm" />
+          </Link>
+        </div>
+        <nav className="flex-1 space-y-1 p-3">
+          {nav.map(({ href, label, icon: Icon, ready }) =>
+            ready ? (
+              <Link
+                key={label}
+                href={href}
+                aria-current="page"
+                className="flex items-center gap-3 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
+              >
+                <Icon className="size-4" aria-hidden="true" /> {label}
+              </Link>
+            ) : (
+              <span
+                key={label}
+                aria-disabled="true"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground"
+              >
+                <Icon className="size-4" aria-hidden="true" /> {label}
+                <Badge variant="outline" className="ml-auto text-[10px]">em breve</Badge>
+              </span>
+            ),
+          )}
+        </nav>
+        <div className="border-t p-4 text-xs text-muted-foreground">Ambiente com dados sintéticos</div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-4 sm:px-6">
+          <Link href="/painel" className="rounded-md md:hidden">
+            <Brand className="text-sm" />
+          </Link>
+          <div className="ml-auto flex items-center gap-3">
+            <div className="text-right leading-tight">
+              <p className="text-sm font-medium">{user.name}</p>
+              <p className="text-xs text-muted-foreground">{user.role}</p>
+            </div>
+            <span
+              aria-hidden="true"
+              className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+            >
+              {user.name.slice(0, 1).toUpperCase()}
+            </span>
+            {logout}
+          </div>
+        </header>
+        <main className="flex-1 p-4 sm:p-8">{children}</main>
+      </div>
+    </div>
+  );
+}
+

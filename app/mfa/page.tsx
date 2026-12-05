@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-
-type Mode = "loading" | "enroll" | "verify";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { MfaView, type MfaMode } from "@/components/auth/mfa-view";
 
 function toImgSrc(qr: string) {
   return qr.startsWith("data:") ? qr : `data:image/svg+xml;utf-8,${encodeURIComponent(qr)}`;
@@ -12,12 +12,10 @@ function toImgSrc(qr: string) {
 
 export default function MfaPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("loading");
-  const [factorId, setFactorId] = useState<string>("");
-  const [qr, setQr] = useState<string>("");
-  const [secret, setSecret] = useState<string>("");
-  const [showSecret, setShowSecret] = useState(false);
-  const [code, setCode] = useState("");
+  const [mode, setMode] = useState<MfaMode>("loading");
+  const [factorId, setFactorId] = useState("");
+  const [qr, setQr] = useState("");
+  const [secret, setSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -61,16 +59,13 @@ export default function MfaPage() {
     })();
   }, [router]);
 
-  async function onVerify(e: React.FormEvent) {
-    e.preventDefault();
+  async function verify(code: string) {
     setBusy(true);
     setError(null);
-    const supabase = createClient();
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-    setBusy(false);
-    setCode("");
+    const { error } = await createClient().auth.mfa.challengeAndVerify({ factorId, code });
     if (error) {
-      setError("Código inválido ou expirado. Tente o próximo código do app.");
+      setBusy(false);
+      setError("Código inválido ou expirado. Aguarde o próximo código do app e tente de novo.");
       return;
     }
     setSecret("");
@@ -80,39 +75,8 @@ export default function MfaPage() {
   }
 
   return (
-    <main style={{ maxWidth: 380, margin: "4rem auto", padding: "0 1rem" }}>
-      <h1>Segundo fator</h1>
-      {mode === "loading" && !error && <p>Carregando...</p>}
-
-      {mode === "enroll" && (
-        <>
-          <p>1. Abra seu app autenticador e escaneie o QR code abaixo.</p>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt="QR code do MFA" width={200} height={200} />
-          <p>
-            <button type="button" onClick={() => setShowSecret((s) => !s)}>
-              {showSecret ? "Ocultar chave" : "Não consigo escanear"}
-            </button>
-          </p>
-          {showSecret && <code style={{ wordBreak: "break-all" }}>{secret}</code>}
-          <p>2. Digite o código de 6 dígitos que aparece no app.</p>
-        </>
-      )}
-
-      {mode === "verify" && <p>Digite o código de 6 dígitos do seu app autenticador.</p>}
-
-      {(mode === "enroll" || mode === "verify") && (
-        <form onSubmit={onVerify} style={{ display: "grid", gap: 12 }}>
-          <input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required
-            autoComplete="one-time-code" value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-            style={{ padding: 8, fontSize: 20, letterSpacing: 4 }} />
-          <button type="submit" disabled={busy || code.length !== 6}>
-            {busy ? "Verificando..." : "Verificar"}
-          </button>
-        </form>
-      )}
-      {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
-    </main>
+    <AuthShell>
+      <MfaView mode={mode} qr={qr} secret={secret} busy={busy} error={error} onSubmit={verify} />
+    </AuthShell>
   );
 }
