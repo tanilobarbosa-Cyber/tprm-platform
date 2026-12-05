@@ -249,6 +249,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
 | 1.18 | 2026-12-05 | Nomes claros: rating externo, avaliação do questionário, qualidade da evidência e perfil de risco do fornecedor (5.1f); rating externo sem peso no veredito |
+| 1.19 | 2026-12-05 | Questionário respondido no portal logado; Sim/Parcial exigem arquivo de evidência (PDF/PNG/JPG, 5 MB, 3 por pergunta, hash e imutável); ficha do fornecedor mostra avaliação em andamento e aba Avaliações |
 | 1.17 | 2026-12-05 | Scorecard do questionário: nota por resposta + qualidade da evidência, conceito, veredito por faixa, bloqueios, comparação com a nota externa e decisão com exceção aprovada por outra pessoa |
 | 1.16 | 2026-12-05 | Nota externa por domínio (SPF/DMARC, TLS, cabeçalhos, subdomínios no crt.sh, DNSSEC), passiva, com proteção contra SSRF, histórico e rodada semanal |
 | 1.15 | 2026-12-05 | Validação com checklist e parecer; encerramento automático do achado e aviso de revisão de risco |

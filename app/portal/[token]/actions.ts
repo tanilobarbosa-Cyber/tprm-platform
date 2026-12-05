@@ -9,7 +9,7 @@ const ANSWERS = ["sim", "parcial", "nao", "na"];
 
 function portalError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
-  const ours = ["Faltam", "resposta(s) sem", "Link inválido", "Questionário já", "Pergunta inexistente"];
+  const ours = ["Faltam", "resposta(s)", "Link inválido", "Questionário já", "Pergunta inexistente"];
   return ours.some((p) => message.includes(p)) ? message.slice(0, 200) : "Não foi possível salvar.";
 }
 

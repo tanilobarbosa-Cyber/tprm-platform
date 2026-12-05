@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { FileDown } from "lucide-react";
+import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
 import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -51,6 +53,9 @@ export default async function AvaliacaoPage({
     supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
     supabase.from("answer_reviews").select("position, verdict, note, reviewed_at").eq("assessment_id", id),
   ]);
+  // File evidence per answer (migration 023). Missing table = older database: list stays empty.
+  const { data: af } = await supabase.from("answer_evidence_files").select("id, position, file_name, size_bytes, sha256, created_at").eq("assessment_id", id).order("created_at");
+  const answerFiles = (af ?? []) as AnswerFile[];
   // Who the database notifies on "enviado" (migration 012): the vendor's ACTIVE portal contacts.
   const { data: ct } = await supabase.from("vendor_contacts").select("name, email").eq("vendor_id", a.vendor_id).eq("active", true).order("name");
   const contacts = (ct ?? []) as { name: string; email: string }[];
@@ -265,6 +270,14 @@ export default async function AvaliacaoPage({
                     </td>
                     <td className="py-2.5 pr-3 text-xs">
                       {x?.evidence_note && <span className="block">Evidência: {x.evidence_note}</span>}
+                      {answerFiles.filter((f) => f.position === i.position).map((f) => (
+                        <a key={f.id} href={`/evidencia/${f.id}`} title={`SHA-256 ${f.sha256}`} className="mt-0.5 flex items-center gap-1 text-primary hover:underline">
+                          <FileDown className="size-3" aria-hidden="true" /> {f.file_name} <span className="text-muted-foreground">({formatBytes(f.size_bytes)})</span>
+                        </a>
+                      ))}
+                      {(x?.answer === "sim" || x?.answer === "parcial") && !answerFiles.some((f) => f.position === i.position) && (
+                        <span className="mt-0.5 block font-medium text-warning">Sem arquivo anexado</span>
+                      )}
                       {x?.na_justification && <span className="block">N/A: {x.na_justification}</span>}
                       {x?.comment && <span className="block text-muted-foreground">{x.comment}</span>}
                     </td>
