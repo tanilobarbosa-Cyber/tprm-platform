@@ -163,3 +163,4 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.1 | 2026-12-05 | Direção do produto: reproduzível em empresas, KPIs/KRIs e IA embarcada. Incrementos em [`ROADMAP.md`](ROADMAP.md) |

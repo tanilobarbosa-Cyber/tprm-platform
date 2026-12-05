@@ -6,7 +6,7 @@ Plataforma de gestão de risco de terceiros (Third-Party Risk Management), const
 
 ## Status
 
-Esqueleto inicial (hello world) para validar o deploy GitHub → Vercel. O escopo do MVP está no [`SPEC.md`](SPEC.md).
+Esqueleto inicial (hello world) para validar o deploy GitHub → Vercel. O escopo do MVP está no [`SPEC.md`](SPEC.md) e a ordem de entrega no [`ROADMAP.md`](ROADMAP.md).
 
 ## Stack
 
