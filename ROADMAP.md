@@ -1,22 +1,23 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.1 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.8 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
-1. **Reproduzível em empresas reais.** Qualquer equipe de GRC deve conseguir subir a própria cópia (fork + Vercel + Supabase), trocar o catálogo de controles, os pesos e as cláusulas, e usar com os próprios dados **no próprio ambiente**. O repositório público só tem dados sintéticos.
-2. **Ciclo de vida completo de TPRM.** Do planejamento ao encerramento do fornecedor, cada etapa com dono, evidência e trilha de auditoria.
-3. **Scorecard do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
-4. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
-5. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
-6. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
+1. **Multi-framework e customizável.** Biblioteca única de controles mapeada para normas, regulações e boas práticas; a empresa combina os frameworks que precisa e adiciona controles próprios.
+2. **Reproduzível em empresas reais.** Qualquer equipe de GRC deve conseguir subir a própria cópia (fork + Vercel + Supabase), trocar o catálogo de controles, os pesos e as cláusulas, e usar com os próprios dados **no próprio ambiente**. O repositório público só tem dados sintéticos.
+3. **Ciclo de vida completo de TPRM.** Do planejamento ao encerramento do fornecedor, cada etapa com dono, evidência e trilha de auditoria.
+4. **Scorecard do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
+5. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
+6. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
+7. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
 
 ## Ciclo de vida de TPRM coberto
 
 | # | Etapa do ciclo | O que a plataforma faz | Incrementos |
 |---|---|---|---|
-| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente) | I1 |
-| 2 | Due diligence | Questionário por tier, evidências, análise por IA com revisão humana | I2, I5, I6 |
+| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente), marca de fornecedor crítico, registro de riscos de terceiros | I1 |
+| 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 |
 | 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 |
 | 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 |
 | 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 |
@@ -44,29 +45,112 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** Lighthouse ≥ 90 em acessibilidade e boas práticas nas telas de login e MFA; nenhuma regressão de segurança (cabeçalhos, MFA, RLS).
 - **Evidência:** prints antes e depois no README.
 
-### I1 — Inventário de fornecedores e tiering · *Planejamento e inventário*
+### I1 — Inventário, tiering, fornecedores críticos e registro de riscos · *Planejamento e inventário*
 - **Entrega:** lista, cadastro e edição de fornecedores sintéticos, com dono interno e categoria do serviço; formulário de tiering (SPEC 5.1) que calcula o tier e a data da próxima reavaliação; status do ciclo de vida (`planejado`, `em_due_diligence`, `em_contratacao`, `ativo`, `em_offboarding`, `encerrado`); histórico de mudanças lido do `audit_log`.
 - **Aceite:** o tier é calculado no banco (função SQL), não no navegador; mudar o tier ou o status gera linha de auditoria com antes e depois.
+- **Fornecedor crítico (separado do tier):** o tier mede o **risco** do fornecedor; a marca de **crítico** mede o quanto a empresa **depende** dele. Critérios (SPEC 5.1b): suporta processo essencial, difícil de substituir, sem alternativa ou plano de saída, parada acima do tempo tolerável, trata dado sensível em escala, exigência regulatória (por exemplo "serviço relevante" da CMN 4.893). A marca é sugerida pelo sistema e **confirmada por uma pessoa com justificativa**. Fornecedor crítico exige **plano de saída** (alternativa, prazo de transição, devolução de dados) e **dono executivo**.
+- **Registro de riscos de terceiros:** cada fornecedor tem uma lista de riscos (título, categoria: segurança, privacidade, continuidade, concentração, financeiro, regulatório, reputação), **probabilidade × impacto** (1 a 5) = risco inerente, controles existentes, risco residual, **resposta** (tratar, aceitar, evitar, transferir), dono, prazo e status. Achados da avaliação podem virar risco com um clique.
+- **Aceite de risco com governança:** aceitar risco alto ou crítico exige justificativa, **aprovador diferente de quem registrou** (segregação de funções) e data de validade; ao vencer, o risco volta para revisão.
+- **Matriz de calor** 5×5 da carteira e visão "críticos × risco residual" (crítico com risco alto aparece no topo).
+- **Aceite (I1):** marca de crítico, confirmação, aceite de risco e mudança de resposta geram linha no `audit_log` com antes e depois; quem registrou o risco não consegue aprová-lo (regra no banco, testada).
 
-### I2 — Catálogo de controles e questionário · *Due diligence*
-- **Entrega:** tabelas `controls`, `questions`, `assessments` e `answers`; seed com aproximadamente 30 perguntas (ISO 27001 Anexo A + LGPD); questionário filtrado pelo tier.
-- **Reprodutibilidade:** o catálogo é importado de um **CSV modelo** (`templates/controles.csv`). A empresa troca o CSV, sem mexer no código.
-- **Aceite:** importar o CSV de novo não duplica perguntas; o questionário de Tier 3 mostra só os domínios essenciais.
+### I2 — Biblioteca unificada de controles (multi-framework) e questionário · *Due diligence*
+- **Ideia central:** um **controle interno** (texto próprio, por exemplo "O fornecedor exige MFA para acesso administrativo") é mapeado para **vários frameworks ao mesmo tempo** (crosswalk). Uma resposta do fornecedor vale para todos os frameworks mapeados.
+- **Modelo de dados:** `frameworks` (nome, versão, tipo: norma, regulação ou boa prática, jurisdição, setor) → `framework_requirements` (só o **ID de referência** e um título curto próprio) → `control_mappings` (N:N entre controle interno e requisitos) → `controls` (texto próprio, domínio, peso, origem: `biblioteca` ou `customizado`).
+- **Frameworks iniciais (V1 da biblioteca):**
+
+| Framework | Tipo | Por que entra |
+|---|---|---|
+| ISO/IEC 27001:2022 Anexo A e 27002:2022 | Norma | Base de SGSI mais pedida em TPRM |
+| ISO/IEC 27036 (segurança em relação com fornecedores) | Norma | Específica de terceiros |
+| ISO/IEC 27701 (gestão da informação de privacidade) | Norma | Controles de privacidade: Anexo A (controlador) e Anexo B (operador) |
+| NIST CSF 2.0 (incluindo GV.SC, gestão de risco da cadeia de suprimentos) | Boa prática | Referência global, linguagem de governança |
+| CIS Controls v8.1 (Controle 15, provedores de serviço) | Boa prática | Controles práticos e priorizados |
+| LGPD (Lei 13.709/2018) + guias e regulamentos da ANPD (incidentes, transferência internacional, agentes de tratamento) | Regulação (BR) | Obrigatória para dados pessoais |
+| Resolução CMN 4.893/2021 (BACEN) | Regulação (BR, financeiro) | Contratação de processamento, dados e nuvem |
+| Resolução Normativa ANEEL 964/2021 e rotina ONS de segurança cibernética | Regulação (BR, energia) | Setor elétrico |
+| SOC 2 (Trust Services Criteria, AICPA) | Boa prática / atestação | Muito usado por fornecedores SaaS |
+| NIST AI RMF 1.0 e ISO/IEC 42001 | Boa prática / norma | Avaliação de **fornecedores de IA**: uso de dados do cliente para treinar modelos, opt-out, retenção, transparência, licenciamento |
+| DORA (UE 2022/2554) e NIS2 (UE 2022/2555) | Regulação (UE) | **Opcional**, para empresas com operação na Europa |
+
+- **Montar o questionário:** o analista escolhe **um ou vários frameworks** (por exemplo "ISO 27001 + LGPD + CMN 4.893") ou um **perfil pronto** (Financeiro, Energia, SaaS, Dados pessoais). O sistema junta os controles internos mapeados, **sem perguntas duplicadas**, e filtra pelo tier.
+- **Customização:** admin cria **controles próprios** (políticas internas da empresa), ajusta pesos, desativa controles e cria perfis. Tudo pela tela e por **CSV modelo** (`templates/controles.csv`, `templates/mapeamentos.csv`), sem mexer no código.
+- **Cobertura por framework:** cada avaliação mostra a % de requisitos de cada framework selecionado que foram cobertos e atendidos. Isso alimenta o scorecard (I3) e os indicadores (I4).
+- **Licenciamento (importante):** ISO, SOC 2 (AICPA) e outros textos são protegidos por direitos autorais. O repositório guarda **só o texto próprio dos controles e os IDs de referência** (por exemplo `ISO27001:2022 A.5.19`, `NIST CSF 2.0 GV.SC-05`), **nunca** o texto das normas. Regulações públicas (LGPD, CMN, ANEEL, DORA, NIS2) podem ser citadas com fonte.
+- **Aceite:** um controle aparece uma vez só no questionário mesmo que esteja em 3 frameworks; importar o CSV de novo não duplica nada; a cobertura por framework bate com uma consulta SQL de conferência; um teste automatizado falha se algum arquivo do repositório tiver um trecho longo copiado de norma protegida (verificação por lista de frases-chave).
+
+### I2a — Envio e acompanhamento dos questionários (follow-up) · *Due diligence*
+- **Entrega:** tela **"Acompanhamento"** com cada questionário enviado: fornecedor, contato, data de envio, **prazo**, % respondido, status (`não enviado`, `enviado`, `aberto`, `em andamento`, `respondido`, `vencido`, `em revisão`) e dias de atraso; filtros por status e tier; ações **reenviar convite**, **prorrogar prazo** (com justificativa) e **cancelar**.
+- **Convite por e-mail:** modelo editável de convite (assunto, prazo, link, contato do analista, aviso de que o link é pessoal e expira, orientação sobre evidências). Na demo, só para endereços sintéticos.
+- **Formulário alternativo:** exportar o mesmo questionário em **DOCX/PDF** para fornecedores que, por política interna, não podem usar portais externos; o analista importa as respostas depois. As regras de evidência são as mesmas.
+- **Regras do formulário:** resposta **Sim ou Parcial exige evidência** anexada; **N/A exige justificativa técnica**; campos obrigatórios bloqueiam o envio; evidência de preferência em PDF; nome do arquivo ligado à pergunta.
+- **Dados gerais do serviço** (primeira seção): contato técnico, **URL técnica** do serviço (não o site institucional), modelo (SaaS, PaaS, IaaS, on-premise, híbrido), quem administra, necessidade de VPN, subcontratados, dados tratados e sensíveis, resumo da integração, endpoints, portas e protocolos, **localização dos dados**. O sistema alerta quando a URL técnica está fora do domínio principal informado.
+- **Questionário por tipo de solução:** modelos para SaaS, integração (API, banco de dados, ERP), conectividade (VPN), on-premise e **soluções de IA**; o tipo é escolhido no tiering.
+- **Revisão de arquitetura e fluxo de dados** (para fornecedor com integração): o fornecedor envia o diagrama ou o analista desenha um simples na tela (sistemas, setas e o que passa em cada seta). Cada integração vira um registro com **cenário**, sentido, dados trafegados e classificação (público, interno, confidencial, pessoal, sensível), volume e frequência.
+- **Cenários de integração e perguntas específicas:**
+
+| Cenário | Exemplo sintético | Perguntas-chave |
+|---|---|---|
+| API direta (REST, SOAP, GraphQL) | "Fornecedor Alfa" lê pedidos do ERP via API | Como autentica (OAuth 2.0 client credentials, mTLS, chave estática)? Rotação e validade da credencial? Escopos mínimos? TLS 1.2+? Limite de chamadas? Lista de IPs? Logs de acesso e retenção? |
+| Conector de mercado ou iPaaS | conector pronto entre um ERP (por exemplo SAP) e um SaaS, via plataforma de integração | Quem mantém o conector (fabricante, fornecedor, terceiro)? Onde ele roda e onde guarda credenciais? Usa usuário técnico com perfil mínimo no ERP? Os dados passam ou ficam armazenados na plataforma? Subcontratado entra no ROPA? |
+| SaaS isolado | "Beta Analytics" recebe uploads de planilhas | Onde ficam os dados (país e região)? SSO e MFA para nossos usuários? Isolamento entre clientes? Exportação e eliminação no fim do contrato? |
+| Add-on ou plugin dentro de um sistema nosso | extensão instalada no ERP ou no pacote de escritório | Que permissões pede na instalação? Roda com o usuário logado ou com conta de serviço? Envia dados para fora? Como recebe atualizações e quem aprova? Tem assinatura de código? |
+| Troca de arquivos (SFTP, bucket) | arquivo diário de folha sintética | Chave SSH ou certificado (não senha)? Arquivo criptografado? Quem apaga e quando? |
+| Acesso de rede (VPN site-to-site ou acesso remoto) | suporte do fornecedor ao servidor on-premise | **Precisa mesmo de VPN?** Acesso por usuário nominal com MFA, sem conta compartilhada? Segmentação (só os IPs e portas necessários)? Janela de acesso e gravação de sessão? Revogação no offboarding? |
+| Agente instalado on-premise | agente de coleta no servidor | Roda com qual privilégio? Abre porta de entrada ou só conexão de saída? Atualização automática assinada? |
+
+- **Regras automáticas:** dado sensível + chave estática sem rotação → achado alto; VPN com conta compartilhada → achado alto; add-on que envia dados para fora sem constar no contrato → achado e tarefa de atualizar o ROPA; integração com dado pessoal alimenta o ROPA e a triagem de RIPD.
+- **IA (I5):** lê o diagrama e aponta lacunas (por exemplo "a seta com CPF não indica criptografia"); o analista confirma.
+- **Portal do fornecedor:** o fornecedor responde por um **link mágico** só daquele questionário, sem criar conta. O token é aleatório, guardado só como hash, expira no prazo e pode ser revogado; tentativas têm limite.
+- **Lembretes:** automáticos em D-7, D-3, D-1 e no vencimento, por e-mail (serviço com plano gratuito, por exemplo Resend), com cópia ao dono interno. Tudo registrado na trilha de auditoria (enviado, aberto, lembrado, reenviado, prorrogado).
+- **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
+- **Custo e risco:** o plano gratuito de e-mail tem limite mensal; e-mail para endereço real só na versão da empresa (guia I10).
+
+### I2b — Módulo de privacidade (LGPD): ROPA, triagem de RIPD e incidentes · *Due diligence e contratação*
+Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
+
+**a) ROPA ligado ao fornecedor (art. 37 LGPD; art. 30 GDPR)**
+- Tabela de **atividades de tratamento** da empresa (finalidade, base legal, categorias de dados e de titulares, retenção, transferência internacional) e, em cada uma, **quais fornecedores atuam como operador ou suboperador**.
+- Na ficha do fornecedor: "participa de N atividades do ROPA". Novo fornecedor, mudança de escopo ou offboarding geram a tarefa **"atualizar ROPA"**.
+- Regra do curso respeitada: o controlador registra **finalidades**; para o operador, registram-se as **categorias de tratamento por controlador**.
+
+**b) Papel do fornecedor e due diligence de operador (art. 39 LGPD; art. 28(1) GDPR)**
+- Papel: operador, suboperador, controlador ou controlador conjunto (art. 26 GDPR).
+- A avaliação do operador é **due diligence de "garantias suficientes"**, não uma DPIA; o questionário pergunta sobre medidas técnicas e organizacionais.
+
+**c) Triagem de RIPD/DPIA (art. 38 LGPD; art. 35 GDPR; WP248)**
+- Checklist com os **3 casos obrigatórios** (decisão automatizada com efeito jurídico, dado sensível em grande escala, monitoramento de área pública em grande escala) e os **9 critérios do WP248** (pontuação ou perfil, decisão automatizada, monitoramento sistemático, dado sensível, grande escala, combinação de bases, titulares vulneráveis, tecnologia inovadora como IA, impedir exercício de direito).
+- **2 ou mais critérios → "RIPD recomendado"**, com dono e prazo. Decidir **não** fazer exige justificativa registrada.
+- Modelo de RIPD com o **conteúdo mínimo** (descrição e finalidades, necessidade e proporcionalidade, riscos aos titulares, medidas) e espaço para a consulta ao encarregado (DPO).
+- Foco no **risco ao titular** (discriminação, fraude de identidade, perda financeira, perda de controle sobre os dados), não só ao negócio.
+
+**d) Controles de privacidade by design e by default**
+- Minimização, pseudonimização, criptografia, retenção e eliminação, **direitos do titular** (art. 18) com SLA, encarregado (art. 41), treinamento, **suboperadores só com autorização por escrito**.
+- Mapeados também para a **ISO/IEC 27701** (Anexo A para controlador, Anexo B para operador), que entra na biblioteca do I2.
+
+- **Nota de privacidade separada da nota de segurança** no scorecard (I3).
+- **Aceite:** fornecedor com 2+ critérios de RIPD e sem RIPD concluído aparece no KRI; a base legal é obrigatória para fechar a avaliação; atividade do ROPA sem operador cadastrado gera alerta.
 
 ### I3 — Scorecard do fornecedor · *Avaliação e decisão*
 - **Entrega:** página de scorecard por fornecedor com:
-  - nota por domínio (0–100) com peso, barra e cor; nota final ponderada;
+  - **duas dimensões, lado a lado:**
+    - **quantitativa:** nota por domínio (0–100) com peso, nota final ponderada e conceito;
+    - **qualitativa:** **qualidade da evidência** (quanto das respostas foi *comprovado* por evidência e quanto foi só *declarado*), a partir do parecer da IA revisado por humano (I5);
+    - as duas juntas formam uma matriz: nota alta com evidência fraca = **"confiança baixa"**, que pede diligência adicional;
+  - **nota de segurança** e **nota de privacidade** separadas (I2b);
   - **conceito A a E** (A ≥ 90 · B 80–89 · C 60–79 · D 40–59 · E < 40), configurável;
   - risco inerente (tier) × risco residual (SPEC 5.2), com as regras de bloqueio em destaque;
+  - **certificações do fornecedor (ISO 27001, ISO 27701, SOC 2):** organismo certificador, validade, **o escopo cobre o serviço contratado?** e **SoA do fornecedor** solicitada; controle excluído na SoA que é relevante para o serviço vira achado. Certificação válida e com escopo correto pode reduzir perguntas ("comprovado por certificação");
+  - **cobertura por framework** selecionado (ex.: ISO 27001 82%, LGPD 90%, CMN 4.893 75%);
   - principais lacunas (os 5 controles com pior nota) e achados abertos;
   - **tendência entre ciclos** (nota do ciclo anterior × atual);
-  - decisão registrada: aprovar, aprovar com ressalvas (gera achados) ou recusar, com justificativa;
+  - **veredito por faixa, configurável** (exemplo de partida: 86–100 aprovado; 71–85 aprovação condicional B; 51–70 aprovação condicional A, com plano de remediação obrigatório; abaixo de 50 vetado), com justificativa e possibilidade de exceção formal registrada;
   - exportação do scorecard em PDF para anexar ao processo de compras.
 - **Aceite:** o cálculo fica em função SQL com testes; pesos e faixas de conceito vêm de tabelas editáveis só por admin; a decisão exige MFA e aparece na auditoria.
 - **Evidência:** 3 fornecedores sintéticos, um de cada tier, com conceitos diferentes e justificados.
 
 ### I4 — Painel de KPIs e KRIs · *Gestão e reporte*
-- **Entrega:** página `/painel/indicadores` com os indicadores abaixo, filtros por tier, conceito e período, e exportação em CSV.
+- **Entrega:** página `/painel/indicadores` com uma **visão executiva para a diretoria** no topo (velocímetro com a nota média da carteira, rosca com a % de fornecedores em risco crítico ou alto, barras com a distribuição por faixa e os **3 gaps mais frequentes** com o impacto no negócio, exportável em PDF), depois os indicadores abaixo, filtros por tier, conceito e período, e exportação em CSV.
 - **Aceite:** cada indicador tem definição, fórmula e fonte documentadas no código e no README; os números batem com uma consulta SQL de conferência.
 
 | Tipo | Indicador | Fórmula | Meta de exemplo |
@@ -77,17 +161,42 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | KPI | Planos de ação no prazo | achados fechados até `due_date` ÷ achados fechados | ≥ 85% |
 | KPI | Contratos com cláusulas mínimas | fornecedores ativos com checklist de cláusulas completo ÷ ativos | 100% Tier 1 |
 | KPI | Offboarding concluído no prazo | encerramentos com checklist completo em até 30 dias ÷ encerramentos | ≥ 95% |
+| KPI | Cobertura por framework | requisitos atendidos ÷ requisitos aplicáveis, por framework selecionado | acompanhar por framework |
+| KPI | Questionários respondidos no prazo | respondidos até o prazo ÷ enviados | ≥ 85% |
+| KPI | Tempo médio de resposta do fornecedor | média de (respondido − enviado) | ≤ 10 dias |
+| KPI | Divergência declarado × externo | avaliações com ao menos uma divergência ÷ avaliações com telemetria | tendência de queda |
+| KPI | Qualidade da evidência | respostas "comprova" ÷ respostas com evidência | tendência de alta |
 | KPI | Concordância humano × IA | revisões que aceitaram o parecer da IA ÷ total | acompanhar |
 | KRI | Distribuição de conceitos | quantidade e % de fornecedores por conceito A–E | tendência para A/B |
 | KRI | Fornecedores críticos ou altos | quantidade e % por risco residual | tendência de queda |
 | KRI | Críticos sem plano de ação | Tier 1 com risco crítico e sem achado aberto com dono | 0 |
+| KRI | Críticos sem plano de saída | fornecedores marcados como críticos sem plano de saída aprovado | 0 |
+| KRI | Críticos com risco residual alto | fornecedores críticos com risco residual alto ou crítico | tendência de queda |
+| KRI | Riscos aceitos vencidos | aceites de risco com validade expirada e sem revisão | 0 |
+| KRI | Concentração | % de processos essenciais que dependem de um único fornecedor | acompanhar |
+| KRI | Integrações frágeis | integrações com dado pessoal ou sensível sem autenticação forte (OAuth, mTLS ou certificado) ou sem TLS 1.2+ | 0 |
+| KRI | Acessos remotos sem MFA | VPN ou acesso remoto de fornecedor sem usuário nominal com MFA | 0 |
+| KRI | Queda no rating externo | fornecedores Tier 1 ou críticos cuja nota externa caiu 10 pontos ou mais em 30 dias | 0 sem análise |
+| KRI | Domínio sem proteção de e-mail | fornecedores sem DMARC com política `quarantine` ou `reject` | tendência de queda |
 | KRI | Achados vencidos | achados abertos com `due_date` < hoje, por severidade | 0 críticos |
 | KRI | Dado sensível sem evidência forte | fornecedores com dado sensível cuja criptografia foi "só declara" ou pior | 0 |
+| KRI | Questionários vencidos | enviados sem resposta após o prazo, por tier | 0 Tier 1 |
+| KRI | RIPD pendente | fornecedores com 2+ critérios de RIPD sem RIPD concluído ou dispensa justificada | 0 |
+| KRI | Certificação vencida ou fora do escopo | fornecedores cuja certificação venceu ou não cobre o serviço | 0 Tier 1 |
+| KRI | Violações de fornecedor sem decisão | incidentes de fornecedor sem decisão de comunicação registrada | 0 |
+| KRI | Nota alta com evidência fraca | fornecedores com conceito A/B e qualidade de evidência < 50% | acompanhar |
 | KRI | Transferência internacional sem base | fornecedores com transferência e sem mecanismo do art. 33 da LGPD | 0 |
 | KRI | Ativo sem avaliação | fornecedores com status `ativo` sem scorecard aprovado | 0 |
 | KRI | Acesso não revogado após encerramento | fornecedores `encerrado` sem revogação de acesso comprovada | 0 |
 
-### I5 — Evidências e IA embarcada (qualitativo) · *Due diligence*
+### I5 — Evidências, triangulação e IA embarcada · *Due diligence*
+- **Triangulação em três fontes:** (1) **autodeclaração** do fornecedor; (2) **perícia da evidência** (o documento prova o controle?); (3) **telemetria externa** opcional: importação do relatório de um serviço de *security rating* da superfície de ataque (nota geral e por fator, achados por severidade). Nota híbrida configurável (padrão 50% qualitativa + 50% externa; sem telemetria, 100% qualitativa).
+- **Rating externo próprio (passivo e gratuito):** a partir do domínio do fornecedor, a plataforma calcula uma nota de 0 a 100 por categoria, só com **checagens passivas** de informação pública: e-mail (SPF, DKIM, DMARC com política), certificado e TLS (validade, versão mínima, HTTPS forçado), cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, X-Content-Type-Options), superfície exposta (subdomínios em registros públicos de certificados, crt.sh) e DNSSEC. Histórico por data, alerta quando a nota cai, e a nota entra como 3ª fonte da triangulação (ou o relatório de um serviço pago é importado no lugar, se a empresa tiver).
+- **Limites do rating externo:** **sem varredura ativa** (portas, vulnerabilidades, força bruta) sem autorização escrita do fornecedor, por risco legal (Lei 12.737/2012) e termos dos provedores; checagem de vazamentos fora por enquanto (as fontes gratuitas exigem provar a posse do domínio); atualização semanal com limite de chamadas para caber no plano gratuito; a tela diz que é uma visão de fora e não substitui a avaliação; cada coleta grava data, fonte e resultado bruto (trilha de auditoria).
+- **Detecção de divergência:** o sistema marca quando o declarado conflita com o externo (por exemplo, declara gestão de vulnerabilidades madura, mas a telemetria mostra correções atrasadas).
+- **Regras de avaliação da IA:** "política existe" não é controle implementado (exige prova de operação: configuração, log, relatório, teste); evidência genérica, **vencida** ou sem data vale como falha; sem evidência, a IA escreve "não há evidência suficiente"; respostas "Não", "Não informado" e N/A sem justificativa contam como lacuna.
+- **Consistência:** temperatura baixa e fixa, **frameworks citados no prompt**, versão do prompt e do modelo gravadas, e opção de escolher o modelo (modelos melhores para ler diagramas de arquitetura e prints).
+- **Validade da evidência:** leitura de datas e assinaturas em PDFs e imagens (OCR) para marcar documentos vencidos.
 - **Entrega:** upload de evidência sintética (bucket privado); botão "Analisar com IA" que classifica a evidência (comprova / só declara / insuficiente / contradiz) com justificativa; revisão humana obrigatória; o veredito revisado alimenta o scorecard.
 - **Segurança:** chave do Gemini só no servidor; limite de chamadas por usuário (SPEC S6); defesa contra prompt injection (S7), com uma evidência sintética "maliciosa" no seed para demonstrar; modelo e versão do prompt gravados em `ai_reviews`.
 - **Aceite:** a IA nunca altera a nota sozinha; a divergência entre humano e IA alimenta o KPI de concordância.
@@ -97,16 +206,16 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** todo texto gerado fica marcado como "sugerido por IA" até ser aprovado por uma pessoa e aparece na trilha de auditoria.
 
 ### I7 — Contratação e onboarding · *Contratação e onboarding*
-- **Entrega:** checklist de cláusulas por tier (DPA ou cláusulas de tratamento de dados da LGPD, direito de auditoria, notificação de incidente com prazo, confidencialidade, suboperadores, transferência internacional, SLA de segurança, devolução e eliminação de dados no fim do contrato); campo de evidência por cláusula (trecho do contrato sintético); bloqueio: o status `ativo` só é liberado com scorecard aprovado e cláusulas mínimas do tier marcadas.
+- **Entrega:** checklist de cláusulas por tier (DPA ou cláusulas de tratamento de dados da LGPD, direito de auditoria, notificação de incidente com prazo, confidencialidade, suboperadores, transferência internacional, SLA de segurança, devolução ou eliminação de dados no fim do contrato, **à escolha da empresa contratante**; conteúdo mínimo do contrato com operador inspirado no art. 28(3) do GDPR e no art. 39 da LGPD); campo de evidência por cláusula (trecho do contrato sintético); bloqueio: o status `ativo` só é liberado com scorecard aprovado e cláusulas mínimas do tier marcadas.
 - **Reprodutibilidade:** cláusulas em `templates/clausulas.csv`, editáveis pela empresa.
 - **Aceite:** tentar ativar sem os requisitos falha no banco (não só na tela) e aparece na auditoria.
 
 ### I8 — Monitoramento contínuo, achados e reavaliação · *Monitoramento e tratamento de achados*
-- **Entrega:** achados com dono, prazo, status e **aceite formal de risco** (quem aceitou, até quando, justificativa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
+- **Entrega:** achados com dono, **prazo definido pelo SLA da severidade** (configurável por nível de risco), status, evidência de correção validada pelo analista, integração opcional com **Jira** (cria e acompanha o ticket) e **resposta ao risco** em 4 opções: **tratar** (mitigar), **aceitar** (com aceite formal: quem, até quando, justificativa), **evitar** (encerrar a atividade) ou **transferir** (seguro ou contrato, lembrando que a responsabilidade legal perante o titular continua da empresa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; **incidente no fornecedor com régua de decisão**: classificar evento ⊃ incidente ⊃ violação de dados pessoais; sem risco provável → só documentar; com risco → comunicar a ANPD em **3 dias úteis** (Res. CD/ANPD 15/2024); alto risco → ANPD e titulares; o operador avisa o controlador sem demora; **toda violação fica documentada**, mesmo a não comunicada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
 - **Aceite:** KRIs de achados vencidos e reavaliações em dia mudam quando os dados mudam; aceite de risco vencido volta a ser achado aberto.
 
 ### I9 — Offboarding · *Offboarding*
-- **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução ou eliminação de dados com certificado (evidência), encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
+- **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução **ou** eliminação de dados, conforme escolha da empresa, com certificado (evidência); atualização do ROPA, encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
 - **Aceite:** fornecedor encerrado sai dos KPIs de ativos e entra no KRI de acesso não revogado até a evidência ser anexada.
 
 ### I10 — Guia de reprodução ("use na sua empresa")
@@ -114,12 +223,19 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** uma pessoa sem acompanhamento sobe uma cópia limpa seguindo só o guia (teste com uma conta nova).
 
 ### I11 — Demo pública e publicação
-- **Entrega:** `/demo` só leitura com dados pré-processados (sem chamar a IA), incluindo scorecards e painel; README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
+- **Entrega:** `/demo` só leitura com dados pré-processados (sem chamar a IA), incluindo scorecards e painel; **`docs/SGSI.md` da própria plataforma**: escopo, riscos do app, e uma **SoA da plataforma** (controles da ISO 27001 Anexo A aplicados ou não, com justificativa e ligação para o código e as evidências: MFA, RLS, auditoria, gestão de segredos, incidente 2026-12-05-01); README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
 - **Aceite:** varredura de segredos no histórico antes de tornar o repositório público; demo funciona sem login.
+
+## Suíte GRC (depois do TPRM)
+
+A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão humana) vira outros módulos do portfólio:
+- **Gerador de ROPA completo** (modelo do guia gov.br), partindo do ROPA ligado a fornecedores do I2b.
+- **RIPD completo**, partindo da triagem e do modelo do I2b.
+- **SGSI e SoA**: calculadora de gap da ISO 27001 e 27701 com SoA editável, reaproveitando a biblioteca multi-framework do I2.
 
 ## Ordem e dependências
 
-`I0 → I1 → I2 → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
+`I0 → I1 → I2 → I2a → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I2b`, `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
 
 ## Riscos do roadmap
 
@@ -129,4 +245,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | Uso com dado real em empresa sem análise jurídica | O guia I10 exige DPA com o provedor de IA, região adequada e RIPD antes de usar com dados reais |
 | Escopo crescer e travar a entrega | Cada incremento só começa quando o anterior está juntado no main |
 | Design consumir tempo demais | I0 limitado a layout base, login e MFA; telas novas já nascem com os componentes |
+| Portal externo aumenta a superfície de ataque | Link mágico com token em hash, expiração, revogação, limite de tentativas, só o questionário daquele fornecedor; upload com as mesmas regras do SPEC S8 |
+| Direitos autorais de normas (ISO, AICPA) | Só texto próprio + IDs de referência; teste automatizado contra cópia de texto protegido |
+| Mapeamentos entre frameworks imprecisos | Cada mapeamento tem fonte (crosswalk oficial quando existir, como NIST ↔ ISO) ou marca "mapeamento próprio"; revisão por admin |
 | Cláusulas contratuais parecerem aconselhamento jurídico | Checklist apresentado como modelo de referência, não como parecer jurídico |

@@ -9,7 +9,7 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 
 ### Fora do escopo do MVP
 - Integração com Google Forms/Apps Script (fica para a v2; no MVP o questionário é respondido dentro do app).
-- Portal externo para o fornecedor responder (v2). No MVP, o avaliador preenche as respostas sintéticas.
+- ~~Portal externo para o fornecedor responder~~: entra no incremento I2a (link mágico, sem conta).
 - Multiempresa (multi-tenant), notificações por e-mail, SSO corporativo.
 - Qualquer dado real.
 
@@ -45,9 +45,13 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | Tabela | Campos principais |
 |---|---|
 | `profiles` | `user_id`, `role` (`admin`/`analyst`), `display_name` |
-| `vendors` | `name`, `synthetic_tax_id`, `service_category`, `tier`, `status` (`draft`/`in_assessment`/`in_review`/`approved`), `next_review_at`, `is_demo` |
+| `vendors` | `name`, `synthetic_tax_id`, `service_category`, `tier`, `status` (`draft`/`in_assessment`/`in_review`/`approved`), `next_review_at`, `is_critical`, `critical_confirmed_by`, `critical_justification`, `exit_plan` (jsonb), `executive_owner`, `is_demo` |
 | `tiering_answers` | `vendor_id`, `data_type`, `access_level`, `criticality`, `volume`, `computed_tier` |
-| `controls` | `code` (ex.: `A.5.19`, `LGPD-46`), `framework` (`ISO27001:2022`/`LGPD`), `domain`, `title`, `weight` |
+| `frameworks` | `name`, `version`, `kind` (`norma`/`regulacao`/`boa_pratica`), `jurisdiction`, `sector`, `is_active` |
+| `framework_requirements` | `framework_id`, `ref_id` (ex.: `A.5.19`, `GV.SC-05`, `Art. 46`), `short_title` (texto próprio) |
+| `controls` | `code` interno, `domain`, `title` e `description` (texto próprio), `weight`, `origin` (`biblioteca`/`customizado`) |
+| `control_mappings` | `control_id`, `requirement_id`, `source` (`crosswalk_oficial`/`mapeamento_proprio`) |
+| `assessment_frameworks` | `assessment_id`, `framework_id` (frameworks escolhidos na avaliação) |
 | `questions` | `control_id`, `text`, `guidance`, `min_tier` (pergunta aparece do tier X para cima) |
 | `assessments` | `vendor_id`, `cycle` (1, 2, …), `started_at`, `submitted_at`, `approved_at`, `approved_by`, `final_score`, `risk_level` |
 | `answers` | `assessment_id`, `question_id`, `response` (`yes`/`partial`/`no`/`na`), `comment` |
@@ -55,6 +59,12 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `ai_reviews` | `answer_id`, `model`, `prompt_version`, `verdict` (`comprova`/`so_declara`/`insuficiente`/`contradiz`), `confidence`, `rationale`, `injection_flag`, `tokens_in`, `tokens_out` |
 | `human_reviews` | `answer_id`, `ai_review_id`, `decision` (`accept`/`override`), `final_verdict`, `justification` |
 | `findings` | `assessment_id`, `control_id`, `description`, `severity`, `owner_name`, `due_date`, `status` (`open`/`in_progress`/`done`/`risk_accepted`) |
+| `criticality_answers` | `vendor_id`, `essential_process`, `hard_to_replace`, `no_alternative`, `downtime_over_tolerance`, `sensitive_data_at_scale`, `regulatory_relevant`, `suggested_critical` |
+| `vendor_risks` | `vendor_id`, `finding_id` (opcional), `title`, `category`, `likelihood` (1–5), `impact` (1–5), `inherent_score`, `existing_controls`, `residual_likelihood`, `residual_impact`, `residual_score`, `response` (`tratar`/`aceitar`/`evitar`/`transferir`), `owner_name`, `due_date`, `status` (`aberto`/`em_tratamento`/`aceito`/`encerrado`) |
+| `risk_acceptances` | `risk_id`, `requested_by`, `approved_by` (≠ `requested_by`), `justification`, `valid_until`, `decided_at` |
+| `integrations` | `vendor_id`, `scenario` (`api`/`conector`/`saas`/`addon`/`arquivo`/`rede_vpn`/`agente`), `direction` (`envia`/`recebe`/`ambos`), `auth_method`, `credential_rotation_days`, `tls_min`, `ip_allowlist`, `needs_vpn`, `named_users_mfa`, `diagram_evidence_id` |
+| `data_flows` | `integration_id`, `source`, `destination`, `data_categories`, `classification` (`publico`/`interno`/`confidencial`/`pessoal`/`sensivel`), `volume`, `frequency`, `ropa_activity_id` |
+| `external_scans` | `vendor_id`, `domain`, `scanned_at`, `source` (`passivo_interno`/`importado`), `score_total`, `score_email`, `score_tls`, `score_headers`, `score_surface`, `score_dnssec`, `raw` (jsonb), `subdomain_count` |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `before` (jsonb), `after` (jsonb), `ip_hash`, `at` — **append-only** |
 
 ## 5. Critérios de risco
@@ -71,7 +81,17 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 **Tier:** 0–4 → Tier 3 (baixo) · 5–9 → Tier 2 (médio) · 10–14 → Tier 1 (alto).
 Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
 
+### 5.1b Fornecedor crítico (dependência, não risco)
+
+Seis perguntas sim/não: suporta processo essencial; difícil de substituir em até 90 dias; sem alternativa ou plano de saída; parada acima do tempo tolerável pelo negócio; trata dado sensível em escala; exigência regulatória (serviço relevante). **Sugestão de crítico:** "sim" em processo essencial **e** em mais uma pergunta, ou "sim" em exigência regulatória. Uma pessoa confirma ou rejeita com justificativa; tudo vai para o `audit_log`.
+
+### 5.1c Registro de riscos
+
+Risco = probabilidade (1–5) × impacto (1–5). Faixas: 1–4 baixo · 5–9 médio · 10–16 alto · 20–25 crítico. Aceitar risco alto ou crítico exige aprovador diferente de quem registrou (checado no banco por `CHECK` e política RLS) e validade de no máximo 12 meses.
+
 ### 5.2 Domínios, controles e pesos (risco residual)
+
+> A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
 
 ~30 perguntas no MVP. Pesos por domínio somam 100.
 
@@ -163,4 +183,11 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.8 | 2026-12-05 | Rating externo próprio com checagens passivas e gratuitas (e-mail, TLS, cabeçalhos, superfície exposta, DNSSEC), sem varredura ativa, atualização semanal, novos KRIs |
+| 1.7 | 2026-12-05 | Revisão de arquitetura e fluxo de dados, cenários de integração (API, conector de mercado, SaaS, add-on, arquivo, VPN, agente) com perguntas próprias e regras automáticas, novos KRIs |
+| 1.6 | 2026-12-05 | Marca de fornecedor crítico separada do tier, plano de saída, registro de riscos de terceiros com probabilidade × impacto, aceite de risco com segregação de funções, matriz de calor, novos KRIs |
+| 1.5 | 2026-12-05 | Convite por e-mail e formulário alternativo DOCX/PDF, questionário por tipo de solução, triangulação com telemetria externa e nota híbrida, vereditos por faixa, SLA de remediação, visão executiva, avaliação de fornecedores de IA |
+| 1.4 | 2026-12-05 | ROPA ligado a fornecedores, triagem de RIPD (WP248), régua de incidentes, certificação e SoA do fornecedor, ISO 27701, SGSI e SoA da própria plataforma |
+| 1.3 | 2026-12-05 | Acompanhamento de questionários com portal do fornecedor; módulo de privacidade (LGPD, EXIN PDPF/PDPP); scorecard quantitativo + qualitativo |
+| 1.2 | 2026-12-05 | Biblioteca multi-framework com crosswalk, perfis por setor e controles customizados; regra de licenciamento |
 | 1.1 | 2026-12-05 | Direção do produto: reproduzível em empresas, KPIs/KRIs e IA embarcada. Incrementos em [`ROADMAP.md`](ROADMAP.md) |
