@@ -40,7 +40,221 @@ type Member = { user_id: string; display_name: string; is_active: boolean };
 const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
 const DONE = ["concluida", "cancelada"];
 
-/** Action plan: owner, due date within the finding SLA, evidence, validation by someone else (rules in migration 009). */
+/** One action: evidence, files with hash, validation (checklist) and the buttons the caller may use. Rules in migrations 009 and 016. */
+export function ActionItem({
+  vendorId,
+  action: a,
+  files,
+  members,
+  userId,
+  isStaff,
+  today,
+  context,
+}: {
+  vendorId: string;
+  action: RemediationAction;
+  files: EvidenceFile[];
+  members: Member[];
+  userId: string;
+  isStaff: boolean;
+  today: string;
+  context?: string;
+}) {
+  const name = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
+  const closed = DONE.includes(a.status);
+  const isLate = !closed && a.due_date < today;
+  const canWork = !closed && (isStaff || a.owner_id === userId);
+  const canValidate = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by && userId !== a.owner_id;
+  const canReturn = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by;
+  const mine = files.filter((f) => f.action_id === a.id);
+
+  return (
+    <div id={`acao-${a.id}`} className={cn("scroll-mt-6 rounded-md border bg-background/40 p-3 text-sm", closed && "opacity-70")}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <span className="font-medium">{a.title}</span>
+          {context && <span className="block text-xs text-muted-foreground">{context}</span>}
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+            <span>
+              {ACTION_PARTY[a.owner_party]}
+              {a.owner_id && ` · ${name(a.owner_id) ?? "–"}`}
+            </span>
+            <span className={cn("tabular-nums", isLate && "font-medium text-destructive")}>
+              Prazo {fmt(a.due_date)}
+              {isLate && " · vencida"}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              {a.visible_to_vendor ? <Eye className="size-3" aria-hidden="true" /> : <EyeOff className="size-3" aria-hidden="true" />}
+              {a.visible_to_vendor ? "no portal" : "só interno"}
+            </span>
+            {isStaff && !closed && (
+              <form action={setActionVisibility.bind(null, vendorId, a.id, !a.visible_to_vendor)} className="inline">
+                <button type="submit" className="text-primary hover:underline">
+                  {a.visible_to_vendor ? "ocultar do fornecedor" : "mostrar ao fornecedor"}
+                </button>
+              </form>
+            )}
+          </span>
+        </div>
+        <Badge variant={a.status === "concluida" ? "success" : a.status === "aguardando_validacao" ? "warning" : "outline"}>
+          {ACTION_STATUS[a.status]}
+        </Badge>
+      </div>
+
+      {a.evidence_note && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Evidência ({a.submitted_via === "portal" ? "fornecedor, pelo portal" : name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
+        </p>
+      )}
+      {a.evidence_comment && <p className="mt-1 text-xs text-muted-foreground">Observação do fornecedor: {a.evidence_comment}</p>}
+      {mine.length > 0 && (
+        <ul className="mt-1 space-y-0.5">
+          {mine.map((f) => (
+            <li key={f.id} className="text-xs">
+              <a href={`/evidencia/${f.id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
+                <FileDown className="size-3" aria-hidden="true" /> {f.file_name}
+              </a>
+              <span className="ml-1.5 text-muted-foreground" title={`SHA-256 ${f.sha256}`}>
+                {formatBytes(f.size_bytes)} · {fmt(f.created_at)} · SHA-256 {f.sha256.slice(0, 12)}…
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {a.validation_note && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {a.status === "concluida" ? "Parecer" : a.status === "cancelada" ? "Motivo do cancelamento" : "Última devolução"}: {a.validation_note}
+          {a.status === "concluida" && a.validation_checklist && " · checklist: evidência confere, arquivos legíveis, cobre o escopo"}
+        </p>
+      )}
+      {a.validated_by && (
+        <p className="mt-1 text-xs text-muted-foreground">Validada por {name(a.validated_by) ?? "–"} em {fmt(a.validated_at)}</p>
+      )}
+
+      <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-1 text-xs">
+        {canWork && a.status === "aberta" && (
+          <form action={moveAction.bind(null, vendorId, a.id)}>
+            <input type="hidden" name="status" value="em_andamento" />
+            <Button type="submit" size="sm" variant="outline">Iniciar</Button>
+          </form>
+        )}
+        {canWork && (a.status === "aberta" || a.status === "em_andamento") && (
+          <details>
+            <summary className="cursor-pointer text-primary">Enviar evidência</summary>
+            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+              <input type="hidden" name="status" value="aguardando_validacao" />
+              <Input name="evidence_note" required minLength={10} maxLength={2000} placeholder="O que prova a correção" aria-label="Evidência" className="h-8 text-xs" />
+              <Button type="submit" size="sm" variant="outline">Enviar para validação</Button>
+            </form>
+          </details>
+        )}
+        {canValidate && (
+          <details open>
+            <summary className="cursor-pointer font-medium text-primary">Validar</summary>
+            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
+              <input type="hidden" name="status" value="concluida" />
+              <p className="font-medium">Checklist de validação</p>
+              <label className="flex items-start gap-1.5">
+                <input type="checkbox" name="chk_matches" required className="mt-0.5" /> A evidência corresponde à ação
+              </label>
+              <label className="flex items-start gap-1.5">
+                <input type="checkbox" name="chk_readable" required className="mt-0.5" /> Abri os arquivos e estão legíveis (ou a descrição basta)
+              </label>
+              <label className="flex items-start gap-1.5">
+                <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre o escopo do achado
+              </label>
+              <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
+              <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
+            </form>
+          </details>
+        )}
+        {canReturn && (
+          <details>
+            <summary className="cursor-pointer text-primary">Devolver</summary>
+            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+              <input type="hidden" name="status" value="em_andamento" />
+              <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo da devolução" aria-label="Motivo da devolução" className="h-8 text-xs" />
+              <Button type="submit" size="sm" variant="outline">Devolver</Button>
+            </form>
+          </details>
+        )}
+        {a.status === "aguardando_validacao" && isStaff && !canValidate && (
+          <span className="text-muted-foreground">Outra pessoa valida (segregação).</span>
+        )}
+        {isStaff && !closed && (
+          <details>
+            <summary className="cursor-pointer text-muted-foreground">Cancelar</summary>
+            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+              <input type="hidden" name="status" value="cancelada" />
+              <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento" className="h-8 text-xs" />
+              <Button type="submit" size="sm" variant="outline">Cancelar ação</Button>
+            </form>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** New action already tied to one finding or risk (target "f:<id>" or "r:<id>"), or with a picker when targets is given. */
+export function NewActionForm({
+  vendorId,
+  target,
+  targets,
+  members,
+  idPrefix,
+}: {
+  vendorId: string;
+  target?: string;
+  targets?: Ref[];
+  members: Member[];
+  idPrefix: string;
+}) {
+  return (
+    <form action={addAction.bind(null, vendorId)} className="grid gap-2 rounded-md border border-dashed p-3 sm:grid-cols-2 lg:grid-cols-4">
+      {target && <input type="hidden" name="target" value={target} />}
+      <div className="space-y-1 lg:col-span-2">
+        <Label htmlFor={`${idPrefix}-title`} className="text-xs">Nova ação</Label>
+        <Input id={`${idPrefix}-title`} name="title" required minLength={3} maxLength={200} placeholder="Ex.: ativar MFA para administradores" className="h-9" />
+        {targets && (
+          <>
+            <label htmlFor={`${idPrefix}-target`} className="sr-only">Para</label>
+            <Select id={`${idPrefix}-target`} name="target" required defaultValue="" className="h-9">
+              <option value="" disabled>Para qual risco</option>
+              {targets.map((r) => (
+                <option key={r.id} value={`r:${r.id}`}>{r.label.slice(0, 60)}</option>
+              ))}
+            </Select>
+          </>
+        )}
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-party`} className="text-xs">Responsável</Label>
+        <Select id={`${idPrefix}-party`} name="owner_party" defaultValue="fornecedor" className="h-9">
+          <option value="fornecedor">Fornecedor</option>
+          <option value="interno">Interno</option>
+        </Select>
+        <label htmlFor={`${idPrefix}-owner`} className="sr-only">Pessoa interna</label>
+        <Select id={`${idPrefix}-owner`} name="owner_id" defaultValue="" className="h-9">
+          <option value="">Pessoa interna (se interno)</option>
+          {members.filter((m) => m.is_active).map((m) => (
+            <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+          ))}
+        </Select>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`${idPrefix}-due`} className="text-xs">Prazo (vazio = SLA)</Label>
+        <Input id={`${idPrefix}-due`} name="due_date" type="date" className="h-9" />
+        <Button type="submit" variant="outline" size="sm" className="w-full">Criar ação</Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Plano de ação: vendor portal link, the queue of evidence waiting for validation (links to each finding),
+ * and actions tied to risks. Actions of findings live inside each finding (FindingsSection).
+ */
 export function ActionsSection({
   vendorId,
   actions,
@@ -67,35 +281,56 @@ export function ActionsSection({
   freshLink?: string;
 }) {
   const vendorPending = actions.some((a) => a.visible_to_vendor && (a.status === "aberta" || a.status === "em_andamento"));
-  const name = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
-  const sorted = [...actions].sort(
-    (a, b) => Number(DONE.includes(a.status)) - Number(DONE.includes(b.status)) || a.due_date.localeCompare(b.due_date),
-  );
-  const waiting = actions.filter((a) => a.status === "aguardando_validacao").length;
+  const waiting = actions.filter((a) => a.status === "aguardando_validacao");
   const late = actions.filter((a) => !DONE.includes(a.status) && a.due_date < today).length;
+  const riskActions = actions
+    .filter((a) => a.risk_id && !a.finding_id)
+    .sort((a, b) => Number(DONE.includes(a.status)) - Number(DONE.includes(b.status)) || a.due_date.localeCompare(b.due_date));
+  const where = (a: RemediationAction) =>
+    a.finding_id
+      ? { href: `#achado-${a.finding_id}`, label: findings.find((f) => f.id === a.finding_id)?.label ?? "Achado" }
+      : { href: `#acao-${a.id}`, label: risks.find((r) => r.id === a.risk_id)?.label ?? "Risco" };
 
   return (
     <section id="plano" aria-labelledby="plano-title" className="scroll-mt-6">
-      <Card className="overflow-x-auto p-5">
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+      <Card className="space-y-4 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="plano-title" className="font-semibold">Plano de ação</h2>
           <p className="text-sm text-muted-foreground">
-            {waiting} aguardando validação
+            {waiting.length} aguardando validação
             {late > 0 && <span className="font-medium text-destructive"> · {late} vencidas</span>}
           </p>
         </div>
-        <p className="mb-3 text-sm text-muted-foreground">
-          O prazo da ação não passa do SLA do achado. Quem envia a evidência ou é dono da ação não valida; o achado só encerra
-          com ação validada por outra pessoa.
+        <p className="text-sm text-muted-foreground">
+          As ações de cada achado ficam dentro do achado, acima. Aqui ficam a fila de validação, o acesso do fornecedor e as ações
+          ligadas direto a um risco. Quem envia a evidência ou é dono da ação não valida.
         </p>
+
+        {waiting.length > 0 && (
+          <div className="rounded-lg border border-amber-500/40 p-3 text-sm">
+            <p className="font-medium">Aguardando validação ({waiting.length})</p>
+            <ul className="mt-1 space-y-0.5">
+              {waiting.map((a) => {
+                const w = where(a);
+                return (
+                  <li key={a.id} className="text-xs">
+                    <a href={w.href} className="text-primary hover:underline">{a.title}</a>
+                    <span className="text-muted-foreground"> · {w.label} · enviada em {fmt(a.submitted_at)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+
         {isStaff && (
-          <div className="mb-4 space-y-2 rounded-lg border p-3 text-sm">
+          <div className="space-y-2 rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p>
-                <span className="font-medium">Portal do fornecedor: </span>
+                <span className="font-medium">Link do plano (sem login): </span>
                 {link
-                  ? `link ativo até ${fmt(link.expires_at)} · ${link.last_used_at ? `último acesso ${fmt(link.last_used_at)}` : "ainda não aberto"}`
-                  : "sem link ativo"}
+                  ? `ativo até ${fmt(link.expires_at)} · ${link.last_used_at ? `último acesso ${fmt(link.last_used_at)}` : "ainda não aberto"}`
+                  : "nenhum ativo"}
               </p>
               <div className="flex gap-2">
                 {vendorPending && (
@@ -111,8 +346,8 @@ export function ActionsSection({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              O fornecedor vê só título, prazo e status das ações marcadas &quot;no portal&quot; e envia a evidência. Válido por 30 dias;
-              um link novo invalida o anterior.
+              O caminho principal é o portal com login (contatos, abaixo). O link serve para quem ainda não tem acesso: mostra só
+              título, prazo e status das ações &quot;no portal&quot;. Válido por 30 dias; um link novo invalida o anterior.
             </p>
             {freshLink && (
               <div className="space-y-1 border-t pt-2">
@@ -129,202 +364,25 @@ export function ActionsSection({
             )}
           </div>
         )}
-        <table className="w-full text-sm">
-          <caption className="sr-only">Ações do plano</caption>
-          <thead className="border-b text-left text-muted-foreground">
-            <tr>
-              <th scope="col" className="py-2 pr-2 font-medium">Ação</th>
-              <th scope="col" className="py-2 pr-2 font-medium">Responsável</th>
-              <th scope="col" className="py-2 pr-2 font-medium">Prazo</th>
-              <th scope="col" className="py-2 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((a) => {
-              const closed = DONE.includes(a.status);
-              const isLate = !closed && a.due_date < today;
-              const target = findings.find((f) => f.id === a.finding_id)?.label ?? risks.find((r) => r.id === a.risk_id)?.label;
-              const canWork = !closed && (isStaff || a.owner_id === userId);
-              const canValidate = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by && userId !== a.owner_id;
-              const canReturn = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by;
-              return (
-                <tr key={a.id} className={cn("border-b align-top last:border-0", closed && "opacity-60")}>
-                  <td className="max-w-md py-2.5 pr-2">
-                    <span className="font-medium">{a.title}</span>
-                    {target && <span className="block text-xs text-muted-foreground">{target}</span>}
-                    {a.evidence_note && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Evidência ({a.submitted_via === "portal" ? "fornecedor, pelo portal" : name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
-                      </p>
-                    )}
-                    {a.evidence_comment && <p className="mt-1 text-xs text-muted-foreground">Observação do fornecedor: {a.evidence_comment}</p>}
-                    {files.some((f) => f.action_id === a.id) && (
-                      <ul className="mt-1 space-y-0.5">
-                        {files.filter((f) => f.action_id === a.id).map((f) => (
-                          <li key={f.id} className="text-xs">
-                            <a href={`/evidencia/${f.id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
-                              <FileDown className="size-3" aria-hidden="true" /> {f.file_name}
-                            </a>
-                            <span className="ml-1.5 text-muted-foreground" title={`SHA-256 ${f.sha256}`}>
-                              {formatBytes(f.size_bytes)} · {fmt(f.created_at)} · SHA-256 {f.sha256.slice(0, 12)}…
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {a.validation_note && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Parecer: {a.validation_note}
-                        {a.validation_checklist && " · checklist: evidência confere, arquivos legíveis, cobre o escopo"}
-                      </p>
-                    )}
-                    {a.validated_by && (
-                      <p className="mt-1 text-xs text-muted-foreground">Validada por {name(a.validated_by) ?? "–"} em {fmt(a.validated_at)}</p>
-                    )}
-                  </td>
-                  <td className="py-2.5 pr-2">
-                    {ACTION_PARTY[a.owner_party]}
-                    {a.owner_id && <span className="block text-xs text-muted-foreground">{name(a.owner_id) ?? "–"}</span>}
-                    <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                      {a.visible_to_vendor ? <Eye className="size-3" aria-hidden="true" /> : <EyeOff className="size-3" aria-hidden="true" />}
-                      {a.visible_to_vendor ? "no portal" : "só interno"}
-                    </span>
-                    {isStaff && !closed && (
-                      <form action={setActionVisibility.bind(null, vendorId, a.id, !a.visible_to_vendor)}>
-                        <button type="submit" className="text-xs text-primary hover:underline">
-                          {a.visible_to_vendor ? "Ocultar do fornecedor" : "Mostrar ao fornecedor"}
-                        </button>
-                      </form>
-                    )}
-                  </td>
-                  <td className={cn("whitespace-nowrap py-2.5 pr-2 tabular-nums", isLate && "font-medium text-destructive")}>
-                    {fmt(a.due_date)}
-                    {isLate && <span className="block text-xs">vencida</span>}
-                  </td>
-                  <td className="py-2.5">
-                    <Badge variant={a.status === "concluida" ? "success" : a.status === "aguardando_validacao" ? "warning" : "outline"}>
-                      {ACTION_STATUS[a.status]}
-                    </Badge>
-                    <div className="mt-1 space-y-1 text-xs">
-                      {canWork && a.status === "aberta" && (
-                        <form action={moveAction.bind(null, vendorId, a.id)}>
-                          <input type="hidden" name="status" value="em_andamento" />
-                          <Button type="submit" size="sm" variant="outline">Iniciar</Button>
-                        </form>
-                      )}
-                      {canWork && (a.status === "aberta" || a.status === "em_andamento") && (
-                        <details>
-                          <summary className="cursor-pointer text-primary">Enviar evidência</summary>
-                          <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-56 space-y-1">
-                            <input type="hidden" name="status" value="aguardando_validacao" />
-                            <Input name="evidence_note" required minLength={10} maxLength={2000} placeholder="O que prova a correção" aria-label="Evidência" className="h-8 text-xs" />
-                            <Button type="submit" size="sm" variant="outline">Enviar para validação</Button>
-                          </form>
-                        </details>
-                      )}
-                      {canValidate && (
-                        <details>
-                          <summary className="cursor-pointer font-medium text-primary">Validar</summary>
-                          <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1.5 rounded-md border p-2">
-                            <input type="hidden" name="status" value="concluida" />
-                            <p className="font-medium">Checklist de validação</p>
-                            <label className="flex items-start gap-1.5">
-                              <input type="checkbox" name="chk_matches" required className="mt-0.5" /> A evidência corresponde à ação
-                            </label>
-                            <label className="flex items-start gap-1.5">
-                              <input type="checkbox" name="chk_readable" required className="mt-0.5" /> Abri os arquivos e estão legíveis (ou a descrição basta)
-                            </label>
-                            <label className="flex items-start gap-1.5">
-                              <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre o escopo do achado
-                            </label>
-                            <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
-                            <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
-                          </form>
-                        </details>
-                      )}
-                      {canReturn && (
-                        <details>
-                          <summary className="cursor-pointer text-primary">Devolver</summary>
-                          <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-56 space-y-1">
-                            <input type="hidden" name="status" value="em_andamento" />
-                            <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo da devolução" aria-label="Motivo da devolução" className="h-8 text-xs" />
-                            <Button type="submit" size="sm" variant="outline">Devolver</Button>
-                          </form>
-                        </details>
-                      )}
-                      {a.status === "aguardando_validacao" && isStaff && !canValidate && (
-                        <span className="block text-muted-foreground">Outra pessoa valida (segregação).</span>
-                      )}
-                      {isStaff && !closed && (
-                        <details>
-                          <summary className="cursor-pointer text-muted-foreground">Cancelar</summary>
-                          <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-56 space-y-1">
-                            <input type="hidden" name="status" value="cancelada" />
-                            <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento" className="h-8 text-xs" />
-                            <Button type="submit" size="sm" variant="outline">Cancelar ação</Button>
-                          </form>
-                        </details>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-            {sorted.length === 0 && (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-muted-foreground">Nenhuma ação. Crie uma para cada achado ou risco a tratar.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
 
-        {isStaff && (findings.length > 0 || risks.length > 0) && (
-          <form action={addAction.bind(null, vendorId)} className="mt-5 grid gap-3 border-t pt-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="space-y-1 lg:col-span-2">
-              <Label htmlFor="act-title" className="text-xs">Nova ação</Label>
-              <Input id="act-title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: ativar MFA para administradores" />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="act-target" className="text-xs">Para</Label>
-              <Select id="act-target" name="target" required defaultValue="">
-                <option value="" disabled>Escolha</option>
-                {findings.length > 0 && (
-                  <optgroup label="Achados">
-                    {findings.map((f) => (
-                      <option key={f.id} value={`f:${f.id}`}>{f.label.slice(0, 60)}</option>
-                    ))}
-                  </optgroup>
-                )}
-                {risks.length > 0 && (
-                  <optgroup label="Riscos">
-                    {risks.map((r) => (
-                      <option key={r.id} value={`r:${r.id}`}>{r.label.slice(0, 60)}</option>
-                    ))}
-                  </optgroup>
-                )}
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="act-party" className="text-xs">Responsável</Label>
-              <Select id="act-party" name="owner_party" defaultValue="fornecedor">
-                <option value="fornecedor">Fornecedor</option>
-                <option value="interno">Interno</option>
-              </Select>
-              <label htmlFor="act-owner" className="sr-only">Pessoa interna</label>
-              <Select id="act-owner" name="owner_id" defaultValue="">
-                <option value="">Pessoa interna (se interno)</option>
-                {members.filter((m) => m.is_active).map((m) => (
-                  <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="act-due" className="text-xs">Prazo (vazio = SLA)</Label>
-              <Input id="act-due" name="due_date" type="date" />
-              <Button type="submit" variant="outline" className="w-full">Criar ação</Button>
-            </div>
-          </form>
-        )}
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">Ações ligadas a riscos</h3>
+          {riskActions.map((a) => (
+            <ActionItem
+              key={a.id}
+              vendorId={vendorId}
+              action={a}
+              files={files}
+              members={members}
+              userId={userId}
+              isStaff={isStaff}
+              today={today}
+              context={risks.find((r) => r.id === a.risk_id)?.label}
+            />
+          ))}
+          {riskActions.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma. Ações de achados ficam dentro de cada achado.</p>}
+          {isStaff && risks.length > 0 && <NewActionForm vendorId={vendorId} targets={risks} members={members} idPrefix="act-risk" />}
+        </div>
       </Card>
     </section>
   );
