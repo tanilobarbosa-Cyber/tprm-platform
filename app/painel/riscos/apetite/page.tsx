@@ -59,7 +59,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
     row: rows.find((r) => r.category === c && r.status === "vigente"),
     proposal: rows.find((r) => r.category === c && r.status === "proposto"),
   }));
-  const canPropose = role === "admin" || role === "ciso";
+  const canPropose = role === "ciso"; // admin is a technical role: never proposes business risk
   const isCommittee = role === "committee";
 
   return (
@@ -70,7 +70,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
           <h1 className="mt-2 text-2xl font-semibold tracking-tight">Apetite de risco por categoria</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             O apetite é o maior risco residual que a empresa aceita em cada categoria. Acima dele, o aceite exige o comitê e vale no
-            máximo 3 meses. O CISO ou o admin propõe, o comitê aprova, e quem propôs não aprova. Nada é editado ou apagado: cada
+            máximo 3 meses. O CISO propõe, o comitê aprova, e quem propôs não aprova. O admin é papel técnico e não decide apetite. Nada é editado ou apagado: cada
             mudança é uma nova versão, guardada na trilha.
           </p>
         </div>

@@ -8,10 +8,11 @@
 --     seguranca, privacidade, continuidade, concentracao, regulatorio.
 --     "financeiro" and "reputacao" no longer accept NEW risks; existing
 --     ones stay as they are (history is never rewritten)
---   * risk_appetite: one row per version. CISO or admin proposes a
+--   * risk_appetite: one row per version. Only the CISO proposes a
 --     maximum residual per category with a rationale; only the
 --     committee approves, and never the person who proposed
---     (segregation of duties). Nothing is edited or deleted
+--     (segregation of duties). The admin is a technical role and
+--     never proposes or approves business risk. Nothing is edited or deleted
 --   * acceptance above appetite: the committee level is added to the
 --     approval matrix and validity is at most 3 months; the request
 --     records "above_appetite" for the audit trail
@@ -123,7 +124,7 @@ revoke all on function public.appetite_for(text) from public, anon;
 grant execute on function public.appetite_for(text) to authenticated;
 
 -- ---------------------------------------------------------------------
--- 3. Propose (CISO or admin) and decide (committee only, not the proposer)
+-- 3. Propose (CISO only) and decide (committee only, not the proposer)
 -- ---------------------------------------------------------------------
 create or replace function public.propose_risk_appetite(p_category text, p_max smallint, p_rationale text)
 returns uuid
@@ -134,8 +135,8 @@ as $$
 declare
   v_id uuid;
 begin
-  if not (public.has_mfa() and public.app_role() in ('admin', 'ciso')) then
-    raise exception 'Só CISO ou admin propõe o apetite de risco';
+  if not (public.has_mfa() and public.app_role() = 'ciso') then
+    raise exception 'Só o CISO propõe o apetite de risco (admin é papel técnico)';
   end if;
   if exists (select 1 from public.risk_appetite where category = p_category and status = 'proposto') then
     raise exception 'Já existe proposta pendente para esta categoria';

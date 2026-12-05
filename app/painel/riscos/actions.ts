@@ -12,7 +12,7 @@ function fail(message: string): never {
   redirect(`${PAGE}?erro=${encodeURIComponent(message)}`);
 }
 
-/** CISO or admin proposes; the database checks the role, MFA and that no proposal is pending. */
+/** Only the CISO proposes; the database checks the role, MFA and that no proposal is pending. */
 export async function proposeAppetite(fd: FormData) {
   const category = String(fd.get("category") ?? "");
   if (!(category in ACTIVE_RISK_CATEGORIES)) fail("Escolha a categoria.");

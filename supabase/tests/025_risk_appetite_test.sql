@@ -58,7 +58,10 @@ select status from public.vendor_risks where id = '25252525-0000-4000-8000-00000
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000025a1');
 select public.propose_risk_appetite('seguranca', 6::smallint, 'Analista não pode propor apetite');
-\echo 'expected: ERROR Só CISO ou admin propõe'
+\echo 'expected: ERROR Só o CISO propõe'
+select pg_temp.as_user('00000000-0000-0000-0000-0000000025d1');
+select public.propose_risk_appetite('seguranca', 6::smallint, 'Admin técnico não propõe apetite');
+\echo 'expected: ERROR Só o CISO propõe (admin é papel técnico)'
 select pg_temp.as_user('00000000-0000-0000-0000-0000000025c1');
 select public.propose_risk_appetite('seguranca', 6::smallint, 'Reduzir apetite de segurança após incidentes sintéticos') is not null as proposto;
 select public.propose_risk_appetite('seguranca', 5::smallint, 'Segunda proposta para a mesma categoria');
@@ -81,12 +84,11 @@ select r.status, a.status, a.closed_reason from public.vendor_risks r join publi
 \echo 'expected: aberto / invalidado / "Apetite de seguranca mudou para 6: aceite exige o comitê"'
 
 \echo '=== 7. Proposer never decides; appetite is never deleted'
-insert into public.profiles (user_id, role, display_name) values ('00000000-0000-0000-0000-0000000025d1','admin','Admin 025') on conflict do nothing;
 set role authenticated;
-select pg_temp.as_user('00000000-0000-0000-0000-0000000025d1');
-select public.propose_risk_appetite('regulatorio', 9::smallint, 'Admin propõe para teste de segregação') is not null as proposto;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000025c1');
+select public.propose_risk_appetite('regulatorio', 9::smallint, 'CISO propõe para teste de segregação') is not null as proposto;
 reset role;
-update public.profiles set role = 'committee' where user_id = '00000000-0000-0000-0000-0000000025d1';
+update public.profiles set role = 'committee' where user_id = '00000000-0000-0000-0000-0000000025c1';
 set role authenticated;
 select public.decide_risk_appetite((select id from public.risk_appetite where status = 'proposto'), true, 'Mesmo usuário tentando aprovar a própria proposta');
 \echo 'expected: ERROR Segregação de funções: quem propôs o apetite não aprova'
