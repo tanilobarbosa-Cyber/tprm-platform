@@ -14,7 +14,7 @@ import {
   promoteFinding,
   setFindingStatus,
 } from "@/app/painel/fornecedores/findings-actions";
-import { FINDING_ORIGIN, FINDING_STATUS, LEVEL_CLASS, LEVEL_LABEL, RISK_CATEGORIES, type RiskLevel } from "@/lib/vendors/labels";
+import { ACTIVE_RISK_CATEGORIES, FINDING_ORIGIN, FINDING_STATUS, LEVEL_CLASS, LEVEL_LABEL, type RiskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { ActionItem, NewActionForm, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
@@ -192,7 +192,7 @@ export function FindingsSection({
                         <form action={promoteFinding.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`cat-${f.id}`} className="sr-only">Categoria</label>
                           <Select id={`cat-${f.id}`} name="category" className="h-8 py-0 text-xs" defaultValue="seguranca">
-                            {Object.entries(RISK_CATEGORIES).map(([k, l]) => (
+                            {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
                               <option key={k} value={k}>{l}</option>
                             ))}
                           </Select>
