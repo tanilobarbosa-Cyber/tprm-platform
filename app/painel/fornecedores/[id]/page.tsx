@@ -12,6 +12,7 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
+import { ActionsSection, type RemediationAction } from "@/components/vendors/actions-section";
 import { requireStaff } from "@/lib/vendors/session";
 import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
@@ -32,6 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setRiskOwner, signApproval } from "../actions";
+import { reviewRisk } from "../findings-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -56,6 +58,13 @@ type Risk = {
   risk_owner_id: string | null;
   created_by: string | null;
   created_at: string;
+  target_likelihood: number | null;
+  target_impact: number | null;
+  target_score: number | null;
+  target_date: string | null;
+  next_review_at: string | null;
+  last_reviewed_at: string | null;
+  last_review_note: string | null;
 };
 
 type Acceptance = {
@@ -127,6 +136,11 @@ export default async function FornecedorPage({
     ? await supabase.from("finding_risks").select("finding_id, risk_id").in("finding_id", findings.map((f) => f.id))
     : { data: [] };
   const findingLinks = (linkData ?? []) as FindingLink[];
+  const { data: actionData } = await supabase
+    .from("remediation_actions")
+    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at")
+    .eq("vendor_id", id);
+  const actions = (actionData ?? []) as RemediationAction[];
 
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as Member[];
@@ -148,7 +162,7 @@ export default async function FornecedorPage({
     const { data } = await supabase
       .from("audit_log")
       .select("id, at, actor_id, action, entity, before, after")
-      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id), ...approvals.map((x) => x.id), ...findings.map((f) => f.id)])
+      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id), ...approvals.map((x) => x.id), ...findings.map((f) => f.id), ...actions.map((x) => x.id)])
       .order("at", { ascending: false })
       .limit(12);
     audit = (data ?? []) as AuditRow[];
@@ -303,7 +317,7 @@ export default async function FornecedorPage({
                 <tr>
                   <th scope="col" className="py-2 pr-2 font-medium">#</th>
                   <th scope="col" className="py-2 pr-2 font-medium">Risco</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Inerente → residual</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Inerente → residual · alvo</th>
                   <th scope="col" className="py-2 pr-2 font-medium">Resposta</th>
                   <th scope="col" className="py-2 pr-2 font-medium">Dono</th>
                   <th scope="col" className="py-2 font-medium">Prazo</th>
@@ -342,11 +356,51 @@ export default async function FornecedorPage({
                           );
                         })()}
                       </td>
-                      <td className="whitespace-nowrap py-2.5 pr-2 tabular-nums">
-                        <span className="text-muted-foreground">{r.inherent_score} → </span>
-                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
-                          {r.residual_score} · {LEVEL_LABEL[lvl]}
+                      <td className="py-2.5 pr-2 tabular-nums">
+                        <span className="whitespace-nowrap">
+                          <span className="text-muted-foreground">{r.inherent_score} → </span>
+                          <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
+                            {r.residual_score} · {LEVEL_LABEL[lvl]}
+                          </span>
                         </span>
+                        {r.target_score != null && (
+                          <span className="block text-xs text-muted-foreground">alvo {r.target_score}{r.target_date ? ` até ${fmt(r.target_date)}` : ""}</span>
+                        )}
+                        {r.status !== "encerrado" && r.next_review_at && (
+                          <span className={cn("block text-xs", r.next_review_at < today ? "font-medium text-destructive" : "text-muted-foreground")}>
+                            revisar até {fmt(r.next_review_at)}
+                          </span>
+                        )}
+                        {(() => {
+                          const linked = findingLinks.filter((l) => l.risk_id === r.id).map((l) => findings.find((f) => f.id === l.finding_id));
+                          return r.status !== "encerrado" && linked.length > 0 && r.residual_score === r.inherent_score &&
+                            linked.every((f) => f && (f.status === "encerrado" || f.status === "descartado")) ? (
+                            <span className="block text-xs font-medium text-warning">achados corrigidos: reveja o residual</span>
+                          ) : null;
+                        })()}
+                        {r.last_review_note && (
+                          <span className="block max-w-56 text-xs text-muted-foreground">última revisão {fmt(r.last_reviewed_at)}: {r.last_review_note}</span>
+                        )}
+                        {canEdit && r.status !== "encerrado" && (
+                          <details className="mt-1 text-xs">
+                            <summary className="cursor-pointer text-primary">Revisar risco</summary>
+                            <form action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
+                              <p className="text-muted-foreground">Residual (P × I, até o inerente {r.likelihood} × {r.impact})</p>
+                              <div className="flex gap-1">
+                                <Input name="residual_likelihood" type="number" min={1} max={r.likelihood} required defaultValue={r.residual_likelihood} aria-label="Probabilidade residual" className="h-8 text-xs" />
+                                <Input name="residual_impact" type="number" min={1} max={r.impact} required defaultValue={r.residual_impact} aria-label="Impacto residual" className="h-8 text-xs" />
+                              </div>
+                              <p className="text-muted-foreground">Alvo (opcional) e data</p>
+                              <div className="flex gap-1">
+                                <Input name="target_likelihood" type="number" min={1} max={r.likelihood} defaultValue={r.target_likelihood ?? ""} aria-label="Probabilidade alvo" className="h-8 text-xs" />
+                                <Input name="target_impact" type="number" min={1} max={r.impact} defaultValue={r.target_impact ?? ""} aria-label="Impacto alvo" className="h-8 text-xs" />
+                              </div>
+                              <Input name="target_date" type="date" defaultValue={r.target_date ?? ""} aria-label="Data alvo" className="h-8 text-xs" />
+                              <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
+                              <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
+                            </form>
+                          </details>
+                        )}
                       </td>
                       <td className="py-2.5 pr-2">
                         {RESPONSES[r.response]}
@@ -397,6 +451,19 @@ export default async function FornecedorPage({
         </section>
 
         <FindingsSection vendorId={id} findings={findings} links={findingLinks} risks={numbered} canEdit={canEdit} today={today} />
+
+        <ActionsSection
+          vendorId={id}
+          actions={actions}
+          findings={findings
+            .filter((f) => f.status !== "encerrado" || actions.some((x) => x.finding_id === f.id))
+            .map((f) => ({ id: f.id, label: `Achado: ${f.title}` }))}
+          risks={numbered.map((r) => ({ id: r.id, label: `Risco #${r.n}: ${r.title}` }))}
+          members={members}
+          userId={userId}
+          isStaff={canEdit}
+          today={today}
+        />
 
         {pending.length > 0 && (
           <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">

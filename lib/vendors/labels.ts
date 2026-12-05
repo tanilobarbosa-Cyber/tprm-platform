@@ -251,7 +251,18 @@ export const FINDING_STATUS = {
   aberto: "Aberto",
   em_tratamento: "Em tratamento",
   encerrado: "Encerrado",
+  descartado: "Descartado (falso positivo)",
 } as const;
+
+export const ACTION_STATUS = {
+  aberta: "Aberta",
+  em_andamento: "Em andamento",
+  aguardando_validacao: "Aguardando validação",
+  concluida: "Concluída",
+  cancelada: "Cancelada",
+} as const;
+
+export const ACTION_PARTY = { interno: "Interno", fornecedor: "Fornecedor" } as const;
 
 export const FINDING_ORIGIN = {
   regra: "Gerado pela resposta",

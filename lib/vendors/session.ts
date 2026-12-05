@@ -61,6 +61,12 @@ export function friendlyDbError(message: string | undefined): string {
     "Informe como",
     "Este achado",
     "Achado",
+    "Ação",
+    "Prazo da ação",
+    "Só analista",
+    "Mudança de status",
+    "Descreva a evidência",
+    "Este risco",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
@@ -73,6 +79,7 @@ export function friendlyDbError(message: string | undefined): string {
   if (message.includes("assessments_demo_email")) return "Fornecedor de demonstração só aceita contato @example.com.";
   if (message.includes("assessments_contact_email_check")) return "E-mail do contato inválido.";
   if (message.includes("business_areas_name_key")) return "Já existe uma área com esse nome.";
+  if (message.includes("vendor_risks_target_le_inherent")) return "O risco alvo não pode ser maior que o inerente.";
   if (message.includes("org_settings_sla_order")) return "O SLA deve crescer do crítico para o baixo.";
   if (message.includes("finding_risks_finding_id_risk_id_key")) return "Este achado já está ligado a esse risco.";
   if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";

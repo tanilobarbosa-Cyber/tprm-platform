@@ -60,6 +60,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `human_reviews` | `answer_id`, `ai_review_id`, `decision` (`accept`/`override`), `final_verdict`, `justification` |
 | `findings` | `vendor_id`, `assessment_id` + `item_position` (resposta de origem), `control_id`, `severity` (`critico`/`alto`/`medio`/`baixo`), `origin` (`regra`/`manual`), `rule_version`, `owner_id`, `due_date` (calculado pelo SLA, só muda por prorrogação justificada), `status` (`aberto`/`em_tratamento`/`encerrado`), `closure_note` |
 | `finding_risks` | `finding_id`, `risk_id` (N:N, mesmo fornecedor) |
+| `remediation_actions` | `finding_id` e/ou `risk_id`, `title`, `owner_party` (`interno`/`fornecedor`), `owner_id`, `due_date` (≤ SLA do achado, imutável), `status` (`aberta`/`em_andamento`/`aguardando_validacao`/`concluida`/`cancelada`), `evidence_note`, `submitted_by`, `validated_by` (≠ quem enviou e ≠ dono) |
 | `criticality_answers` | `vendor_id`, `essential_process`, `hard_to_replace`, `no_alternative`, `downtime_over_tolerance`, `sensitive_data_at_scale`, `regulatory_relevant`, `suggested_critical` |
 | `vendor_risks` | `vendor_id`, `finding_id` (opcional), `title`, `category`, `likelihood` (1–5), `impact` (1–5), `inherent_score`, `existing_controls`, `residual_likelihood`, `residual_impact`, `residual_score`, `response` (`tratar`/`aceitar`/`evitar`/`transferir`), `owner_name`, `due_date`, `status` (`aberto`/`em_tratamento`/`aceito`/`encerrado`) |
 | `risk_acceptances` | `risk_id`, `requested_by`, `approved_by` (≠ `requested_by`), `justification`, `valid_until`, `decided_at` |
@@ -99,6 +100,10 @@ Ao **concluir a revisão** de uma avaliação, cada resposta "Não" ou "Parcial"
 - "Parcial" desce um nível; "Sim" e "N/A" não geram achado.
 
 Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, alto 30, moderado 90, baixo 180; admin ajusta). O prazo só muda por prorrogação com motivo (máximo 180 dias por vez). Mudar a severidade exige justificativa e recalcula o prazo. Encerrar exige descrever a correção. Um ou mais achados alimentam um risco do registro ("Promover a risco" cria o risco já ligado). O portal do fornecedor não acessa achados.
+
+**Plano de ação e encerramento (migração 009):** cada achado ou risco recebe ações com responsável e prazo dentro do SLA. Fluxo: aberta → em andamento → aguardando validação → concluída. **Quem envia a evidência ou é dono da ação não a valida.** O achado só fica "encerrado" com pelo menos uma ação validada e nenhuma em aberto; falso positivo vira "descartado", por alguém que não registrou o achado.
+
+**Risco alvo e revisão:** além de inerente e residual, o risco tem **alvo** (P × I ≤ inerente) e data alvo. A **próxima revisão** sai do nível residual: crítico 3 meses, alto 6, moderado 12, baixo 24. "Revisar risco" grava novo residual, alvo e nota em um passo auditado; a data de revisão não é editável fora dele.
 
 ### 5.2 Domínios, controles e pesos (risco residual)
 
@@ -195,6 +200,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
 | 1.8 | 2026-12-05 | Rating externo próprio com checagens passivas e gratuitas (e-mail, TLS, cabeçalhos, superfície exposta, DNSSEC), sem varredura ativa, atualização semanal, novos KRIs |
+| 1.8 | 2026-12-05 | Plano de ação com validação por outra pessoa, achado descartado, risco alvo e revisão periódica do risco |
 | 1.7 | 2026-12-05 | Revisão de arquitetura e fluxo de dados, cenários de integração (API, conector de mercado, SaaS, add-on, arquivo, VPN, agente) com perguntas próprias e regras automáticas, novos KRIs |
 | 1.7 | 2026-12-05 | Achados gerados pelas respostas (regra v1), SLA por severidade, ligação achado ↔ risco |
 | 1.6 | 2026-12-05 | Marca de fornecedor crítico separada do tier, plano de saída, registro de riscos de terceiros com probabilidade × impacto, aceite de risco com segregação de funções, matriz de calor, novos KRIs |
