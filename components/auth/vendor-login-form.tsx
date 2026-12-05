@@ -22,11 +22,12 @@ export function VendorLoginForm() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    // shouldCreateUser: the first login creates an empty auth user; without an
-    // active vendor contact it sees nothing (rule in the database).
+    // shouldCreateUser: the first login creates the auth user. The database hook
+    // (migration 014) only lets active vendor contacts be created; others get 403.
     const { error } = await createClient().auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: true } });
     setBusy(false);
-    if (error) {
+    // 403 = e-mail not registered. Show the same neutral screen as a success.
+    if (error && error.status !== 403) {
       setError("Não foi possível enviar o código agora. Aguarde um minuto e tente de novo.");
       return;
     }
