@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
+import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
 import { requireStaff } from "@/lib/vendors/session";
 import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
@@ -117,6 +118,16 @@ export default async function FornecedorPage({
     : { data: [] };
   const approvals = (apprData ?? []) as Approval[];
 
+  const { data: findingData } = await supabase
+    .from("findings")
+    .select("id, assessment_id, control_code, title, description, answer, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at")
+    .eq("vendor_id", id);
+  const findings = (findingData ?? []) as Finding[];
+  const { data: linkData } = findings.length
+    ? await supabase.from("finding_risks").select("finding_id, risk_id").in("finding_id", findings.map((f) => f.id))
+    : { data: [] };
+  const findingLinks = (linkData ?? []) as FindingLink[];
+
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as Member[];
   const memberName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
@@ -137,7 +148,7 @@ export default async function FornecedorPage({
     const { data } = await supabase
       .from("audit_log")
       .select("id, at, actor_id, action, entity, before, after")
-      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id), ...approvals.map((x) => x.id)])
+      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id), ...approvals.map((x) => x.id), ...findings.map((f) => f.id)])
       .order("at", { ascending: false })
       .limit(12);
     audit = (data ?? []) as AuditRow[];
@@ -384,6 +395,8 @@ export default async function FornecedorPage({
             </table>
           </Card>
         </section>
+
+        <FindingsSection vendorId={id} findings={findings} links={findingLinks} risks={numbered} canEdit={canEdit} today={today} />
 
         {pending.length > 0 && (
           <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">

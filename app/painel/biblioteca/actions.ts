@@ -28,3 +28,23 @@ export async function setOrgSector(fd: FormData) {
   revalidatePath("/painel/questionarios");
   redirect("/painel/biblioteca?ok=setor#setor");
 }
+
+/** Admin only (the database enforces it too): days to fix a finding, by severity. Audited by the row trigger. */
+export async function setOrgSla(fd: FormData) {
+  const { supabase, role } = await requireStaff();
+  const fail = (m: string): never => redirect(`/painel/biblioteca?erro=${encodeURIComponent(m)}#sla`);
+  if (role !== "admin") fail("Somente admin altera o SLA.");
+  const days: Record<string, number> = {};
+  for (const k of ["sla_critico", "sla_alto", "sla_medio", "sla_baixo"]) {
+    const n = Number(fd.get(k));
+    if (!Number.isInteger(n) || n < 1 || n > 365) fail("Cada prazo deve ter de 1 a 365 dias.");
+    days[k] = n;
+  }
+  const { data, error } = await supabase.from("org_settings").update(days).eq("id", true).select("sla_critico");
+  if (error || !data?.length) {
+    console.error("[org] sla", error?.message);
+    fail(friendlyDbError(error?.message));
+  }
+  revalidatePath("/painel/biblioteca");
+  redirect("/painel/biblioteca?ok=sla#sla");
+}

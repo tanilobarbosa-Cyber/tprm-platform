@@ -246,3 +246,14 @@ export function suggestFrameworks<F extends { code: string; sectors?: string[] |
   }
   return out;
 }
+
+export const FINDING_STATUS = {
+  aberto: "Aberto",
+  em_tratamento: "Em tratamento",
+  encerrado: "Encerrado",
+} as const;
+
+export const FINDING_ORIGIN = {
+  regra: "Gerado pela resposta",
+  manual: "Manual",
+} as const;

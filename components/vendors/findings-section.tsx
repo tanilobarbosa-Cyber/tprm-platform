@@ -1,0 +1,266 @@
+import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, Textarea } from "@/components/ui/field";
+import {
+  addFinding,
+  changeFindingSeverity,
+  extendFinding,
+  linkFindingRisk,
+  promoteFinding,
+  setFindingStatus,
+} from "@/app/painel/fornecedores/findings-actions";
+import { FINDING_ORIGIN, FINDING_STATUS, LEVEL_CLASS, LEVEL_LABEL, RISK_CATEGORIES, type RiskLevel } from "@/lib/vendors/labels";
+import { cn } from "@/lib/utils";
+
+export type Finding = {
+  id: string;
+  assessment_id: string | null;
+  control_code: string | null;
+  title: string;
+  description: string | null;
+  answer: "nao" | "parcial" | null;
+  severity: RiskLevel;
+  origin: keyof typeof FINDING_ORIGIN;
+  status: keyof typeof FINDING_STATUS;
+  due_date: string;
+  due_extended: boolean;
+  closure_note: string | null;
+  closed_at: string | null;
+  created_at: string;
+};
+
+export type FindingLink = { finding_id: string; risk_id: string };
+type RiskRef = { id: string; n: number; title: string; status: string };
+
+const SEV_ORDER: Record<RiskLevel, number> = { critico: 0, alto: 1, medio: 2, baixo: 3 };
+const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+
+/** Findings (achados) of a vendor: from questionnaire answers (rule v1) or manual; due date by SLA. */
+export function FindingsSection({
+  vendorId,
+  findings,
+  links,
+  risks,
+  canEdit,
+  today,
+}: {
+  vendorId: string;
+  findings: Finding[];
+  links: FindingLink[];
+  risks: RiskRef[];
+  canEdit: boolean;
+  today: string;
+}) {
+  const sorted = [...findings].sort(
+    (a, b) =>
+      Number(a.status === "encerrado") - Number(b.status === "encerrado") ||
+      SEV_ORDER[a.severity] - SEV_ORDER[b.severity] ||
+      a.due_date.localeCompare(b.due_date),
+  );
+  const open = findings.filter((f) => f.status !== "encerrado");
+  const overdue = open.filter((f) => f.due_date < today).length;
+  const unlinked = open.filter((f) => !links.some((l) => l.finding_id === f.id)).length;
+  const openRisks = risks.filter((r) => r.status !== "encerrado");
+
+  return (
+    <section id="achados" aria-labelledby="achados-title" className="scroll-mt-6 space-y-4">
+      <Card className="overflow-x-auto p-5">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="achados-title" className="font-semibold">Achados</h2>
+          <p className="text-sm text-muted-foreground">
+            {open.length} abertos
+            {overdue > 0 && <span className="font-medium text-destructive"> · {overdue} vencidos</span>}
+            {unlinked > 0 && <> · {unlinked} sem risco ligado</>}
+          </p>
+        </div>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Respostas &quot;Não&quot; e &quot;Parcial&quot; viram achados quando a revisão da avaliação é concluída (regra v1: peso do
+          controle × tier, &quot;Parcial&quot; desce um nível). O prazo vem do SLA da severidade e só muda por prorrogação justificada.
+        </p>
+        <table className="w-full text-sm">
+          <caption className="sr-only">Achados do fornecedor</caption>
+          <thead className="border-b text-left text-muted-foreground">
+            <tr>
+              <th scope="col" className="py-2 pr-2 font-medium">Achado</th>
+              <th scope="col" className="py-2 pr-2 font-medium">Severidade</th>
+              <th scope="col" className="py-2 pr-2 font-medium">Risco</th>
+              <th scope="col" className="py-2 pr-2 font-medium">Prazo (SLA)</th>
+              <th scope="col" className="py-2 font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((f) => {
+              const closed = f.status === "encerrado";
+              const late = !closed && f.due_date < today;
+              const linked = links.filter((l) => l.finding_id === f.id).map((l) => risks.find((r) => r.id === l.risk_id)).filter(Boolean) as RiskRef[];
+              const linkable = openRisks.filter((r) => !linked.some((x) => x.id === r.id));
+              return (
+                <tr key={f.id} className={cn("border-b align-top last:border-0", closed && "opacity-60")}>
+                  <td className="max-w-md py-2.5 pr-2">
+                    <span className="font-medium">{f.title}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {FINDING_ORIGIN[f.origin]}
+                      {f.assessment_id && (
+                        <> · <Link href={`/painel/avaliacoes/${f.assessment_id}`} className="hover:underline">ver avaliação</Link></>
+                      )}
+                      {" · "}aberto em {fmt(f.created_at)}
+                    </span>
+                    {f.description && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Detalhes</summary>
+                        <p className="mt-1 whitespace-pre-line text-muted-foreground">{f.description}</p>
+                      </details>
+                    )}
+                    {closed && f.closure_note && (
+                      <p className="mt-1 text-xs text-muted-foreground">Correção: {f.closure_note}</p>
+                    )}
+                  </td>
+                  <td className="py-2.5 pr-2">
+                    <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[f.severity])}>
+                      {LEVEL_LABEL[f.severity]}
+                    </span>
+                    {canEdit && !closed && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Mudar</summary>
+                        <form action={changeFindingSeverity.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
+                          <label htmlFor={`sev-${f.id}`} className="sr-only">Severidade</label>
+                          <Select id={`sev-${f.id}`} name="severity" className="h-8 py-0 text-xs" defaultValue={f.severity}>
+                            {Object.entries(LEVEL_LABEL).map(([k, l]) => (
+                              <option key={k} value={k}>{l}</option>
+                            ))}
+                          </Select>
+                          <Input name="reason" required minLength={10} maxLength={500} placeholder="Justificativa" aria-label="Justificativa da severidade" className="h-8 text-xs" />
+                          <Button type="submit" size="sm" variant="outline">Salvar</Button>
+                        </form>
+                      </details>
+                    )}
+                  </td>
+                  <td className="py-2.5 pr-2">
+                    {linked.length ? (
+                      linked.map((r) => (
+                        <a key={r.id} href={`#risco-${r.n}`} className="block text-xs hover:underline">#{r.n} {r.title}</a>
+                      ))
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Nenhum</span>
+                    )}
+                    {canEdit && !closed && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Promover a risco</summary>
+                        <form action={promoteFinding.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                          <label htmlFor={`cat-${f.id}`} className="sr-only">Categoria</label>
+                          <Select id={`cat-${f.id}`} name="category" className="h-8 py-0 text-xs" defaultValue="seguranca">
+                            {Object.entries(RISK_CATEGORIES).map(([k, l]) => (
+                              <option key={k} value={k}>{l}</option>
+                            ))}
+                          </Select>
+                          <div className="flex gap-1">
+                            <Input name="likelihood" type="number" min={1} max={5} required placeholder="P" aria-label="Probabilidade (1 a 5)" className="h-8 text-xs" />
+                            <Input name="impact" type="number" min={1} max={5} required placeholder="I" aria-label="Impacto (1 a 5)" className="h-8 text-xs" />
+                          </div>
+                          <Button type="submit" size="sm" variant="outline">Criar risco</Button>
+                        </form>
+                      </details>
+                    )}
+                    {canEdit && !closed && linkable.length > 0 && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Ligar a risco existente</summary>
+                        <form action={linkFindingRisk.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                          <label htmlFor={`lr-${f.id}`} className="sr-only">Risco</label>
+                          <Select id={`lr-${f.id}`} name="risk_id" className="h-8 py-0 text-xs" required defaultValue="">
+                            <option value="" disabled>Escolha</option>
+                            {linkable.map((r) => (
+                              <option key={r.id} value={r.id}>#{r.n} {r.title.slice(0, 40)}</option>
+                            ))}
+                          </Select>
+                          <Button type="submit" size="sm" variant="outline">Ligar</Button>
+                        </form>
+                      </details>
+                    )}
+                  </td>
+                  <td className={cn("whitespace-nowrap py-2.5 pr-2 tabular-nums", late && "font-medium text-destructive")}>
+                    {fmt(f.due_date)}
+                    {late && <span className="block text-xs">vencido</span>}
+                    {f.due_extended && <span className="block text-xs text-muted-foreground">prorrogado</span>}
+                    {canEdit && !closed && (
+                      <details className="mt-1 text-xs font-normal text-foreground">
+                        <summary className="cursor-pointer text-primary">Prorrogar</summary>
+                        <form action={extendFinding.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
+                          <Input name="due_date" type="date" required aria-label="Novo prazo" className="h-8 text-xs" />
+                          <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo" aria-label="Motivo da prorrogação" className="h-8 text-xs" />
+                          <Button type="submit" size="sm" variant="outline">Prorrogar</Button>
+                        </form>
+                      </details>
+                    )}
+                  </td>
+                  <td className="py-2.5">
+                    <Badge variant={closed ? "success" : f.status === "em_tratamento" ? "default" : "outline"}>{FINDING_STATUS[f.status]}</Badge>
+                    {canEdit && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">{closed ? "Reabrir" : "Atualizar"}</summary>
+                        <form action={setFindingStatus.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                          <label htmlFor={`st-${f.id}`} className="sr-only">Status</label>
+                          <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue={closed ? "aberto" : f.status === "aberto" ? "em_tratamento" : "encerrado"}>
+                            {Object.entries(FINDING_STATUS)
+                              .filter(([k]) => k !== f.status)
+                              .map(([k, l]) => (
+                                <option key={k} value={k}>{l}</option>
+                              ))}
+                          </Select>
+                          {!closed && (
+                            <Input name="closure_note" maxLength={1000} placeholder="Como foi corrigido (para encerrar)" aria-label="Como foi corrigido" className="h-8 text-xs" />
+                          )}
+                          <Button type="submit" size="sm" variant="outline">Salvar</Button>
+                        </form>
+                      </details>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {sorted.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 text-center text-muted-foreground">
+                  Nenhum achado. Eles aparecem quando a revisão de uma avaliação é concluída.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </Card>
+
+      {canEdit && (
+        <Card className="p-5">
+          <h2 className="font-semibold">Registrar achado manual</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Para o que não veio do questionário (ex.: reunião, evidência, notícia). Use só dados sintéticos.
+          </p>
+          <form action={addFinding.bind(null, vendorId)} className="mt-4 grid gap-4 sm:grid-cols-[1fr_12rem]">
+            <div className="space-y-2">
+              <Label htmlFor="finding-title">Achado</Label>
+              <Input id="finding-title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: backup sem teste de restauração" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="finding-severity">Severidade</Label>
+              <Select id="finding-severity" name="severity" defaultValue="medio">
+                {Object.entries(LEVEL_LABEL).map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="finding-description">Descrição (opcional)</Label>
+              <Textarea id="finding-description" name="description" maxLength={2000} />
+            </div>
+            <div className="sm:col-span-2">
+              <Button type="submit" variant="outline">Registrar achado</Button>
+            </div>
+          </form>
+        </Card>
+      )}
+    </section>
+  );
+}

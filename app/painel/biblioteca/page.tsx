@@ -10,7 +10,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { Label } from "@/components/ui/label";
 import { requireStaff } from "@/lib/vendors/session";
 import { DEPTH, DOMAIN, FRAMEWORK_KIND, REG_FLAG_SHORT, ROLE_LABEL, SECTORS, SOLUTION_TYPES } from "@/lib/vendors/labels";
-import { setOrgSector } from "./actions";
+import { setOrgSector, setOrgSla } from "./actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 
@@ -59,7 +59,7 @@ export default async function BibliotecaPage({
     supabase.from("framework_requirements").select("id, framework_id, ref, short_title"),
     supabase.from("controls").select("*").order("code"),
     supabase.from("control_mappings").select("control_id, requirement_id"),
-    supabase.from("org_settings").select("sector, change_reason, updated_at").maybeSingle(),
+    supabase.from("org_settings").select("sector, change_reason, updated_at, sla_critico, sla_alto, sla_medio, sla_baixo").maybeSingle(),
   ]);
   const sector = (org?.sector as string | undefined) ?? "geral";
   const sectorFw = sector === "geral" ? [] : ((fw ?? []) as Framework[]).filter((f) => (f.sectors ?? []).includes(sector));
@@ -138,6 +138,37 @@ export default async function BibliotecaPage({
             </form>
           ) : (
             <p className="self-center text-xs text-muted-foreground">Só o administrador troca o setor.</p>
+          )}
+        </Card>
+
+        <Card id="sla" className="grid scroll-mt-6 gap-4 p-5 lg:grid-cols-[1fr_22rem]">
+          <div>
+            <h2 className="font-semibold">SLA de correção dos achados</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Prazo, em dias, para corrigir um achado de cada severidade. O banco calcula o prazo na criação do achado; mudar o SLA
+              vale para achados novos. Toda mudança fica na trilha de auditoria.
+            </p>
+            <p className="mt-2 text-sm">
+              Crítico {org?.sla_critico ?? 15} · Alto {org?.sla_alto ?? 30} · Moderado {org?.sla_medio ?? 90} · Baixo {org?.sla_baixo ?? 180} dias
+            </p>
+          </div>
+          {role === "admin" ? (
+            <form action={setOrgSla} className="grid grid-cols-2 gap-2">
+              {([
+                ["sla_critico", "Crítico", org?.sla_critico ?? 15],
+                ["sla_alto", "Alto", org?.sla_alto ?? 30],
+                ["sla_medio", "Moderado", org?.sla_medio ?? 90],
+                ["sla_baixo", "Baixo", org?.sla_baixo ?? 180],
+              ] as const).map(([k, l, v]) => (
+                <div key={k} className="space-y-1">
+                  <Label htmlFor={k} className="text-xs">{l} (dias)</Label>
+                  <Input id={k} name={k} type="number" min={1} max={365} required defaultValue={v} />
+                </div>
+              ))}
+              <Button type="submit" variant="outline" className="col-span-2">Salvar SLA</Button>
+            </form>
+          ) : (
+            <p className="self-center text-xs text-muted-foreground">Só o administrador muda o SLA.</p>
           )}
         </Card>
 
