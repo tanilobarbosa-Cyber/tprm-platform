@@ -12,7 +12,7 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { requireStaff } from "@/lib/vendors/session";
-import { ROLE_LABEL } from "@/lib/vendors/labels";
+import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
   APPROVAL_LEVEL,
   approvalRule,
@@ -189,6 +189,9 @@ export default async function FornecedorPage({
                 {vendor.solution_type && (
                   <Badge variant="outline">{SOLUTION_TYPES[vendor.solution_type as keyof typeof SOLUTION_TYPES]}</Badge>
                 )}
+                {((vendor.reg_flags ?? []) as string[]).map((f) => (
+                  <Badge key={f} variant="outline">{REG_FLAG_SHORT[f] ?? f}</Badge>
+                ))}
               </div>
             </div>
             <div className={cn("flex gap-2", !canEdit && "hidden")}>

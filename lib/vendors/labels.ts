@@ -200,3 +200,49 @@ export const ANSWER_LABEL: Record<string, string> = { sim: "Sim", parcial: "Parc
 export function effectiveStatus(status: string, dueDate: string, today = new Date().toISOString().slice(0, 10)): string {
   return (status === "enviado" || status === "em_andamento") && dueDate < today ? "vencido" : status;
 }
+
+/** Sector of the contracting company (migration 007): turns on a regulation pack. */
+export const SECTORS = {
+  geral: "Geral (sem regulação setorial)",
+  financeiro: "Financeiro (bancos, BACEN)",
+  pagamentos: "Pagamentos (instituições de pagamento)",
+  energia: "Energia (ANEEL e ONS)",
+  saude: "Saúde",
+  seguros: "Seguros (SUSEP)",
+  telecom: "Telecom (ANATEL)",
+} as const;
+
+/** What the vendor touches; each mark pulls in the matching norms. */
+export const REG_FLAGS = {
+  cartao: "Armazena, processa ou transmite dados de cartão",
+  ot: "Acessa rede de operação ou automação (OT/SCADA)",
+  saude: "Trata dados de saúde ou prontuário",
+  nuvem_relevante: "Serviço relevante de processamento, armazenamento ou nuvem",
+} as const;
+
+export const REG_FLAG_SHORT: Record<string, string> = {
+  cartao: "dados de cartão",
+  ot: "rede de operação (OT)",
+  saude: "dados de saúde",
+  nuvem_relevante: "nuvem relevante",
+};
+
+/** Frameworks suggested by the company sector and the vendor marks, with the reason. */
+export function suggestFrameworks<F extends { code: string; sectors?: string[] | null; vendor_flags?: string[] | null }>(
+  frameworks: F[],
+  sector: string,
+  flags: string[],
+): { framework: F; reason: string }[] {
+  const out: { framework: F; reason: string }[] = [];
+  for (const f of frameworks) {
+    const bySector = sector !== "geral" && (f.sectors ?? []).includes(sector);
+    const byFlags = (f.vendor_flags ?? []).filter((x) => flags.includes(x));
+    if (!bySector && !byFlags.length) continue;
+    const parts = [
+      ...(bySector ? [`setor ${SECTORS[sector as keyof typeof SECTORS]?.split(" (")[0].toLowerCase() ?? sector}`] : []),
+      ...byFlags.map((x) => REG_FLAG_SHORT[x] ?? x),
+    ];
+    out.push({ framework: f, reason: parts.join(" + ") });
+  }
+  return out;
+}

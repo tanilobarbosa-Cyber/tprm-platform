@@ -6,15 +6,30 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/field";
+import { FlashMessage } from "@/components/vendors/flash";
+import { Label } from "@/components/ui/label";
 import { requireStaff } from "@/lib/vendors/session";
-import { DEPTH, DOMAIN, FRAMEWORK_KIND, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
+import { DEPTH, DOMAIN, FRAMEWORK_KIND, REG_FLAG_SHORT, ROLE_LABEL, SECTORS, SOLUTION_TYPES } from "@/lib/vendors/labels";
+import { setOrgSector } from "./actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biblioteca de controles" };
 
-type Framework = { id: string; code: string; name: string; version: string | null; kind: string; jurisdiction: string | null; licensed: boolean; mapping_verified?: boolean };
+type Framework = {
+  id: string;
+  code: string;
+  name: string;
+  version: string | null;
+  kind: string;
+  jurisdiction: string | null;
+  licensed: boolean;
+  mapping_verified?: boolean;
+  sectors?: string[] | null;
+  vendor_flags?: string[] | null;
+  checked_on?: string | null;
+};
 type Requirement = { id: string; framework_id: string; ref: string; short_title: string };
 type Control = {
   id: string;
@@ -39,12 +54,16 @@ export default async function BibliotecaPage({
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
 
-  const [{ data: fw }, { data: rq }, { data: ct }, { data: mp }] = await Promise.all([
+  const [{ data: fw }, { data: rq }, { data: ct }, { data: mp }, { data: org }] = await Promise.all([
     supabase.from("frameworks").select("*").eq("active", true).order("code"),
     supabase.from("framework_requirements").select("id, framework_id, ref, short_title"),
     supabase.from("controls").select("*").order("code"),
     supabase.from("control_mappings").select("control_id, requirement_id"),
+    supabase.from("org_settings").select("sector, change_reason, updated_at").maybeSingle(),
   ]);
+  const sector = (org?.sector as string | undefined) ?? "geral";
+  const sectorFw = sector === "geral" ? [] : ((fw ?? []) as Framework[]).filter((f) => (f.sectors ?? []).includes(sector));
+  const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
   const frameworks = (fw ?? []) as Framework[];
   const reqs = (rq ?? []) as Requirement[];
   const mappings = (mp ?? []) as Mapping[];
@@ -83,6 +102,45 @@ export default async function BibliotecaPage({
           </Link>
         </div>
 
+        <FlashMessage erro={sp.erro} ok={sp.ok} />
+
+        <Card id="setor" className="grid gap-4 p-5 lg:grid-cols-[1fr_22rem]">
+          <div>
+            <h2 className="font-semibold">Setor da sua empresa: {SECTORS[sector as keyof typeof SECTORS] ?? sector}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              O setor liga um pacote de normas, que o questionário já sugere marcado. As marcações do fornecedor (ex.: dados de
+              cartão, rede de operação) puxam o restante.
+            </p>
+            <p className="mt-2 text-sm">
+              {sectorFw.length ? (
+                <>Pacote ativo: {sectorFw.map((f) => f.name).join(" · ")}</>
+              ) : (
+                <span className="text-muted-foreground">Sem pacote setorial: o questionário sugere só pelas marcações do fornecedor.</span>
+              )}
+            </p>
+            {org?.change_reason && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Última troca em {fmtDate(String(org.updated_at))}: {org.change_reason}
+              </p>
+            )}
+          </div>
+          {role === "admin" ? (
+            <form action={setOrgSector} className="space-y-2">
+              <Label htmlFor="sector">Trocar setor</Label>
+              <Select id="sector" name="sector" defaultValue={sector}>
+                {Object.entries(SECTORS).map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </Select>
+              <Label htmlFor="reason">Motivo (vai para a auditoria)</Label>
+              <Input id="reason" name="reason" required minLength={10} maxLength={500} placeholder="Ex.: empresa fictícia passou a ser do setor de energia" />
+              <Button type="submit" variant="outline" className="w-full">Salvar setor</Button>
+            </form>
+          ) : (
+            <p className="self-center text-xs text-muted-foreground">Só o administrador troca o setor.</p>
+          )}
+        </Card>
+
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {frameworks.map((f) => {
             const total = reqs.filter((r) => r.framework_id === f.id).length;
@@ -105,6 +163,18 @@ export default async function BibliotecaPage({
                 <p className={cn("mt-1 text-xs", f.mapping_verified ? "text-primary" : "text-muted-foreground")}>
                   {f.mapping_verified ? "IDs conferidos na fonte oficial" : "Crosswalk do autor, sujeito a revisão"}
                 </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {f.checked_on ? `Vigência conferida em ${fmtDate(f.checked_on)}` : "Vigência ainda não conferida"}
+                </p>
+                {(f.sectors?.length || f.vendor_flags?.length) ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Ativa por:{" "}
+                    {[
+                      ...(f.sectors ?? []).map((x) => `setor ${SECTORS[x as keyof typeof SECTORS]?.split(" (")[0].toLowerCase() ?? x}`),
+                      ...(f.vendor_flags ?? []).map((x) => REG_FLAG_SHORT[x] ?? x),
+                    ].join(", ")}
+                  </p>
+                ) : null}
               </Link>
             );
           })}
@@ -185,7 +255,7 @@ export default async function BibliotecaPage({
         )}
 
         <p className="text-xs text-muted-foreground">
-          Textos de controle próprios. ISO/IEC, SOC 2 (AICPA) e CIS aparecem só pelo ID de referência e por um título curto
+          Textos de controle próprios. ISO/IEC, SOC 2 (AICPA), CIS, CSA e PCI DSS aparecem só pelo ID de referência e por um título curto
           nosso; o texto das normas não é reproduzido. O crosswalk foi elaborado pelo autor do projeto: onde indicado, os IDs
           foram conferidos na fonte oficial; nos demais, use como referência e valide antes de uma auditoria.
         </p>

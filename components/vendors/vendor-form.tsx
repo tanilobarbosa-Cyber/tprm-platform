@@ -3,9 +3,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
-import { CRITICALITY, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
+import { CRITICALITY, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
 
-export type VendorValues = Partial<Record<string, string | boolean | null>>;
+export type VendorValues = Partial<Record<string, string | boolean | string[] | null>>;
 
 export function VendorForm({
   action,
@@ -105,6 +105,30 @@ export function VendorForm({
           {Object.entries(CRITICALITY).map(([k, l]) => (
             <label key={k} className="flex items-start gap-2 text-sm">
               <input type="checkbox" name={k} defaultChecked={values[k] === true} className="mt-0.5 size-4" />
+              {l}
+            </label>
+          ))}
+        </fieldset>
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <div>
+          <h2 className="font-semibold">Regulação: o que o fornecedor toca</h2>
+          <p className="text-sm text-muted-foreground">
+            Cada marcação puxa as normas do setor no questionário (ex.: dados de cartão puxa o PCI DSS).
+          </p>
+        </div>
+        <fieldset className="grid gap-3 sm:grid-cols-2">
+          <legend className="sr-only">Marcações regulatórias</legend>
+          {Object.entries(REG_FLAGS).map(([k, l]) => (
+            <label key={k} className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="reg_flags"
+                value={k}
+                defaultChecked={Array.isArray(values.reg_flags) && values.reg_flags.includes(k)}
+                className="mt-0.5 size-4"
+              />
               {l}
             </label>
           ))}

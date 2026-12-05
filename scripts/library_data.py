@@ -437,3 +437,172 @@ PROFILES[:] = [(p[0], p[1], p[2], p[3] + ["ISO42001"]) if p[0] == "ia" else p fo
 # (NIST CSWP 29 for CSF 2.0, planalto.gov.br for LGPD, CMN 4.893 consolidated text).
 # The others are the author's crosswalk, shown in the app as "sujeito a revisão".
 VERIFIED = {"NISTCSF", "LGPD", "CMN4893"}
+
+# ---------------------------------------------------------------------------
+# Library V3: sector regulation packs (needs migration 007).
+# Checked on 2026-12-05 against official or primary sources:
+#   BCB 85/2021 (bcb.gov.br, with BCB 448/2025), CFM 1.821/2007 (cfm.org.br),
+#   SUSEP Circular 638/2021 (full text), PCI DSS v4.0.1 (pcisecuritystandards.org,
+#   IDs only: licensed text), 45 CFR Part 164 (HIPAA, public US rule).
+# ANEEL 964/2021, ANATEL 740/2020 (with 767/2024) and the ONS routine were
+# mapped from the regulator pages and secondary summaries: author's crosswalk.
+# The ONS routine has no public item numbering in our sources, so its refs are
+# the routine's six themes (marked as subject to review; ONS revises it in 2026).
+# ---------------------------------------------------------------------------
+FRAMEWORKS += [
+    ("BCB85", "Resolução BCB 85/2021 (com Res. BCB 448/2025)", "2021", "regulacao", "Brasil", "Pagamentos", False, "https://www.bcb.gov.br/estabilidadefinanceira/buscanormas"),
+    ("PCIDSS", "PCI DSS", "4.0.1", "boa_pratica", "Internacional", "Pagamentos", True, "https://www.pcisecuritystandards.org/document_library/"),
+    ("ANEEL964", "Resolução Normativa ANEEL 964/2021", "2021", "regulacao", "Brasil", "Energia", False, "https://www.gov.br/aneel/pt-br/empreendedores/seguranca-cibernetica"),
+    ("ONSCIBER", "ONS Rotina Operacional RO-CB.BR.01 (cibersegurança)", "vigente em 2026", "regulacao", "Brasil", "Energia", False, "https://www.ons.org.br/"),
+    ("SUSEP638", "Circular SUSEP 638/2021 (com Res. Susep 90/2026)", "2021", "regulacao", "Brasil", "Seguros", False, "https://www.gov.br/susep/pt-br"),
+    ("ANATEL740", "Resolução ANATEL 740/2020 (com Res. 767/2024)", "2020", "regulacao", "Brasil", "Telecom", False, "https://www.gov.br/anatel/pt-br"),
+    ("CFM1821", "Resolução CFM 1.821/2007 (prontuário eletrônico)", "2007", "regulacao", "Brasil", "Saúde", False, "https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2007/1821_2007.pdf"),
+    ("HIPAA", "HIPAA Security e Breach Rules (referência)", "45 CFR 164", "regulacao", "EUA", "Saúde", False, "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164"),
+]
+
+REQUIREMENTS += [
+    ("LGPD", "Art. 11", "Tratamento de dados pessoais sensíveis"),
+    ("CMN4893", "Art. 15", "Comunicação prévia ao BCB da contratação relevante"),
+    ("BCB85", "Art. 3", "Conteúdo mínimo da política e controles"),
+    ("BCB85", "Art. 6", "Plano de ação e resposta a incidentes"),
+    ("BCB85", "Art. 12", "Verificação do prestador antes da contratação"),
+    ("BCB85", "Art. 15", "Comunicação prévia ao BCB da contratação relevante"),
+    ("BCB85", "Art. 16", "Serviços prestados no exterior"),
+    ("BCB85", "Art. 17", "Cláusulas obrigatórias do contrato"),
+    ("BCB85", "Art. 19", "Continuidade e substituição do prestador"),
+    ("BCB85", "Art. 22-A", "Teste de intrusão anual independente"),
+    ("PCIDSS", "5.2.1", "Antimalware implantado"),
+    ("PCIDSS", "3.5.1", "Número do cartão ilegível onde armazenado"),
+    ("PCIDSS", "4.2.1", "Criptografia forte na transmissão"),
+    ("PCIDSS", "6.2.1", "Software próprio desenvolvido com segurança"),
+    ("PCIDSS", "7.2.1", "Modelo de controle de acesso"),
+    ("PCIDSS", "8.4.1", "MFA para acesso administrativo ao ambiente"),
+    ("PCIDSS", "10.2.1", "Logs de auditoria habilitados"),
+    ("PCIDSS", "10.5.1", "Retenção do histórico de logs"),
+    ("PCIDSS", "11.3.1", "Varreduras internas de vulnerabilidade"),
+    ("PCIDSS", "11.4.3", "Teste de intrusão externo"),
+    ("PCIDSS", "12.1.1", "Política geral de segurança"),
+    ("PCIDSS", "12.6.1", "Programa de conscientização"),
+    ("PCIDSS", "12.8.1", "Lista de prestadores de serviço"),
+    ("PCIDSS", "12.8.2", "Acordos escritos com prestadores"),
+    ("PCIDSS", "12.8.3", "Diligência antes de contratar"),
+    ("PCIDSS", "12.8.4", "Monitoramento da conformidade do prestador"),
+    ("PCIDSS", "12.8.5", "Divisão de responsabilidades por requisito"),
+    ("PCIDSS", "12.9.1", "Prestador reconhece responsabilidade por escrito"),
+    ("PCIDSS", "12.10.1", "Plano de resposta a incidentes"),
+    ("ANEEL964", "Art. 4", "Elementos mínimos da política, inclusive terceiros"),
+    ("ANEEL964", "Art. 5", "Papéis, responsabilidades e diretor designado"),
+    ("ONSCIBER", "Arquitetura", "Arquitetura tecnológica segura"),
+    ("ONSCIBER", "Governança", "Governança de cibersegurança"),
+    ("ONSCIBER", "Inventário", "Inventário de ativos"),
+    ("ONSCIBER", "Vulnerabilidades", "Gestão de vulnerabilidades"),
+    ("ONSCIBER", "Acessos", "Gestão de acessos"),
+    ("ONSCIBER", "Monitoramento", "Monitoramento e resposta a incidentes"),
+    ("SUSEP638", "Art. 10", "Governança e verificação antes de terceirizar"),
+    ("SUSEP638", "Art. 11", "Requisitos mínimos do prestador"),
+    ("SUSEP638", "Art. 11 §1º", "Certificação ou diligência em serviço relevante"),
+    ("SUSEP638", "Art. 13", "Estratégia de substituição do prestador"),
+    ("ANATEL740", "Art. 7", "Fornecedores com política compatível e auditoria"),
+    ("ANATEL740", "Art. 9", "Notificação de incidentes relevantes"),
+    ("ANATEL740", "Art. 2-C", "Avisar a Anatel quando o incidente vai à ANPD"),
+    ("CFM1821", "Art. 3", "Sistema eletrônico de prontuário com NGS2"),
+    ("CFM1821", "Art. 5", "Assinatura digital ICP-Brasil"),
+    ("CFM1821", "Art. 7", "Guarda permanente do prontuário digital"),
+    ("HIPAA", "164.308(a)(1)", "Análise e gestão de riscos"),
+    ("HIPAA", "164.308(b)(1)", "Contrato com parceiro de negócio"),
+    ("HIPAA", "164.312(a)(1)", "Controle de acesso"),
+    ("HIPAA", "164.312(b)", "Controles de auditoria"),
+    ("HIPAA", "164.312(e)(1)", "Segurança na transmissão"),
+    ("HIPAA", "164.314(a)", "Requisitos do contrato com parceiro"),
+    ("HIPAA", "164.410", "Parceiro notifica violação"),
+]
+
+CARD = ["saas", "api", "conector", "arquivo", "on_premise", "servico"]
+OT = ["conector", "on_premise", "servico", "api"]
+
+CONTROLS += [
+    ("TP-SET-01", "dados", "Dados de cartão e PCI DSS",
+     "Se o serviço armazena, processa ou transmite dados de cartão, o fornecedor tem atestado de conformidade PCI DSS válido e diz por escrito quais requisitos ficam sob responsabilidade dele?",
+     "Atestado de conformidade (AOC) vigente e matriz de responsabilidades", 5, "essencial", CARD,
+     {"PCIDSS": ["3.5.1", "12.8.4", "12.8.5", "12.9.1"]}),
+    ("TP-SET-02", "operacao", "Acesso a ambiente de operação (OT)",
+     "Se o fornecedor acessa sistemas de operação ou automação (ex.: SCADA), esse acesso é separado da rede corporativa, autorizado caso a caso, registrado e feito só a partir de ativos inventariados?",
+     "Diagrama do acesso remoto, inventário dos ativos usados e registro de sessões", 5, "essencial", OT,
+     {"ONSCIBER": ["Arquitetura", "Acessos", "Inventário"], "ISO27001": ["A.8.22"], "NISTCSF": ["PR.IR-01"]}),
+    ("TP-SET-03", "privacidade", "Dados de saúde e prontuário",
+     "Se o serviço trata dados de saúde ou prontuário, o fornecedor limita o acesso por perfil, mantém trilha de auditoria de quem viu o quê, usa assinatura digital ICP-Brasil e respeita o prazo de guarda?",
+     "Matriz de perfis, exemplo de trilha de acesso e política de guarda", 5, "essencial", DATA + ["servico"],
+     {"LGPD": ["Art. 11"], "CFM1821": ["Art. 3", "Art. 5", "Art. 7"], "HIPAA": ["164.312(a)(1)", "164.312(b)"]}),
+    ("TP-SET-04", "terceiros", "Acesso do regulador e comunicação da contratação",
+     "Para serviço relevante de processamento, armazenamento ou nuvem, o fornecedor aceita dar acesso ao regulador do cliente (ex.: BCB ou SUSEP) e fornece os dados necessários para comunicar a contratação?",
+     "Cláusula de acesso do regulador e ficha com prestador, serviço e países", 4, "padrao", DATA,
+     {"CMN4893": ["Art. 15"], "BCB85": ["Art. 15", "Art. 17"], "SUSEP638": ["Art. 10", "Art. 11"]}),
+]
+
+V3_MAPPINGS = {
+    "TP-GOV-01": {"BCB85": ["Art. 3"], "PCIDSS": ["12.1.1"], "ANEEL964": ["Art. 4"], "ONSCIBER": ["Governança"]},
+    "TP-GOV-02": {"ANEEL964": ["Art. 5"], "ONSCIBER": ["Governança"]},
+    "TP-GOV-03": {"BCB85": ["Art. 12"], "PCIDSS": ["12.8.3"], "SUSEP638": ["Art. 10", "Art. 11 §1º"], "ANATEL740": ["Art. 7"]},
+    "TP-PES-01": {"PCIDSS": ["12.6.1"], "ANEEL964": ["Art. 4"]},
+    "TP-IAM-01": {"BCB85": ["Art. 3"], "PCIDSS": ["8.4.1"], "ONSCIBER": ["Acessos"]},
+    "TP-IAM-03": {"ONSCIBER": ["Acessos"], "HIPAA": ["164.312(a)(1)"]},
+    "TP-IAM-04": {"PCIDSS": ["7.2.1"]},
+    "TP-DAD-02": {"BCB85": ["Art. 16", "Art. 17"]},
+    "TP-DAD-03": {"BCB85": ["Art. 12", "Art. 17"], "SUSEP638": ["Art. 11"]},
+    "TP-CRI-01": {"PCIDSS": ["4.2.1"], "HIPAA": ["164.312(e)(1)"]},
+    "TP-CRI-02": {"BCB85": ["Art. 3"], "PCIDSS": ["3.5.1"]},
+    "TP-OPS-01": {"BCB85": ["Art. 3"], "PCIDSS": ["10.2.1", "10.5.1"], "HIPAA": ["164.312(b)"]},
+    "TP-OPS-02": {"ONSCIBER": ["Monitoramento"]},
+    "TP-OPS-03": {"PCIDSS": ["5.2.1"]},
+    "TP-OPS-05": {"ONSCIBER": ["Arquitetura"]},
+    "TP-VUL-01": {"BCB85": ["Art. 3"], "PCIDSS": ["11.3.1"], "ONSCIBER": ["Vulnerabilidades"], "HIPAA": ["164.308(a)(1)"]},
+    "TP-VUL-02": {"BCB85": ["Art. 22-A"], "PCIDSS": ["11.4.3"]},
+    "TP-DEV-01": {"PCIDSS": ["6.2.1"]},
+    "TP-INC-01": {"BCB85": ["Art. 6"], "PCIDSS": ["12.10.1"], "ONSCIBER": ["Monitoramento"], "ANEEL964": ["Art. 4"]},
+    "TP-INC-02": {"BCB85": ["Art. 17"], "ANATEL740": ["Art. 9", "Art. 2-C"], "HIPAA": ["164.410"]},
+    "TP-BCP-02": {"BCB85": ["Art. 19"], "SUSEP638": ["Art. 13"]},
+    "TP-TER-01": {"PCIDSS": ["12.8.1", "12.8.3"], "SUSEP638": ["Art. 11"], "ANATEL740": ["Art. 7"], "ANEEL964": ["Art. 4"]},
+    "TP-TER-02": {"BCB85": ["Art. 17"], "PCIDSS": ["12.8.2", "12.9.1"], "SUSEP638": ["Art. 11"], "HIPAA": ["164.308(b)(1)", "164.314(a)"]},
+    "TP-TER-03": {"PCIDSS": ["12.8.4"]},
+    "TP-PRI-03": {"BCB85": ["Art. 16"]},
+    "TP-SAI-01": {"BCB85": ["Art. 17"], "SUSEP638": ["Art. 11"]},
+}
+
+_idx = {c[0]: c for c in CONTROLS}
+for _code, _extra in V3_MAPPINGS.items():
+    for _fw, _refs in _extra.items():
+        _cur = _idx[_code][8].setdefault(_fw, [])
+        _cur.extend(r for r in _refs if r not in _cur)
+
+PROFILES += [
+    ("pagamentos", "Pagamentos (BCB + PCI)", "Instituições de pagamento e quem trata dados de cartão", ["BCB85", "PCIDSS", "LGPD"]),
+    ("energia", "Energia (ANEEL + ONS)", "Agentes de geração, transmissão e distribuição", ["ANEEL964", "ONSCIBER", "NISTCSF"]),
+    ("seguros", "Seguros (SUSEP)", "Seguradoras e entidades supervisionadas pela SUSEP", ["SUSEP638", "ISO27001", "LGPD"]),
+    ("telecom", "Telecom (ANATEL)", "Prestadoras de telecomunicações", ["ANATEL740", "ISO27001", "LGPD"]),
+    ("saude", "Saúde (LGPD + CFM)", "Hospitais, clínicas e quem trata prontuário", ["LGPD", "CFM1821", "ISO27001", "HIPAA"]),
+]
+
+# Which company sector turns a framework on, and which vendor marks pull it in.
+# vendor marks: cartao (card data), ot (operation network), saude (health data),
+# nuvem_relevante (relevant processing, storage or cloud service).
+SECTOR_PACKS = {
+    "CMN4893": (["financeiro"], []),
+    "BCB85": (["pagamentos"], []),
+    "PCIDSS": (["pagamentos"], ["cartao"]),
+    "ANEEL964": (["energia"], []),
+    "ONSCIBER": (["energia"], ["ot"]),
+    "SUSEP638": (["seguros"], []),
+    "ANATEL740": (["telecom"], []),
+    "CFM1821": (["saude"], ["saude"]),
+    "HIPAA": (["saude"], []),
+    "LGPD": (["financeiro", "pagamentos", "saude", "seguros", "telecom"], ["saude"]),
+    "CSACCM": ([], ["nuvem_relevante"]),
+}
+
+# SUSEP 638 was read in full, but from a non-official mirror, and Res. Susep 90/2026 (Aug 2026)
+# changed its terms (contracts and records available to Susep): stays "subject to review".
+VERIFIED |= {"BCB85", "CFM1821"}
+
+# Date the IDs were last checked at the source (shown in the app).
+CHECKED_ON = {code: "2026-12-05" for code in
+              ["NISTCSF", "LGPD", "CMN4893", "BCB85", "PCIDSS", "ANEEL964", "ONSCIBER", "SUSEP638", "ANATEL740", "CFM1821", "HIPAA"]}

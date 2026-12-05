@@ -9,14 +9,14 @@ import { Select } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { CoverageBars, type Coverage } from "@/components/library/coverage";
 import { requireStaff } from "@/lib/vendors/session";
-import { DOMAIN, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
+import { DOMAIN, ROLE_LABEL, SECTORS, SOLUTION_TYPES, suggestFrameworks } from "@/lib/vendors/labels";
 import { LogoutButton } from "../LogoutButton";
 import { createQuestionnaire } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionários" };
 
-type Framework = { id: string; code: string; name: string };
+type Framework = { id: string; code: string; name: string; sectors: string[] | null; vendor_flags: string[] | null };
 type Profile = { id: string; code: string; name: string; description: string | null };
 type Item = { control_id: string; code: string; domain: string; title: string; question: string; weight: number; depth: string; refs: string[] };
 type Saved = { id: string; name: string; tier: number | null; solution_type: string | null; framework_ids: string[]; vendor_id: string | null; created_at: string };
@@ -32,23 +32,29 @@ export default async function QuestionariosPage({
   const { supabase, name, role } = await requireStaff();
   const staff = role === "admin" || role === "analyst";
 
-  const [{ data: fw }, { data: pf }, { data: pfw }, { data: vd }, { data: sv }] = await Promise.all([
-    supabase.from("frameworks").select("id, code, name").eq("active", true).order("code"),
+  const [{ data: fw }, { data: pf }, { data: pfw }, { data: vd }, { data: sv }, { data: org }] = await Promise.all([
+    supabase.from("frameworks").select("id, code, name, sectors, vendor_flags").eq("active", true).order("code"),
     supabase.from("question_profiles").select("id, code, name, description").order("name"),
     supabase.from("question_profile_frameworks").select("profile_id, framework_id"),
-    supabase.from("vendors").select("id, name, tier, solution_type").order("name"),
+    supabase.from("vendors").select("id, name, tier, solution_type, reg_flags").order("name"),
     supabase.from("questionnaires").select("id, name, tier, solution_type, framework_ids, vendor_id, created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.from("org_settings").select("sector").maybeSingle(),
   ]);
   const frameworks = (fw ?? []) as Framework[];
   const profiles = (pf ?? []) as Profile[];
   const profileFw = (pfw ?? []) as { profile_id: string; framework_id: string }[];
-  const vendors = (vd ?? []) as { id: string; name: string; tier: number | null; solution_type: string | null }[];
+  const vendors = (vd ?? []) as { id: string; name: string; tier: number | null; solution_type: string | null; reg_flags: string[] | null }[];
+  const sector = (org?.sector as string | undefined) ?? "geral";
   const saved = (sv ?? []) as Saved[];
 
   const profile = profiles.find((p) => p.code === one("perfil"));
   const vendor = vendors.find((v) => v.id === one("fornecedor"));
   let chosen = frameworks.filter((f) => many("fw").includes(f.code));
   if (!chosen.length && profile) chosen = frameworks.filter((f) => profileFw.some((x) => x.profile_id === profile.id && x.framework_id === f.id));
+  // Sector pack + vendor marks. Pre-checked only when nothing was chosen by hand or by profile.
+  const suggested = suggestFrameworks(frameworks, sector, vendor?.reg_flags ?? []);
+  const usedSuggestion = !chosen.length && suggested.length > 0;
+  if (usedSuggestion) chosen = suggested.map((x) => x.framework);
   const tierParam = one("tier");
   const tier = tierParam ? (["1", "2", "3"].includes(tierParam) ? Number(tierParam) : null) : (vendor?.tier ?? null);
   const solParam = one("sol");
@@ -96,6 +102,24 @@ export default async function QuestionariosPage({
                   </label>
                 ))}
               </div>
+              {suggested.length > 0 && (
+                <div className="mt-3 rounded-md border border-primary/40 bg-primary/5 p-3 text-xs">
+                  <p className="font-medium">
+                    Sugeridas pela regulação{usedSuggestion ? " (já marcadas)" : ""}:
+                  </p>
+                  <ul className="mt-1 space-y-0.5">
+                    {suggested.map((x) => (
+                      <li key={x.framework.id}>
+                        {x.framework.name} <span className="text-muted-foreground">· por {x.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-muted-foreground">
+                    Setor da empresa: {SECTORS[sector as keyof typeof SECTORS] ?? sector}.{" "}
+                    <Link href="/painel/biblioteca#setor" className="text-primary hover:underline">Ver setor</Link>
+                  </p>
+                </div>
+              )}
               <p className="mt-2 text-xs text-muted-foreground">
                 Perfis prontos:{" "}
                 {profiles.map((p, i) => (

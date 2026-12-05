@@ -25,6 +25,7 @@ const OK: Record<string, string> = {
   revisao_concluir: "Avaliação concluída.",
   revisao_devolver: "Devolvida ao fornecedor. Gere um novo link para ele corrigir.",
   limpo: "Dados de demonstração removidos.",
+  setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 
 export function FlashMessage({ erro, ok }: { erro?: string; ok?: string }) {

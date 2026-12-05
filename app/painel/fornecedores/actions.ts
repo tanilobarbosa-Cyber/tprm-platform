@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
-import { CRITICALITY, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
+import { CRITICALITY, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -35,6 +35,7 @@ function vendorFields(fd: FormData) {
     area_id: UUID.test(String(fd.get("area_id") ?? "")) ? String(fd.get("area_id")) : null,
     contact_email: text(fd, "contact_email", 200),
     status: oneOf(fd, "status", STATUS) ?? "planejado",
+    reg_flags: fd.getAll("reg_flags").map(String).filter((f) => f in REG_FLAGS),
   };
   for (const key of Object.keys(TIERING) as (keyof typeof TIERING)[]) {
     fields[key] = oneOf(fd, key, TIERING[key].options);
