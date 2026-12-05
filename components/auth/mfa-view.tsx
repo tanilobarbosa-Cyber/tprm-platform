@@ -1,0 +1,168 @@
+"use client";
+
+import { useState } from "react";
+import { AlertCircle, Check, Copy, KeyRound, Loader2, ShieldCheck, Smartphone } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+
+export type MfaMode = "loading" | "enroll" | "verify";
+
+export interface MfaViewProps {
+  mode: MfaMode;
+  qr?: string;
+  secret?: string;
+  busy: boolean;
+  error: string | null;
+  onSubmit: (code: string) => void;
+}
+
+export function MfaView({ mode, qr, secret, busy, error, onSubmit }: MfaViewProps) {
+  const [code, setCode] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  function submit(value: string) {
+    if (value.length !== 6 || busy) return;
+    onSubmit(value);
+    setCode("");
+  }
+
+  const title = mode === "enroll" ? "Configure o segundo fator" : "Confirme sua identidade";
+  const subtitle =
+    mode === "enroll"
+      ? "Primeiro acesso: vincule um app autenticador (Google Authenticator, Microsoft Authenticator, 1Password ou similar)."
+      : "Digite o código de 6 dígitos que aparece no seu app autenticador.";
+
+  return (
+    <div>
+      <span className="mb-4 flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <ShieldCheck className="size-6" aria-hidden="true" />
+      </span>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+
+      {mode === "loading" && !error && (
+        <p className="mt-8 flex items-center gap-2 text-sm text-muted-foreground" role="status">
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Carregando...
+        </p>
+      )}
+
+      {mode === "enroll" && (
+        <ol className="mt-8 space-y-6">
+          <li>
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <StepNumber n={1} /> <Smartphone className="size-4" aria-hidden="true" /> Escaneie o QR code
+            </p>
+            <div className="mt-3 flex justify-center rounded-lg border bg-white p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="QR code para cadastrar o app autenticador" width={176} height={176} />
+            </div>
+            <div className="mt-2">
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto px-0"
+                onClick={() => setShowSecret((s) => !s)}
+                aria-expanded={showSecret}
+                aria-controls="mfa-secret"
+              >
+                <KeyRound aria-hidden="true" />
+                {showSecret ? "Ocultar chave manual" : "Não consigo escanear"}
+              </Button>
+              {showSecret && (
+                <div id="mfa-secret" className="mt-2 flex items-center gap-2 rounded-md border bg-muted p-2">
+                  <code className="flex-1 break-all font-mono text-xs">{secret}</code>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(secret ?? "");
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 2000);
+                    }}
+                    aria-label="Copiar chave"
+                  >
+                    {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </li>
+          <li>
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <StepNumber n={2} /> Digite o código gerado pelo app
+            </p>
+          </li>
+        </ol>
+      )}
+
+      {(mode === "enroll" || mode === "verify") && (
+        <form
+          className="mt-4 space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit(code);
+          }}
+        >
+          <div className="flex justify-center sm:justify-start">
+            <InputOTP
+              maxLength={6}
+              value={code}
+              onChange={setCode}
+              onComplete={submit}
+              inputMode="numeric"
+              pattern="^[0-9]+$"
+              autoComplete="one-time-code"
+              autoFocus
+              disabled={busy}
+              aria-label="Código de 6 dígitos"
+              aria-describedby={error ? "mfa-error" : undefined}
+            >
+              <InputOTPGroup>
+                {[0, 1, 2].map((i) => (
+                  <InputOTPSlot key={i} index={i} />
+                ))}
+              </InputOTPGroup>
+              <span className="text-muted-foreground" aria-hidden="true">–</span>
+              <InputOTPGroup>
+                {[3, 4, 5].map((i) => (
+                  <InputOTPSlot key={i} index={i} />
+                ))}
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+
+          <Button type="submit" size="lg" className="w-full" disabled={busy || code.length !== 6}>
+            {busy ? (
+              <>
+                <Loader2 className="animate-spin" aria-hidden="true" /> Verificando...
+              </>
+            ) : (
+              "Verificar"
+            )}
+          </Button>
+        </form>
+      )}
+
+      <div aria-live="assertive" className="mt-4">
+        {error && (
+          <Alert variant="destructive" id="mfa-error" role="alert">
+            <AlertCircle aria-hidden="true" />
+            <span>{error}</span>
+          </Alert>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StepNumber({ n }: { n: number }) {
+  return (
+    <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+      {n}
+    </span>
+  );
+}
