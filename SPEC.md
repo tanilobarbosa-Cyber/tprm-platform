@@ -172,6 +172,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | S11 | Dependências | Versões fixas, `npm audit` no CI, Dependabot |
 | S13 | Cadastro fechado | Auth Hook "Before User Created" (migração 014): só cria conta para contato de fornecedor ativo ou e-mail liberado por admin (`signup_allowlist`, 7 dias, uso único); o resto recebe 403 |
 | S14 | Evidências em arquivo | Bucket privado `evidencias` (PDF/PNG/JPG, 5 MB, até 5 por ação); fornecedor só envia para ações abertas dele; tipo real checado pelos primeiros bytes no servidor; SHA-256 gravado; arquivo imutável (sem update/delete); download só por link assinado de 60 s que força download |
+| S15 | Validação registrada | Validar ação exige checklist (evidência confere, arquivos legíveis, cobre o escopo) + parecer; achado encerra sozinho quando a última ação é validada (nota automática, fechado pelo validador) e o criador do risco ligado recebe aviso para revisar o residual |
 | S12 | Trocabilidade do modelo | Interface `AiProvider` única; Gemini é a primeira implementação; modelo e versão do prompt gravados em `ai_reviews` |
 
 ## 7. Riscos e decisões registradas
@@ -211,6 +212,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.15 | 2026-12-05 | Validação com checklist e parecer; encerramento automático do achado e aviso de revisão de risco |
 | 1.14 | 2026-12-05 | Upload de evidência (arquivo + observação) no portal do fornecedor, com hash e imutabilidade |
 | 1.13 | 2026-12-05 | Cadastro fechado: só contatos de fornecedor ativos ou e-mails liberados por admin criam conta |
 | 1.12 | 2026-12-05 | E-mail das notificações pelo Gmail do projeto, com fila protegida por chave |
