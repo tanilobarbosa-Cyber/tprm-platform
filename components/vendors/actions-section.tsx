@@ -29,6 +29,7 @@ export type RemediationAction = {
   visible_to_vendor: boolean;
   submitted_via: "app" | "portal" | null;
   evidence_comment: string | null;
+  validation_checklist: Record<string, unknown> | null;
 };
 
 export type ActionLink = { expires_at: string; last_used_at: string | null; created_at: string } | null;
@@ -171,7 +172,12 @@ export function ActionsSection({
                         ))}
                       </ul>
                     )}
-                    {a.validation_note && <p className="mt-1 text-xs text-muted-foreground">Parecer: {a.validation_note}</p>}
+                    {a.validation_note && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Parecer: {a.validation_note}
+                        {a.validation_checklist && " · checklist: evidência confere, arquivos legíveis, cobre o escopo"}
+                      </p>
+                    )}
                     {a.validated_by && (
                       <p className="mt-1 text-xs text-muted-foreground">Validada por {name(a.validated_by) ?? "–"} em {fmt(a.validated_at)}</p>
                     )}
@@ -217,10 +223,24 @@ export function ActionsSection({
                         </details>
                       )}
                       {canValidate && (
-                        <form action={moveAction.bind(null, vendorId, a.id)}>
-                          <input type="hidden" name="status" value="concluida" />
-                          <Button type="submit" size="sm">Validar</Button>
-                        </form>
+                        <details>
+                          <summary className="cursor-pointer font-medium text-primary">Validar</summary>
+                          <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1.5 rounded-md border p-2">
+                            <input type="hidden" name="status" value="concluida" />
+                            <p className="font-medium">Checklist de validação</p>
+                            <label className="flex items-start gap-1.5">
+                              <input type="checkbox" name="chk_matches" required className="mt-0.5" /> A evidência corresponde à ação
+                            </label>
+                            <label className="flex items-start gap-1.5">
+                              <input type="checkbox" name="chk_readable" required className="mt-0.5" /> Abri os arquivos e estão legíveis (ou a descrição basta)
+                            </label>
+                            <label className="flex items-start gap-1.5">
+                              <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre o escopo do achado
+                            </label>
+                            <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
+                            <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
+                          </form>
+                        </details>
                       )}
                       {canReturn && (
                         <details>

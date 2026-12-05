@@ -28,6 +28,8 @@ export function friendlyDbError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
   const ours = [
     "Justificativa obrigatória",
+    "Validação exige",
+    "Escreva o parecer",
     "Segregação de funções",
     "Validade do aceite",
     "Aceite de risco já decidido",

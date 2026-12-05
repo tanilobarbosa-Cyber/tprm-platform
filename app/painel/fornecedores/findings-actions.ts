@@ -167,9 +167,17 @@ export async function moveAction(vendorId: string, actionId: string, fd: FormDat
   check(vendorId, actionId);
   const status = text(fd, "status", 25) as (typeof ACTION_NEXT)[number];
   if (!ACTION_NEXT.includes(status)) back(vendorId, "erro", "Status inválido.");
-  const patch: Record<string, string> = { status };
+  const patch: Record<string, unknown> = { status };
   if (fd.has("evidence_note")) patch.evidence_note = text(fd, "evidence_note", 2000);
   if (fd.has("validation_note")) patch.validation_note = text(fd, "validation_note", 1000);
+  if (status === "concluida") {
+    // The database refuses the validation unless all three are checked (migration 016).
+    patch.validation_checklist = {
+      matches: fd.get("chk_matches") === "on",
+      readable: fd.get("chk_readable") === "on",
+      scope: fd.get("chk_scope") === "on",
+    };
+  }
   const { supabase } = await requireStaff();
   const { error } = await supabase.from("remediation_actions").update(patch).eq("id", actionId).eq("vendor_id", vendorId);
   if (error) {

@@ -141,7 +141,7 @@ export default async function FornecedorPage({
   const findingLinks = (linkData ?? []) as FindingLink[];
   const { data: actionData } = await supabase
     .from("remediation_actions")
-    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment")
+    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist")
     .eq("vendor_id", id);
   const actions = (actionData ?? []) as RemediationAction[];
   const { data: evidenceData } = await supabase
