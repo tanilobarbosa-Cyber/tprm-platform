@@ -13,6 +13,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
 import { cookies } from "next/headers";
+import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
@@ -119,6 +120,8 @@ export default async function FornecedorPage({
     .order("decided_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  const assessments = await loadVendorAssessments(supabase, id);
 
   const { data: riskData } = await supabase
     .from("vendor_risks")
@@ -298,6 +301,8 @@ export default async function FornecedorPage({
 
         <FlashMessage erro={sp.erro} ok={sp.ok} />
 
+        <OpenAssessmentBanner data={assessments} />
+
         <Card className="flex flex-wrap items-start justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
@@ -371,14 +376,17 @@ export default async function FornecedorPage({
 
         <nav aria-label="Seções do fornecedor" className="flex flex-wrap gap-x-6 gap-y-2 border-b text-sm">
           <a href="#riscos" className="border-b-2 border-primary pb-2 font-medium text-primary">Riscos</a>
+          <a href="#avaliacoes" className="pb-2 text-muted-foreground hover:text-foreground">Avaliações</a>
           <a href="#criticidade" className="pb-2 text-muted-foreground hover:text-foreground">Criticidade</a>
           <a href="#historico" className="pb-2 text-muted-foreground hover:text-foreground">Histórico</a>
-          {["Avaliações", "Privacidade", "Arquitetura", "Contrato"].map((t) => (
+          {["Privacidade", "Arquitetura", "Contrato"].map((t) => (
             <span key={t} aria-disabled="true" className="pb-2 text-muted-foreground/60">
               {t} <span className="text-[10px]">em breve</span>
             </span>
           ))}
         </nav>
+
+        <VendorAssessmentsCard data={assessments} vendorId={id} />
 
         <section id="riscos" aria-labelledby="riscos-title" className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
           <Card className="p-5">

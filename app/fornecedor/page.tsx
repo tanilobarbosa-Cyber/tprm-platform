@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CircleAlert, CircleCheck, ClipboardList, FileDown, LogOut, ShieldCheck, Wrench } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Brand } from "@/components/brand";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EvidenceForm } from "@/components/portal/evidence-form";
 import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
 import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "@/components/notifications/bell";
 import { cn } from "@/lib/utils";
-import { vendorOpenQuestionnaire, vendorSignOut } from "./actions";
+import { vendorSignOut } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Portal do fornecedor", robots: { index: false, follow: false } };
@@ -128,10 +129,10 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={st.todo ? "warning" : q.status === "concluido" ? "success" : "outline"}>{st.label}</Badge>
-                        {st.todo && !isLate && (
-                          <form action={vendorOpenQuestionnaire.bind(null, q.id)}>
-                            <Button type="submit" size="sm">Responder</Button>
-                          </form>
+                        {st.todo && !isLate ? (
+                          <Link href={`/fornecedor/questionario/${q.id}`} className={buttonVariants({ size: "sm" })}>Responder</Link>
+                        ) : (
+                          <Link href={`/fornecedor/questionario/${q.id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>Ver respostas</Link>
                         )}
                       </div>
                     </li>

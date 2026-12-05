@@ -22,3 +22,8 @@ export function sniffType(bytes: Uint8Array): "pdf" | "png" | "jpg" | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
   return null;
 }
+
+/** Questionnaire answer evidence (migration 023): q/<assessment>/<position>/<uuid>.<ext>, max 3 per question. */
+export const ANSWER_MAX_FILES = 3;
+export const ANSWER_EVIDENCE_PATH = /^q\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[1-9][0-9]{0,2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|png|jpg)$/;
+export type AnswerFile = { id: string; position: number; file_name: string; size_bytes: number; sha256: string; created_at: string };
