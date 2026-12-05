@@ -2,12 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { CoverageBars, type Coverage } from "@/components/library/coverage";
 import { requireStaff } from "@/lib/vendors/session";
 import { DOMAIN, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { LogoutButton } from "../../LogoutButton";
+import { createAssessment } from "../../avaliacoes/actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionário" };
@@ -36,6 +41,10 @@ export default async function QuestionarioPage({
   ]);
   const items = (it ?? []) as Item[];
   const domains = Object.keys(DOMAIN).filter((d) => items.some((i) => i.domain === d));
+  const staff = role === "admin" || role === "analyst";
+  const { data: vendorList } = q.vendor_id ? { data: null } : await supabase.from("vendors").select("id, name").order("name");
+  const { data: sent } = await supabase.from("assessments").select("id, status, due_date, contact_name").eq("questionnaire_id", id);
+  const minDue = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
 
   return (
     <AppShell active="/painel/questionarios" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -60,6 +69,51 @@ export default async function QuestionarioPage({
 
         <FlashMessage erro={sp.erro} ok={sp.ok} />
 
+        {staff && (
+          <Card className="p-5">
+            <h2 className="font-semibold">Enviar ao fornecedor</h2>
+            <form action={createAssessment.bind(null, id)} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+              {q.vendor_id ? (
+                <input type="hidden" name="vendor_id" value={q.vendor_id} />
+              ) : (
+                <div className="space-y-1.5">
+                  <Label htmlFor="vendor_id">Fornecedor</Label>
+                  <Select id="vendor_id" name="vendor_id" required defaultValue="">
+                    <option value="" disabled>Escolha</option>
+                    {((vendorList ?? []) as { id: string; name: string }[]).map((x) => (
+                      <option key={x.id} value={x.id}>{x.name}</option>
+                    ))}
+                  </Select>
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="contact_name">Contato (fictício)</Label>
+                <Input id="contact_name" name="contact_name" required minLength={2} maxLength={120} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="contact_email">E-mail</Label>
+                <Input id="contact_email" name="contact_email" type="email" required placeholder="nome@example.com" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="due">Prazo</Label>
+                <Input id="due" name="due_date" type="date" required min={minDue} />
+              </div>
+              <Button type="submit">Criar avaliação</Button>
+            </form>
+            {(sent ?? []).length > 0 && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                Já enviado:{" "}
+                {((sent ?? []) as { id: string; status: string; contact_name: string }[]).map((s, n) => (
+                  <span key={s.id}>
+                    {n > 0 && " · "}
+                    <Link href={`/painel/avaliacoes/${s.id}`} className="text-primary hover:underline">{s.contact_name} ({s.status})</Link>
+                  </span>
+                ))}
+              </p>
+            )}
+          </Card>
+        )}
+
         <div className="grid gap-4 lg:grid-cols-[minmax(0,22rem)_1fr]">
           <Card className="h-fit p-5">
             <h2 className="font-semibold">Cobertura por framework</h2>
@@ -68,7 +122,7 @@ export default async function QuestionarioPage({
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
               As perguntas ficam congeladas neste questionário. Mudanças na biblioteca valem só para os próximos. O envio ao
-              fornecedor chega no próximo incremento.
+              fornecedor é feito por avaliação, com link próprio.
             </p>
           </Card>
           <Card className="p-5">

@@ -106,6 +106,13 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
 - **Custo e risco:** o plano gratuito de e-mail tem limite mensal; e-mail para endereço real só na versão da empresa (guia I10).
 
+### I2c — Portal persistente do fornecedor · *Due diligence e monitoramento*
+- **Entrega:** área do fornecedor com login próprio (código por e-mail + MFA, sessão que expira), vendo **só os dados da própria empresa** (RLS por `vendor_id`): status das avaliações, achados e planos de ação com prazo (responder e anexar evidência de correção), certificados e evidências vencendo, reavaliações futuras.
+- **Cofre de evidências:** cada evidência enviada fica guardada com **validade** (ex.: certificado ISO até a data do certificado, relatório de pentest por 12 meses). Na reavaliação, o fornecedor **reaproveita** a evidência ainda válida em vez de enviar de novo; o analista vê de qual avaliação ela veio. Evidência vencida pede reenvio.
+- **Pedido de correção:** o analista devolve uma pergunta específica (não o questionário inteiro) com o motivo; o fornecedor reenvia só aquela resposta ou evidência, e tudo fica na trilha de auditoria.
+- **Segurança:** conta de fornecedor separada dos papéis internos; um fornecedor nunca vê outro; desativar o contato revoga o acesso na hora.
+- **Aceite:** fornecedor A não consegue ler nada do fornecedor B (teste de RLS); evidência válida aparece para reuso na reavaliação; evidência vencida não é aceita.
+
 ### I2b — Módulo de privacidade (LGPD): ROPA, triagem de RIPD e incidentes · *Due diligence e contratação*
 Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
 

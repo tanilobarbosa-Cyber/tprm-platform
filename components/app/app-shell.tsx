@@ -23,7 +23,7 @@ const nav = [
   { href: "/painel/aprovacoes", label: "Aprovações", icon: Stamp, ready: true },
   { href: "#", label: "Riscos", icon: ShieldAlert, ready: false },
   { href: "/painel/questionarios", label: "Questionários", icon: ListChecks, ready: true },
-  { href: "#", label: "Avaliações", icon: ClipboardList, ready: false },
+  { href: "/painel/avaliacoes", label: "Avaliações", icon: ClipboardList, ready: true },
   { href: "#", label: "Privacidade", icon: UserLock, ready: false },
   { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true },
   { href: "#", label: "Contratos", icon: FileSignature, ready: false },
