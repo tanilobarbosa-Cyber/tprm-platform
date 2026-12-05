@@ -1,12 +1,24 @@
 import Link from "next/link";
-import { BarChart3, Building2, ClipboardList, FileSignature, LayoutDashboard } from "lucide-react";
+import {
+  BarChart3,
+  Building2,
+  ClipboardList,
+  FileSignature,
+  LayoutDashboard,
+  Library,
+  ShieldAlert,
+  UserLock,
+} from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 
 const nav = [
   { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
   { href: "#", label: "Fornecedores", icon: Building2, ready: false },
+  { href: "#", label: "Riscos", icon: ShieldAlert, ready: false },
   { href: "#", label: "Avaliações", icon: ClipboardList, ready: false },
+  { href: "#", label: "Privacidade", icon: UserLock, ready: false },
+  { href: "#", label: "Biblioteca de controles", icon: Library, ready: false },
   { href: "#", label: "Contratos", icon: FileSignature, ready: false },
   { href: "#", label: "Indicadores", icon: BarChart3, ready: false },
 ];

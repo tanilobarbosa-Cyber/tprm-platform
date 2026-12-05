@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   FileSignature,
   Gauge,
-  LogOut,
   Radar,
   ScrollText,
   ShieldCheck,
@@ -18,14 +17,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const features = [
-  { icon: Radar, title: "Inventário e tiering", text: "Risco inerente por tipo de dado, acesso, criticidade e volume." },
-  { icon: ClipboardCheck, title: "Due diligence", text: "Questionário por tier com controles da ISO 27001 Anexo A e LGPD." },
+  { icon: Radar, title: "Inventário e tiering", text: "Tier de risco, marca de fornecedor crítico e registro de riscos com aceite formal." },
+  { icon: ClipboardCheck, title: "Due diligence", text: "Portal do fornecedor, evidências e revisão de arquitetura e fluxo de dados." },
   { icon: Bot, title: "IA com revisão humana", text: "A IA diz se a evidência comprova ou só declara o controle. A pessoa decide." },
-  { icon: Gauge, title: "Scorecard do fornecedor", text: "Domínios ponderados, conceito de A a E e tendência entre ciclos." },
-  { icon: FileSignature, title: "Contratação", text: "Checklist de cláusulas: DPA, auditoria, incidentes, suboperadores." },
+  { icon: Gauge, title: "Scorecard do fornecedor", text: "Nota híbrida: autodeclaração, evidência e rating externo passivo." },
+  { icon: ShieldCheck, title: "Privacidade (LGPD)", text: "ROPA, triagem de RIPD e régua de incidentes com a ANPD." },
+  { icon: FileSignature, title: "Contratação e offboarding", text: "Cláusulas mínimas, plano de saída e eliminação de dados com evidência." },
   { icon: BarChart3, title: "KPIs e KRIs", text: "Cobertura, reavaliações em dia, achados vencidos, críticos sem plano." },
   { icon: ScrollText, title: "Trilha de auditoria", text: "Cada decisão gravada com antes e depois, sem edição nem exclusão." },
-  { icon: LogOut, title: "Offboarding", text: "Revogação de acessos e evidência de eliminação de dados." },
 ];
 
 export default function Home() {
@@ -48,7 +47,7 @@ export default function Home() {
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
             Plataforma de TPRM com tiering, scorecard de fornecedores, análise de evidências por IA com revisão humana e
-            indicadores de risco, alinhada à ISO/IEC 27001:2022 e à LGPD.
+            indicadores de risco, com biblioteca multi-framework (ISO 27001, NIST CSF, CIS, LGPD e outros).
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login" className={buttonVariants({ size: "lg" })}>
