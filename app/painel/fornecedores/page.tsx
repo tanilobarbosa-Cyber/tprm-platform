@@ -28,6 +28,8 @@ type Row = {
   critical_suggested: boolean;
   next_review_at: string | null;
   is_demo: boolean;
+  business_owner_id: string | null;
+  owner_transferred_at: string | null;
   vendor_risks: { residual_score: number; status: string }[];
 };
 
@@ -42,7 +44,7 @@ export default async function FornecedoresPage({
   let query = supabase
     .from("vendors")
     .select(
-      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, vendor_risks(residual_score, status)",
+      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, business_owner_id, owner_transferred_at, vendor_risks(residual_score, status)",
     )
     .order("tier", { ascending: true, nullsFirst: false })
     .order("name");
@@ -52,16 +54,21 @@ export default async function FornecedoresPage({
   if (sp.tier && ["1", "2", "3"].includes(sp.tier)) query = query.eq("tier", Number(sp.tier));
   if (sp.status && sp.status in STATUS) query = query.eq("status", sp.status);
   if (sp.critico === "1") query = query.eq("is_critical", true);
+  if (sp.dono === "pendente") query = query.or("business_owner_id.is.null,owner_transferred_at.not.is.null");
 
   const { data, error } = await query;
   const rows = (data ?? []) as Row[];
   if (error) console.error("[vendors] list", error.message);
+  const { data: memberData } = await supabase.rpc("list_members");
+  const members = (memberData ?? []) as { user_id: string; display_name: string }[];
+  const ownerName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name;
 
   const total = rows.length;
   const critical = rows.filter((r) => r.is_critical).length;
   const suggestedOnly = rows.filter((r) => r.critical_suggested && !r.is_critical).length;
   const today = new Date().toISOString().slice(0, 10);
   const overdue = rows.filter((r) => r.next_review_at && r.next_review_at < today).length;
+  const ownerPending = rows.filter((r) => !r.business_owner_id || r.owner_transferred_at).length;
 
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -82,11 +89,14 @@ export default async function FornecedoresPage({
 
         <FlashMessage erro={sp.erro} ok={sp.ok} />
 
-        <div className="grid gap-3 sm:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label="Fornecedores" value={total} />
           <Stat label="Críticos confirmados" value={critical} />
           <Stat label="Sugeridos como críticos, sem confirmação" value={suggestedOnly} warn={suggestedOnly > 0} />
           <Stat label="Reavaliação vencida" value={overdue} warn={overdue > 0} />
+          <Link href="/painel/fornecedores?dono=pendente" className="rounded-xl focus-visible:outline-2 [&>div]:h-full">
+            <Stat label="Sem dono ou dono transferido" value={ownerPending} warn={ownerPending > 0} />
+          </Link>
         </div>
 
         <form className="flex flex-wrap items-end gap-3" role="search">
@@ -115,6 +125,10 @@ export default async function FornecedoresPage({
           <label className="flex h-10 items-center gap-2 text-sm">
             <input type="checkbox" name="critico" value="1" defaultChecked={sp.critico === "1"} className="size-4" />
             Só críticos
+          </label>
+          <label className="flex h-10 items-center gap-2 text-sm">
+            <input type="checkbox" name="dono" value="pendente" defaultChecked={sp.dono === "pendente"} className="size-4" />
+            Dono pendente
           </label>
           <Button type="submit" variant="outline">Filtrar</Button>
         </form>
@@ -151,6 +165,14 @@ export default async function FornecedoresPage({
                         )}
                         {!r.is_critical && r.critical_suggested && <span>· crítico sugerido</span>}
                         {r.is_demo && <Badge variant="outline" className="text-[10px]">demo</Badge>}
+                      </div>
+                      <div className="mt-0.5 text-xs">
+                        {r.business_owner_id ? (
+                          <span className="text-muted-foreground">Dono: {ownerName(r.business_owner_id) ?? "–"}</span>
+                        ) : (
+                          <span className="font-medium text-destructive">Sem dono</span>
+                        )}
+                        {r.owner_transferred_at && <span className="font-medium text-warning"> · dono transferido</span>}
                       </div>
                     </td>
                     <td className="px-4 py-3">

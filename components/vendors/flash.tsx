@@ -8,7 +8,14 @@ const OK: Record<string, string> = {
   risco: "Risco registrado.",
   aceite: "Pedido de aceite enviado para a alçada certa.",
   decisao: "Assinatura registrada na trilha de auditoria.",
-  dono: "Dono do risco definido.",
+  dono: "Dono atualizado. A justificativa ficou na trilha de auditoria.",
+  solicitacao: "Solicitação enviada para a equipe de risco de terceiros.",
+  avaliacao: "Avaliação iniciada. O dono de negócio veio da solicitação.",
+  recusada: "Solicitação recusada com o motivo registrado.",
+  area: "Área salva.",
+  gestor: "Gestor da área atualizado.",
+  pessoa: "Área da pessoa atualizada.",
+  desativada: "Pessoa desativada. Fornecedores e riscos dela foram para o gestor da área.",
   limpo: "Dados de demonstração removidos.",
 };
 

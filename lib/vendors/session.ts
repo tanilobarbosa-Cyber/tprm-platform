@@ -40,6 +40,14 @@ export function friendlyDbError(message: string | undefined): string {
     "Este aceite já foi decidido",
     "Este nível de aprovação",
     "Aceite de risco é decidido",
+    "Dono de negócio precisa",
+    "Gestor da área precisa",
+    "A solicitação não pode",
+    "Esta solicitação já foi",
+    "Informe o motivo",
+    "Use \"Iniciar avaliação\"",
+    "Você não pode desativar",
+    "Somente analista",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
@@ -49,6 +57,7 @@ export function friendlyDbError(message: string | undefined): string {
     return "A mesma pessoa não pode assinar dois níveis do mesmo aceite.";
   if (message.includes("acceptance_approvals_acceptance_id_level_key")) return "Este nível já foi assinado.";
   if (message.includes("risk_acceptances_one_pending")) return "Já existe um pedido de aceite pendente para este risco.";
+  if (message.includes("business_areas_name_key")) return "Já existe uma área com esse nome.";
   if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";
   return "Não foi possível salvar.";
 }

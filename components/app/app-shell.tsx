@@ -3,18 +3,21 @@ import {
   BarChart3,
   Building2,
   ClipboardList,
+  FilePlus2,
   FileSignature,
   LayoutDashboard,
   Library,
   ShieldAlert,
   Stamp,
   UserLock,
+  Users,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 
 const nav = [
   { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
+  { href: "/painel/solicitacoes", label: "Solicitações", icon: FilePlus2, ready: true },
   { href: "/painel/fornecedores", label: "Fornecedores", icon: Building2, ready: true },
   { href: "/painel/aprovacoes", label: "Aprovações", icon: Stamp, ready: true },
   { href: "#", label: "Riscos", icon: ShieldAlert, ready: false },
@@ -23,6 +26,7 @@ const nav = [
   { href: "#", label: "Biblioteca de controles", icon: Library, ready: false },
   { href: "#", label: "Contratos", icon: FileSignature, ready: false },
   { href: "#", label: "Indicadores", icon: BarChart3, ready: false },
+  { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true },
 ];
 
 export function AppShell({

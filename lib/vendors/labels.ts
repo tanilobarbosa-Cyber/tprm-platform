@@ -130,3 +130,15 @@ export function approvalRule(residual: number, vendorCritical: boolean): { level
   if (residual >= 10) return { levels: ["owner", "ciso"], months: 6 };
   return { levels: ["owner"], months: 12 };
 }
+
+export const REQUEST_STATUS: Record<string, string> = {
+  enviada: "Aguardando triagem",
+  em_avaliacao: "Em avaliação",
+  recusada: "Recusada",
+};
+
+export const REQUEST_STATUS_CLASS: Record<string, string> = {
+  enviada: "bg-warning/15 text-warning",
+  em_avaliacao: "bg-primary/10 text-primary",
+  recusada: "bg-muted text-muted-foreground",
+};

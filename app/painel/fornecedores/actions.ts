@@ -32,7 +32,7 @@ function vendorFields(fd: FormData) {
     synthetic_tax_id: text(fd, "synthetic_tax_id", 18),
     service_category: text(fd, "service_category", 100),
     solution_type: oneOf(fd, "solution_type", SOLUTION_TYPES),
-    internal_owner: text(fd, "internal_owner", 120),
+    area_id: UUID.test(String(fd.get("area_id") ?? "")) ? String(fd.get("area_id")) : null,
     contact_email: text(fd, "contact_email", 200),
     status: oneOf(fd, "status", STATUS) ?? "planejado",
   };
@@ -114,7 +114,7 @@ export async function addRisk(vendorId: string, fd: FormData) {
     residual_impact: int15(fd, "residual_impact"),
     // "aceitar" is only reached through a formal acceptance; a new risk starts as "tratar".
     response: ["tratar", "evitar", "transferir"].includes(response) ? response : "tratar",
-    owner_name: text(fd, "owner_name", 120),
+    // Empty owner: the database inherits the vendor's business owner.
     risk_owner_id: UUID.test(String(fd.get("risk_owner_id") ?? "")) ? String(fd.get("risk_owner_id")) : null,
     due_date: text(fd, "due_date", 10),
     created_by: userId,
@@ -148,13 +148,34 @@ export async function setRiskOwner(vendorId: string, riskId: string, fd: FormDat
   const owner = String(fd.get("risk_owner_id") ?? "");
   if (!UUID.test(owner)) fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono do risco.");
   const { supabase } = await requireStaff();
-  const { error } = await supabase.from("vendor_risks").update({ risk_owner_id: owner }).eq("id", riskId);
+  // Reason is required by the database when an existing owner is replaced; it goes to the audit trail.
+  const { error } = await supabase
+    .from("vendor_risks")
+    .update({ risk_owner_id: owner, owner_change_reason: text(fd, "reason", 500) })
+    .eq("id", riskId);
   if (error) {
     console.error("[risks] owner", error.message);
     fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=dono#riscos`);
+}
+
+export async function setBusinessOwner(vendorId: string, fd: FormData) {
+  if (!UUID.test(vendorId)) redirect("/painel/fornecedores");
+  const owner = String(fd.get("business_owner_id") ?? "");
+  if (!UUID.test(owner)) fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono de negócio.");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase
+    .from("vendors")
+    .update({ business_owner_id: owner, owner_change_reason: text(fd, "reason", 500) })
+    .eq("id", vendorId);
+  if (error) {
+    console.error("[vendors] owner", error.message);
+    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  redirect(`/painel/fornecedores/${vendorId}?ok=dono`);
 }
 
 /** One signature for one approval level. The database checks role, ownership and segregation of duties. */

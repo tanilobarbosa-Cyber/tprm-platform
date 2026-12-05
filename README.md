@@ -53,6 +53,22 @@ O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, i
 - Supabase (Postgres, Auth, Storage) no plano Free
 - API do Gemini (nível gratuito), com código preparado para trocar de modelo
 
+### Dono automático: solicitação, área e desligamento
+
+| Solicitação de contratação | Áreas e pessoas |
+|---|---|
+| ![Solicitações](docs/screenshots/i1c-solicitacoes.png) | ![Áreas](docs/screenshots/i1c-areas-pessoas.png) |
+
+| Dono transferido no fornecedor | Filtro "dono pendente" |
+|---|---|
+| ![Dono transferido](docs/screenshots/i1c-dono-transferido.png) | ![Dono pendente](docs/screenshots/i1c-dono-pendente.png) |
+
+- **Toda contratação começa numa solicitação.** Quem pede vira o dono de negócio do fornecedor; se não puder ser dono, o gestor da área assume.
+- **Cada risco novo herda o dono do fornecedor.** Analista e admin nunca são donos (separação entre quem avalia e quem decide).
+- **Trocar dono exige justificativa**, gravada na trilha de auditoria.
+- **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos abertos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
+- Áreas e gestores são mantidos pelo admin aqui; numa empresa real viriam do provedor de identidade (SCIM).
+
 ## Segurança desde o início
 
 - Segredos só em variáveis de ambiente da Vercel; `.env*` fica fora do Git (ver `.gitignore`), e `.env.example` lista só os nomes.
