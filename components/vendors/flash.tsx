@@ -22,9 +22,16 @@ const OK: Record<string, string> = {
   prorrogada: "Prazo prorrogado. A justificativa ficou na trilha de auditoria.",
   cancelada: "Avaliação cancelada. O link do fornecedor parou de funcionar.",
   revisao_iniciar: "Revisão iniciada. O link do fornecedor foi revogado.",
-  revisao_concluir: "Avaliação concluída.",
+  revisao_concluir: "Avaliação concluída. Respostas \"Não\" e \"Parcial\" viraram achados com prazo pelo SLA, na página do fornecedor.",
   revisao_devolver: "Devolvida ao fornecedor. Gere um novo link para ele corrigir.",
   limpo: "Dados de demonstração removidos.",
+  achado: "Achado registrado. O prazo veio do SLA da severidade.",
+  achado_status: "Status do achado atualizado e registrado na auditoria.",
+  severidade: "Severidade alterada. O prazo foi recalculado e a justificativa ficou na auditoria.",
+  achado_prorrogado: "Prazo do achado prorrogado. O motivo ficou na trilha de auditoria.",
+  promovido: "Risco criado a partir do achado, já ligado a ele. Ajuste o residual quando houver controle.",
+  vinculado: "Achado ligado ao risco.",
+  sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 

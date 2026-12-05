@@ -96,6 +96,13 @@ export default async function AvaliacaoPage({
           <Info label="Respostas" value={`${counts.sim} sim · ${counts.parcial} parc.`} note={`${counts.nao} não · ${counts.na} N/A`} />
         </div>
         {a.status_reason && <p className="text-sm text-muted-foreground">Último registro: {a.status_reason}</p>}
+        {a.status === "concluido" && (
+          <p className="text-sm">
+            <Link href={`/painel/fornecedores/${a.vendor_id}#achados`} className="font-medium text-primary hover:underline">
+              Ver os achados gerados por esta avaliação
+            </Link>
+          </p>
+        )}
 
         {staff && (
           <div className="grid gap-4 lg:grid-cols-3">
@@ -127,7 +134,7 @@ export default async function AvaliacaoPage({
             {(a.status === "respondido" || a.status === "em_revisao") && (
               <Card className="space-y-3 p-5">
                 <h2 className="font-semibold">Revisão</h2>
-                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado.</p>
+                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
                 <div className="flex flex-wrap gap-2">
                   {a.status === "respondido" && (
                     <form action={reviewAssessment.bind(null, id, "iniciar")}><Button type="submit" size="sm">Iniciar revisão</Button></form>
