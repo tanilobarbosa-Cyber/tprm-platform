@@ -1,62 +1,74 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Design tokens (shadcn/ui convention). Sober GRC palette: neutral slate
-   with a deep blue accent. Contrast pairs checked for WCAG 2.2 AA. */
+/* Design tokens (shadcn/ui convention). Approved identity:
+   slate #1E293B (brand), teal #0F766E (actions), light gray #F1F5F9 (background),
+   white surfaces, secondary text slightly darker than #64748B so it keeps
+   WCAG 2.2 AA (4.5:1) on the gray background too.
+   Risk levels: low #16A34A, moderate #CA8A04, high #EA580C, critical #DC2626,
+   always paired with a text label (never color alone). */
 :root {
   --radius: 0.625rem;
-  --background: oklch(0.985 0.002 247);
-  --foreground: oklch(0.21 0.03 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.03 265);
-  --muted: oklch(0.96 0.005 247);
-  --muted-foreground: oklch(0.45 0.03 257);
-  --primary: oklch(0.42 0.15 262);
-  --primary-foreground: oklch(0.985 0.002 247);
-  --secondary: oklch(0.95 0.01 255);
-  --secondary-foreground: oklch(0.25 0.04 262);
-  --accent: oklch(0.95 0.02 255);
-  --accent-foreground: oklch(0.25 0.06 262);
-  --destructive: oklch(0.5 0.2 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.48 0.12 160);
-  --warning: oklch(0.55 0.14 70);
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.88 0.01 255);
-  --ring: oklch(0.55 0.17 262);
-  --brand-panel: oklch(0.27 0.07 265);
-  --brand-panel-foreground: oklch(0.96 0.01 255);
+  --background: #f1f5f9;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --muted: #e9eef4;
+  --muted-foreground: #5b6b7f;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #1e293b;
+  --accent: #e6f2f1;
+  --accent-foreground: #0b4f4a;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --warning: #a16207;
+  --border: #dde3ea;
+  --input: #cbd5e1;
+  --ring: #0f766e;
+  --brand: #1e293b;
+  --brand-foreground: #ffffff;
+  --brand-panel: #1e293b;
+  --brand-panel-foreground: #f1f5f9;
+  --risk-baixo: #16a34a;
+  --risk-moderado: #ca8a04;
+  --risk-alto: #ea580c;
+  --risk-critico: #dc2626;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.17 0.02 265);
-    --foreground: oklch(0.95 0.005 255);
-    --card: oklch(0.21 0.025 265);
-    --card-foreground: oklch(0.95 0.005 255);
-    --muted: oklch(0.25 0.025 265);
-    --muted-foreground: oklch(0.74 0.02 257);
-    --primary: oklch(0.72 0.13 258);
-    --primary-foreground: oklch(0.17 0.03 265);
-    --secondary: oklch(0.27 0.03 265);
-    --secondary-foreground: oklch(0.95 0.005 255);
-    --accent: oklch(0.28 0.04 262);
-    --accent-foreground: oklch(0.95 0.005 255);
-    --destructive: oklch(0.7 0.17 25);
-    --destructive-foreground: oklch(0.17 0.02 265);
-    --success: oklch(0.75 0.13 160);
-    --warning: oklch(0.8 0.13 80);
-    --border: oklch(0.32 0.03 265);
-    --input: oklch(0.36 0.03 265);
-    --ring: oklch(0.72 0.13 258);
-    --brand-panel: oklch(0.13 0.03 265);
-    --brand-panel-foreground: oklch(0.95 0.005 255);
+    --background: #0b1220;
+    --foreground: #f1f5f9;
+    --card: #1e293b;
+    --card-foreground: #f1f5f9;
+    --muted: #172133;
+    --muted-foreground: #a3b1c4;
+    --primary: #2dd4bf;
+    --primary-foreground: #0b1220;
+    --secondary: #273449;
+    --secondary-foreground: #f1f5f9;
+    --accent: #12343a;
+    --accent-foreground: #ccfbf1;
+    --destructive: #f87171;
+    --destructive-foreground: #0b1220;
+    --success: #4ade80;
+    --warning: #facc15;
+    --border: #2c3a50;
+    --input: #3a4a63;
+    --ring: #2dd4bf;
+    --brand: #0f766e;
+    --brand-foreground: #ffffff;
+    --brand-panel: #0b1220;
+    --brand-panel-foreground: #f1f5f9;
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -80,6 +92,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-risk-baixo: var(--risk-baixo);
+  --color-risk-moderado: var(--risk-moderado);
+  --color-risk-alto: var(--risk-alto);
+  --color-risk-critico: var(--risk-critico);
   --color-brand-panel: var(--brand-panel);
   --color-brand-panel-foreground: var(--brand-panel-foreground);
 }

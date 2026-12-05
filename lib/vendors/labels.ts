@@ -81,20 +81,28 @@ export function riskLevel(score: number): RiskLevel {
 
 export const LEVEL_LABEL: Record<RiskLevel, string> = {
   baixo: "Baixo",
-  medio: "Médio",
+  medio: "Moderado",
   alto: "Alto",
   critico: "Crítico",
 };
 
-/** Cell / chip colors. Text colors keep WCAG AA contrast on the tinted background. */
+/** Chips: official risk color as a tint, with a dark text shade that keeps WCAG AA. */
 export const LEVEL_CLASS: Record<RiskLevel, string> = {
-  baixo: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  medio: "bg-yellow-100 text-yellow-900 dark:bg-yellow-950 dark:text-yellow-200",
-  alto: "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200",
-  critico: "bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-200",
+  baixo: "bg-risk-baixo/15 text-green-800 dark:bg-risk-baixo/25 dark:text-green-200",
+  medio: "bg-risk-moderado/15 text-yellow-800 dark:bg-risk-moderado/25 dark:text-yellow-200",
+  alto: "bg-risk-alto/15 text-orange-800 dark:bg-risk-alto/25 dark:text-orange-200",
+  critico: "bg-risk-critico/15 text-red-800 dark:bg-risk-critico/25 dark:text-red-200",
 };
 
-export const TIER_LABEL: Record<number, string> = { 1: "Tier 1 · alto", 2: "Tier 2 · médio", 3: "Tier 3 · baixo" };
+/** Heat-map cells: a slightly stronger tint of the same official colors. */
+export const CELL_CLASS: Record<RiskLevel, string> = {
+  baixo: "bg-risk-baixo/20 dark:bg-risk-baixo/25",
+  medio: "bg-risk-moderado/25 dark:bg-risk-moderado/30",
+  alto: "bg-risk-alto/25 dark:bg-risk-alto/30",
+  critico: "bg-risk-critico/25 dark:bg-risk-critico/35",
+};
+
+export const TIER_LABEL: Record<number, string> = { 1: "Tier 1 · alto", 2: "Tier 2 · moderado", 3: "Tier 3 · baixo" };
 
 export const TIER_CLASS: Record<number, string> = {
   1: LEVEL_CLASS.critico,

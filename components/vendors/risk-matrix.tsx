@@ -1,4 +1,4 @@
-import { LEVEL_CLASS, riskLevel } from "@/lib/vendors/labels";
+import { CELL_CLASS, riskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 
 export type MatrixRisk = {
@@ -69,7 +69,7 @@ function Row({ l, risks }: { l: number; risks: MatrixRisk[] }) {
             role="group"
             className={cn(
               "flex aspect-[5/4] flex-wrap content-center items-center justify-center gap-1 rounded-md p-1",
-              LEVEL_CLASS[riskLevel(l * i)],
+              CELL_CLASS[riskLevel(l * i)],
             )}
           >
             {inherent.map((r) => (
