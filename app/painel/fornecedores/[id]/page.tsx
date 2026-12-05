@@ -76,7 +76,7 @@ type Acceptance = {
   requested_by: string | null;
   justification: string;
   valid_until: string;
-  status: "pendente" | "aprovado" | "rejeitado";
+  status: "pendente" | "aprovado" | "rejeitado" | "vencido" | "invalidado";
   decided_at: string | null;
   required_levels: string[];
 };
@@ -214,7 +214,8 @@ export default async function FornecedorPage({
   const crit = open.filter((r) => r.residual_score >= 20).length;
   const today = new Date().toISOString().slice(0, 10);
   const overdueRisks = open.filter((r) => r.status !== "aceito" && r.due_date && r.due_date < today).length;
-  const pending = acceptances.filter((a) => a.status === "pendente");
+  // A request past its validity cannot be signed (the database refuses it); the daily job marks it "vencido".
+  const pending = acceptances.filter((a) => a.status === "pendente" && a.valid_until >= today);
 
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -335,7 +336,7 @@ export default async function FornecedorPage({
                   ))}
                 </Select>
                 <Label htmlFor="owner-reason" className="text-xs">Justificativa (vai para a trilha de auditoria)</Label>
-                <Textarea id="owner-reason" name="reason" required={!!vendor.business_owner_id} minLength={10} maxLength={500} />
+                <Textarea id="owner-reason" name="reason" required minLength={10} maxLength={500} />
                 <p className="text-xs text-muted-foreground">Os riscos já registrados mantêm o dono atual. Troque um a um se precisar.</p>
                 <Button type="submit" size="sm" variant="outline">Salvar dono</Button>
               </form>
@@ -401,7 +402,9 @@ export default async function FornecedorPage({
               <tbody>
                 {numbered.map((r) => {
                   const lvl = riskLevel(r.residual_score);
-                  const acc = acceptances.find((a) => a.risk_id === r.id && a.status !== "rejeitado");
+                  const acc = acceptances.find((a) => a.risk_id === r.id && (a.status === "pendente" || a.status === "aprovado"));
+                  // Latest acceptance that lapsed (expired or invalidated): the risk is back for review.
+                  const lapsed = !acc ? acceptances.find((a) => a.risk_id === r.id && (a.status === "vencido" || a.status === "invalidado")) : undefined;
                   return (
                     <tr key={r.id} id={`risco-${r.n}`} className={cn("scroll-mt-24 border-b align-top last:border-0 target:bg-accent/50", r.status === "encerrado" && "opacity-60")}>
                       <td className="py-2.5 pr-2 tabular-nums">{r.n}</td>
@@ -481,7 +484,12 @@ export default async function FornecedorPage({
                         {RESPONSES[r.response]}
                         {acc && (
                           <span className="block text-xs text-muted-foreground">
-                            {acc.status === "pendente" ? "aceite pendente" : `aceito até ${fmt(acc.valid_until)}`}
+                            {acc.status === "pendente" ? `aceite pendente (pedido até ${fmt(acc.valid_until)})` : `aceito até ${fmt(acc.valid_until)}`}
+                          </span>
+                        )}
+                        {lapsed && r.status === "aberto" && (
+                          <span className="block text-xs font-medium text-warning">
+                            {lapsed.status === "vencido" ? "aceite vencido: revisar" : "aceite invalidado (risco piorou): revisar"}
                           </span>
                         )}
                       </td>
@@ -591,7 +599,7 @@ export default async function FornecedorPage({
                             </p>
                           ) : canSign ? (
                             <form action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
-                              <Input name="note" placeholder="Observação (opcional)" className="h-8" aria-label="Observação" maxLength={1000} />
+                              <Input name="note" placeholder="Observação (obrigatória para rejeitar)" className="h-8" aria-label="Observação" maxLength={1000} />
                               <div className="flex gap-2">
                                 <Button type="submit" name="decision" value="aprovado" size="sm">Aprovar</Button>
                                 <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline">Rejeitar</Button>
