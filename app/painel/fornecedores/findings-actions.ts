@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
-import { FINDING_STATUS, LEVEL_LABEL, RISK_CATEGORIES } from "@/lib/vendors/labels";
+import { ACTIVE_RISK_CATEGORIES, FINDING_STATUS, LEVEL_LABEL } from "@/lib/vendors/labels";
 
 // Findings (achados): the database computes the due date from the SLA, keeps
 // origin and source fields immutable and writes every change to audit_log.
@@ -102,7 +102,7 @@ export async function extendFinding(vendorId: string, findingId: string, fd: For
 export async function promoteFinding(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const category = text(fd, "category", 20);
-  if (!(category in RISK_CATEGORIES)) back(vendorId, "erro", "Escolha a categoria do risco.");
+  if (!category || !(category in ACTIVE_RISK_CATEGORIES)) back(vendorId, "erro", "Escolha a categoria do risco.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("promote_finding", {
     p_finding: findingId,

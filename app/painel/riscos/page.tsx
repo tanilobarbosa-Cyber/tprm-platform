@@ -41,6 +41,8 @@ type Row = {
   acceptance_status: "pendente" | "aprovado" | null;
   acceptance_valid_until: string | null;
   last_closed_acceptance_status: "vencido" | "invalidado" | null;
+  appetite: number | null;
+  above_appetite: boolean;
 };
 
 const LEVELS: RiskLevel[] = ["critico", "alto", "medio", "baixo"];
@@ -57,13 +59,14 @@ export default async function RiscosPage({
   let query = supabase
     .from("risk_register")
     .select(
-      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status",
+      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite",
     )
     .order("residual_score", { ascending: false })
     .order("title");
 
   if (sp.origem && sp.origem in RISK_SOURCES) query = query.eq("source", sp.origem);
   if (sp.nivel && (LEVELS as string[]).includes(sp.nivel)) query = query.eq("residual_level", sp.nivel);
+  if (sp.apetite === "acima") query = query.eq("above_appetite", true);
   if (sp.status && sp.status in RISK_STATUS) query = query.eq("status", sp.status);
   else if (sp.status !== "todos") query = query.neq("status", "encerrado");
 
@@ -87,6 +90,7 @@ export default async function RiscosPage({
     (r.acceptance_status === "aprovado" && !!r.acceptance_valid_until && r.acceptance_valid_until < today) ||
     (!r.acceptance_status && !!r.last_closed_acceptance_status && r.status === "aberto");
   const lapsed = open.filter(isLapsed).length;
+  const aboveAppetite = open.filter((r) => r.above_appetite).length;
   const expiringSoon = open.filter(
     (r) => r.acceptance_status === "aprovado" && r.acceptance_valid_until && r.acceptance_valid_until >= today && r.acceptance_valid_until <= in30,
   ).length;
@@ -94,6 +98,7 @@ export default async function RiscosPage({
   return (
     <AppShell active="/painel/riscos" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Registro de riscos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -101,10 +106,15 @@ export default async function RiscosPage({
             Cada módulo é uma origem: hoje, terceiros (TPRM); depois, privacidade e governança de IA.
           </p>
         </div>
+        <Link href="/painel/riscos/apetite" className="text-sm font-medium text-primary hover:underline">Apetite por categoria →</Link>
+        </div>
 
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
           <Stat label="Riscos na lista" value={open.length} />
           <Stat label="Altos ou críticos (residual)" value={highOrCritical} warn={highOrCritical > 0} />
+          <Link href="/painel/riscos?apetite=acima" className="rounded-xl focus-visible:outline-2 [&>div]:h-full">
+            <Stat label="Acima do apetite" value={aboveAppetite} warn={aboveAppetite > 0} />
+          </Link>
           <Stat label="Sem dono" value={noOwner} warn={noOwner > 0} />
           <Stat label="Revisão vencida" value={reviewOverdue} warn={reviewOverdue > 0} />
           <Stat label="Aceites vencidos ou invalidados, sem novo aceite" value={lapsed} warn={lapsed > 0} />
@@ -140,6 +150,10 @@ export default async function RiscosPage({
               ))}
             </Select>
           </div>
+          <label className="flex h-10 items-center gap-2 text-sm">
+            <input type="checkbox" name="apetite" value="acima" defaultChecked={sp.apetite === "acima"} className="size-4" />
+            Só acima do apetite
+          </label>
           <Button type="submit" variant="outline">Filtrar</Button>
           <p className="text-xs text-muted-foreground">{sources} origem(ns) com risco aberto.</p>
         </form>
@@ -185,6 +199,9 @@ export default async function RiscosPage({
                     <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", LEVEL_CLASS[r.residual_level])}>
                       {r.residual_score} · {LEVEL_LABEL[r.residual_level]}
                     </span>
+                    {r.above_appetite && (
+                      <span className="mt-1 block text-xs font-medium text-destructive">acima do apetite ({r.appetite})</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {r.risk_owner_id ? ownerName(r.risk_owner_id) ?? "–" : <span className="font-medium text-destructive">Sem dono</span>}

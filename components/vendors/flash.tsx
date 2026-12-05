@@ -6,6 +6,8 @@ const OK: Record<string, string> = {
   salvo: "Alterações salvas e registradas na trilha de auditoria.",
   criticidade: "Criticidade atualizada e registrada na auditoria.",
   risco: "Risco registrado.",
+  apetite_proposto: "Proposta de apetite enviada ao comitê. Ela só vale depois da aprovação.",
+  apetite_decidido: "Decisão do comitê registrada na trilha de auditoria.",
   aceite: "Pedido de aceite enviado para a alçada certa.",
   decisao: "Assinatura registrada na trilha de auditoria.",
   dono: "Dono atualizado. A justificativa ficou na trilha de auditoria.",

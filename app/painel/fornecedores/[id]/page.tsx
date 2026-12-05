@@ -26,6 +26,7 @@ import {
   LEVEL_CLASS,
   LEVEL_LABEL,
   RESPONSES,
+  ACTIVE_RISK_CATEGORIES,
   RISK_CATEGORIES,
   RISK_STATUS,
   riskLevel,
@@ -642,7 +643,7 @@ export default async function FornecedorPage({
             <div className="space-y-2">
               <Label htmlFor="category">Categoria</Label>
               <Select id="category" name="category" required>
-                {Object.entries(RISK_CATEGORIES).map(([k, l]) => (
+                {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
                   <option key={k} value={k}>{l}</option>
                 ))}
               </Select>

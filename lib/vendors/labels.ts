@@ -56,6 +56,18 @@ export const RISK_CATEGORIES = {
   reputacao: "Reputação",
 } as const;
 
+/**
+ * Categories that accept NEW risks in the IT risk core (migration 025, TPCRM scope).
+ * "financeiro" and "reputacao" stay in RISK_CATEGORIES only to display old risks.
+ */
+export const ACTIVE_RISK_CATEGORIES = {
+  seguranca: "Segurança",
+  privacidade: "Privacidade",
+  continuidade: "Continuidade",
+  concentracao: "Concentração em terceiro",
+  regulatorio: "Regulatório",
+} as const;
+
 /** Module that sent the risk to the core register (migration 020). */
 export const RISK_SOURCES = {
   tprm: "Terceiros (TPRM)",
