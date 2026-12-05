@@ -20,6 +20,18 @@ v0.2: login com MFA obrigatório, design system e painel inicial (incremento I0)
 
 Prints gerados com dados sintéticos (QR code de demonstração, usuário "Admin Sintético").
 
+### I1: fornecedores, tiering, críticos e registro de riscos
+
+| Lista de fornecedores | Detalhe com matriz 5×5 |
+|---|---|
+| ![Fornecedores](docs/screenshots/i1-fornecedores.png) | ![Detalhe](docs/screenshots/i1-fornecedor-detalhe.png) |
+
+- **Tier calculado no banco** (trigger), nunca no navegador; próxima reavaliação por tier.
+- **Fornecedor crítico** separado do tier: o sistema sugere, uma pessoa confirma com justificativa (quem e quando ficam gravados).
+- **Registro de riscos** com probabilidade × impacto inerente e residual (o residual nunca passa o inerente).
+- **Aceite de risco com segregação de funções**: quem registrou o risco ou pediu o aceite não decide; validade de no máximo 12 meses; só o aceite aprovado muda o risco para "aceito". Regras no banco, testadas.
+- **Dados de demonstração** em `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios, e-mails só em `@example.com` (o banco recusa outro domínio em dados demo), botão de limpeza só para admin.
+
 ## Stack
 
 - Next.js (App Router) na Vercel (plano Hobby)

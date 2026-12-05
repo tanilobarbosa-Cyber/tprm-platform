@@ -17,7 +17,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const features = [
-  { icon: Radar, ready: false, title: "Inventário e tiering", text: "Tier de risco, marca de fornecedor crítico e registro de riscos com aceite formal." },
+  { icon: Radar, ready: true, title: "Inventário e tiering", text: "Tier de risco, marca de fornecedor crítico e registro de riscos com aceite formal." },
   { icon: ClipboardCheck, ready: false, title: "Due diligence", text: "Portal do fornecedor, evidências e revisão de arquitetura e fluxo de dados." },
   { icon: Bot, ready: false, title: "IA com revisão humana", text: "A IA diz se a evidência comprova ou só declara o controle. A pessoa decide." },
   { icon: Gauge, ready: false, title: "Scorecard do fornecedor", text: "Nota híbrida: autodeclaração, evidência e rating externo passivo." },
@@ -48,8 +48,8 @@ export default function Home() {
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
             Plataforma de TPRM em construção, com tiering, scorecard de fornecedores, análise de evidências por IA com revisão
             humana e indicadores de risco, sobre uma biblioteca de controles multi-framework (ISO 27001, NIST CSF, CIS,
-            LGPD e outros). Hoje já funcionam o login com MFA obrigatório, o controle de acesso no banco e a trilha de
-            auditoria.
+            LGPD e outros). Hoje já funcionam o login com MFA obrigatório, o inventário de fornecedores com tiering e
+            registro de riscos, o controle de acesso no banco e a trilha de auditoria.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login" className={buttonVariants({ size: "lg" })}>

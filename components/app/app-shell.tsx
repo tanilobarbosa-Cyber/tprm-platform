@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 
 const nav = [
   { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
-  { href: "#", label: "Fornecedores", icon: Building2, ready: false },
+  { href: "/painel/fornecedores", label: "Fornecedores", icon: Building2, ready: true },
   { href: "#", label: "Riscos", icon: ShieldAlert, ready: false },
   { href: "#", label: "Avaliações", icon: ClipboardList, ready: false },
   { href: "#", label: "Privacidade", icon: UserLock, ready: false },
@@ -27,7 +27,9 @@ export function AppShell({
   user,
   logout,
   children,
+  active = "/painel",
 }: {
+  active?: string;
   user: { name: string; role: string };
   logout: React.ReactNode;
   children: React.ReactNode;
@@ -46,8 +48,12 @@ export function AppShell({
               <Link
                 key={label}
                 href={href}
-                aria-current="page"
-                className="flex items-center gap-3 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
+                aria-current={href === active ? "page" : undefined}
+                className={
+                  href === active
+                    ? "flex items-center gap-3 rounded-md bg-accent px-3 py-2 text-sm font-medium text-accent-foreground"
+                    : "flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                }
               >
                 <Icon className="size-4" aria-hidden="true" /> {label}
               </Link>

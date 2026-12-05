@@ -1,0 +1,453 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Pencil, Plus, Star } from "lucide-react";
+import { AppShell } from "@/components/app/app-shell";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, Textarea } from "@/components/ui/field";
+import { FlashMessage } from "@/components/vendors/flash";
+import { RiskMatrix } from "@/components/vendors/risk-matrix";
+import { requireStaff } from "@/lib/vendors/session";
+import {
+  CRITICALITY,
+  LEVEL_CLASS,
+  LEVEL_LABEL,
+  RESPONSES,
+  RISK_CATEGORIES,
+  RISK_STATUS,
+  riskLevel,
+  SOLUTION_TYPES,
+  STATUS,
+  TIER_CLASS,
+  TIER_LABEL,
+} from "@/lib/vendors/labels";
+import { cn } from "@/lib/utils";
+import { LogoutButton } from "../../LogoutButton";
+import { addRisk, decideAcceptance, requestAcceptance, setCritical } from "../actions";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Fornecedor" };
+
+type Risk = {
+  id: string;
+  title: string;
+  category: keyof typeof RISK_CATEGORIES;
+  likelihood: number;
+  impact: number;
+  inherent_score: number;
+  residual_likelihood: number;
+  residual_impact: number;
+  residual_score: number;
+  existing_controls: string | null;
+  response: keyof typeof RESPONSES;
+  owner_name: string | null;
+  due_date: string | null;
+  status: keyof typeof RISK_STATUS;
+  created_by: string | null;
+  created_at: string;
+};
+
+type Acceptance = {
+  id: string;
+  risk_id: string;
+  requested_by: string | null;
+  justification: string;
+  valid_until: string;
+  status: "pendente" | "aprovado" | "rejeitado";
+  decided_at: string | null;
+};
+
+type AuditRow = { id: number; at: string; actor_id: string | null; action: string; entity: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
+
+const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function FornecedorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const sp = await searchParams;
+  const { supabase, userId, name, role } = await requireStaff();
+
+  const { data: vendor } = await supabase.from("vendors").select("*").eq("id", id).maybeSingle();
+  if (!vendor) notFound();
+
+  const { data: riskData } = await supabase
+    .from("vendor_risks")
+    .select("*")
+    .eq("vendor_id", id)
+    .order("residual_score", { ascending: false })
+    .order("created_at");
+  const risks = (riskData ?? []) as Risk[];
+  const numbered = risks.map((r, idx) => ({ ...r, n: idx + 1 }));
+
+  const { data: accData } = risks.length
+    ? await supabase
+        .from("risk_acceptances")
+        .select("id, risk_id, requested_by, justification, valid_until, status, decided_at")
+        .in("risk_id", risks.map((r) => r.id))
+        .order("created_at", { ascending: false })
+    : { data: [] };
+  const acceptances = (accData ?? []) as Acceptance[];
+
+  // audit_log is readable only by admin (RLS). Analysts see a note instead.
+  let audit: AuditRow[] = [];
+  if (role === "admin") {
+    const { data } = await supabase
+      .from("audit_log")
+      .select("id, at, actor_id, action, entity, before, after")
+      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id)])
+      .order("at", { ascending: false })
+      .limit(12);
+    audit = (data ?? []) as AuditRow[];
+  }
+
+  const open = numbered.filter((r) => r.status !== "encerrado");
+  const high = open.filter((r) => r.residual_score >= 10 && r.residual_score < 20).length;
+  const crit = open.filter((r) => r.residual_score >= 20).length;
+  const today = new Date().toISOString().slice(0, 10);
+  const overdueRisks = open.filter((r) => r.status !== "aceito" && r.due_date && r.due_date < today).length;
+  const pending = acceptances.filter((a) => a.status === "pendente");
+
+  return (
+    <AppShell active="/painel/fornecedores" user={{ name, role: role ?? "sem papel" }} logout={<LogoutButton />}>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> › {vendor.name}
+          </p>
+          <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                {vendor.name}
+                {vendor.is_demo && <Badge variant="outline">DEMO</Badge>}
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {[
+                  vendor.synthetic_tax_id && `CNPJ fictício ${vendor.synthetic_tax_id}`,
+                  vendor.service_category,
+                  vendor.internal_owner && `Dono interno: ${vendor.internal_owner}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {vendor.tier ? (
+                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", TIER_CLASS[vendor.tier])}>
+                    {TIER_LABEL[vendor.tier]} · {vendor.tier_score} pts
+                  </span>
+                ) : (
+                  <Badge variant="outline">Sem tiering</Badge>
+                )}
+                {vendor.is_critical ? (
+                  <Badge variant="warning"><Star className="size-3 fill-current" aria-hidden="true" /> Crítico</Badge>
+                ) : vendor.critical_suggested ? (
+                  <Badge variant="outline">Crítico sugerido, falta confirmar</Badge>
+                ) : null}
+                <Badge>{STATUS[vendor.status as keyof typeof STATUS]}</Badge>
+                {vendor.solution_type && (
+                  <Badge variant="outline">{SOLUTION_TYPES[vendor.solution_type as keyof typeof SOLUTION_TYPES]}</Badge>
+                )}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Link href={`/painel/fornecedores/${id}/editar`} className={buttonVariants({ variant: "outline" })}>
+                <Pencil aria-hidden="true" /> Editar
+              </Link>
+              <a href="#novo-risco" className={buttonVariants()}>
+                <Plus aria-hidden="true" /> Novo risco
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <FlashMessage erro={sp.erro} ok={sp.ok} />
+
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <Kpi label="Scorecard" value="–" note="chega no I3" muted />
+          <Kpi label="Rating externo" value="–" note="chega no I5" muted />
+          <Kpi label="Riscos abertos" value={String(open.length)} note={`${high} altos · ${crit} críticos`} warn={crit > 0} />
+          <Kpi label="Riscos com prazo vencido" value={String(overdueRisks)} note="sem aceite formal" warn={overdueRisks > 0} />
+          <Kpi
+            label="Próxima reavaliação"
+            value={fmt(vendor.next_review_at)}
+            note={vendor.tier ? `Tier ${vendor.tier}: a cada ${{ 1: 12, 2: 24, 3: 36 }[vendor.tier as 1 | 2 | 3]} meses` : "responda o tiering"}
+            warn={!!vendor.next_review_at && vendor.next_review_at < today}
+          />
+        </div>
+
+        <nav aria-label="Seções do fornecedor" className="flex flex-wrap gap-x-6 gap-y-2 border-b text-sm">
+          <a href="#riscos" className="border-b-2 border-primary pb-2 font-medium text-primary">Riscos</a>
+          <a href="#criticidade" className="pb-2 text-muted-foreground hover:text-foreground">Criticidade</a>
+          <a href="#historico" className="pb-2 text-muted-foreground hover:text-foreground">Histórico</a>
+          {["Avaliações", "Privacidade", "Arquitetura", "Contrato"].map((t) => (
+            <span key={t} aria-disabled="true" className="pb-2 text-muted-foreground/60">
+              {t} <span className="text-[10px]">em breve</span>
+            </span>
+          ))}
+        </nav>
+
+        <section id="riscos" aria-labelledby="riscos-title" className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
+          <Card className="p-5">
+            <h2 id="riscos-title" className="mb-4 font-semibold">Matriz de risco</h2>
+            <RiskMatrix risks={open} />
+          </Card>
+
+          <Card className="overflow-x-auto p-5">
+            <h2 className="mb-3 font-semibold">Registro de riscos</h2>
+            <table className="w-full text-sm">
+              <caption className="sr-only">Riscos do fornecedor</caption>
+              <thead className="border-b text-left text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2 pr-2 font-medium">#</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Risco</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Inerente → residual</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Resposta</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Dono</th>
+                  <th scope="col" className="py-2 font-medium">Prazo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {numbered.map((r) => {
+                  const lvl = riskLevel(r.residual_score);
+                  const acc = acceptances.find((a) => a.risk_id === r.id && a.status !== "rejeitado");
+                  return (
+                    <tr key={r.id} id={`risco-${r.n}`} className={cn("scroll-mt-24 border-b align-top last:border-0 target:bg-accent/50", r.status === "encerrado" && "opacity-60")}>
+                      <td className="py-2.5 pr-2 tabular-nums">{r.n}</td>
+                      <td className="py-2.5 pr-2">
+                        <span className="font-medium">{r.title}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}
+                        </span>
+                        {r.status !== "aceito" && r.status !== "encerrado" && !acc && (
+                          <details className="mt-1 text-xs">
+                            <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
+                            <form action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
+                              <Label htmlFor={`j-${r.id}`} className="text-xs">Justificativa (mín. 20 caracteres)</Label>
+                              <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
+                              <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até (máx. 12 meses)</Label>
+                              <Input id={`v-${r.id}`} name="valid_until" type="date" required />
+                              <Button type="submit" size="sm" variant="outline">Enviar para aprovação</Button>
+                            </form>
+                          </details>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap py-2.5 pr-2 tabular-nums">
+                        <span className="text-muted-foreground">{r.inherent_score} → </span>
+                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
+                          {r.residual_score} · {LEVEL_LABEL[lvl]}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-2">
+                        {RESPONSES[r.response]}
+                        {acc && (
+                          <span className="block text-xs text-muted-foreground">
+                            {acc.status === "pendente" ? "aceite pendente" : `aceito até ${fmt(acc.valid_until)}`}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-2">{r.owner_name ?? "–"}</td>
+                      <td className={cn("whitespace-nowrap py-2.5 tabular-nums", r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && "font-medium text-destructive")}>
+                        {fmt(r.due_date)}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {numbered.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-muted-foreground">Nenhum risco registrado.</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </Card>
+        </section>
+
+        {pending.length > 0 && (
+          <Card className="space-y-3 p-5">
+            <h2 className="font-semibold">Aceites aguardando decisão</h2>
+            <p className="text-sm text-muted-foreground">
+              Segregação de funções: quem registrou o risco ou pediu o aceite não pode decidir. O banco bloqueia mesmo que o
+              botão seja forçado.
+            </p>
+            {pending.map((a) => {
+              const r = numbered.find((x) => x.id === a.risk_id);
+              const blocked = a.requested_by === userId || r?.created_by === userId;
+              return (
+                <form key={a.id} action={decideAcceptance.bind(null, id, a.id)} className="space-y-2 rounded-lg border p-3">
+                  <p className="text-sm">
+                    <span className="font-medium">#{r?.n} {r?.title}</span> · válido até {fmt(a.valid_until)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{a.justification}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input name="decision_note" placeholder="Observação (opcional)" className="h-8 max-w-xs" aria-label="Observação da decisão" maxLength={1000} />
+                    <Button type="submit" name="decision" value="aprovado" size="sm" disabled={blocked}>Aprovar</Button>
+                    <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline" disabled={blocked}>Rejeitar</Button>
+                    {blocked && <span className="text-xs text-muted-foreground">Você não pode decidir este aceite.</span>}
+                  </div>
+                </form>
+              );
+            })}
+          </Card>
+        )}
+
+        <Card id="novo-risco" className="scroll-mt-6 p-5">
+          <h2 className="font-semibold">Registrar risco</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Probabilidade × impacto de 1 a 5. O residual considera os controles existentes e não pode ser maior que o inerente.
+          </p>
+          <form action={addRisk.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="title">Risco</Label>
+              <Input id="title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: chave de API sem rotação" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="category">Categoria</Label>
+              <Select id="category" name="category" required>
+                {Object.entries(RISK_CATEGORIES).map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="response">Resposta</Label>
+              <Select id="response" name="response">
+                <option value="tratar">Tratar</option>
+                <option value="transferir">Transferir</option>
+                <option value="evitar">Evitar</option>
+              </Select>
+            </div>
+            <Scale id="likelihood" label="Probabilidade inerente" />
+            <Scale id="impact" label="Impacto inerente" />
+            <Scale id="residual_likelihood" label="Probabilidade residual" />
+            <Scale id="residual_impact" label="Impacto residual" />
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="existing_controls">Controles existentes</Label>
+              <Textarea id="existing_controls" name="existing_controls" maxLength={2000} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="owner_name">Dono</Label>
+              <Input id="owner_name" name="owner_name" maxLength={120} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="due_date">Prazo</Label>
+              <Input id="due_date" name="due_date" type="date" />
+            </div>
+            <div className="flex justify-end sm:col-span-2 lg:col-span-4">
+              <Button type="submit">Registrar risco</Button>
+            </div>
+          </form>
+        </Card>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card id="criticidade" className="scroll-mt-6 p-5">
+            <h2 className="font-semibold">Criticidade</h2>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {Object.entries(CRITICALITY).map(([k, l]) => (
+                <li key={k} className="flex justify-between gap-3 border-b pb-1.5 last:border-0">
+                  <span className="text-muted-foreground">{l}</span>
+                  <span className="font-medium">{vendor[k] ? "Sim" : "Não"}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm">
+              Sugestão do sistema: <strong>{vendor.critical_suggested ? "crítico" : "não crítico"}</strong>
+              {vendor.critical_confirmed_at && (
+                <span className="text-muted-foreground"> · decisão humana em {fmt(vendor.critical_confirmed_at)}</span>
+              )}
+            </p>
+            {vendor.is_critical && !vendor.exit_plan && (
+              <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
+            )}
+            <form action={setCritical.bind(null, id)} className="mt-4 space-y-3 border-t pt-4">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" name="is_critical" defaultChecked={vendor.is_critical} className="size-4" />
+                Fornecedor crítico (confirmado por mim)
+              </label>
+              <div className="space-y-2">
+                <Label htmlFor="critical_justification">Justificativa (obrigatória ao mudar)</Label>
+                <Textarea id="critical_justification" name="critical_justification" defaultValue={vendor.critical_justification ?? ""} maxLength={1000} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="exit_plan">Plano de saída</Label>
+                <Textarea id="exit_plan" name="exit_plan" defaultValue={vendor.exit_plan ?? ""} maxLength={2000} placeholder="Alternativa, prazo de transição, devolução dos dados" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="executive_owner">Dono executivo</Label>
+                <Input id="executive_owner" name="executive_owner" defaultValue={vendor.executive_owner ?? ""} maxLength={120} />
+              </div>
+              <Button type="submit" variant="outline">Salvar criticidade</Button>
+            </form>
+          </Card>
+
+          <Card id="historico" className="scroll-mt-6 p-5">
+            <h2 className="font-semibold">Histórico (trilha de auditoria)</h2>
+            {role !== "admin" ? (
+              <p className="mt-3 text-sm text-muted-foreground">A trilha de auditoria é visível apenas para administradores.</p>
+            ) : audit.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">Sem registros.</p>
+            ) : (
+              <ol className="mt-3 space-y-2 text-sm">
+                {audit.map((e) => (
+                  <li key={e.id} className="border-b pb-2 last:border-0">
+                    <span className="font-medium">{describe(e)}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {new Date(e.at).toLocaleString("pt-BR")} · {e.actor_id ? (e.actor_id === userId ? "você" : "outro usuário") : "carga de demonstração"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+function Kpi({ label, value, note, warn, muted }: { label: string; value: string; note: string; warn?: boolean; muted?: boolean }) {
+  return (
+    <Card className="p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn("mt-1 text-xl font-semibold tabular-nums", warn && "text-destructive", muted && "text-muted-foreground")}>{value}</p>
+      <p className="text-xs text-muted-foreground">{note}</p>
+    </Card>
+  );
+}
+
+function Scale({ id, label }: { id: string; label: string }) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Select id={id} name={id} defaultValue="3">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <option key={n} value={n}>{n}</option>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
+const ENTITY: Record<string, string> = { vendors: "Fornecedor", vendor_risks: "Risco", risk_acceptances: "Aceite de risco" };
+const IGNORE = new Set(["updated_at", "tier_score", "critical_confirmed_at", "critical_confirmed_by", "decided_at", "decided_by"]);
+
+function describe(e: AuditRow): string {
+  const what = ENTITY[e.entity] ?? e.entity;
+  const title = (e.after?.title ?? e.before?.title ?? "") as string;
+  if (e.action === "INSERT") return `${what} criado${title ? `: ${title}` : ""}`;
+  if (e.action === "DELETE") return `${what} excluído${title ? `: ${title}` : ""}`;
+  const changed = Object.keys(e.after ?? {}).filter(
+    (k) => !IGNORE.has(k) && JSON.stringify(e.after?.[k]) !== JSON.stringify(e.before?.[k]),
+  );
+  if (e.entity === "risk_acceptances" && e.after?.status) return `Aceite ${e.after.status}`;
+  return `${what} alterado${title ? ` (${title})` : ""}: ${changed.slice(0, 4).join(", ") || "sem mudança visível"}`;
+}

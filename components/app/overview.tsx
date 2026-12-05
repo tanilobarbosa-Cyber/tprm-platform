@@ -1,15 +1,17 @@
-import { CheckCircle2, Fingerprint, ScrollText, UserCog } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, Fingerprint, ScrollText, UserCog } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-const stages = [
-  "Inventário e tiering",
-  "Due diligence",
-  "Scorecard e decisão",
-  "Contratação",
-  "Onboarding",
-  "Monitoramento",
-  "Achados",
-  "Offboarding",
+const stages: { title: string; href?: string }[] = [
+  { title: "Inventário, tiering e riscos", href: "/painel/fornecedores" },
+  { title: "Due diligence" },
+  { title: "Scorecard e decisão" },
+  { title: "Contratação" },
+  { title: "Onboarding" },
+  { title: "Monitoramento" },
+  { title: "Achados" },
+  { title: "Offboarding" },
 ];
 
 export function Overview({ name, role }: { name: string; role: string | null }) {
@@ -24,7 +26,7 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Olá, {name}</h1>
         <p className="mt-1 text-muted-foreground">
-          Login com MFA confirmado. Os módulos do ciclo de vida de TPRM chegam nos próximos incrementos.
+          Login com MFA confirmado. O inventário de fornecedores, com tiering, críticos e registro de riscos, já está disponível; as demais etapas chegam nos próximos incrementos.
         </p>
       </div>
 
@@ -51,19 +53,42 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
       <Card>
         <CardHeader>
           <CardTitle>Ciclo de vida de TPRM</CardTitle>
-          <CardDescription>Etapas que a plataforma vai cobrir, conforme o roadmap. Disponíveis nos próximos incrementos.</CardDescription>
+          <CardDescription>Etapas que a plataforma vai cobrir, conforme o roadmap.</CardDescription>
         </CardHeader>
         <CardContent>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {stages.map((s, i) => (
-              <li key={s} className="flex items-center gap-3 rounded-lg border p-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                  {i + 1}
-                </span>
-                <span className="text-sm font-medium">{s}</span>
-              </li>
-            ))}
+            {stages.map((s, i) => {
+              const inner = (
+                <>
+                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${s.href ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 space-y-1">
+                    <span className="block text-sm font-medium">{s.title}</span>
+                    {s.href ? (
+                      <Badge variant="success" className="text-[10px]">Disponível</Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-[10px]">em breve</Badge>
+                    )}
+                  </span>
+                </>
+              );
+              return (
+                <li key={s.title}>
+                  {s.href ? (
+                    <Link href={s.href} className="flex h-full items-start gap-3 rounded-lg border border-primary/40 bg-accent/40 p-3 hover:bg-accent">
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="flex h-full items-start gap-3 rounded-lg border p-3 text-muted-foreground">{inner}</div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
+          <Link href="/painel/fornecedores" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+            Abrir fornecedores <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         </CardContent>
       </Card>
     </div>
