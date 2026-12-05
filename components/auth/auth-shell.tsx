@@ -24,7 +24,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             Gestão de risco de terceiros, do cadastro ao offboarding.
           </h2>
           <p className="mt-3 text-brand-panel-foreground/75">
-            Tiering, scorecard, evidências analisadas por IA com revisão humana e indicadores de risco, alinhados à ISO 27001 e à LGPD.
+            Plataforma em construção: inventário e tiering, scorecard, evidências com IA e revisão humana, privacidade (LGPD) e indicadores, sobre uma biblioteca de controles multi-framework.
           </p>
           <ul className="mt-8 space-y-5">
             {points.map(({ icon: Icon, title, text }) => (
@@ -41,7 +41,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           </ul>
         </div>
         <p className="relative text-xs text-brand-panel-foreground/60">
-          Projeto de portfólio · ISO/IEC 27001:2022 Anexo A · LGPD
+          Projeto de portfólio · dados sintéticos · ISO 27001 · NIST CSF · CIS · LGPD · e outros
         </p>
       </aside>
       <main className="flex items-center justify-center px-4 py-12 sm:px-8">

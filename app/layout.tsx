@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "TPRM Platform", template: "%s · TPRM Platform" },
-  description: "Gestão de risco de terceiros com ISO 27001 Anexo A e LGPD (dados sintéticos).",
+  description: "Plataforma de gestão de risco de terceiros em construção, com biblioteca multi-framework (ISO 27001, NIST CSF, CIS, LGPD e outros). Dados sintéticos.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

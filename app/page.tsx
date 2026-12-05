@@ -17,14 +17,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 const features = [
-  { icon: Radar, title: "Inventário e tiering", text: "Tier de risco, marca de fornecedor crítico e registro de riscos com aceite formal." },
-  { icon: ClipboardCheck, title: "Due diligence", text: "Portal do fornecedor, evidências e revisão de arquitetura e fluxo de dados." },
-  { icon: Bot, title: "IA com revisão humana", text: "A IA diz se a evidência comprova ou só declara o controle. A pessoa decide." },
-  { icon: Gauge, title: "Scorecard do fornecedor", text: "Nota híbrida: autodeclaração, evidência e rating externo passivo." },
-  { icon: ShieldCheck, title: "Privacidade (LGPD)", text: "ROPA, triagem de RIPD e régua de incidentes com a ANPD." },
-  { icon: FileSignature, title: "Contratação e offboarding", text: "Cláusulas mínimas, plano de saída e eliminação de dados com evidência." },
-  { icon: BarChart3, title: "KPIs e KRIs", text: "Cobertura, reavaliações em dia, achados vencidos, críticos sem plano." },
-  { icon: ScrollText, title: "Trilha de auditoria", text: "Cada decisão gravada com antes e depois, sem edição nem exclusão." },
+  { icon: Radar, ready: false, title: "Inventário e tiering", text: "Tier de risco, marca de fornecedor crítico e registro de riscos com aceite formal." },
+  { icon: ClipboardCheck, ready: false, title: "Due diligence", text: "Portal do fornecedor, evidências e revisão de arquitetura e fluxo de dados." },
+  { icon: Bot, ready: false, title: "IA com revisão humana", text: "A IA diz se a evidência comprova ou só declara o controle. A pessoa decide." },
+  { icon: Gauge, ready: false, title: "Scorecard do fornecedor", text: "Nota híbrida: autodeclaração, evidência e rating externo passivo." },
+  { icon: ShieldCheck, ready: false, title: "Privacidade (LGPD)", text: "ROPA, triagem de RIPD e régua de incidentes com a ANPD." },
+  { icon: FileSignature, ready: false, title: "Contratação e offboarding", text: "Cláusulas mínimas, plano de saída e eliminação de dados com evidência." },
+  { icon: BarChart3, ready: false, title: "KPIs e KRIs", text: "Cobertura, reavaliações em dia, achados vencidos, críticos sem plano." },
+  { icon: ScrollText, ready: true, title: "Trilha de auditoria", text: "Cada decisão gravada com antes e depois, sem edição nem exclusão." },
 ];
 
 export default function Home() {
@@ -46,8 +46,10 @@ export default function Home() {
             Gestão de risco de terceiros, do cadastro ao offboarding.
           </h1>
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
-            Plataforma de TPRM com tiering, scorecard de fornecedores, análise de evidências por IA com revisão humana e
-            indicadores de risco, com biblioteca multi-framework (ISO 27001, NIST CSF, CIS, LGPD e outros).
+            Plataforma de TPRM em construção, com tiering, scorecard de fornecedores, análise de evidências por IA com revisão
+            humana e indicadores de risco, sobre uma biblioteca de controles multi-framework (ISO 27001, NIST CSF, CIS,
+            LGPD e outros). Hoje já funcionam o login com MFA obrigatório, o controle de acesso no banco e a trilha de
+            auditoria.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login" className={buttonVariants({ size: "lg" })}>
@@ -59,19 +61,22 @@ export default function Home() {
         <section aria-labelledby="ciclo" className="border-t bg-muted/40">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 id="ciclo" className="text-2xl font-semibold tracking-tight">
-              O ciclo de vida completo
+              O que a plataforma vai cobrir
             </h2>
             <p className="mt-2 max-w-2xl text-muted-foreground">
-              Cada etapa com dono, evidência e registro de auditoria.
+              Cada etapa com dono, evidência e registro de auditoria. Entregas em incrementos, com o roadmap público no repositório.
             </p>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {features.map(({ icon: Icon, title, text }) => (
+              {features.map(({ icon: Icon, ready, title, text }) => (
                 <li key={title}>
                   <Card className="h-full">
                     <CardContent className="p-5">
-                      <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <Icon className="size-5" aria-hidden="true" />
-                      </span>
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <Icon className="size-5" aria-hidden="true" />
+                        </span>
+                        <Badge variant={ready ? "success" : "outline"}>{ready ? "Disponível" : "Em construção"}</Badge>
+                      </div>
                       <h3 className="mt-4 font-medium">{title}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">{text}</p>
                     </CardContent>
