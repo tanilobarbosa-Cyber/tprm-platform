@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.5 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.6 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -16,7 +16,7 @@
 
 | # | Etapa do ciclo | O que a plataforma faz | Incrementos |
 |---|---|---|---|
-| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente) | I1 |
+| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente), marca de fornecedor crítico, registro de riscos de terceiros | I1 |
 | 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 |
 | 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 |
 | 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 |
@@ -45,9 +45,14 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Aceite:** Lighthouse ≥ 90 em acessibilidade e boas práticas nas telas de login e MFA; nenhuma regressão de segurança (cabeçalhos, MFA, RLS).
 - **Evidência:** prints antes e depois no README.
 
-### I1 — Inventário de fornecedores e tiering · *Planejamento e inventário*
+### I1 — Inventário, tiering, fornecedores críticos e registro de riscos · *Planejamento e inventário*
 - **Entrega:** lista, cadastro e edição de fornecedores sintéticos, com dono interno e categoria do serviço; formulário de tiering (SPEC 5.1) que calcula o tier e a data da próxima reavaliação; status do ciclo de vida (`planejado`, `em_due_diligence`, `em_contratacao`, `ativo`, `em_offboarding`, `encerrado`); histórico de mudanças lido do `audit_log`.
 - **Aceite:** o tier é calculado no banco (função SQL), não no navegador; mudar o tier ou o status gera linha de auditoria com antes e depois.
+- **Fornecedor crítico (separado do tier):** o tier mede o **risco** do fornecedor; a marca de **crítico** mede o quanto a empresa **depende** dele. Critérios (SPEC 5.1b): suporta processo essencial, difícil de substituir, sem alternativa ou plano de saída, parada acima do tempo tolerável, trata dado sensível em escala, exigência regulatória (por exemplo "serviço relevante" da CMN 4.893). A marca é sugerida pelo sistema e **confirmada por uma pessoa com justificativa**. Fornecedor crítico exige **plano de saída** (alternativa, prazo de transição, devolução de dados) e **dono executivo**.
+- **Registro de riscos de terceiros:** cada fornecedor tem uma lista de riscos (título, categoria: segurança, privacidade, continuidade, concentração, financeiro, regulatório, reputação), **probabilidade × impacto** (1 a 5) = risco inerente, controles existentes, risco residual, **resposta** (tratar, aceitar, evitar, transferir), dono, prazo e status. Achados da avaliação podem virar risco com um clique.
+- **Aceite de risco com governança:** aceitar risco alto ou crítico exige justificativa, **aprovador diferente de quem registrou** (segregação de funções) e data de validade; ao vencer, o risco volta para revisão.
+- **Matriz de calor** 5×5 da carteira e visão "críticos × risco residual" (crítico com risco alto aparece no topo).
+- **Aceite (I1):** marca de crítico, confirmação, aceite de risco e mudança de resposta geram linha no `audit_log` com antes e depois; quem registrou o risco não consegue aprová-lo (regra no banco, testada).
 
 ### I2 — Biblioteca unificada de controles (multi-framework) e questionário · *Due diligence*
 - **Ideia central:** um **controle interno** (texto próprio, por exemplo "O fornecedor exige MFA para acesso administrativo") é mapeado para **vários frameworks ao mesmo tempo** (crosswalk). Uma resposta do fornecedor vale para todos os frameworks mapeados.
@@ -150,6 +155,10 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 | KRI | Distribuição de conceitos | quantidade e % de fornecedores por conceito A–E | tendência para A/B |
 | KRI | Fornecedores críticos ou altos | quantidade e % por risco residual | tendência de queda |
 | KRI | Críticos sem plano de ação | Tier 1 com risco crítico e sem achado aberto com dono | 0 |
+| KRI | Críticos sem plano de saída | fornecedores marcados como críticos sem plano de saída aprovado | 0 |
+| KRI | Críticos com risco residual alto | fornecedores críticos com risco residual alto ou crítico | tendência de queda |
+| KRI | Riscos aceitos vencidos | aceites de risco com validade expirada e sem revisão | 0 |
+| KRI | Concentração | % de processos essenciais que dependem de um único fornecedor | acompanhar |
 | KRI | Achados vencidos | achados abertos com `due_date` < hoje, por severidade | 0 críticos |
 | KRI | Dado sensível sem evidência forte | fornecedores com dado sensível cuja criptografia foi "só declara" ou pior | 0 |
 | KRI | Questionários vencidos | enviados sem resposta após o prazo, por tier | 0 Tier 1 |
