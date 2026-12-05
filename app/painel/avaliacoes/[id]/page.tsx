@@ -51,6 +51,10 @@ export default async function AvaliacaoPage({
     supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
     supabase.from("answer_reviews").select("position, verdict, note, reviewed_at").eq("assessment_id", id),
   ]);
+  // Who the database notifies on "enviado" (migration 012): the vendor's ACTIVE portal contacts.
+  const { data: ct } = await supabase.from("vendor_contacts").select("name, email").eq("vendor_id", a.vendor_id).eq("active", true).order("name");
+  const contacts = (ct ?? []) as { name: string; email: string }[];
+  const contactHasPortal = contacts.some((c) => c.email.toLowerCase() === a.contact_email.toLowerCase());
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
   const items = (it ?? []) as Item[];
@@ -60,7 +64,7 @@ export default async function AvaliacaoPage({
   const link = (await cookies()).get("portal_link")?.value;
   const counts = Object.fromEntries(Object.keys(ANSWER_LABEL).map((k) => [k, answers.filter((x) => x.answer === k).length]));
   const invite = link
-    ? `Olá, ${a.contact_name}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
+    ? `Olá, ${a.contact_name}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink direto (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
     : "";
 
   return (
@@ -83,10 +87,28 @@ export default async function AvaliacaoPage({
 
         {link && (
           <Card className="space-y-3 border-primary p-5">
-            <h2 className="font-semibold">Link do fornecedor (aparece só agora)</h2>
+            <h2 className="font-semibold">Fornecedor avisado</h2>
+            {contacts.length > 0 ? (
+              <p className="text-sm">
+                O sistema avisou no sino e por e-mail os contatos ativos do portal:{" "}
+                <strong>{contacts.map((c) => `${c.name} (${c.email})`).join(", ")}</strong>. Eles entram em <code>/fornecedor/entrar</code> com
+                um código no e-mail e respondem por lá. Não precisa enviar nada.
+              </p>
+            ) : (
+              <p className="text-sm text-destructive">
+                Este fornecedor não tem contato ativo no portal, então ninguém foi avisado. Cadastre um contato em{" "}
+                <Link href={`/painel/fornecedores/${a.vendor_id}#contatos`} className="underline">Contatos do portal</Link> ou envie o link abaixo.
+              </p>
+            )}
+            {contacts.length > 0 && !contactHasPortal && (
+              <p className="text-sm text-warning">
+                O contato desta avaliação ({a.contact_email}) não tem acesso ao portal e não recebeu aviso. Cadastre-o como contato ou envie o link abaixo.
+              </p>
+            )}
+            <h3 className="pt-2 text-sm font-medium">Link direto (alternativa, aparece só agora)</h3>
             <p className="text-sm text-muted-foreground">
-              Copie e envie ao contato. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar). Nesta
-              demonstração nenhum e-mail é enviado de verdade.
+              Para quem não usa o portal. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar). E-mails só saem
+              para os contatos do portal; endereços de demonstração (example.com) nunca recebem.
             </p>
             <Input readOnly value={link} aria-label="Link do fornecedor" className="font-mono text-xs" />
             <Label htmlFor="invite" className="text-xs">Modelo de convite</Label>
