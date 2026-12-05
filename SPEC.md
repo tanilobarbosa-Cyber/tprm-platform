@@ -1,0 +1,165 @@
+# SPEC — Plataforma de TPRM (MVP)
+
+> Versão 1.0 (aprovada como V1, será revisada a cada iteração) · 2026-12-05 · Autor: Tanilo Barbosa (com Claude Code)
+> **Só dados sintéticos.** Nenhum fornecedor, documento ou dado real de empregador, nem "anonimizado".
+
+## 1. Objetivo
+
+Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de terceiros: cadastro → tiering → questionário → evidências → análise por IA → revisão humana → nota de risco → plano de ação → reavaliação. O foco é mostrar **método de GRC** (critérios explícitos, rastreabilidade, segregação humano/IA) e **segurança do próprio app**.
+
+### Fora do escopo do MVP
+- Integração com Google Forms/Apps Script (fica para a v2; no MVP o questionário é respondido dentro do app).
+- Portal externo para o fornecedor responder (v2). No MVP, o avaliador preenche as respostas sintéticas.
+- Multiempresa (multi-tenant), notificações por e-mail, SSO corporativo.
+- Qualquer dado real.
+
+## 2. Usuários e papéis
+
+| Papel | Quem | Pode |
+|---|---|---|
+| `admin` | Tanilo | Tudo, incluindo gerir catálogo de controles e pesos |
+| `analyst` | Tanilo (mesmo login no MVP) | Cadastrar fornecedores, responder questionário, rodar IA, revisar, aprovar nota |
+| `viewer` (demo pública) | Visitante anônimo | Só leitura de um conjunto fixo de fornecedores sintéticos com análises pré-processadas. **Nunca** chama a IA |
+
+Separação de funções (SoD) documentada: no MVP um só humano faz análise e aprovação; o log de auditoria registra isso como risco aceito (portfólio de um usuário).
+
+## 3. Fluxo e telas
+
+1. **Login** — Supabase Auth (e-mail + senha) com **MFA TOTP obrigatório** para `admin`/`analyst`.
+2. **Painel** — lista de fornecedores com tier, nota, status, próxima reavaliação; filtros por tier e status.
+3. **Novo fornecedor** — nome fictício, CNPJ sintético (gerado, com aviso "fictício"), categoria de serviço, contato fictício.
+4. **Tiering** — 4 perguntas que definem o tier (seção 5.1).
+5. **Questionário** — perguntas por domínio, filtradas pelo tier; resposta (Sim / Parcial / Não / N/A) + comentário + upload de evidência.
+6. **Evidências** — upload (PDF, PNG, JPG, TXT; máx. 2 MB; máx. 5 por pergunta), armazenadas em bucket privado.
+7. **Análise por IA** — botão por pergunta ou por domínio; mostra o parecer da IA (seção 5.3) **como sugestão**.
+8. **Revisão humana** — o analista aceita, ajusta ou rejeita cada parecer, com justificativa obrigatória quando diverge da IA.
+9. **Resultado** — nota por domínio, nota final, nível de risco, mapa de calor por domínio.
+10. **Plano de ação** — achados com dono, prazo, status, vínculo ao controle.
+11. **Trilha de auditoria** — linha do tempo de eventos do fornecedor (somente leitura).
+12. **Demo pública** (`/demo`) — mesmas telas 2, 9, 10 em modo leitura com dados pré-processados.
+
+## 4. Modelo de dados (Supabase / Postgres)
+
+Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS ativa em todas.
+
+| Tabela | Campos principais |
+|---|---|
+| `profiles` | `user_id`, `role` (`admin`/`analyst`), `display_name` |
+| `vendors` | `name`, `synthetic_tax_id`, `service_category`, `tier`, `status` (`draft`/`in_assessment`/`in_review`/`approved`), `next_review_at`, `is_demo` |
+| `tiering_answers` | `vendor_id`, `data_type`, `access_level`, `criticality`, `volume`, `computed_tier` |
+| `controls` | `code` (ex.: `A.5.19`, `LGPD-46`), `framework` (`ISO27001:2022`/`LGPD`), `domain`, `title`, `weight` |
+| `questions` | `control_id`, `text`, `guidance`, `min_tier` (pergunta aparece do tier X para cima) |
+| `assessments` | `vendor_id`, `cycle` (1, 2, …), `started_at`, `submitted_at`, `approved_at`, `approved_by`, `final_score`, `risk_level` |
+| `answers` | `assessment_id`, `question_id`, `response` (`yes`/`partial`/`no`/`na`), `comment` |
+| `evidences` | `answer_id`, `storage_path`, `mime_type`, `size_bytes`, `sha256` |
+| `ai_reviews` | `answer_id`, `model`, `prompt_version`, `verdict` (`comprova`/`so_declara`/`insuficiente`/`contradiz`), `confidence`, `rationale`, `injection_flag`, `tokens_in`, `tokens_out` |
+| `human_reviews` | `answer_id`, `ai_review_id`, `decision` (`accept`/`override`), `final_verdict`, `justification` |
+| `findings` | `assessment_id`, `control_id`, `description`, `severity`, `owner_name`, `due_date`, `status` (`open`/`in_progress`/`done`/`risk_accepted`) |
+| `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `before` (jsonb), `after` (jsonb), `ip_hash`, `at` — **append-only** |
+
+## 5. Critérios de risco
+
+### 5.1 Tiering (risco inerente)
+
+| Pergunta | Opções (pontos) |
+|---|---|
+| Tipo de dado tratado | Nenhum (0) · Pessoal comum (2) · Pessoal sensível ou de crianças, art. 5º II e art. 14 LGPD (4) |
+| Nível de acesso | Nenhum (0) · Acesso a dados via API/arquivo (2) · Acesso lógico a sistemas internos ou privilegiado (4) |
+| Criticidade para o negócio | Baixa (0) · Média (2) · Alta, parada afeta operação (4) |
+| Volume de titulares | < 1 mil (0) · 1 mil a 100 mil (1) · > 100 mil (2) |
+
+**Tier:** 0–4 → Tier 3 (baixo) · 5–9 → Tier 2 (médio) · 10–14 → Tier 1 (alto).
+Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
+
+### 5.2 Domínios, controles e pesos (risco residual)
+
+~30 perguntas no MVP. Pesos por domínio somam 100.
+
+| Domínio | Controles de referência | Peso |
+|---|---|---|
+| Governança e políticas | ISO A.5.1, A.5.2, A.5.4 | 10 |
+| Gestão de acessos | ISO A.5.15–A.5.18, A.8.2, A.8.5 | 15 |
+| Proteção de dados e criptografia | ISO A.8.10–A.8.12, A.8.24 | 15 |
+| Segurança na cadeia de fornecimento | ISO A.5.19–A.5.23 | 10 |
+| Gestão de incidentes | ISO A.5.24–A.5.28 + LGPD art. 48 | 15 |
+| Continuidade | ISO A.5.29, A.5.30, A.8.13 | 10 |
+| Vulnerabilidades e logs | ISO A.8.8, A.8.15, A.8.16 | 10 |
+| Privacidade (LGPD) | Base legal (art. 7º/11), direitos do titular (art. 18), encarregado (art. 41), transferência internacional (art. 33), suboperadores, retenção e eliminação (art. 16) | 15 |
+
+**Nota da pergunta** (após revisão humana): `comprova` = 100 · `so_declara` = 50 · `insuficiente` = 25 · `contradiz` ou resposta "Não" = 0 · N/A sai do cálculo. Resposta "Parcial" limita a nota a 50.
+
+**Nota do domínio** = média das perguntas. **Nota final** = média ponderada dos domínios (0–100).
+
+**Nível de risco residual** (cruzando com o tier):
+
+| Nota final | Tier 1 | Tier 2 | Tier 3 |
+|---|---|---|---|
+| ≥ 80 | Médio | Baixo | Baixo |
+| 60–79 | Alto | Médio | Baixo |
+| 40–59 | Crítico | Alto | Médio |
+| < 40 | Crítico | Crítico | Alto |
+
+**Regras de bloqueio** (forçam "Crítico" independente da nota): Tier 1 sem plano de resposta a incidentes que notifique em prazo definido; dado sensível sem criptografia em repouso; transferência internacional sem mecanismo do art. 33.
+
+### 5.3 Análise qualitativa por IA
+
+Para cada resposta com evidência, a IA classifica:
+- **comprova** — a evidência mostra o controle operando (ex.: print de configuração, relatório com data).
+- **só declara** — a evidência é política ou afirmação sem prova de execução.
+- **insuficiente** — evidência ilegível, genérica ou fora do tema.
+- **contradiz** — a evidência mostra o oposto da resposta.
+
+Saída em JSON validado (schema), com justificativa curta e confiança. **A IA nunca define a nota final**: só sugere; o humano decide e o sistema registra a divergência.
+
+## 6. Controles de segurança do app
+
+| # | Controle | Implementação |
+|---|---|---|
+| S1 | Autenticação forte | Supabase Auth + MFA TOTP obrigatório (AAL2) para rotas de escrita; sessão expira em 8 h |
+| S2 | Autorização | RLS em todas as tabelas; políticas por `role`; demo só lê linhas com `is_demo = true` |
+| S3 | Mínimo privilégio de chaves | Chave `anon` no navegador; `service_role` **nunca** no front e só em rotas de servidor que realmente precisam; chave Gemini só no servidor |
+| S4 | Segredos | Só em variáveis de ambiente da Vercel (Production separado de Preview); `.env*` no `.gitignore`; GitHub push protection ativo |
+| S5 | Trilha de auditoria | `audit_log` append-only: trigger no Postgres grava antes/depois; sem `UPDATE`/`DELETE` concedido a ninguém, nem `admin` |
+| S6 | Rate limit de IA | Por usuário: máx. N chamadas/minuto e M/dia (abaixo da cota gratuita do Gemini); contador no Postgres; IA desativada para anônimos |
+| S7 | Prompt injection | Texto da evidência tratado como dado: delimitado, instrução fixa no system prompt, saída validada por JSON schema, verificação de padrões suspeitos ("ignore as instruções…") que marca `injection_flag` e exige revisão humana |
+| S8 | Uploads | Bucket privado; tipo e tamanho validados no servidor; nome aleatório; URLs assinadas de curta duração; sem execução de conteúdo |
+| S9 | Cabeçalhos HTTP | HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy (já no repo); CSP na v1 |
+| S10 | Validação de entrada | Schema (zod) em todo formulário e rota de API |
+| S11 | Dependências | Versões fixas, `npm audit` no CI, Dependabot |
+| S12 | Trocabilidade do modelo | Interface `AiProvider` única; Gemini é a primeira implementação; modelo e versão do prompt gravados em `ai_reviews` |
+
+## 7. Riscos e decisões registradas
+
+| Risco | Decisão |
+|---|---|
+| Nível gratuito do Gemini pode usar entradas para melhorar produtos do Google | Aceitável **só** porque os dados são sintéticos. Nunca enviar dado real. Registrado no README |
+| Cotas do Gemini gratuito são baixas e podem mudar | Rate limit próprio (S6) + análises da demo pré-processadas |
+| Supabase Free sem backup e pausa após 7 dias sem uso | Script de seed recria tudo; export semanal manual do banco; demo não depende de banco ativo (dados estáticos de fallback) |
+| Região Supabase `us-east-1` | Ok para dados sintéticos; para dado real seria `sa-east-1` e análise de transferência internacional (LGPD art. 33) |
+| Sem proteção de branch no repositório privado (GitHub Free) | Trabalho em branch + PR; ativar ruleset quando o repositório ficar público |
+| Senha do banco e códigos de recuperação em .txt no OneDrive | Mover para gerenciador de senhas antes de publicar o repositório |
+| Vercel Hobby é para uso não comercial | Uso como portfólio pessoal, sem cobrança |
+| Um único humano analisa e aprova (sem SoD) | Risco aceito e registrado; papéis separados já existem no modelo de dados |
+
+## 8. Critérios de aceite do MVP
+
+1. Fluxo completo para 3 fornecedores sintéticos (um de cada tier), do cadastro ao plano de ação.
+2. Nenhuma rota de escrita acessível sem MFA; teste de RLS mostrando que `anon` não lê dados fora da demo.
+3. Toda decisão (tier, parecer IA, revisão humana, nota, aprovação) aparece na trilha de auditoria com antes/depois.
+4. Evidência sintética com tentativa de prompt injection é marcada e não altera o veredito sem revisão humana.
+5. Demo pública funciona sem login e sem chamar a IA.
+6. README com arquitetura, prints e decisões de segurança.
+
+## 9. Decisões da V1 (revisar nas próximas iterações)
+
+| # | Tema | Decisão V1 | Revisar quando |
+|---|---|---|---|
+| D1 | Escala de tiering e faixas de nota | Usar as tabelas das seções 5.1 e 5.2 como estão | Após avaliar os 3 fornecedores sintéticos |
+| D2 | Google Forms | Fora da V1; questionário só dentro do app. Forms + Apps Script entram na v2 como canal de coleta | Quando o fluxo interno estiver estável |
+| D3 | Domínios e controles | Manter os 8 domínios. "Uso de IA pelo fornecedor" fica como candidato a 9º domínio na v2 | Na revisão da v2 |
+
+## 10. Histórico de versões
+
+| Versão | Data | Mudança |
+|---|---|---|
+| 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
