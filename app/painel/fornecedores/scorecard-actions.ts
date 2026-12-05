@@ -50,7 +50,7 @@ export async function decideVendor(vendorId: string, assessmentId: string, fd: F
   go(back, "ok", d?.status === "pendente" ? "decisao_pendente" : "decisao_vigente");
 }
 
-/** Second person (admin, CISO or committee) approves or refuses an exception. */
+/** Second person (CISO or committee; committee only for a critical vendor) approves or refuses an exception, with validity. */
 export async function approveDecision(vendorId: string, assessmentId: string, decisionId: string, approve: boolean, fd: FormData) {
   if (!UUID.test(vendorId) || !UUID.test(assessmentId) || !UUID.test(decisionId)) redirect("/painel/fornecedores");
   const back = `/painel/fornecedores/${vendorId}/scorecard?avaliacao=${assessmentId}`;
@@ -59,6 +59,7 @@ export async function approveDecision(vendorId: string, assessmentId: string, de
     p_decision: decisionId,
     p_approve: approve,
     p_note: text(fd, "note", 1000),
+    p_valid_until: approve && /^\d{4}-\d{2}-\d{2}$/.test(text(fd, "valid_until", 10)) ? text(fd, "valid_until", 10) : null,
   });
   if (error) go(back, "erro", friendlyDbError(error.message));
   revalidatePath(back);

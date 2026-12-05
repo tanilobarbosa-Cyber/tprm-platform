@@ -289,6 +289,7 @@ export const DECISION_STATUS: Record<string, string> = {
   vigente: "Vigente",
   recusada: "Exceção recusada",
   substituida: "Substituída",
+  vencida: "Exceção vencida",
 };
 
 export const GRADE_CLASS: Record<string, string> = {

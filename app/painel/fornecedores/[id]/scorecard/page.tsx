@@ -6,6 +6,7 @@ import { AlertTriangle, Globe, Scale } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
@@ -59,6 +60,7 @@ type Decision = {
   decided_at: string;
   approved_by: string | null;
   approval_note: string | null;
+  exception_valid_until: string | null;
 };
 
 export default async function ScorecardPage({
@@ -73,7 +75,7 @@ export default async function ScorecardPage({
   const sp = await searchParams;
   const { supabase, userId, name, role } = await requireStaff();
   const staff = role === "admin" || role === "analyst";
-  const approver = role === "admin" || role === "ciso" || role === "committee";
+  const approver = role === "ciso" || role === "committee";
 
   const { data: vendor } = await supabase.from("vendors").select("id, name").eq("id", id).maybeSingle();
   if (!vendor) notFound();
@@ -119,7 +121,7 @@ export default async function ScorecardPage({
     supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
     supabase
       .from("vendor_decisions")
-      .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note")
+      .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until")
       .eq("vendor_id", id)
       .order("decided_at", { ascending: false }),
   ]);
@@ -129,7 +131,12 @@ export default async function ScorecardPage({
   }
   const s = sc as Scorecard;
   const decisions = (decData ?? []) as Decision[];
-  const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente"));
+  const today = new Date().toISOString().slice(0, 10);
+  const expired = (d: Decision) => d.status === "vigente" && d.is_exception && !!d.exception_valid_until && d.exception_valid_until < today;
+  const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente") && !expired(d));
+  const expiredNow = decisions.find((d) => d.assessment_id === chosen.id && expired(d));
+  const { data: vcrit } = await supabase.from("vendors").select("is_critical").eq("id", id).maybeSingle();
+  const maxValid = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
   const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
   const vLabel = (k: string) => s.config.verdicts[k]?.label ?? k;
   const trend = s.previous?.final_score != null && s.final_score != null ? s.final_score - s.previous.final_score : null;
@@ -317,6 +324,11 @@ export default async function ScorecardPage({
 
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold">Decisão</h2>
+        {expiredNow && !active && (
+          <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+            A exceção aprovada venceu em {fmt(expiredNow.exception_valid_until)}. Registre uma nova decisão para este ciclo.
+          </p>
+        )}
         {active ? (
           <DecisionCard d={active} vLabel={vLabel} />
         ) : staff && chosen.status === "concluido" ? (
@@ -329,7 +341,7 @@ export default async function ScorecardPage({
                 ))}
               </Select>
               <p className="text-xs text-muted-foreground">
-                Um veredito mais brando que o calculado vira <strong>exceção</strong> e precisa da aprovação de outra pessoa (admin, CISO ou comitê).
+                Um veredito mais brando que o calculado vira <strong>exceção</strong>: precisa da aprovação de outra pessoa ({vcrit?.is_critical ? "comitê, porque o fornecedor é crítico" : "CISO ou comitê"}), com validade de até 12 meses.
               </p>
             </div>
             <div className="space-y-1 md:col-span-2">
@@ -346,6 +358,8 @@ export default async function ScorecardPage({
             <form action={approveDecision.bind(null, id, chosen.id, active.id, true)} className="space-y-1">
               <Label htmlFor="approve-note" className="text-xs">Aprovar a exceção: justificativa</Label>
               <Textarea id="approve-note" name="note" required minLength={10} maxLength={1000} rows={2} />
+              <Label htmlFor="valid-until" className="text-xs">Válida até (máx. 12 meses)</Label>
+              <Input id="valid-until" name="valid_until" type="date" required min={today} max={maxValid} className="w-48" />
               <Button type="submit" size="sm">Aprovar exceção</Button>
             </form>
             <form action={approveDecision.bind(null, id, chosen.id, active.id, false)} className="space-y-1">
@@ -402,6 +416,7 @@ function DecisionCard({ d, vLabel }: { d: Decision; vLabel: (k: string) => strin
       </p>
       <p>{d.justification}</p>
       {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}
+      {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {new Date(d.exception_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}.</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
     </div>
   );
