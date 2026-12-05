@@ -48,6 +48,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Use \"Iniciar avaliação\"",
     "Você não pode desativar",
     "Somente analista",
+    "Escolha pelo menos um framework",
+    "Nenhum controle se aplica",
+    "Controle da biblioteca",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

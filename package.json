@@ -4,8 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/check-copyright.mjs",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "check:copyright": "node scripts/check-copyright.mjs"
   },
   "engines": {
     "node": ">=20.9"
