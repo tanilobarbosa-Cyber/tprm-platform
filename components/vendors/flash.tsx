@@ -39,6 +39,8 @@ const OK: Record<string, string> = {
   contato: "Contato cadastrado. Ele entra em /fornecedor/entrar com um código enviado ao e-mail.",
   contato_desativado: "Contato desativado. O acesso ao portal foi cortado.",
   sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
+  dominio: "Domínio salvo e registrado na trilha de auditoria.",
+  nota_externa: "Nota externa calculada com dados públicos e guardada no histórico.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 

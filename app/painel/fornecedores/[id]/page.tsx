@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRightLeft, Pencil, Plus, Star, UserRoundCheck } from "lucide-react";
+import { ArrowRightLeft, Globe, Pencil, Plus, Star, UserRoundCheck } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -103,6 +103,13 @@ export default async function FornecedorPage({
 
   const { data: vendor } = await supabase.from("vendors").select("*").eq("id", id).maybeSingle();
   if (!vendor) notFound();
+  const { data: lastScan } = await supabase
+    .from("external_scans")
+    .select("score_total, grade")
+    .eq("vendor_id", id)
+    .order("scanned_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   const { data: riskData } = await supabase
     .from("vendor_risks")
@@ -262,11 +269,19 @@ export default async function FornecedorPage({
                 ))}
               </div>
             </div>
-            <div className={cn("flex gap-2", !canEdit && "hidden")}>
-              <Link href={`/painel/fornecedores/${id}/editar`} className={buttonVariants({ variant: "outline" })}>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/painel/fornecedores/${id}/externa`} className={buttonVariants({ variant: "outline" })}>
+                <Globe aria-hidden="true" /> Nota externa
+                {lastScan?.score_total != null && (
+                  <span className="tabular-nums text-muted-foreground">
+                    {lastScan.score_total} · {lastScan.grade}
+                  </span>
+                )}
+              </Link>
+              <Link href={`/painel/fornecedores/${id}/editar`} className={cn(buttonVariants({ variant: "outline" }), !canEdit && "hidden")}>
                 <Pencil aria-hidden="true" /> Editar
               </Link>
-              <a href="#novo-risco" className={buttonVariants()}>
+              <a href="#novo-risco" className={cn(buttonVariants(), !canEdit && "hidden")}>
                 <Plus aria-hidden="true" /> Novo risco
               </a>
             </div>

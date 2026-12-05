@@ -72,6 +72,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Mudança de status",
     "Descreva a evidência",
     "Este risco",
+    "Cadastre o domínio",
+    "Aguarde 10 minutos",
+    "O domínio analisado",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
@@ -88,6 +91,7 @@ export function friendlyDbError(message: string | undefined): string {
   if (message.includes("vendor_risks_target_le_inherent")) return "O risco alvo não pode ser maior que o inerente.";
   if (message.includes("org_settings_sla_order")) return "O SLA deve crescer do crítico para o baixo.";
   if (message.includes("finding_risks_finding_id_risk_id_key")) return "Este achado já está ligado a esse risco.";
+  if (message.includes("vendors_domain_check")) return "Domínio inválido. Use só o nome, por exemplo fornecedor.com.br.";
   if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";
   return "Não foi possível salvar.";
 }

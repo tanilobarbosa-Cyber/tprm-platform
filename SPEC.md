@@ -113,6 +113,26 @@ Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, al
 
 **E-mail (migração 013):** o servidor envia a fila pelo **Gmail do projeto** (SMTP com senha de app), logo depois da ação que gerou a notificação e numa rodada diária de segurança (Vercel Cron). O servidor não tem chave de serviço do Supabase: usa uma **chave da fila** (só o hash fica no banco, gerada por `rotate_outbox_key()`). Domínios sintéticos (`example.com`, `.test`) nunca recebem; limite de 400 envios por dia; nenhum log com destinatário ou conteúdo. Risco aceito: remetente Gmail pode cair no spam; domínio próprio com SPF/DKIM/DMARC fica para a versão da empresa.
 
+### 5.1e Nota externa (de fora para dentro, migração 017)
+
+Padrão de mercado: SecurityScorecard, BitSight, UpGuard. A partir do **domínio** do fornecedor, a plataforma calcula uma nota de 0 a 100 só com **dados públicos e checagens passivas**:
+
+| Categoria | O que olha | Fonte | Peso |
+|---|---|---|---|
+| E-mail | SPF (até 40: `-all` 40, `~all` 30, `?all` ou inválido 10) e DMARC (até 60: reject 60, quarantine 45, none 15; `pct` < 100 tira 10) | DNS público (DNS over HTTPS) | 30 |
+| Certificado e TLS | certificado válido e com o nome certo (50), TLS 1.3 (50) ou 1.2 (40); vence em menos de 15 dias tira 10 | 1 conexão em `https://dominio` | 25 |
+| Cabeçalhos HTTP | HTTP → HTTPS (25), HSTS ≥ 6 meses (25; menor 15), CSP (20), proteção contra clickjacking (15), `nosniff` (15) | a mesma requisição | 20 |
+| Superfície exposta | 100, menos 10 por subdomínio com nome sensível (dev, hml, vpn, admin…, até 60), menos 10 acima de 50 subdomínios e 20 acima de 200 | crt.sh (Certificate Transparency) | 15 |
+| DNSSEC | zona assinada | DNS público | 10 |
+
+Categoria sem dado (ex.: crt.sh fora do ar) sai do cálculo e os pesos são renormalizados. Conceito: A ≥ 90 · B ≥ 80 · C ≥ 60 · D ≥ 40 · E < 40. O servidor coleta **fatos**; o banco calcula a nota e os achados de superfície (`external_score`, regra `EXT-v1`), então a regra fica num lugar só e versionada. Histórico append-only em `external_scans`.
+
+**Limites:** sem varredura de portas, de vulnerabilidades ou força bruta, e nenhuma requisição aos subdomínios (só listados). Fazer isso em domínio de terceiro sem autorização escrita é risco legal (Lei 12.737/2012) e viola termos dos provedores. DKIM fica fora (o seletor não é descoberto de forma passiva). É uma visão parcial e não substitui o questionário.
+
+**Segurança do próprio app:** proteção contra SSRF (o domínio é resolvido pelo app; qualquer endereço interno, privado, link-local ou reservado bloqueia a análise; a conexão vai para o IP já conferido, sem segunda resolução, e nenhum redirecionamento é seguido); só o cabeçalho da resposta é lido; tempo limite curto. Rodada manual só por analista ou admin com MFA, no máximo 1 por fornecedor a cada 10 minutos. Rodada semanal pelo Vercel Cron com **chave da nota externa** (só o hash no banco, `rotate_scan_key()`), sem chave de serviço do Supabase; até 3 fornecedores por rodada.
+
+**Dado sintético:** o fornecedor continua fictício; o domínio real é só demonstração técnica de dado público. Não publicar a nota de uma empresa real como avaliação dela.
+
 ### 5.2 Domínios, controles e pesos (risco residual)
 
 > A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
@@ -212,6 +232,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.16 | 2026-12-05 | Nota externa por domínio (SPF/DMARC, TLS, cabeçalhos, subdomínios no crt.sh, DNSSEC), passiva, com proteção contra SSRF, histórico e rodada semanal |
 | 1.15 | 2026-12-05 | Validação com checklist e parecer; encerramento automático do achado e aviso de revisão de risco |
 | 1.14 | 2026-12-05 | Upload de evidência (arquivo + observação) no portal do fornecedor, com hash e imutabilidade |
 | 1.13 | 2026-12-05 | Cadastro fechado: só contatos de fornecedor ativos ou e-mails liberados por admin criam conta |
