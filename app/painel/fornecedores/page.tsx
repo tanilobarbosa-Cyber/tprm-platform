@@ -31,6 +31,7 @@ type Row = {
   business_owner_id: string | null;
   owner_transferred_at: string | null;
   vendor_risks: { residual_score: number; status: string }[];
+  vendor_contacts: { email: string; active: boolean }[];
 };
 
 export default async function FornecedoresPage({
@@ -44,7 +45,7 @@ export default async function FornecedoresPage({
   let query = supabase
     .from("vendors")
     .select(
-      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, business_owner_id, owner_transferred_at, vendor_risks(residual_score, status)",
+      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, business_owner_id, owner_transferred_at, vendor_risks(residual_score, status), vendor_contacts(email, active)",
     )
     .order("tier", { ascending: true, nullsFirst: false })
     .order("name");
@@ -150,6 +151,7 @@ export default async function FornecedoresPage({
               {rows.map((r) => {
                 const open = r.vendor_risks.filter((x) => x.status !== "encerrado");
                 const worst = open.reduce((m, x) => Math.max(m, x.residual_score), 0);
+                const portal = (r.vendor_contacts ?? []).filter((c) => c.active);
                 return (
                   <tr key={r.id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="px-4 py-3">
@@ -173,6 +175,14 @@ export default async function FornecedoresPage({
                           <span className="font-medium text-destructive">Sem dono</span>
                         )}
                         {r.owner_transferred_at && <span className="font-medium text-warning"> · dono transferido</span>}
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        Portal:{" "}
+                        {portal.length ? (
+                          <span className="font-mono">{portal[0].email}{portal.length > 1 && ` +${portal.length - 1}`}</span>
+                        ) : (
+                          <Link href={`/painel/fornecedores/${r.id}#contatos`} className="text-primary hover:underline">sem contato · dar acesso</Link>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">

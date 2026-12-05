@@ -166,6 +166,7 @@ export default async function FornecedorPage({
     .order("active", { ascending: false })
     .order("created_at");
   const contacts = (contactData ?? []) as VendorContact[];
+  const activeContacts = contacts.filter((c) => c.active);
 
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as Member[];
@@ -221,6 +222,23 @@ export default async function FornecedorPage({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
+              </p>
+              <p className="mt-1 text-sm">
+                <span className="text-muted-foreground">Acesso ao portal: </span>
+                {activeContacts.length ? (
+                  <>
+                    {activeContacts.map((c, i) => (
+                      <span key={c.id}>
+                        {i > 0 && ", "}
+                        {c.name} <span className="font-mono text-xs">&lt;{c.email}&gt;</span>
+                      </span>
+                    ))}
+                    {" · "}
+                    <a href="#contatos" className="text-primary hover:underline">gerenciar</a>
+                  </>
+                ) : (
+                  <a href="#contatos" className="text-primary hover:underline">nenhum contato · dar acesso</a>
+                )}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {vendor.tier ? (
