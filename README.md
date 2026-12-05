@@ -103,7 +103,7 @@ O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, i
 
 - **Pacote por setor:** o admin escolhe o setor da empresa (financeiro, pagamentos, energia, saúde, seguros, telecom), com motivo obrigatório e registro na trilha de auditoria. O questionário já vem com as normas do setor marcadas.
 - **Marcações do fornecedor:** dados de cartão, rede de operação (OT/SCADA), dados de saúde e serviço relevante de nuvem puxam o restante (ex.: cartão puxa o PCI DSS, OT puxa a rotina do ONS).
-- **Normas novas:** Resolução BCB 85/2021 (com BCB 448/2025), PCI DSS 4.0.1 (só IDs), ANEEL REN 964/2021, ONS RO-CB.BR.01, Circular SUSEP 638/2021, ANATEL 740/2020 (com 767/2024), CFM 1.821/2007 e HIPAA como referência; mais LGPD art. 11 e CMN 4.893 art. 15.
+- **Normas novas:** Resolução BCB 85/2021 (com BCB 448/2025), PCI DSS 4.0.1 (só IDs), ANEEL REN 964/2021, ONS RO-CB.BR.01, Circular SUSEP 638/2021 (com Res. Susep 90/2026), ANATEL 740/2020 (com 767/2024), CFM 1.821/2007 e HIPAA como referência; mais LGPD art. 11 e CMN 4.893 art. 15.
 - **Data de conferência:** cada framework mostra quando a vigência foi conferida na fonte, e se os IDs foram conferidos no texto oficial ou são crosswalk do autor.
 
 ## Segurança desde o início

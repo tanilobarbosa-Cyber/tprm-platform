@@ -454,7 +454,7 @@ FRAMEWORKS += [
     ("PCIDSS", "PCI DSS", "4.0.1", "boa_pratica", "Internacional", "Pagamentos", True, "https://www.pcisecuritystandards.org/document_library/"),
     ("ANEEL964", "Resolução Normativa ANEEL 964/2021", "2021", "regulacao", "Brasil", "Energia", False, "https://www.gov.br/aneel/pt-br/empreendedores/seguranca-cibernetica"),
     ("ONSCIBER", "ONS Rotina Operacional RO-CB.BR.01 (cibersegurança)", "vigente em 2026", "regulacao", "Brasil", "Energia", False, "https://www.ons.org.br/"),
-    ("SUSEP638", "Circular SUSEP 638/2021", "2021", "regulacao", "Brasil", "Seguros", False, "https://www.gov.br/susep/pt-br"),
+    ("SUSEP638", "Circular SUSEP 638/2021 (com Res. Susep 90/2026)", "2021", "regulacao", "Brasil", "Seguros", False, "https://www.gov.br/susep/pt-br"),
     ("ANATEL740", "Resolução ANATEL 740/2020 (com Res. 767/2024)", "2020", "regulacao", "Brasil", "Telecom", False, "https://www.gov.br/anatel/pt-br"),
     ("CFM1821", "Resolução CFM 1.821/2007 (prontuário eletrônico)", "2007", "regulacao", "Brasil", "Saúde", False, "https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2007/1821_2007.pdf"),
     ("HIPAA", "HIPAA Security e Breach Rules (referência)", "45 CFR 164", "regulacao", "EUA", "Saúde", False, "https://www.ecfr.gov/current/title-45/subtitle-A/subchapter-C/part-164"),
@@ -599,7 +599,8 @@ SECTOR_PACKS = {
     "CSACCM": ([], ["nuvem_relevante"]),
 }
 
-# SUSEP 638 was read in full, but from a non-official mirror: stays "subject to review".
+# SUSEP 638 was read in full, but from a non-official mirror, and Res. Susep 90/2026 (Aug 2026)
+# changed its terms (contracts and records available to Susep): stays "subject to review".
 VERIFIED |= {"BCB85", "CFM1821"}
 
 # Date the IDs were last checked at the source (shown in the app).
