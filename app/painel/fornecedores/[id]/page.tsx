@@ -15,6 +15,7 @@ import { FindingsSection, type Finding, type FindingLink } from "@/components/ve
 import { cookies } from "next/headers";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
+import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
 import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
@@ -140,9 +141,15 @@ export default async function FornecedorPage({
   const findingLinks = (linkData ?? []) as FindingLink[];
   const { data: actionData } = await supabase
     .from("remediation_actions")
-    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via")
+    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment")
     .eq("vendor_id", id);
   const actions = (actionData ?? []) as RemediationAction[];
+  const { data: evidenceData } = await supabase
+    .from("evidence_files")
+    .select("id, action_id, file_name, size_bytes, sha256, created_at")
+    .eq("vendor_id", id)
+    .order("created_at");
+  const evidenceFiles = (evidenceData ?? []) as EvidenceFile[];
   const { data: linkRow } = await supabase
     .from("vendor_action_links")
     .select("expires_at, last_used_at, created_at")
@@ -473,6 +480,7 @@ export default async function FornecedorPage({
         <ActionsSection
           vendorId={id}
           actions={actions}
+          files={evidenceFiles}
           findings={findings
             .filter((f) => f.status !== "encerrado" || actions.some((x) => x.finding_id === f.id))
             .map((f) => ({ id: f.id, label: `Achado: ${f.title}` }))}

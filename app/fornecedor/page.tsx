@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { CircleAlert, CircleCheck, ClipboardList, LogOut, ShieldCheck, Wrench } from "lucide-react";
+import { CircleAlert, CircleCheck, ClipboardList, FileDown, LogOut, ShieldCheck, Wrench } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Brand } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/field";
+import { EvidenceForm } from "@/components/portal/evidence-form";
+import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
 import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "@/components/notifications/bell";
 import { cn } from "@/lib/utils";
-import { vendorOpenQuestionnaire, vendorSignOut, vendorSubmitEvidence } from "./actions";
+import { vendorOpenQuestionnaire, vendorSignOut } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Portal do fornecedor", robots: { index: false, follow: false } };
@@ -55,6 +55,8 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
   const { data: session } = await supabase.rpc("vendor_session");
   const { data } = session ? await supabase.rpc("vendor_dashboard") : { data: null };
   const d = data as Dashboard | null;
+  const { data: fileData } = d ? await supabase.rpc("vendor_evidence_files") : { data: [] };
+  const files = (fileData ?? []) as EvidenceFile[];
   const today = new Date().toISOString().slice(0, 10);
 
   const qTodo = d?.questionnaires.filter((q) => Q_STATUS[q.status]?.todo) ?? [];
@@ -142,13 +144,14 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
             <Card id="acoes" className="scroll-mt-6 p-5">
               <h2 className="flex items-center gap-2 font-semibold"><Wrench className="size-4" aria-hidden="true" /> Plano de ação</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Para cada ação, descreva a evidência da correção (documento, print, relatório). O analista valida ou devolve com uma
-                observação. Use só dados sintéticos nesta demonstração.
+                Para cada ação, descreva a correção e anexe a evidência (documento, print, relatório). O analista valida ou devolve com
+                uma observação. Use só dados sintéticos nesta demonstração.
               </p>
               <ul className="mt-3 space-y-3">
                 {d.actions.map((a) => {
                   const pending = a.status === "aberta" || a.status === "em_andamento";
                   const isLate = pending && a.due_date < today;
+                  const mine = files.filter((f) => f.action_id === a.id);
                   return (
                     <li key={a.id} className="space-y-2 rounded-lg border p-4">
                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -164,13 +167,19 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
                         <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">Devolvida pelo analista: {a.return_note}</p>
                       )}
                       {!pending && a.evidence_note && <p className="text-sm text-muted-foreground">Sua evidência: {a.evidence_note}</p>}
-                      {pending && (
-                        <form action={vendorSubmitEvidence.bind(null, a.id)} className="space-y-2">
-                          <Label htmlFor={`ev-${a.id}`} className="text-xs">Evidência (mín. 10 caracteres)</Label>
-                          <Textarea id={`ev-${a.id}`} name="evidence" required minLength={10} maxLength={2000} defaultValue={a.evidence_note ?? ""} />
-                          <Button type="submit" size="sm">Enviar evidência</Button>
-                        </form>
+                      {mine.length > 0 && (
+                        <ul className="space-y-1 text-sm">
+                          {mine.map((f) => (
+                            <li key={f.id}>
+                              <a href={`/evidencia/${f.id}`} className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                                <FileDown className="size-4" aria-hidden="true" /> {f.file_name}
+                              </a>
+                              <span className="ml-2 text-xs text-muted-foreground">{formatBytes(f.size_bytes)} · {fmt(f.created_at)}</span>
+                            </li>
+                          ))}
+                        </ul>
                       )}
+                      {pending && <EvidenceForm actionId={a.id} alreadySent={mine.length} defaultEvidence={a.evidence_note ?? ""} />}
                     </li>
                   );
                 })}
