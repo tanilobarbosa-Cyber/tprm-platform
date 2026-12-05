@@ -14,7 +14,7 @@ function go(path: string, kind: "erro" | "ok", msg: string): never {
 
 export async function setVendorDomain(vendorId: string, fd: FormData) {
   if (!UUID.test(vendorId)) redirect("/painel/fornecedores");
-  const back = `/painel/fornecedores/${vendorId}/externa`;
+  const back = `/painel/fornecedores/${vendorId}/rating-externo`;
   const raw = String(fd.get("domain") ?? "").slice(0, 300);
   const domain = raw.trim() ? normalizeDomain(raw) : null;
   if (raw.trim() && !domain) go(back, "erro", "Domínio inválido. Use só o nome, por exemplo fornecedor.com.br.");
@@ -28,10 +28,10 @@ export async function setVendorDomain(vendorId: string, fd: FormData) {
 /** Collects public facts and stores them; the database computes the score. */
 export async function runExternalScan(vendorId: string) {
   if (!UUID.test(vendorId)) redirect("/painel/fornecedores");
-  const back = `/painel/fornecedores/${vendorId}/externa`;
+  const back = `/painel/fornecedores/${vendorId}/rating-externo`;
   const { supabase } = await requireStaff();
   const { data: v } = await supabase.from("vendors").select("domain").eq("id", vendorId).maybeSingle();
-  if (!v?.domain) go(back, "erro", "Cadastre o domínio do fornecedor antes de rodar a nota externa");
+  if (!v?.domain) go(back, "erro", "Cadastre o domínio do fornecedor antes de rodar o rating externo");
   // Fail fast on the rate limit before calling third-party services.
   const { data: recent } = await supabase
     .from("external_scans")

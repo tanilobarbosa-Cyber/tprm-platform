@@ -24,7 +24,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
             Gestão de risco de terceiros, do cadastro ao offboarding.
           </h2>
           <p className="mt-3 text-brand-panel-foreground/75">
-            Plataforma em construção: inventário e tiering, scorecard, evidências com IA e revisão humana, privacidade (LGPD) e indicadores, sobre uma biblioteca de controles multi-framework.
+            Plataforma em construção: inventário e tiering, perfil de risco com rating externo, evidências com IA e revisão humana, privacidade (LGPD) e indicadores, sobre uma biblioteca de controles multi-framework.
           </p>
           <ul className="mt-8 space-y-5">
             {points.map(({ icon: Icon, title, text }) => (

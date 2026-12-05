@@ -11,7 +11,7 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, EVIDENCE_REVIEW, ROLE_LABEL } from "@/lib/vendors/labels";
-import { reviewAnswer } from "../../fornecedores/scorecard-actions";
+import { reviewAnswer } from "../../fornecedores/risk-profile-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { cancelAssessment, extendAssessment, reviewAssessment, sendAssessment } from "../actions";
@@ -103,8 +103,8 @@ export default async function AvaliacaoPage({
         {a.status_reason && <p className="text-sm text-muted-foreground">Último registro: {a.status_reason}</p>}
         {a.status === "concluido" && (
           <p className="text-sm">
-            <Link href={`/painel/fornecedores/${a.vendor_id}/scorecard?avaliacao=${id}`} className="font-medium text-primary hover:underline">
-              Ver o scorecard e registrar a decisão
+            <Link href={`/painel/fornecedores/${a.vendor_id}/perfil-risco?avaliacao=${id}`} className="font-medium text-primary hover:underline">
+              Ver o perfil de risco e registrar a decisão
             </Link>
           </p>
         )}

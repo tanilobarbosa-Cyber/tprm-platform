@@ -105,9 +105,17 @@ export default async function FornecedorPage({
   if (!vendor) notFound();
   const { data: lastScan } = await supabase
     .from("external_scans")
-    .select("score_total, grade")
+    .select("score_total, grade, scanned_at")
     .eq("vendor_id", id)
     .order("scanned_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data: decision } = await supabase
+    .from("vendor_decisions")
+    .select("final_score, grade, verdict, is_exception")
+    .eq("vendor_id", id)
+    .eq("status", "vigente")
+    .order("decided_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
@@ -270,16 +278,11 @@ export default async function FornecedorPage({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/painel/fornecedores/${id}/scorecard`} className={buttonVariants({ variant: "outline" })}>
-                <Gauge aria-hidden="true" /> Scorecard
+              <Link href={`/painel/fornecedores/${id}/perfil-risco`} className={buttonVariants({ variant: "outline" })}>
+                <Gauge aria-hidden="true" /> Perfil de risco
               </Link>
-              <Link href={`/painel/fornecedores/${id}/externa`} className={buttonVariants({ variant: "outline" })}>
-                <Globe aria-hidden="true" /> Nota externa
-                {lastScan?.score_total != null && (
-                  <span className="tabular-nums text-muted-foreground">
-                    {lastScan.score_total} · {lastScan.grade}
-                  </span>
-                )}
+              <Link href={`/painel/fornecedores/${id}/rating-externo`} className={buttonVariants({ variant: "outline" })}>
+                <Globe aria-hidden="true" /> Rating externo
               </Link>
               <Link href={`/painel/fornecedores/${id}/editar`} className={cn(buttonVariants({ variant: "outline" }), !canEdit && "hidden")}>
                 <Pencil aria-hidden="true" /> Editar
@@ -341,8 +344,19 @@ export default async function FornecedorPage({
         </Card>
 
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Kpi label="Scorecard" value="–" note="chega no I3" muted />
-          <Kpi label="Rating externo" value="–" note="chega no I5" muted />
+          <Kpi
+            label="Perfil de risco"
+            value={decision ? `${decision.final_score ?? "–"} · ${decision.grade ?? "–"}` : "–"}
+            note={decision ? `${VERDICT_SHORT[decision.verdict] ?? decision.verdict}${decision.is_exception ? " (exceção)" : ""}` : "sem decisão registrada"}
+            muted={!decision}
+            warn={decision?.verdict === "vetado"}
+          />
+          <Kpi
+            label="Rating externo"
+            value={lastScan?.score_total != null ? `${lastScan.score_total} · ${lastScan.grade}` : "–"}
+            note={lastScan ? `de fora, em ${fmt(lastScan.scanned_at)}` : "domínio não analisado"}
+            muted={!lastScan}
+          />
           <Kpi label="Riscos abertos" value={String(open.length)} note={`${high} altos · ${crit} críticos`} warn={crit > 0} />
           <Kpi label="Riscos com prazo vencido" value={String(overdueRisks)} note="sem aceite formal" warn={overdueRisks > 0} />
           <Kpi
@@ -718,6 +732,13 @@ export default async function FornecedorPage({
     </AppShell>
   );
 }
+
+const VERDICT_SHORT: Record<string, string> = {
+  aprovado: "Aprovado",
+  condicional_b: "Aprovação condicional B",
+  condicional_a: "Aprovação condicional A",
+  vetado: "Vetado",
+};
 
 function Kpi({ label, value, note, warn, muted }: { label: string; value: string; note: string; warn?: boolean; muted?: boolean }) {
   return (

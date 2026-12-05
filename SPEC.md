@@ -113,7 +113,7 @@ Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, al
 
 **E-mail (migração 013):** o servidor envia a fila pelo **Gmail do projeto** (SMTP com senha de app), logo depois da ação que gerou a notificação e numa rodada diária de segurança (Vercel Cron). O servidor não tem chave de serviço do Supabase: usa uma **chave da fila** (só o hash fica no banco, gerada por `rotate_outbox_key()`). Domínios sintéticos (`example.com`, `.test`) nunca recebem; limite de 400 envios por dia; nenhum log com destinatário ou conteúdo. Risco aceito: remetente Gmail pode cair no spam; domínio próprio com SPF/DKIM/DMARC fica para a versão da empresa.
 
-### 5.1e Nota externa (de fora para dentro, migração 017)
+### 5.1e Rating externo (de fora para dentro, migração 017)
 
 Padrão de mercado: SecurityScorecard, BitSight, UpGuard. A partir do **domínio** do fornecedor, a plataforma calcula uma nota de 0 a 100 só com **dados públicos e checagens passivas**:
 
@@ -129,13 +129,24 @@ Categoria sem dado (ex.: crt.sh fora do ar) sai do cálculo e os pesos são reno
 
 **Limites:** sem varredura de portas, de vulnerabilidades ou força bruta, e nenhuma requisição aos subdomínios (só listados). Fazer isso em domínio de terceiro sem autorização escrita é risco legal (Lei 12.737/2012) e viola termos dos provedores. DKIM fica fora (o seletor não é descoberto de forma passiva). É uma visão parcial e não substitui o questionário.
 
-**Segurança do próprio app:** proteção contra SSRF (o domínio é resolvido pelo app; qualquer endereço interno, privado, link-local ou reservado bloqueia a análise; a conexão vai para o IP já conferido, sem segunda resolução, e nenhum redirecionamento é seguido); só o cabeçalho da resposta é lido; tempo limite curto. Rodada manual só por analista ou admin com MFA, no máximo 1 por fornecedor a cada 10 minutos. Rodada semanal pelo Vercel Cron com **chave da nota externa** (só o hash no banco, `rotate_scan_key()`), sem chave de serviço do Supabase; até 3 fornecedores por rodada.
+**Segurança do próprio app:** proteção contra SSRF (o domínio é resolvido pelo app; qualquer endereço interno, privado, link-local ou reservado bloqueia a análise; a conexão vai para o IP já conferido, sem segunda resolução, e nenhum redirecionamento é seguido); só o cabeçalho da resposta é lido; tempo limite curto. Rodada manual só por analista ou admin com MFA, no máximo 1 por fornecedor a cada 10 minutos. Rodada semanal pelo Vercel Cron com **chave do rating externo** (só o hash no banco, `rotate_scan_key()`), sem chave de serviço do Supabase; até 3 fornecedores por rodada.
 
 **Dado sintético:** o fornecedor continua fictício; o domínio real é só demonstração técnica de dado público. Não publicar a nota de uma empresa real como avaliação dela.
 
+### 5.1f Nomes usados na plataforma
+
+| Nome | O que é | De onde vem | Peso no veredito |
+|---|---|---|---|
+| **Rating externo** | Nota automática da fachada pública do fornecedor (de fora para dentro), estilo SecurityScorecard e BitSight | Domínio: DNS, crt.sh, uma conexão HTTPS (5.1e) | **Nenhum**: é sinal de alerta; gera contradições e pede diligência |
+| **Avaliação do questionário** | O que o fornecedor declara, controle a controle, com nota por domínio, segurança e privacidade | Respostas do questionário (5.2) | É ela que define o veredito calculado |
+| **Qualidade da evidência** | O quanto do que ele declara foi comprovado | Parecer do analista em cada Sim ou Parcial (5.2) | Não muda a nota; muda a confiança. "Contradiz" zera a pergunta |
+| **Perfil de risco do fornecedor** | Tela que cruza tudo: as três visões, as contradições, bloqueios, veredito e decisão | 5.1e + 5.2 | Onde a decisão é registrada |
+
+Por que o rating externo não entra na nota: ele só enxerga a fachada (site e DNS), não os controles internos que importam para o serviço; tem falso positivo (CDN, hospedagem compartilhada, domínio de marketing diferente do domínio do serviço); e o fornecedor não tem como contestar. Se um dia virar nota híbrida, o peso sugerido é de no máximo 20%, e só com o domínio técnico do serviço confirmado.
+
 ### 5.2 Domínios, controles e pesos (risco residual)
 
-> A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
+> A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado na avaliação do questionário. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
 
 ~30 perguntas no MVP. Pesos por domínio somam 100.
 
@@ -150,14 +161,14 @@ Categoria sem dado (ex.: crt.sh fora do ar) sai do cálculo e os pesos são reno
 | Vulnerabilidades e logs | ISO A.8.8, A.8.15, A.8.16 | 10 |
 | Privacidade (LGPD) | Base legal (art. 7º/11), direitos do titular (art. 18), encarregado (art. 41), transferência internacional (art. 33), suboperadores, retenção e eliminação (art. 16) | 15 |
 
-**Scorecard (migração 018), duas dimensões lado a lado:**
+**Avaliação do questionário e perfil de risco (migrações 018 e 019), lado a lado:**
 
 - **Quantitativa (o que o fornecedor diz):** nota da pergunta pela resposta: Sim = 100 · Parcial = 50 · Não = 0 · N/A sai do cálculo; evidência marcada "contradiz" zera a pergunta. **Nota do domínio** = média das perguntas ponderada pelo peso do controle (1–5). **Nota final** = média dos domínios ponderada por `score_domains.weight` (domínio sem nota sai e os pesos são renormalizados). **Segurança** e **privacidade** separadas (`dimension`).
 - **Qualitativa (qualidade da evidência):** na revisão, o analista dá o parecer de cada Sim/Parcial: comprova · só declara · insuficiente · contradiz (insuficiente e contradiz exigem justificativa). % de evidência = comprova ÷ (Sim + Parcial). Abaixo de `org_settings.evidence_min_pct` (padrão 60%) a **confiança é baixa**; nota A/B com confiança baixa pede diligência adicional. Se o fornecedor mudar a resposta depois, o parecer é descartado.
-- **De fora (nota externa, 5.1e):** a última análise aparece ao lado, e o sistema marca divergências (TP-CRI-01 "Sim" com HTTPS fraco; TP-VUL-01 "Sim" sem cabeçalhos básicos; conceito A/B por dentro e D/E por fora).
+- **De fora (rating externo, 5.1e):** a última análise aparece ao lado, e o sistema marca divergências (TP-CRI-01 "Sim" com HTTPS fraco; TP-VUL-01 "Sim" sem cabeçalhos básicos; conceito A/B por dentro e D/E por fora).
 - **Conceito** A ≥ 90 · B ≥ 80 · C ≥ 60 · D ≥ 40 · E < 40. **Veredito por faixa:** aprovado ≥ 86 · condicional B ≥ 71 · condicional A ≥ 51 (plano de remediação obrigatório: todo achado aberto da avaliação com ação) · vetado até 50. Pesos e faixas em tabelas que só o admin altera (auditado, faixas sempre em ordem).
 - **Bloqueio** (força "vetado"): "Não" ou "contradiz" em TP-INC-02 (Tier 1), TP-CRI-02 (dado sensível) ou TP-PRI-03 (`score_blockers`).
-- **Decisão:** analista ou admin com MFA, avaliação concluída, justificativa. O banco calcula e **congela** o scorecard (foto com os pesos usados). Veredito mais brando que o calculado é **exceção**: fica pendente até outra pessoa aprovar com justificativa e **validade de até 12 meses** (migração 019): CISO ou comitê; para fornecedor crítico, só o comitê (o admin técnico não aprova decisão de negócio, como na alçada da 003); quem decidiu não aprova. Exceção vencida libera uma nova decisão. Uma decisão vigente por fornecedor (a anterior vira "substituída"). Tudo no `audit_log`.
+- **Decisão:** analista ou admin com MFA, avaliação concluída, justificativa. O banco calcula e **congela** o perfil de risco (foto com os pesos usados). Veredito mais brando que o calculado é **exceção**: fica pendente até outra pessoa aprovar com justificativa e **validade de até 12 meses** (migração 019): CISO ou comitê; para fornecedor crítico, só o comitê (o admin técnico não aprova decisão de negócio, como na alçada da 003); quem decidiu não aprova. Exceção vencida libera uma nova decisão. Uma decisão vigente por fornecedor (a anterior vira "substituída"). Tudo no `audit_log`.
 
 **Nível de risco residual** (cruzando com o tier):
 
@@ -237,6 +248,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.18 | 2026-12-05 | Nomes claros: rating externo, avaliação do questionário, qualidade da evidência e perfil de risco do fornecedor (5.1f); rating externo sem peso no veredito |
 | 1.17 | 2026-12-05 | Scorecard do questionário: nota por resposta + qualidade da evidência, conceito, veredito por faixa, bloqueios, comparação com a nota externa e decisão com exceção aprovada por outra pessoa |
 | 1.16 | 2026-12-05 | Nota externa por domínio (SPF/DMARC, TLS, cabeçalhos, subdomínios no crt.sh, DNSSEC), passiva, com proteção contra SSRF, histórico e rodada semanal |
 | 1.15 | 2026-12-05 | Validação com checklist e parecer; encerramento automático do achado e aviso de revisão de risco |

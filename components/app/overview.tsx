@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 const stages: { title: string; href?: string }[] = [
   { title: "Inventário, tiering e riscos", href: "/painel/fornecedores" },
   { title: "Due diligence" },
-  { title: "Scorecard e decisão" },
+  { title: "Perfil de risco e decisão" },
   { title: "Contratação" },
   { title: "Onboarding" },
   { title: "Monitoramento" },

@@ -32,10 +32,10 @@ export async function reviewAnswer(assessmentId: string, position: number, fd: F
   go(back, "ok", "revisao_resposta", `#q${position}`);
 }
 
-/** The database computes and freezes the scorecard; a lenient verdict becomes a pending exception. */
+/** The database computes and freezes the risk profile; a lenient verdict becomes a pending exception. */
 export async function decideVendor(vendorId: string, assessmentId: string, fd: FormData) {
   if (!UUID.test(vendorId) || !UUID.test(assessmentId)) redirect("/painel/fornecedores");
-  const back = `/painel/fornecedores/${vendorId}/scorecard?avaliacao=${assessmentId}`;
+  const back = `/painel/fornecedores/${vendorId}/perfil-risco?avaliacao=${assessmentId}`;
   const verdict = text(fd, "verdict", 20);
   if (!DECISIONS.includes(verdict)) go(back, "erro", "Escolha o veredito.");
   const { supabase } = await requireStaff();
@@ -53,7 +53,7 @@ export async function decideVendor(vendorId: string, assessmentId: string, fd: F
 /** Second person (CISO or committee; committee only for a critical vendor) approves or refuses an exception, with validity. */
 export async function approveDecision(vendorId: string, assessmentId: string, decisionId: string, approve: boolean, fd: FormData) {
   if (!UUID.test(vendorId) || !UUID.test(assessmentId) || !UUID.test(decisionId)) redirect("/painel/fornecedores");
-  const back = `/painel/fornecedores/${vendorId}/scorecard?avaliacao=${assessmentId}`;
+  const back = `/painel/fornecedores/${vendorId}/perfil-risco?avaliacao=${assessmentId}`;
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("approve_vendor_decision", {
     p_decision: decisionId,

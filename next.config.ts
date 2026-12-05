@@ -21,6 +21,13 @@ if (publicKey.startsWith("sb_secret_") || publicKey.includes("service_role")) {
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Old names (PR 25/26) -> clearer names: rating externo and perfil de risco.
+  async redirects() {
+    return [
+      { source: "/painel/fornecedores/:id/externa", destination: "/painel/fornecedores/:id/rating-externo", permanent: true },
+      { source: "/painel/fornecedores/:id/scorecard", destination: "/painel/fornecedores/:id/perfil-risco", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
