@@ -21,6 +21,9 @@ type Appetite = {
   id: string;
   category: keyof typeof ACTIVE_RISK_CATEGORIES;
   max_residual: number;
+  statement: string;
+  next_review_at: string | null;
+  superseded_at: string | null;
   rationale: string;
   status: "proposto" | "vigente" | "substituido" | "recusado";
   proposed_by: string | null;
@@ -45,7 +48,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
 
   const { data, error } = await supabase
     .from("risk_appetite")
-    .select("id, category, max_residual, rationale, status, proposed_by, proposed_at, decided_by, decided_at, decision_note")
+    .select("id, category, max_residual, statement, next_review_at, superseded_at, rationale, status, proposed_by, proposed_at, decided_by, decided_at, decision_note")
     .order("proposed_at", { ascending: false });
   if (error) console.error("[appetite] list", error.message);
   const rows = (data ?? []) as Appetite[];
@@ -59,6 +62,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
     row: rows.find((r) => r.category === c && r.status === "vigente"),
     proposal: rows.find((r) => r.category === c && r.status === "proposto"),
   }));
+  const today = new Date().toISOString().slice(0, 10);
   const canPropose = role === "ciso"; // admin is a technical role: never proposes business risk
   const isCommittee = role === "committee";
 
@@ -84,8 +88,9 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Categoria</th>
                 <th scope="col" className="px-4 py-3 font-medium">Apetite (residual máximo)</th>
-                <th scope="col" className="px-4 py-3 font-medium">Justificativa</th>
+                <th scope="col" className="px-4 py-3 font-medium">Declaração de apetite</th>
                 <th scope="col" className="px-4 py-3 font-medium">Aprovado por</th>
+                <th scope="col" className="px-4 py-3 font-medium">Próxima revisão</th>
               </tr>
             </thead>
             <tbody>
@@ -102,9 +107,13 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                     )}
                     {proposal && <Badge variant="outline" className="mt-1 block w-fit text-[10px]">proposta: até {proposal.max_residual}</Badge>}
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{row?.rationale ?? "–"}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground">{row?.statement ?? "–"}</td>
                   <td className="px-4 py-3 text-xs">
                     {row ? `${who(row.decided_by)} em ${fmt(row.decided_at)}` : "–"}
+                  </td>
+                  <td className={cn("px-4 py-3 text-xs", row?.next_review_at && row.next_review_at < today && "font-medium text-destructive")}>
+                    {fmt(row?.next_review_at ?? null)}
+                    {row?.next_review_at && row.next_review_at < today && <span className="block">revisão vencida</span>}
                   </td>
                 </tr>
               ))}
@@ -120,7 +129,8 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                 <p>
                   <span className="font-medium">{ACTIVE_RISK_CATEGORIES[p.category]}</span>: até {p.max_residual} · proposto por {who(p.proposed_by)} em {fmt(p.proposed_at)}
                 </p>
-                <p className="text-muted-foreground">{p.rationale}</p>
+                <p>{p.statement}</p>
+                <p className="text-muted-foreground">Justificativa: {p.rationale}</p>
                 {isCommittee && p.proposed_by !== userId ? (
                   <form action={decideAppetite.bind(null, p.id)} className="space-y-2">
                     <Label htmlFor={`n-${p.id}`} className="text-xs">Parecer do comitê (vai para a trilha de auditoria)</Label>
@@ -159,7 +169,11 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                 <Input id="max_residual" name="max_residual" type="number" min={1} max={25} required />
               </div>
               <div className="space-y-2 sm:col-span-3">
-                <Label htmlFor="rationale">Justificativa</Label>
+                <Label htmlFor="statement">Declaração de apetite (como a diretoria vai ler)</Label>
+                <Textarea id="statement" name="statement" required minLength={10} maxLength={1000} placeholder="Ex.: aceitamos risco de segurança até moderado; acima disso, só com tratamento." />
+              </div>
+              <div className="space-y-2 sm:col-span-3">
+                <Label htmlFor="rationale">Justificativa da mudança</Label>
                 <Textarea id="rationale" name="rationale" required minLength={10} maxLength={1000} />
               </div>
               <div className="sm:col-span-3">
@@ -177,6 +191,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                 <th scope="col" className="px-4 py-3 font-medium">Categoria</th>
                 <th scope="col" className="px-4 py-3 font-medium">Apetite</th>
                 <th scope="col" className="px-4 py-3 font-medium">Situação</th>
+                <th scope="col" className="px-4 py-3 font-medium">Vigência</th>
                 <th scope="col" className="px-4 py-3 font-medium">Proposto</th>
                 <th scope="col" className="px-4 py-3 font-medium">Decidido</th>
               </tr>
@@ -187,6 +202,9 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                   <td className="px-4 py-3">{ACTIVE_RISK_CATEGORIES[r.category]}</td>
                   <td className="px-4 py-3 tabular-nums">{r.max_residual}</td>
                   <td className="px-4 py-3 text-xs">{STATUS_LABEL[r.status]}</td>
+                  <td className="px-4 py-3 text-xs">
+                    {r.decided_at && (r.status === "vigente" || r.status === "substituido") ? `${fmt(r.decided_at)} a ${r.superseded_at ? fmt(r.superseded_at) : "hoje"}` : "–"}
+                  </td>
                   <td className="px-4 py-3 text-xs">{who(r.proposed_by)} · {fmt(r.proposed_at)}</td>
                   <td className="px-4 py-3 text-xs">
                     {r.decided_at ? `${who(r.decided_by)} · ${fmt(r.decided_at)}` : "–"}

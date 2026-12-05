@@ -18,9 +18,10 @@ export async function proposeAppetite(fd: FormData) {
   if (!(category in ACTIVE_RISK_CATEGORIES)) fail("Escolha a categoria.");
   const max = Number(fd.get("max_residual"));
   if (!Number.isInteger(max) || max < 1 || max > 25) fail("O apetite é um residual de 1 a 25.");
+  const statement = String(fd.get("statement") ?? "").trim().slice(0, 1000);
   const rationale = String(fd.get("rationale") ?? "").trim().slice(0, 1000);
   const { supabase } = await requireStaff();
-  const { error } = await supabase.rpc("propose_risk_appetite", { p_category: category, p_max: max, p_rationale: rationale });
+  const { error } = await supabase.rpc("propose_risk_appetite", { p_category: category, p_max: max, p_statement: statement, p_rationale: rationale });
   if (error) {
     console.error("[appetite] propose", error.message);
     fail(friendlyDbError(error.message));

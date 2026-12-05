@@ -57,14 +57,14 @@ select status from public.vendor_risks where id = '25252525-0000-4000-8000-00000
 \echo '=== 5. Who may propose and decide'
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000025a1');
-select public.propose_risk_appetite('seguranca', 6::smallint, 'Analista não pode propor apetite');
+select public.propose_risk_appetite('seguranca', 6::smallint, 'Declaração sintética de apetite para teste', 'Analista não pode propor apetite');
 \echo 'expected: ERROR Só o CISO propõe'
 select pg_temp.as_user('00000000-0000-0000-0000-0000000025d1');
-select public.propose_risk_appetite('seguranca', 6::smallint, 'Admin técnico não propõe apetite');
+select public.propose_risk_appetite('seguranca', 6::smallint, 'Declaração sintética de apetite para teste', 'Admin técnico não propõe apetite');
 \echo 'expected: ERROR Só o CISO propõe (admin é papel técnico)'
 select pg_temp.as_user('00000000-0000-0000-0000-0000000025c1');
-select public.propose_risk_appetite('seguranca', 6::smallint, 'Reduzir apetite de segurança após incidentes sintéticos') is not null as proposto;
-select public.propose_risk_appetite('seguranca', 5::smallint, 'Segunda proposta para a mesma categoria');
+select public.propose_risk_appetite('seguranca', 6::smallint, 'Declaração sintética de apetite para teste', 'Reduzir apetite de segurança após incidentes sintéticos') is not null as proposto;
+select public.propose_risk_appetite('seguranca', 5::smallint, 'Declaração sintética de apetite para teste', 'Segunda proposta para a mesma categoria');
 \echo 'expected: ERROR Já existe proposta pendente'
 select public.decide_risk_appetite((select id from public.risk_appetite where status = 'proposto'), true, 'CISO tentando aprovar');
 \echo 'expected: ERROR Só o comitê aprova'
@@ -75,8 +75,8 @@ select public.decide_risk_appetite((select id from public.risk_appetite where st
 \echo 'expected: ERROR Justificativa obrigatória'
 select public.decide_risk_appetite((select id from public.risk_appetite where status = 'proposto'), true, 'Comitê aprova apetite menor para segurança');
 reset role;
-select max_residual, status from public.risk_appetite where category = 'seguranca' order by proposed_at;
-\echo 'expected: 9 substituido ; 6 vigente'
+select max_residual, status, superseded_at is not null as encerrado, next_review_at > current_date as revisao_futura from public.risk_appetite where category = 'seguranca' order by proposed_at;
+\echo 'expected: 9 substituido t t ; 6 vigente f t'
 
 \echo '=== 6. Lower appetite voids the owner-only acceptance of A1 (residual 8 > 6)'
 select r.status, a.status, a.closed_reason from public.vendor_risks r join public.risk_acceptances a on a.risk_id = r.id
@@ -86,7 +86,7 @@ select r.status, a.status, a.closed_reason from public.vendor_risks r join publi
 \echo '=== 7. Proposer never decides; appetite is never deleted'
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000025c1');
-select public.propose_risk_appetite('regulatorio', 9::smallint, 'CISO propõe para teste de segregação') is not null as proposto;
+select public.propose_risk_appetite('regulatorio', 9::smallint, 'Declaração sintética de apetite para teste', 'CISO propõe para teste de segregação') is not null as proposto;
 reset role;
 update public.profiles set role = 'committee' where user_id = '00000000-0000-0000-0000-0000000025c1';
 set role authenticated;

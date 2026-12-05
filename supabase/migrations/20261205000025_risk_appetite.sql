@@ -16,6 +16,9 @@
 --   * acceptance above appetite: the committee level is added to the
 --     approval matrix and validity is at most 3 months; the request
 --     records "above_appetite" for the audit trail
+--   * each version has an appetite STATEMENT in plain words, a review
+--     date (12 months after approval, flagged when overdue) and its
+--     validity period (decided_at to superseded_at)
 --   * a new appetite that is lower than an open acceptance without the
 --     committee level invalidates that acceptance (risk back to review)
 --   * risk_register shows the appetite and "above appetite"
@@ -58,6 +61,9 @@ create table public.risk_appetite (
   id            uuid primary key default gen_random_uuid(),
   category      text not null check (category in ('seguranca', 'privacidade', 'continuidade', 'concentracao', 'regulatorio')),
   max_residual  smallint not null check (max_residual between 1 and 25),
+  statement     text not null check (char_length(btrim(statement)) between 10 and 1000),
+  next_review_at date,
+  superseded_at timestamptz,
   rationale     text not null check (char_length(btrim(rationale)) between 10 and 1000),
   status        text not null check (status in ('proposto', 'vigente', 'substituido', 'recusado')),
   proposed_by   uuid references auth.users (id) on delete restrict,
@@ -87,6 +93,7 @@ begin
   end if;
   if tg_op = 'UPDATE' then
     if new.category <> old.category or new.max_residual <> old.max_residual or new.rationale <> old.rationale
+       or new.statement <> old.statement
        or new.proposed_by is distinct from old.proposed_by or new.proposed_at <> old.proposed_at then
       raise exception 'Apetite de risco não é editado: proponha um novo valor';
     end if;
@@ -126,7 +133,7 @@ grant execute on function public.appetite_for(text) to authenticated;
 -- ---------------------------------------------------------------------
 -- 3. Propose (CISO only) and decide (committee only, not the proposer)
 -- ---------------------------------------------------------------------
-create or replace function public.propose_risk_appetite(p_category text, p_max smallint, p_rationale text)
+create or replace function public.propose_risk_appetite(p_category text, p_max smallint, p_statement text, p_rationale text)
 returns uuid
 language plpgsql
 security definer
@@ -141,15 +148,15 @@ begin
   if exists (select 1 from public.risk_appetite where category = p_category and status = 'proposto') then
     raise exception 'Já existe proposta pendente para esta categoria';
   end if;
-  insert into public.risk_appetite (category, max_residual, rationale, status, proposed_by)
-  values (p_category, p_max, btrim(coalesce(p_rationale, '')), 'proposto', auth.uid())
+  insert into public.risk_appetite (category, max_residual, statement, rationale, status, proposed_by)
+  values (p_category, p_max, btrim(coalesce(p_statement, '')), btrim(coalesce(p_rationale, '')), 'proposto', auth.uid())
   returning id into v_id;
   return v_id;
 end;
 $$;
 
-revoke all on function public.propose_risk_appetite(text, smallint, text) from public, anon;
-grant execute on function public.propose_risk_appetite(text, smallint, text) to authenticated;
+revoke all on function public.propose_risk_appetite(text, smallint, text, text) from public, anon;
+grant execute on function public.propose_risk_appetite(text, smallint, text, text) to authenticated;
 
 create or replace function public.decide_risk_appetite(p_id uuid, p_approve boolean, p_note text)
 returns void
@@ -182,8 +189,9 @@ begin
     return;
   end if;
 
-  update public.risk_appetite set status = 'substituido' where category = v_p.category and status = 'vigente';
-  update public.risk_appetite set status = 'vigente', decided_by = auth.uid(), decided_at = now(), decision_note = left(v_note, 1000)
+  update public.risk_appetite set status = 'substituido', superseded_at = now() where category = v_p.category and status = 'vigente';
+  update public.risk_appetite set status = 'vigente', decided_by = auth.uid(), decided_at = now(), decision_note = left(v_note, 1000),
+         next_review_at = ((now() at time zone 'America/Sao_Paulo')::date + interval '12 months')::date
    where id = p_id;
 
   -- Lower appetite: open acceptances above it without the committee are void.
@@ -328,11 +336,16 @@ grant select on public.risk_register to authenticated;
 -- ---------------------------------------------------------------------
 -- 6. Initial SYNTHETIC appetite (demo values; change via the app flow)
 -- ---------------------------------------------------------------------
-insert into public.risk_appetite (category, max_residual, rationale, status, decided_at, decision_note) values
-  ('seguranca',    9,  'Valor inicial sintético de demonstração: segurança aceita até moderado (9)', 'vigente', now(), 'Carga inicial da migração 025'),
-  ('privacidade',  6,  'Valor inicial sintético de demonstração: privacidade mais restrita, por impacto no titular', 'vigente', now(), 'Carga inicial da migração 025'),
-  ('continuidade', 12, 'Valor inicial sintético de demonstração: continuidade aceita até 12', 'vigente', now(), 'Carga inicial da migração 025'),
-  ('concentracao', 12, 'Valor inicial sintético de demonstração: concentração em terceiro até 12', 'vigente', now(), 'Carga inicial da migração 025'),
-  ('regulatorio',  6,  'Valor inicial sintético de demonstração: regulatório com baixa tolerância', 'vigente', now(), 'Carga inicial da migração 025');
+insert into public.risk_appetite (category, max_residual, statement, rationale, status, decided_at, decision_note, next_review_at) values
+  ('seguranca',    9,  'Aceitamos risco de segurança até moderado; alto ou crítico só com tratamento ou aceite do comitê.',
+   'Valor inicial sintético de demonstração', 'vigente', now(), 'Carga inicial da migração 025', (current_date + interval '12 months')::date),
+  ('privacidade',  6,  'Baixa tolerância: risco ao titular de dados acima de baixo exige tratamento ou o comitê.',
+   'Valor inicial sintético de demonstração', 'vigente', now(), 'Carga inicial da migração 025', (current_date + interval '12 months')::date),
+  ('continuidade', 12, 'Aceitamos interrupção de serviço de TI até 12 com plano de contingência.',
+   'Valor inicial sintético de demonstração', 'vigente', now(), 'Carga inicial da migração 025', (current_date + interval '12 months')::date),
+  ('concentracao', 12, 'Aceitamos dependência de um fornecedor até 12 desde que exista plano de saída.',
+   'Valor inicial sintético de demonstração', 'vigente', now(), 'Carga inicial da migração 025', (current_date + interval '12 months')::date),
+  ('regulatorio',  6,  'Baixa tolerância a descumprimento de lei ou regulação.',
+   'Valor inicial sintético de demonstração', 'vigente', now(), 'Carga inicial da migração 025', (current_date + interval '12 months')::date);
 
 commit;
