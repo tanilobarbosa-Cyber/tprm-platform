@@ -12,7 +12,8 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
-import { ActionsSection, type RemediationAction } from "@/components/vendors/actions-section";
+import { cookies } from "next/headers";
+import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import { requireStaff } from "@/lib/vendors/session";
 import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
@@ -138,9 +139,18 @@ export default async function FornecedorPage({
   const findingLinks = (linkData ?? []) as FindingLink[];
   const { data: actionData } = await supabase
     .from("remediation_actions")
-    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at")
+    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via")
     .eq("vendor_id", id);
   const actions = (actionData ?? []) as RemediationAction[];
+  const { data: linkRow } = await supabase
+    .from("vendor_action_links")
+    .select("expires_at, last_used_at, created_at")
+    .eq("vendor_id", id)
+    .is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  const actionLink = (linkRow ?? null) as ActionLink;
+  const freshPlanLink = (await cookies()).get("plano_link")?.value;
 
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as Member[];
@@ -463,6 +473,8 @@ export default async function FornecedorPage({
           userId={userId}
           isStaff={canEdit}
           today={today}
+          link={actionLink}
+          freshLink={freshPlanLink}
         />
 
         {pending.length > 0 && (

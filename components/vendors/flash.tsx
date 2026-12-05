@@ -34,6 +34,8 @@ const OK: Record<string, string> = {
   acao: "Ação criada. O achado passou para \"em tratamento\".",
   acao_status: "Ação atualizada e registrada na trilha de auditoria.",
   revisao_risco: "Risco revisado. A próxima revisão foi recalculada pelo nível residual.",
+  plano_link: "Link do plano de ação gerado. Ele aparece uma única vez; o link anterior parou de funcionar.",
+  plano_revogado: "Link do plano de ação revogado.",
   sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };

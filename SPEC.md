@@ -105,6 +105,8 @@ Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, al
 
 **Risco alvo e revisão:** além de inerente e residual, o risco tem **alvo** (P × I ≤ inerente) e data alvo. A **próxima revisão** sai do nível residual: crítico 3 meses, alto 6, moderado 12, baixo 24. "Revisar risco" grava novo residual, alvo e nota em um passo auditado; a data de revisão não é editável fora dele.
 
+**Plano de ação no portal (migração 010):** o analista gera um **link do plano** por fornecedor (só o hash é guardado; 30 dias; um link novo revoga o anterior; pode ser revogado). O fornecedor vê **só título, prazo e status** das ações marcadas "no portal" (padrão: responsável = fornecedor) e envia a evidência; nunca vê descrição do achado, riscos, notas ou nomes internos. A evidência chega como "aguardando validação" e o analista valida ou devolve. A auditoria registra o portal como `fornecedor_portal`.
+
 ### 5.2 Domínios, controles e pesos (risco residual)
 
 > A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado no scorecard. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
@@ -199,6 +201,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.9 | 2026-12-05 | Plano de ação no portal do fornecedor, com link próprio e envio de evidência |
 | 1.8 | 2026-12-05 | Rating externo próprio com checagens passivas e gratuitas (e-mail, TLS, cabeçalhos, superfície exposta, DNSSEC), sem varredura ativa, atualização semanal, novos KRIs |
 | 1.8 | 2026-12-05 | Plano de ação com validação por outra pessoa, achado descartado, risco alvo e revisão periódica do risco |
 | 1.7 | 2026-12-05 | Revisão de arquitetura e fluxo de dados, cenários de integração (API, conector de mercado, SaaS, add-on, arquivo, VPN, agente) com perguntas próprias e regras automáticas, novos KRIs |
