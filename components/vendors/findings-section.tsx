@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,8 @@ import {
 } from "@/app/painel/fornecedores/findings-actions";
 import { FINDING_ORIGIN, FINDING_STATUS, LEVEL_CLASS, LEVEL_LABEL, RISK_CATEGORIES, type RiskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { ActionItem, NewActionForm, type RemediationAction } from "@/components/vendors/actions-section";
+import type { EvidenceFile } from "@/lib/evidence/rules";
 
 export type Finding = {
   id: string;
@@ -35,13 +38,18 @@ export type Finding = {
 
 export type FindingLink = { finding_id: string; risk_id: string };
 type RiskRef = { id: string; n: number; title: string; status: string };
+type Member = { user_id: string; display_name: string; is_active: boolean };
+const ACTION_DONE = ["concluida", "cancelada"];
 
 const SEV_ORDER: Record<RiskLevel, number> = { critico: 0, alto: 1, medio: 2, baixo: 3 };
 // Module level: the sort below calls it, so it must exist before the component body runs.
 const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
 const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
 
-/** Findings (achados) of a vendor: from questionnaire answers (rule v1) or manual; due date by SLA. */
+/**
+ * Findings (achados) of a vendor: from questionnaire answers (rule v1) or manual; due date by SLA.
+ * Each finding carries its remediation actions, evidence and validation inline (issue -> task, as in VRM tools).
+ */
 export function FindingsSection({
   vendorId,
   findings,
@@ -49,6 +57,10 @@ export function FindingsSection({
   risks,
   canEdit,
   today,
+  actions,
+  files,
+  members,
+  userId,
 }: {
   vendorId: string;
   findings: Finding[];
@@ -56,6 +68,10 @@ export function FindingsSection({
   risks: RiskRef[];
   canEdit: boolean;
   today: string;
+  actions: RemediationAction[];
+  files: EvidenceFile[];
+  members: Member[];
+  userId: string;
 }) {
   const sorted = [...findings].sort(
     (a, b) =>
@@ -67,6 +83,11 @@ export function FindingsSection({
   const overdue = open.filter((f) => f.due_date < today).length;
   const unlinked = open.filter((f) => !links.some((l) => l.finding_id === f.id)).length;
   const openRisks = risks.filter((r) => r.status !== "encerrado");
+  const actionsOf = (fid: string) =>
+    actions
+      .filter((a) => a.finding_id === fid)
+      .sort((a, b) => Number(ACTION_DONE.includes(a.status)) - Number(ACTION_DONE.includes(b.status)) || a.due_date.localeCompare(b.due_date));
+  const waitingFindings = findings.filter((f) => actions.some((a) => a.finding_id === f.id && a.status === "aguardando_validacao"));
 
   return (
     <section id="achados" aria-labelledby="achados-title" className="scroll-mt-6 space-y-4">
@@ -79,6 +100,17 @@ export function FindingsSection({
             {unlinked > 0 && <> · {unlinked} sem risco ligado</>}
           </p>
         </div>
+        {waitingFindings.length > 0 && (
+          <p className="mb-3 rounded-md border border-amber-500/40 px-3 py-2 text-sm">
+            <span className="font-medium">Aguardando validação:</span>{" "}
+            {waitingFindings.map((f, i) => (
+              <span key={f.id}>
+                {i > 0 && ", "}
+                <a href={`#achado-${f.id}`} className="text-primary hover:underline">{f.title}</a>
+              </span>
+            ))}
+          </p>
+        )}
         <p className="mb-3 text-sm text-muted-foreground">
           Respostas &quot;Não&quot; e &quot;Parcial&quot; viram achados quando a revisão da avaliação é concluída (regra v1: peso do
           controle × tier, &quot;Parcial&quot; desce um nível). O prazo vem do SLA da severidade e só muda por prorrogação justificada. Encerrar exige ação validada por outra pessoa; falso positivo é descartado por quem não registrou o achado.
@@ -100,8 +132,13 @@ export function FindingsSection({
               const late = !closed && f.due_date < today;
               const linked = links.filter((l) => l.finding_id === f.id).map((l) => risks.find((r) => r.id === l.risk_id)).filter(Boolean) as RiskRef[];
               const linkable = openRisks.filter((r) => !linked.some((x) => x.id === r.id));
+              const acts = actionsOf(f.id);
+              const validated = acts.filter((a) => a.status === "concluida").length;
+              const live = acts.filter((a) => a.status !== "cancelada").length;
+              const hasWaiting = acts.some((a) => a.status === "aguardando_validacao");
               return (
-                <tr key={f.id} className={cn("border-b align-top last:border-0", closed && "opacity-60")}>
+                <Fragment key={f.id}>
+                <tr id={`achado-${f.id}`} className={cn("scroll-mt-6 align-top", closed && "opacity-60")}>
                   <td className="max-w-md py-2.5 pr-2">
                     <span className="font-medium">{f.title}</span>
                     <span className="block text-xs text-muted-foreground">
@@ -200,6 +237,11 @@ export function FindingsSection({
                   </td>
                   <td className="py-2.5">
                     <Badge variant={closed ? "success" : f.status === "em_tratamento" ? "default" : "outline"}>{FINDING_STATUS[f.status]}</Badge>
+                    {live > 0 && (
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {validated}/{live} {live === 1 ? "ação validada" : "ações validadas"}
+                      </span>
+                    )}
                     {canEdit && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">{closed ? "Reabrir" : "Atualizar"}</summary>
@@ -221,6 +263,28 @@ export function FindingsSection({
                     )}
                   </td>
                 </tr>
+                <tr className="border-b last:border-0">
+                  <td colSpan={5} className="pb-3 pr-2">
+                    <details open={!closed || hasWaiting} className="rounded-md bg-muted/30 px-3 py-2">
+                      <summary className="cursor-pointer text-xs font-medium text-primary">
+                        Plano de ação deste achado ({acts.length === 0 ? "nenhuma ação" : `${acts.length} ${acts.length === 1 ? "ação" : "ações"}`})
+                        {hasWaiting && <span className="ml-2 text-amber-600 dark:text-amber-400">· evidência para validar</span>}
+                      </summary>
+                      <div className="mt-2 space-y-2">
+                        {acts.map((a) => (
+                          <ActionItem key={a.id} vendorId={vendorId} action={a} files={files} members={members} userId={userId} isStaff={canEdit} today={today} />
+                        ))}
+                        {acts.length === 0 && !closed && (
+                          <p className="text-xs text-muted-foreground">Sem ação ainda. O achado só encerra com uma ação validada por outra pessoa.</p>
+                        )}
+                        {canEdit && !closed && (
+                          <NewActionForm vendorId={vendorId} target={`f:${f.id}`} members={members} idPrefix={`act-${f.id}`} />
+                        )}
+                      </div>
+                    </details>
+                  </td>
+                </tr>
+                </Fragment>
               );
             })}
             {sorted.length === 0 && (

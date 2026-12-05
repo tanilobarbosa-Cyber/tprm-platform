@@ -493,7 +493,18 @@ export default async function FornecedorPage({
           </Card>
         </section>
 
-        <FindingsSection vendorId={id} findings={findings} links={findingLinks} risks={numbered} canEdit={canEdit} today={today} />
+        <FindingsSection
+          vendorId={id}
+          findings={findings}
+          links={findingLinks}
+          risks={numbered}
+          canEdit={canEdit}
+          today={today}
+          actions={actions}
+          files={evidenceFiles}
+          members={members}
+          userId={userId}
+        />
 
         <ActionsSection
           vendorId={id}
