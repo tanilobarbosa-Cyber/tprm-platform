@@ -1,0 +1,408 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { notFound } from "next/navigation";
+import { AlertTriangle, Globe, Scale } from "lucide-react";
+import { AppShell } from "@/components/app/app-shell";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select, Textarea } from "@/components/ui/field";
+import { FlashMessage } from "@/components/vendors/flash";
+import { requireStaff } from "@/lib/vendors/session";
+import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS } from "@/lib/vendors/labels";
+import { cn } from "@/lib/utils";
+import { LogoutButton } from "../../../LogoutButton";
+import { approveDecision, decideVendor } from "../../scorecard-actions";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Scorecard" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString("pt-BR") : "–");
+
+type VerdictCfg = { min: number; label: string; rank: number; requires_plan: boolean };
+type Scorecard = {
+  status: string;
+  closed_at: string | null;
+  tier: number | null;
+  is_critical: boolean;
+  final_score: number | null;
+  security_score: number | null;
+  privacy_score: number | null;
+  grade: string | null;
+  computed_verdict: string;
+  blockers: { code: string; title: string; reason: string }[];
+  evidence: { with_evidence: number; comprova: number; so_declara: number; insuficiente: number; contradiz: number; nao_revisada: number; pct: number | null; min_pct: number };
+  confidence: "alta" | "baixa" | null;
+  domains: { domain: string; dimension: string; weight: number; score: number | null; scored: number; total: number }[];
+  gaps: { position: number; code: string; title: string; domain: string; weight: number; answer: string; review: string | null; score: number }[];
+  coverage: { code: string; name: string; total: number; covered: number; met: number }[];
+  findings: { open: number; critico: number; alto: number; medio: number; baixo: number };
+  risk: { open: number; max_residual: number | null; level: string | null };
+  external: { domain: string; scanned_at: string; score: number | null; grade: string | null; findings: number } | null;
+  divergences: { code: string | null; title: string; external: number | null }[];
+  previous?: { assessment_id: string; closed_at: string; final_score: number | null; grade: string | null };
+  config: { verdicts: Record<string, VerdictCfg>; grades: Record<string, number> };
+};
+type Decision = {
+  id: string;
+  assessment_id: string;
+  final_score: number | null;
+  grade: string | null;
+  computed_verdict: string;
+  verdict: string;
+  is_exception: boolean;
+  justification: string;
+  status: string;
+  decided_by: string;
+  decided_at: string;
+  approved_by: string | null;
+  approval_note: string | null;
+};
+
+export default async function ScorecardPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const sp = await searchParams;
+  const { supabase, userId, name, role } = await requireStaff();
+  const staff = role === "admin" || role === "analyst";
+  const approver = role === "admin" || role === "ciso" || role === "committee";
+
+  const { data: vendor } = await supabase.from("vendors").select("id, name").eq("id", id).maybeSingle();
+  if (!vendor) notFound();
+  const { data: asData } = await supabase
+    .from("assessments")
+    .select("id, status, closed_at, created_at")
+    .eq("vendor_id", id)
+    .in("status", ["em_revisao", "concluido"])
+    .order("created_at", { ascending: false });
+  const assessments = (asData ?? []) as { id: string; status: string; closed_at: string | null; created_at: string }[];
+  const chosen = assessments.find((a) => a.id === sp.avaliacao) ?? assessments.find((a) => a.status === "concluido") ?? assessments[0];
+
+  const shell = (children: ReactNode) => (
+    <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> ›{" "}
+            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Scorecard
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Scorecard do fornecedor</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+            O que o fornecedor <strong>diz</strong> (questionário), a <strong>qualidade da evidência</strong> e o que se <strong>vê de fora</strong> (nota
+            externa), lado a lado. O cálculo é feito no banco; a decisão guarda uma foto da nota naquele momento.
+          </p>
+        </div>
+        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        {children}
+      </div>
+    </AppShell>
+  );
+
+  if (!chosen) {
+    return shell(
+      <Card className="p-5 text-sm text-muted-foreground">
+        Ainda não há avaliação em revisão ou concluída para este fornecedor. Envie um questionário em{" "}
+        <Link href="/painel/questionarios" className="text-primary hover:underline">Questionários</Link>.
+      </Card>,
+    );
+  }
+
+  const [{ data: sc, error: scErr }, { data: decData }] = await Promise.all([
+    supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
+    supabase
+      .from("vendor_decisions")
+      .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note")
+      .eq("vendor_id", id)
+      .order("decided_at", { ascending: false }),
+  ]);
+  if (scErr || !sc) {
+    console.error("[scorecard]", scErr?.message);
+    return shell(<Card className="p-5 text-sm text-destructive">Não foi possível calcular o scorecard.</Card>);
+  }
+  const s = sc as Scorecard;
+  const decisions = (decData ?? []) as Decision[];
+  const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente"));
+  const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
+  const vLabel = (k: string) => s.config.verdicts[k]?.label ?? k;
+  const trend = s.previous?.final_score != null && s.final_score != null ? s.final_score - s.previous.final_score : null;
+  const lowConfidence = s.confidence === "baixa" && (s.grade === "A" || s.grade === "B");
+
+  return shell(
+    <>
+      {assessments.length > 1 && (
+        <form className="flex flex-wrap items-end gap-2" method="get">
+          <div className="space-y-1">
+            <Label htmlFor="avaliacao" className="text-xs">Ciclo de avaliação</Label>
+            <Select id="avaliacao" name="avaliacao" defaultValue={chosen.id} className="w-72">
+              {assessments.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.status === "concluido" ? `Concluída em ${fmt(a.closed_at)}` : `Em revisão (aberta em ${fmt(a.created_at)})`}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Button type="submit" size="sm" variant="outline">Ver</Button>
+        </form>
+      )}
+
+      {chosen.status !== "concluido" && (
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          Prévia: a avaliação ainda está em revisão. A decisão só é liberada depois de concluir a revisão em{" "}
+          <Link href={`/painel/avaliacoes/${chosen.id}`} className="font-medium text-primary hover:underline">Avaliações</Link>.
+        </p>
+      )}
+
+      {/* Headline: three sources side by side */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="flex flex-col items-center gap-2 p-6 text-center">
+          <p className="text-xs text-muted-foreground">O que diz (questionário)</p>
+          <p className="text-5xl font-semibold tabular-nums">{s.final_score ?? "–"}</p>
+          {s.grade && <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", GRADE_CLASS[s.grade])}>Conceito {s.grade}</span>}
+          <p className="text-xs text-muted-foreground">Segurança {s.security_score ?? "–"} · Privacidade {s.privacy_score ?? "–"}</p>
+          {trend !== null && (
+            <p className={cn("text-xs font-medium", trend < 0 ? "text-destructive" : trend > 0 ? "text-success" : "text-muted-foreground")}>
+              {trend === 0 ? "Igual ao ciclo anterior" : `${trend > 0 ? "+" : ""}${trend} pontos vs. ciclo anterior (${s.previous?.final_score})`}
+            </p>
+          )}
+        </Card>
+        <Card className="flex flex-col items-center gap-2 p-6 text-center">
+          <p className="text-xs text-muted-foreground">Qualidade da evidência</p>
+          <p className="text-5xl font-semibold tabular-nums">{s.evidence.pct != null ? `${s.evidence.pct}%` : "–"}</p>
+          {s.confidence && (
+            <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", s.confidence === "alta" ? "bg-success/12 text-success" : "bg-warning/15 text-warning")}>
+              Confiança {s.confidence}
+            </span>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {s.evidence.comprova} comprovam de {s.evidence.with_evidence} com evidência · mínimo {s.evidence.min_pct}%
+          </p>
+        </Card>
+        <Card className="flex flex-col items-center gap-2 p-6 text-center">
+          <p className="text-xs text-muted-foreground">O que se vê de fora (nota externa)</p>
+          <p className="text-5xl font-semibold tabular-nums">{s.external?.score ?? "–"}</p>
+          {s.external?.grade && <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", GRADE_CLASS[s.external.grade])}>Conceito {s.external.grade}</span>}
+          <p className="text-xs text-muted-foreground">
+            {s.external ? `${s.external.domain} · ${fmt(s.external.scanned_at)}` : "Sem análise externa"} ·{" "}
+            <Link href={`/painel/fornecedores/${id}/externa`} className="text-primary hover:underline">abrir</Link>
+          </p>
+        </Card>
+      </div>
+
+      {lowConfidence && (
+        <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Nota alta com evidência fraca: confiança baixa. Peça diligência adicional antes de aprovar.
+        </p>
+      )}
+      {s.divergences.length > 0 && (
+        <Card className="space-y-2 border-warning/50 p-5">
+          <h2 className="flex items-center gap-2 font-semibold"><Globe className="size-4" aria-hidden="true" /> Declarado × visto de fora ({s.divergences.length})</h2>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {s.divergences.map((d, i) => (
+              <li key={i}>{d.title}{d.code && <span className="text-muted-foreground"> · {d.code}</span>}{d.external != null && <span className="text-muted-foreground"> · nota externa {d.external}</span>}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="p-5 lg:col-span-2">
+          <h2 className="mb-3 font-semibold">Nota por domínio</h2>
+          <ul className="space-y-3">
+            {s.domains.map((d) => (
+              <li key={d.domain}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="font-medium">
+                    {DOMAIN[d.domain] ?? d.domain}{" "}
+                    <span className="text-xs font-normal text-muted-foreground">
+                      peso {d.weight} · {d.dimension === "privacidade" ? "privacidade" : "segurança"} · {d.scored}/{d.total} com nota
+                    </span>
+                  </span>
+                  <span className="tabular-nums">{d.score ?? "N/A"}</span>
+                </div>
+                <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={d.score ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={DOMAIN[d.domain] ?? d.domain}>
+                  {d.score != null && (
+                    <div className={cn("h-full rounded-full", d.score >= 80 ? "bg-primary" : d.score >= 50 ? "bg-warning" : "bg-destructive")} style={{ width: `${d.score}%` }} />
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card className="space-y-4 p-5">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold"><Scale className="size-4" aria-hidden="true" /> Veredito calculado</h2>
+            <span className={cn("mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold", VERDICT_CLASS[s.computed_verdict])}>{vLabel(s.computed_verdict)}</span>
+          </div>
+          {s.blockers.length > 0 && (
+            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <p className="font-medium text-destructive">Regra de bloqueio: força o veto</p>
+              <ul className="mt-1 list-disc pl-5">
+                {s.blockers.map((b) => (
+                  <li key={b.code}>{b.reason} <span className="text-muted-foreground">({b.code})</span></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <dl className="grid grid-cols-2 gap-2 text-sm">
+            <dt className="text-muted-foreground">Tier (inerente)</dt>
+            <dd>{s.tier ? `Tier ${s.tier}` : "–"}{s.is_critical && " · crítico"}</dd>
+            <dt className="text-muted-foreground">Maior risco residual</dt>
+            <dd>{s.risk.max_residual ?? "–"}{s.risk.level && ` (${s.risk.level})`}</dd>
+            <dt className="text-muted-foreground">Achados abertos</dt>
+            <dd>{s.findings.open}{s.findings.open > 0 && ` (${s.findings.critico} crít., ${s.findings.alto} altos)`}</dd>
+          </dl>
+          <p className="text-xs text-muted-foreground">
+            Faixas: {verdicts.map(([k, v]) => `${v.label.split(" (")[0]} ≥ ${v.min}`).join(" · ")}
+          </p>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="mb-3 font-semibold">Principais lacunas</h2>
+          {s.gaps.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma pergunta abaixo de 100.</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {s.gaps.map((g) => (
+                <li key={g.position} className="flex items-start justify-between gap-3 py-2">
+                  <span>
+                    <span className="block font-medium">{g.title}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {g.code} · {DOMAIN[g.domain] ?? g.domain} · peso {g.weight} · resposta {ANSWER_LABEL[g.answer] ?? g.answer}
+                      {g.review && ` · evidência ${EVIDENCE_REVIEW[g.review]?.label.toLowerCase()}`}
+                    </span>
+                  </span>
+                  <span className="tabular-nums font-semibold">{g.score}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card className="p-5">
+          <h2 className="mb-3 font-semibold">Cobertura por framework</h2>
+          <ul className="space-y-3">
+            {s.coverage.map((c) => {
+              const cov = c.total ? Math.round((c.covered / c.total) * 100) : 0;
+              const met = c.total ? Math.round((c.met / c.total) * 100) : 0;
+              return (
+                <li key={c.code} className="text-sm">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">{c.name}</span>
+                    <span className="tabular-nums text-muted-foreground">coberto {cov}% · atendido <span className="font-medium text-foreground">{met}%</span></span>
+                  </div>
+                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={met} aria-valuemin={0} aria-valuemax={100} aria-label={`Requisitos atendidos de ${c.name}`}>
+                    <div className="h-full rounded-full bg-primary/30" style={{ width: `${cov}%` }}>
+                      <div className="h-full rounded-full bg-primary" style={{ width: cov ? `${(met / cov) * 100}%` : "0%" }} />
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Evidência: {Object.entries(EVIDENCE_REVIEW).map(([k, v]) => `${v.label} ${s.evidence[k as keyof typeof s.evidence] ?? 0}`).join(" · ")} · Não revisada {s.evidence.nao_revisada}
+          </p>
+        </Card>
+      </div>
+
+      <Card className="space-y-4 p-5">
+        <h2 className="font-semibold">Decisão</h2>
+        {active ? (
+          <DecisionCard d={active} vLabel={vLabel} />
+        ) : staff && chosen.status === "concluido" ? (
+          <form action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
+            <div className="space-y-1">
+              <Label htmlFor="verdict" className="text-xs">Veredito</Label>
+              <Select id="verdict" name="verdict" defaultValue={s.computed_verdict} required>
+                {verdicts.map(([k, v]) => (
+                  <option key={k} value={k}>{v.label}{k === s.computed_verdict ? " (calculado)" : ""}</option>
+                ))}
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Um veredito mais brando que o calculado vira <strong>exceção</strong> e precisa da aprovação de outra pessoa (admin, CISO ou comitê).
+              </p>
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <Label htmlFor="justification" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
+              <Textarea id="justification" name="justification" required minLength={10} maxLength={2000} rows={3} />
+              <Button type="submit" size="sm">Registrar decisão</Button>
+            </div>
+          </form>
+        ) : (
+          <p className="text-sm text-muted-foreground">Sem decisão para este ciclo.</p>
+        )}
+        {active?.status === "pendente" && approver && active.decided_by !== userId && (
+          <div className="grid gap-3 rounded-md border p-3 md:grid-cols-2">
+            <form action={approveDecision.bind(null, id, chosen.id, active.id, true)} className="space-y-1">
+              <Label htmlFor="approve-note" className="text-xs">Aprovar a exceção: justificativa</Label>
+              <Textarea id="approve-note" name="note" required minLength={10} maxLength={1000} rows={2} />
+              <Button type="submit" size="sm">Aprovar exceção</Button>
+            </form>
+            <form action={approveDecision.bind(null, id, chosen.id, active.id, false)} className="space-y-1">
+              <Label htmlFor="refuse-note" className="text-xs">Recusar: motivo</Label>
+              <Textarea id="refuse-note" name="note" required minLength={10} maxLength={1000} rows={2} />
+              <Button type="submit" size="sm" variant="outline">Recusar exceção</Button>
+            </form>
+          </div>
+        )}
+        {active?.status === "pendente" && active.decided_by === userId && (
+          <p className="text-xs text-muted-foreground">Segregação de funções: quem decidiu não aprova a própria exceção.</p>
+        )}
+
+        {decisions.length > 0 && (
+          <div className="overflow-x-auto">
+            <h3 className="mb-2 text-sm font-medium">Histórico de decisões</h3>
+            <table className="w-full text-sm">
+              <caption className="sr-only">Histórico de decisões do fornecedor</caption>
+              <thead className="border-b text-left text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">Data</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Nota (foto)</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Calculado</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Decidido</th>
+                  <th scope="col" className="py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {decisions.map((d) => (
+                  <tr key={d.id} className="border-b last:border-0">
+                    <td className="py-2 pr-3 tabular-nums">{fmt(d.decided_at)}</td>
+                    <td className="py-2 pr-3 tabular-nums">{d.final_score ?? "–"} {d.grade && `· ${d.grade}`}</td>
+                    <td className="py-2 pr-3">{vLabel(d.computed_verdict).split(" (")[0]}</td>
+                    <td className="py-2 pr-3">{vLabel(d.verdict).split(" (")[0]}{d.is_exception && " · exceção"}</td>
+                    <td className="py-2">{DECISION_STATUS[d.status] ?? d.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </>,
+  );
+}
+
+function DecisionCard({ d, vLabel }: { d: Decision; vLabel: (k: string) => string }) {
+  return (
+    <div className="space-y-2 text-sm">
+      <p className="flex flex-wrap items-center gap-2">
+        <span className={cn("rounded-full px-3 py-1 font-semibold", VERDICT_CLASS[d.verdict])}>{vLabel(d.verdict)}</span>
+        <span className="text-muted-foreground">{DECISION_STATUS[d.status]}</span>
+        {d.is_exception && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">Exceção ao calculado ({vLabel(d.computed_verdict).split(" (")[0]})</span>}
+      </p>
+      <p>{d.justification}</p>
+      {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}
+      <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
+    </div>
+  );
+}

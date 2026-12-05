@@ -41,6 +41,11 @@ const OK: Record<string, string> = {
   sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
   dominio: "Domínio salvo e registrado na trilha de auditoria.",
   nota_externa: "Nota externa calculada com dados públicos e guardada no histórico.",
+  revisao_resposta: "Parecer da evidência salvo e registrado na auditoria.",
+  decisao_vigente: "Decisão registrada com a foto do scorecard e já vigente.",
+  decisao_pendente: "Decisão registrada como exceção: aguarda aprovação de outra pessoa (admin, CISO ou comitê).",
+  excecao_aprovada: "Exceção aprovada. A decisão ficou vigente.",
+  excecao_recusada: "Exceção recusada e registrada na auditoria.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 
