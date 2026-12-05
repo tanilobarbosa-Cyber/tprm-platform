@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.2 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.3 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -17,7 +17,7 @@
 | # | Etapa do ciclo | O que a plataforma faz | Incrementos |
 |---|---|---|---|
 | 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente) | I1 |
-| 2 | Due diligence | Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I5, I6 |
+| 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 |
 | 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 |
 | 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 |
 | 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 |
@@ -72,9 +72,29 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Licenciamento (importante):** ISO, SOC 2 (AICPA) e outros textos são protegidos por direitos autorais. O repositório guarda **só o texto próprio dos controles e os IDs de referência** (por exemplo `ISO27001:2022 A.5.19`, `NIST CSF 2.0 GV.SC-05`), **nunca** o texto das normas. Regulações públicas (LGPD, CMN, ANEEL, DORA, NIS2) podem ser citadas com fonte.
 - **Aceite:** um controle aparece uma vez só no questionário mesmo que esteja em 3 frameworks; importar o CSV de novo não duplica nada; a cobertura por framework bate com uma consulta SQL de conferência; um teste automatizado falha se algum arquivo do repositório tiver um trecho longo copiado de norma protegida (verificação por lista de frases-chave).
 
+### I2a — Envio e acompanhamento dos questionários (follow-up) · *Due diligence*
+- **Entrega:** tela **"Acompanhamento"** com cada questionário enviado: fornecedor, contato, data de envio, **prazo**, % respondido, status (`não enviado`, `enviado`, `aberto`, `em andamento`, `respondido`, `vencido`, `em revisão`) e dias de atraso; filtros por status e tier; ações **reenviar convite**, **prorrogar prazo** (com justificativa) e **cancelar**.
+- **Portal do fornecedor:** o fornecedor responde por um **link mágico** só daquele questionário, sem criar conta. O token é aleatório, guardado só como hash, expira no prazo e pode ser revogado; tentativas têm limite.
+- **Lembretes:** automáticos em D-7, D-3, D-1 e no vencimento, por e-mail (serviço com plano gratuito, por exemplo Resend), com cópia ao dono interno. Tudo registrado na trilha de auditoria (enviado, aberto, lembrado, reenviado, prorrogado).
+- **Aceite:** um link vencido ou revogado não abre o questionário; cada reenvio gera um token novo e invalida o anterior; os e-mails de demonstração vão só para endereços sintéticos (`@exemplo.com`) ou para a caixa de teste do serviço.
+- **Custo e risco:** o plano gratuito de e-mail tem limite mensal; e-mail para endereço real só na versão da empresa (guia I10).
+
+### I2b — Módulo de privacidade (LGPD) · *Due diligence e contratação*
+Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** e da LGPD para dar à privacidade o mesmo peso da segurança.
+- **Papel do fornecedor:** operador, suboperador ou controlador conjunto (arts. 5º, 37, 39 e 42); define quais perguntas aparecem.
+- **Mapa de dados do serviço:** categorias de dados e de titulares, finalidade, **base legal** (arts. 7º e 11), retenção e eliminação (arts. 15 e 16), compartilhamentos e **transferência internacional** (art. 33 e regulamento da ANPD), ligado ao **ROPA** da empresa (art. 37).
+- **Gatilho de RIPD:** dado sensível, dado de criança ou adolescente, grande volume, monitoramento sistemático ou uso de IA com dado pessoal marcam o fornecedor como **"exige RIPD"** (art. 38), com prazo e responsável.
+- **Controles de privacidade by design e by default:** minimização, pseudonimização, atendimento aos **direitos do titular** (art. 18) com SLA, **notificação de incidente** à empresa em prazo que permita cumprir o regulamento da ANPD, encarregado (art. 41), treinamento, suboperadores aprovados.
+- **Nota de privacidade separada da nota de segurança** no scorecard (I3).
+- **Aceite:** um fornecedor com dado sensível sem RIPD aparece no KRI correspondente; a base legal é obrigatória para fechar a avaliação.
+
 ### I3 — Scorecard do fornecedor · *Avaliação e decisão*
 - **Entrega:** página de scorecard por fornecedor com:
-  - nota por domínio (0–100) com peso, barra e cor; nota final ponderada;
+  - **duas dimensões, lado a lado:**
+    - **quantitativa:** nota por domínio (0–100) com peso, nota final ponderada e conceito;
+    - **qualitativa:** **qualidade da evidência** (quanto das respostas foi *comprovado* por evidência e quanto foi só *declarado*), a partir do parecer da IA revisado por humano (I5);
+    - as duas juntas formam uma matriz: nota alta com evidência fraca = **"confiança baixa"**, que pede diligência adicional;
+  - **nota de segurança** e **nota de privacidade** separadas (I2b);
   - **conceito A a E** (A ≥ 90 · B 80–89 · C 60–79 · D 40–59 · E < 40), configurável;
   - risco inerente (tier) × risco residual (SPEC 5.2), com as regras de bloqueio em destaque;
   - **cobertura por framework** selecionado (ex.: ISO 27001 82%, LGPD 90%, CMN 4.893 75%);
@@ -98,12 +118,18 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | KPI | Contratos com cláusulas mínimas | fornecedores ativos com checklist de cláusulas completo ÷ ativos | 100% Tier 1 |
 | KPI | Offboarding concluído no prazo | encerramentos com checklist completo em até 30 dias ÷ encerramentos | ≥ 95% |
 | KPI | Cobertura por framework | requisitos atendidos ÷ requisitos aplicáveis, por framework selecionado | acompanhar por framework |
+| KPI | Questionários respondidos no prazo | respondidos até o prazo ÷ enviados | ≥ 85% |
+| KPI | Tempo médio de resposta do fornecedor | média de (respondido − enviado) | ≤ 10 dias |
+| KPI | Qualidade da evidência | respostas "comprova" ÷ respostas com evidência | tendência de alta |
 | KPI | Concordância humano × IA | revisões que aceitaram o parecer da IA ÷ total | acompanhar |
 | KRI | Distribuição de conceitos | quantidade e % de fornecedores por conceito A–E | tendência para A/B |
 | KRI | Fornecedores críticos ou altos | quantidade e % por risco residual | tendência de queda |
 | KRI | Críticos sem plano de ação | Tier 1 com risco crítico e sem achado aberto com dono | 0 |
 | KRI | Achados vencidos | achados abertos com `due_date` < hoje, por severidade | 0 críticos |
 | KRI | Dado sensível sem evidência forte | fornecedores com dado sensível cuja criptografia foi "só declara" ou pior | 0 |
+| KRI | Questionários vencidos | enviados sem resposta após o prazo, por tier | 0 Tier 1 |
+| KRI | Dado sensível sem RIPD | fornecedores marcados "exige RIPD" sem RIPD concluído | 0 |
+| KRI | Nota alta com evidência fraca | fornecedores com conceito A/B e qualidade de evidência < 50% | acompanhar |
 | KRI | Transferência internacional sem base | fornecedores com transferência e sem mecanismo do art. 33 da LGPD | 0 |
 | KRI | Ativo sem avaliação | fornecedores com status `ativo` sem scorecard aprovado | 0 |
 | KRI | Acesso não revogado após encerramento | fornecedores `encerrado` sem revogação de acesso comprovada | 0 |
@@ -140,7 +166,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 
 ## Ordem e dependências
 
-`I0 → I1 → I2 → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
+`I0 → I1 → I2 → I2a → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I2b`, `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
 
 ## Riscos do roadmap
 
@@ -150,6 +176,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 | Uso com dado real em empresa sem análise jurídica | O guia I10 exige DPA com o provedor de IA, região adequada e RIPD antes de usar com dados reais |
 | Escopo crescer e travar a entrega | Cada incremento só começa quando o anterior está juntado no main |
 | Design consumir tempo demais | I0 limitado a layout base, login e MFA; telas novas já nascem com os componentes |
+| Portal externo aumenta a superfície de ataque | Link mágico com token em hash, expiração, revogação, limite de tentativas, só o questionário daquele fornecedor; upload com as mesmas regras do SPEC S8 |
 | Direitos autorais de normas (ISO, AICPA) | Só texto próprio + IDs de referência; teste automatizado contra cópia de texto protegido |
 | Mapeamentos entre frameworks imprecisos | Cada mapeamento tem fonte (crosswalk oficial quando existir, como NIST ↔ ISO) ou marca "mapeamento próprio"; revisão por admin |
 | Cláusulas contratuais parecerem aconselhamento jurídico | Checklist apresentado como modelo de referência, não como parecer jurídico |

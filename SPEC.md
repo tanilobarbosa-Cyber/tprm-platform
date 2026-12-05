@@ -9,7 +9,7 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 
 ### Fora do escopo do MVP
 - Integração com Google Forms/Apps Script (fica para a v2; no MVP o questionário é respondido dentro do app).
-- Portal externo para o fornecedor responder (v2). No MVP, o avaliador preenche as respostas sintéticas.
+- ~~Portal externo para o fornecedor responder~~: entra no incremento I2a (link mágico, sem conta).
 - Multiempresa (multi-tenant), notificações por e-mail, SSO corporativo.
 - Qualquer dado real.
 
@@ -169,5 +169,6 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.3 | 2026-12-05 | Acompanhamento de questionários com portal do fornecedor; módulo de privacidade (LGPD, EXIN PDPF/PDPP); scorecard quantitativo + qualitativo |
 | 1.2 | 2026-12-05 | Biblioteca multi-framework com crosswalk, perfis por setor e controles customizados; regra de licenciamento |
 | 1.1 | 2026-12-05 | Direção do produto: reproduzível em empresas, KPIs/KRIs e IA embarcada. Incrementos em [`ROADMAP.md`](ROADMAP.md) |
