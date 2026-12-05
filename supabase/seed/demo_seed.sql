@@ -9,6 +9,8 @@
 
 begin;
 
+-- Allows the cascade through approval signatures of demo vendors (migration 003).
+select set_config('app.demo_purge', 'on', true);
 delete from public.vendors where is_demo;
 
 insert into public.vendors (name, synthetic_tax_id, service_category, solution_type, internal_owner, contact_email, status, t_data_type, t_access_level, t_business_crit, t_volume, c_essential_process, c_hard_to_replace, c_no_alternative, c_downtime_over_limit, c_sensitive_at_scale, c_regulatory, is_critical, critical_justification, exit_plan, executive_owner, is_demo, created_at) values

@@ -115,6 +115,7 @@ export async function addRisk(vendorId: string, fd: FormData) {
     // "aceitar" is only reached through a formal acceptance; a new risk starts as "tratar".
     response: ["tratar", "evitar", "transferir"].includes(response) ? response : "tratar",
     owner_name: text(fd, "owner_name", 120),
+    risk_owner_id: UUID.test(String(fd.get("risk_owner_id") ?? "")) ? String(fd.get("risk_owner_id")) : null,
     due_date: text(fd, "due_date", 10),
     created_by: userId,
   });
@@ -142,21 +143,40 @@ export async function requestAcceptance(vendorId: string, riskId: string, fd: Fo
   redirect(`/painel/fornecedores/${vendorId}?ok=aceite#riscos`);
 }
 
-export async function decideAcceptance(vendorId: string, acceptanceId: string, fd: FormData) {
-  if (!UUID.test(vendorId) || !UUID.test(acceptanceId)) redirect("/painel/fornecedores");
+export async function setRiskOwner(vendorId: string, riskId: string, fd: FormData) {
+  if (!UUID.test(vendorId) || !UUID.test(riskId)) redirect("/painel/fornecedores");
+  const owner = String(fd.get("risk_owner_id") ?? "");
+  if (!UUID.test(owner)) fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono do risco.");
   const { supabase } = await requireStaff();
-  const decision = fd.get("decision") === "aprovado" ? "aprovado" : "rejeitado";
-  const { data, error } = await supabase
-    .from("risk_acceptances")
-    .update({ status: decision, decision_note: text(fd, "decision_note", 1000) })
-    .eq("id", acceptanceId)
-    .select("id");
-  if (error || !data?.length) {
-    console.error("[acceptance] decide", error?.message);
-    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error?.message ?? "row-level security"));
+  const { error } = await supabase.from("vendor_risks").update({ risk_owner_id: owner }).eq("id", riskId);
+  if (error) {
+    console.error("[risks] owner", error.message);
+    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
-  redirect(`/painel/fornecedores/${vendorId}?ok=decisao#riscos`);
+  redirect(`/painel/fornecedores/${vendorId}?ok=dono#riscos`);
+}
+
+/** One signature for one approval level. The database checks role, ownership and segregation of duties. */
+export async function signApproval(vendorId: string, acceptanceId: string, level: string, fd: FormData) {
+  if (!UUID.test(vendorId) || !UUID.test(acceptanceId) || !["owner", "ciso", "committee"].includes(level)) {
+    redirect("/painel/fornecedores");
+  }
+  const { supabase } = await requireStaff();
+  const decision = fd.get("decision") === "aprovado" ? "aprovado" : "rejeitado";
+  const { error } = await supabase.from("acceptance_approvals").insert({
+    acceptance_id: acceptanceId,
+    level,
+    decision,
+    note: text(fd, "note", 1000),
+  });
+  if (error) {
+    console.error("[acceptance] sign", error.message);
+    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  revalidatePath("/painel/aprovacoes");
+  redirect(`/painel/fornecedores/${vendorId}?ok=decisao#aceites`);
 }
 
 export async function purgeDemo() {

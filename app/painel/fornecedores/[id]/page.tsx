@@ -12,7 +12,10 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { requireStaff } from "@/lib/vendors/session";
+import { ROLE_LABEL } from "@/lib/vendors/labels";
 import {
+  APPROVAL_LEVEL,
+  approvalRule,
   CRITICALITY,
   LEVEL_CLASS,
   LEVEL_LABEL,
@@ -27,7 +30,7 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, decideAcceptance, requestAcceptance, setCritical } from "../actions";
+import { addRisk, requestAcceptance, setCritical, setRiskOwner, signApproval } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -47,6 +50,7 @@ type Risk = {
   owner_name: string | null;
   due_date: string | null;
   status: keyof typeof RISK_STATUS;
+  risk_owner_id: string | null;
   created_by: string | null;
   created_at: string;
 };
@@ -59,7 +63,11 @@ type Acceptance = {
   valid_until: string;
   status: "pendente" | "aprovado" | "rejeitado";
   decided_at: string | null;
+  required_levels: string[];
 };
+
+type Approval = { id: string; acceptance_id: string; level: string; approver_id: string; decision: string; note: string | null; decided_at: string };
+type Member = { user_id: string; display_name: string; role: string };
 
 type AuditRow = { id: number; at: string; actor_id: string | null; action: string; entity: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
 
@@ -93,11 +101,25 @@ export default async function FornecedorPage({
   const { data: accData } = risks.length
     ? await supabase
         .from("risk_acceptances")
-        .select("id, risk_id, requested_by, justification, valid_until, status, decided_at")
+        .select("id, risk_id, requested_by, justification, valid_until, status, decided_at, required_levels")
         .in("risk_id", risks.map((r) => r.id))
         .order("created_at", { ascending: false })
     : { data: [] };
   const acceptances = (accData ?? []) as Acceptance[];
+
+  const { data: apprData } = acceptances.length
+    ? await supabase
+        .from("acceptance_approvals")
+        .select("id, acceptance_id, level, approver_id, decision, note, decided_at")
+        .in("acceptance_id", acceptances.map((a) => a.id))
+    : { data: [] };
+  const approvals = (apprData ?? []) as Approval[];
+
+  const { data: memberData } = await supabase.rpc("list_members");
+  const members = (memberData ?? []) as Member[];
+  const memberName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
+  const riskOwners = members.filter((m) => m.role === "risk_owner");
+  const canEdit = role === "admin" || role === "analyst";
 
   // audit_log is readable only by admin (RLS). Analysts see a note instead.
   let audit: AuditRow[] = [];
@@ -105,7 +127,7 @@ export default async function FornecedorPage({
     const { data } = await supabase
       .from("audit_log")
       .select("id, at, actor_id, action, entity, before, after")
-      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id)])
+      .in("entity_id", [id, ...risks.map((r) => r.id), ...acceptances.map((a) => a.id), ...approvals.map((x) => x.id)])
       .order("at", { ascending: false })
       .limit(12);
     audit = (data ?? []) as AuditRow[];
@@ -119,7 +141,7 @@ export default async function FornecedorPage({
   const pending = acceptances.filter((a) => a.status === "pendente");
 
   return (
-    <AppShell active="/painel/fornecedores" user={{ name, role: role ?? "sem papel" }} logout={<LogoutButton />}>
+    <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <p className="text-sm text-muted-foreground">
@@ -159,7 +181,7 @@ export default async function FornecedorPage({
                 )}
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className={cn("flex gap-2", !canEdit && "hidden")}>
               <Link href={`/painel/fornecedores/${id}/editar`} className={buttonVariants({ variant: "outline" })}>
                 <Pencil aria-hidden="true" /> Editar
               </Link>
@@ -228,18 +250,26 @@ export default async function FornecedorPage({
                         <span className="block text-xs text-muted-foreground">
                           {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}
                         </span>
-                        {r.status !== "aceito" && r.status !== "encerrado" && !acc && (
-                          <details className="mt-1 text-xs">
-                            <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
-                            <form action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
-                              <Label htmlFor={`j-${r.id}`} className="text-xs">Justificativa (mín. 20 caracteres)</Label>
-                              <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
-                              <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até (máx. 12 meses)</Label>
-                              <Input id={`v-${r.id}`} name="valid_until" type="date" required />
-                              <Button type="submit" size="sm" variant="outline">Enviar para aprovação</Button>
-                            </form>
-                          </details>
-                        )}
+                        {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && (() => {
+                          const rule = approvalRule(r.residual_score, vendor.is_critical);
+                          return r.risk_owner_id ? (
+                            <details className="mt-1 text-xs">
+                              <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
+                              <form action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
+                                <p className="text-muted-foreground">
+                                  Alçada: {rule.levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")} · validade máxima {rule.months} meses
+                                </p>
+                                <Label htmlFor={`j-${r.id}`} className="text-xs">Justificativa (mín. 20 caracteres)</Label>
+                                <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
+                                <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até</Label>
+                                <Input id={`v-${r.id}`} name="valid_until" type="date" required />
+                                <Button type="submit" size="sm" variant="outline">Enviar para a alçada</Button>
+                              </form>
+                            </details>
+                          ) : (
+                            <span className="mt-1 block text-xs text-muted-foreground">Defina o dono para pedir aceite.</span>
+                          );
+                        })()}
                       </td>
                       <td className="whitespace-nowrap py-2.5 pr-2 tabular-nums">
                         <span className="text-muted-foreground">{r.inherent_score} → </span>
@@ -255,7 +285,21 @@ export default async function FornecedorPage({
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 pr-2">{r.owner_name ?? "–"}</td>
+                      <td className="py-2.5 pr-2">
+                        {memberName(r.risk_owner_id) ?? r.owner_name ?? "–"}
+                        {!r.risk_owner_id && canEdit && r.status !== "encerrado" && (
+                          <form action={setRiskOwner.bind(null, id, r.id)} className="mt-1 flex gap-1">
+                            <label htmlFor={`o-${r.id}`} className="sr-only">Dono do risco</label>
+                            <Select id={`o-${r.id}`} name="risk_owner_id" className="h-8 py-0 text-xs" required defaultValue="">
+                              <option value="" disabled>Definir dono</option>
+                              {riskOwners.map((m) => (
+                                <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                              ))}
+                            </Select>
+                            <Button type="submit" size="sm" variant="outline">OK</Button>
+                          </form>
+                        )}
+                      </td>
                       <td className={cn("whitespace-nowrap py-2.5 tabular-nums", r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && "font-medium text-destructive")}>
                         {fmt(r.due_date)}
                       </td>
@@ -273,33 +317,62 @@ export default async function FornecedorPage({
         </section>
 
         {pending.length > 0 && (
-          <Card className="space-y-3 p-5">
-            <h2 className="font-semibold">Aceites aguardando decisão</h2>
+          <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">
+            <h2 className="font-semibold">Aceites aguardando a alçada</h2>
             <p className="text-sm text-muted-foreground">
-              Segregação de funções: quem registrou o risco ou pediu o aceite não pode decidir. O banco bloqueia mesmo que o
-              botão seja forçado.
+              Baixo e moderado: dono do risco. Alto: dono + CISO. Crítico ou fornecedor crítico: dono + comitê. Quem registrou o
+              risco ou pediu o aceite não assina, e ninguém assina dois níveis. O banco garante as regras.
             </p>
             {pending.map((a) => {
               const r = numbered.find((x) => x.id === a.risk_id);
-              const blocked = a.requested_by === userId || r?.created_by === userId;
+              const mine = a.requested_by === userId || r?.created_by === userId;
+              const signedByMe = approvals.some((x) => x.acceptance_id === a.id && x.approver_id === userId);
               return (
-                <form key={a.id} action={decideAcceptance.bind(null, id, a.id)} className="space-y-2 rounded-lg border p-3">
-                  <p className="text-sm">
-                    <span className="font-medium">#{r?.n} {r?.title}</span> · válido até {fmt(a.valid_until)}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{a.justification}</p>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Input name="decision_note" placeholder="Observação (opcional)" className="h-8 max-w-xs" aria-label="Observação da decisão" maxLength={1000} />
-                    <Button type="submit" name="decision" value="aprovado" size="sm" disabled={blocked}>Aprovar</Button>
-                    <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline" disabled={blocked}>Rejeitar</Button>
-                    {blocked && <span className="text-xs text-muted-foreground">Você não pode decidir este aceite.</span>}
+                <div key={a.id} className="space-y-3 rounded-lg border p-4">
+                  <div>
+                    <p className="text-sm">
+                      <span className="font-medium">#{r?.n} {r?.title}</span> · residual {r?.residual_score} · válido até {fmt(a.valid_until)}
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">{a.justification}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Pedido por {memberName(a.requested_by) ?? "carga de demonstração"}</p>
                   </div>
-                </form>
+                  <ol className="grid gap-2 sm:grid-cols-2">
+                    {a.required_levels.map((level) => {
+                      const sig = approvals.find((x) => x.acceptance_id === a.id && x.level === level);
+                      const canSign =
+                        !sig && !mine && !signedByMe &&
+                        ((level === "owner" && r?.risk_owner_id === userId) || (level !== "owner" && role === level));
+                      return (
+                        <li key={level} className="rounded-md border p-3 text-sm">
+                          <p className="font-medium">{APPROVAL_LEVEL[level]}</p>
+                          {sig ? (
+                            <p className="text-xs text-muted-foreground">
+                              {sig.decision === "aprovado" ? "Aprovado" : "Rejeitado"} por {memberName(sig.approver_id) ?? "–"} em {fmt(sig.decided_at)}
+                            </p>
+                          ) : canSign ? (
+                            <form action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
+                              <Input name="note" placeholder="Observação (opcional)" className="h-8" aria-label="Observação" maxLength={1000} />
+                              <div className="flex gap-2">
+                                <Button type="submit" name="decision" value="aprovado" size="sm">Aprovar</Button>
+                                <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline">Rejeitar</Button>
+                              </div>
+                            </form>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              Aguardando{level === "owner" && r?.risk_owner_id ? `: ${memberName(r.risk_owner_id) ?? "dono do risco"}` : ""}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
               );
             })}
           </Card>
         )}
 
+        {canEdit && (
         <Card id="novo-risco" className="scroll-mt-6 p-5">
           <h2 className="font-semibold">Registrar risco</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -335,8 +408,13 @@ export default async function FornecedorPage({
               <Textarea id="existing_controls" name="existing_controls" maxLength={2000} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="owner_name">Dono</Label>
-              <Input id="owner_name" name="owner_name" maxLength={120} />
+              <Label htmlFor="risk_owner_id">Dono do risco</Label>
+              <Select id="risk_owner_id" name="risk_owner_id" defaultValue="">
+                <option value="">Definir depois</option>
+                {riskOwners.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                ))}
+              </Select>
             </div>
             <div className="space-y-2">
               <Label htmlFor="due_date">Prazo</Label>
@@ -347,6 +425,7 @@ export default async function FornecedorPage({
             </div>
           </form>
         </Card>
+        )}
 
         <div className="grid gap-4 lg:grid-cols-2">
           <Card id="criticidade" className="scroll-mt-6 p-5">
@@ -368,7 +447,7 @@ export default async function FornecedorPage({
             {vendor.is_critical && !vendor.exit_plan && (
               <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
             )}
-            <form action={setCritical.bind(null, id)} className="mt-4 space-y-3 border-t pt-4">
+            <form action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
               <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" name="is_critical" defaultChecked={vendor.is_critical} className="size-4" />
                 Fornecedor crítico (confirmado por mim)
@@ -401,7 +480,7 @@ export default async function FornecedorPage({
                   <li key={e.id} className="border-b pb-2 last:border-0">
                     <span className="font-medium">{describe(e)}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {new Date(e.at).toLocaleString("pt-BR")} · {e.actor_id ? (e.actor_id === userId ? "você" : "outro usuário") : "carga de demonstração"}
+                      {new Date(e.at).toLocaleString("pt-BR")} · {e.actor_id ? (e.actor_id === userId ? "você" : memberName(e.actor_id) ?? "outro usuário") : "carga de demonstração"}
                     </span>
                   </li>
                 ))}
@@ -437,7 +516,12 @@ function Scale({ id, label }: { id: string; label: string }) {
   );
 }
 
-const ENTITY: Record<string, string> = { vendors: "Fornecedor", vendor_risks: "Risco", risk_acceptances: "Aceite de risco" };
+const ENTITY: Record<string, string> = {
+  vendors: "Fornecedor",
+  vendor_risks: "Risco",
+  risk_acceptances: "Aceite de risco",
+  acceptance_approvals: "Assinatura de aceite",
+};
 const IGNORE = new Set(["updated_at", "tier_score", "critical_confirmed_at", "critical_confirmed_by", "decided_at", "decided_by"]);
 
 function describe(e: AuditRow): string {

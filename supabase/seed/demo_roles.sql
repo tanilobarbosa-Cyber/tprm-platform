@@ -1,0 +1,45 @@
+-- =====================================================================
+-- TPRM Platform - DEMO ROLES (after migration 003). FICTITIOUS USERS ONLY.
+--
+-- 1) Create these users first in Supabase > Authentication > Users >
+--    Add user > Create new user, with "Auto Confirm User" checked:
+--      dono.rh@example.com          (risk owner)
+--      dono.compras@example.com     (risk owner)
+--      ciso@example.com             (CISO)
+--      comite@example.com           (committee / board)
+--    example.com is a reserved domain: no e-mail is ever delivered.
+--    Use strong, unique passwords and keep them in your password manager.
+--    Each user enrolls MFA on first login (required for any access).
+-- 2) Run this script in SQL Editor. It is safe to run more than once.
+-- =====================================================================
+
+begin;
+
+insert into public.profiles (user_id, role, display_name)
+select u.id, x.role, x.display_name
+from auth.users u
+join (values
+  ('dono.rh@example.com', 'risk_owner', 'Gerente de RH (fictício)'),
+  ('dono.compras@example.com', 'risk_owner', 'Gerente de Compras (fictício)'),
+  ('ciso@example.com', 'ciso', 'CISO (fictício)'),
+  ('comite@example.com', 'committee', 'Comitê de riscos (fictício)')
+) as x(email, role, display_name) on lower(u.email) = x.email
+on conflict (user_id) do update set role = excluded.role, display_name = excluded.display_name;
+
+-- Give every open demo risk a risk owner (alternating between the two owners).
+with owners as (
+  select p.user_id, row_number() over (order by p.display_name) - 1 as n, count(*) over () as total
+  from public.profiles p where p.role = 'risk_owner'
+), risks as (
+  select r.id, row_number() over (order by r.created_at, r.id) - 1 as n
+  from public.vendor_risks r join public.vendors v on v.id = r.vendor_id
+  where v.is_demo and r.risk_owner_id is null and r.status <> 'encerrado'
+)
+update public.vendor_risks t
+set risk_owner_id = o.user_id
+from risks r join owners o on o.n = r.n % o.total
+where t.id = r.id;
+
+commit;
+
+select p.display_name, p.role from public.profiles p order by p.role, p.display_name;

@@ -19,7 +19,7 @@ export async function requireStaff() {
     supabase,
     userId: claims.sub as string,
     name: (profile?.display_name as string | undefined) ?? "usuário",
-    role: (profile?.role as "admin" | "analyst" | undefined) ?? null,
+    role: (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | undefined) ?? null,
   };
 }
 
@@ -34,11 +34,20 @@ export function friendlyDbError(message: string | undefined): string {
     "Risco só fica",
     "Um aceite de risco",
     "Somente admin",
+    "Dono do risco precisa",
+    "Defina o dono do risco",
+    "Só o",
+    "Este aceite já foi decidido",
+    "Este nível de aprovação",
+    "Aceite de risco é decidido",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
   if (message.includes("residual_le_inherent")) return "O risco residual não pode ser maior que o inerente.";
   if (message.includes("row-level security")) return "Você não tem permissão para esta ação.";
+  if (message.includes("acceptance_approvals_acceptance_id_approver_id_key"))
+    return "A mesma pessoa não pode assinar dois níveis do mesmo aceite.";
+  if (message.includes("acceptance_approvals_acceptance_id_level_key")) return "Este nível já foi assinado.";
   if (message.includes("risk_acceptances_one_pending")) return "Já existe um pedido de aceite pendente para este risco.";
   if (message.includes("check constraint")) return "Algum campo está fora do formato esperado.";
   return "Não foi possível salvar.";
