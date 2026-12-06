@@ -67,7 +67,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
   const isCommittee = role === "committee";
 
   return (
-    <AppShell active="/painel/riscos" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
+    <AppShell active="/painel/riscos/apetite" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
           <Link href="/painel/riscos" className="text-sm text-primary hover:underline">← Registro de riscos</Link>
