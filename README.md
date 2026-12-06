@@ -153,7 +153,7 @@ A lista completa está na seção 7 do [`SPEC.md`](SPEC.md).
 
 ## Frameworks de referência
 
-A biblioteca tem **37 controles com texto próprio** mapeados para **183 requisitos** de frameworks e regulações:
+A biblioteca tem **41 controles com texto próprio** mapeados para **237 requisitos** de 20 frameworks e regulações:
 
 - **Segurança e terceiros:** ISO/IEC 27001:2022, 27036, NIST CSF 2.0, NIST SP 800-161, CIS Controls 8.1, CSA CCM/CAIQ v4, SOC 2
 - **Privacidade:** LGPD, ISO/IEC 27701
