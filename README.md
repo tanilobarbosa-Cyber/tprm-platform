@@ -2,9 +2,17 @@
 
 **Gestão de risco de terceiros (Third-Party Risk Management) de ponta a ponta**, da solicitação de contratação à carta de aceite de risco assinada, com as regras de GRC aplicadas no banco de dados e trilha de auditoria em cada decisão.
 
-Projeto de portfólio de [Tanilo Barbosa](https://github.com/tanilobarbosa-Cyber), Analista Sênior de Segurança da Informação (GRC, Privacidade, IAM e TPRM), construído com o Claude Code e hospedado só em planos gratuitos.
+Projeto de portfólio de [Tanilo Barbosa](https://github.com/tanilobarbosa-Cyber), Analista Sênior de Segurança da Informação (GRC, Privacidade, IAM e TPRM), construído com o Claude Code e hospedado só em planos gratuitos. Certificações: EXIN ISFS e EXIN PDPF; cursando o PDPP.
 
 > **Só dados sintéticos.** Nenhum fornecedor, documento ou dado real de empregador é usado neste repositório ou no app publicado, nem "anonimizado". E-mails de demonstração usam apenas `@example.com`, e o banco recusa outro domínio em dados de demonstração.
+
+## Por que construí
+
+Trabalho com Segurança da Informação há quase 7 anos, primeiro em IAM (consultoria e banco) e hoje com GRC, riscos de terceiros e privacidade em setor regulado. Os problemas que esta plataforma ataca são comuns em qualquer área de GRC: questionário genérico, aceite de risco sem validade e decisão sem rastro.
+
+Este projeto mostra, com código e regra testada, como eu estruturaria esse ciclo. Nada aqui vem de empregador: o método foi escrito a partir de normas públicas (ISO/IEC 27001 e 27036, NIST CSF 2.0, LGPD) e todos os dados são sintéticos.
+
+Três ideias guiam tudo: quem propõe não aprova; a regra é garantida pelo banco, não pela tela; e a IA sugere, mas a decisão de risco fica com uma pessoa.
 
 ![Menu por módulos](docs/screenshots/menu-desktop.png)
 
@@ -164,6 +172,8 @@ Cada framework mostra a data em que a vigência foi conferida e se o crosswalk f
 
 ## Demo por convite
 
+Quer ver a demo? Me chame no [LinkedIn](https://www.linkedin.com/in/tanilobarbosa/) e eu envio o convite. O acesso é só leitura, com MFA, e vence em até 30 dias.
+
 A demo fica publicada, mas só entra quem o admin convida (recrutadores e colegas), num **projeto Supabase separado** com dados só sintéticos:
 
 - O admin convida em **Configuração > Visitantes da demo** (e-mail, nome e dias de acesso). O convite vale 7 dias e é de uso único; a pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA. A mesma tela renova ou encerra o acesso e mostra o último acesso de cada visitante.
@@ -187,6 +197,15 @@ Fluxo de uma mudança:
 5. **Volta atrás:** "Instant Rollback" da Vercel no projeto da demo, ou reverter o PR de promoção.
 
 Segredos são separados por ambiente: a demo só tem as duas variáveis públicas do Supabase, sem chave de IA, de e-mail ou de rotinas agendadas.
+
+## Lições operacionais
+
+Um portfólio de segurança também precisa mostrar como os erros são tratados.
+
+- Configuração salva no ambiente errado: com várias abas abertas, salvei uma configuração no projeto errado. Restaurei o template, rotacionei a senha SMTP do ambiente de homologação e mudei o processo: conferir o projeto antes de salvar e usar links diretos para cada ambiente.
+- Dado real fora do lugar: arquivos com dados pessoais reais (certificados meus) foram removidos do ambiente, com registro na trilha de auditoria.
+- Segredo em print: uma senha de app apareceu num print de tela. Revoguei a senha no Google no mesmo dia, troquei por uma nova marcada como Sensitive na Vercel e passei a descrever o estado ("salvo como Sensitive") em vez de mandar print de segredo.
+- Segredos: guardados num cofre de senhas, com senhas de app separadas por ambiente.
 
 ## Dados de demonstração
 
