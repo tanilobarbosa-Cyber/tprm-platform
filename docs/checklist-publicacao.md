@@ -1,0 +1,30 @@
+# Checklist de segurança antes de tornar o repositório público
+
+Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
+
+## Repositório
+- [x] Histórico do Git varrido: sem chaves (`sb_secret_`, JWT, `AIza`, `sk-`), sem e-mail pessoal nos commits (só `noreply`), sem ref de projeto Supabase.
+- [x] Descrições de PR (1 a 39) varridas: sem segredo, sem e-mail pessoal, sem ref de projeto.
+- [x] Exemplo de URL de homologação trocado por genérico no código.
+- [x] `SECURITY.md` com canal privado de reporte.
+- [x] Dependabot configurado (`.github/dependabot.yml`).
+- [ ] Depois de público: secret scanning e push protection ativos (Settings › Advanced Security).
+- [ ] Depois de público: Private vulnerability reporting ativo.
+- [ ] Depois de público: rulesets em `main` e `release` (PR obrigatório, check da Vercel, sem force push, sem apagar).
+- [ ] "Website" do repositório apontando para a demo, não para a homologação.
+
+## Aplicação
+- [x] Cabeçalhos: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy.
+- [x] Build bloqueado se uma chave secreta for exposta como variável pública.
+- [x] MFA obrigatório, RLS em todas as tabelas, trilha append-only, cadastro fechado por hook.
+- [x] Demo isolada (projeto Supabase e Vercel próprios), só variáveis públicas, visitante só leitura.
+
+## Vercel
+- [ ] Homologação com trava extra: `HML_GATE_PASSWORD` (Sensitive) só no projeto `tprm-platform`; a demo não tem a variável e não muda.
+- [ ] `GEMINI_API_KEY` (e demais segredos) do projeto de homologação como **Sensitive**.
+- [ ] Deployment Protection dos previews ligada (padrão: Vercel Authentication).
+
+## Supabase (homologação e demo)
+- [ ] Security Advisor sem alertas de nível ERROR.
+- [ ] Attack Protection: proteção de senha vazada (se disponível no plano) e rate limits de e-mail/OTP revisados.
+- [ ] Sessão: risco aceito de não ter logout por inatividade (recurso do plano Pro), registrado no SPEC.
