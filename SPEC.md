@@ -19,9 +19,12 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 |---|---|---|
 | `admin` | Tanilo | Tudo, incluindo gerir catálogo de controles e pesos |
 | `analyst` | Tanilo (mesmo login no MVP) | Cadastrar fornecedores, responder questionário, rodar IA, revisar, aprovar nota |
+| `risk_owner` | Pessoa fictícia de negócio | Dono de fornecedor e de risco; assina sempre o aceite dos próprios riscos. Nunca é analista nem admin |
+| `ciso` | CISO fictício | Assina aceite de risco alto; propõe o apetite de risco |
+| `committee` | Comitê ou diretoria fictícios | Assina aceite crítico, de fornecedor crítico ou acima do apetite; aprova o apetite |
 | `viewer` (demo pública) | Visitante anônimo | Só leitura de um conjunto fixo de fornecedores sintéticos com análises pré-processadas. **Nunca** chama a IA |
 
-Separação de funções (SoD) documentada: no MVP um só humano faz análise e aprovação; o log de auditoria registra isso como risco aceito (portfólio de um usuário).
+Separação de funções (SoD) **aplicada no banco** desde a migração 003: quem registra o risco ou pede o aceite não assina; ninguém assina dois níveis do mesmo aceite; quem propõe o apetite não o aprova; admin é papel técnico e não decide risco de negócio (aceite, apetite ou exceção ao veredito). No portfólio, cada papel é um usuário sintético separado (`@example.com`) com MFA.
 
 ## 3. Fluxo e telas
 
@@ -89,7 +92,25 @@ Seis perguntas sim/não: suporta processo essencial; difícil de substituir em a
 
 ### 5.1c Registro de riscos
 
-Risco = probabilidade (1–5) × impacto (1–5). Faixas: 1–4 baixo · 5–9 médio · 10–16 alto · 20–25 crítico. Aceitar risco alto ou crítico exige aprovador diferente de quem registrou (checado no banco por `CHECK` e política RLS) e validade de no máximo 12 meses.
+O registro de riscos é o **núcleo** da plataforma (migração 020): todo risco de TI tem o mesmo método, a mesma alçada e a mesma trilha, e cada módulo é uma **origem** (`tprm` hoje; `privacidade`, `ia`, `vulnerabilidades`, `acessos` depois). Risco de terceiro exige fornecedor; risco sem fornecedor exige dono. Risco não é apagado (encerra-se com status) e não some com o fornecedor.
+
+Risco = probabilidade (1–5) × impacto (1–5). Faixas: 1–4 baixo · 5–9 moderado · 10–16 alto · 20–25 crítico. Categorias (escopo TPCRM, migração 025): segurança, privacidade, continuidade, concentração em terceiro e regulatório; financeiro e reputação não recebem risco novo.
+
+**Aceite de risco (migrações 003, 021, 025, 026):**
+
+| Situação do risco | Quem assina | Validade máxima |
+|---|---|---|
+| Residual 1–9 | Dono do risco | 12 meses |
+| Residual 10–16 | Dono + CISO | 6 meses |
+| Residual 20–25, fornecedor crítico **ou acima do apetite da categoria** | Dono + comitê | 3 meses |
+
+- O pedido exige justificativa e **controles compensatórios e condições**. Rejeitar exige justificativa.
+- **Validade real:** rotina diária (pg_cron, 06:00) vence o aceite e devolve o risco para revisão; assinatura fora da validade é recusada.
+- **Invalidação:** residual que sobe, fornecedor que vira crítico ou apetite que baixa anulam o aceite aberto que não cobre mais o risco.
+- **Carta de aceite:** na última assinatura o banco congela uma carta (snapshot JSON + SHA-256) com risco, apetite, condições, validade, quem pediu e quem assinou cada nível; não é editável nem apagável.
+- Quem pediu, decidiu, assinou, criou ou é dono de risco não pode ser apagado (só desativado).
+
+**Apetite de risco (migração 025):** residual máximo e declaração em texto por categoria, versionados; o CISO propõe, o comitê aprova (nunca quem propôs), revisão anual. Valores iniciais sintéticos.
 
 ### 5.1d Achados e SLA (padrão de mercado: ServiceNow VRM, Prevalent)
 
@@ -224,7 +245,8 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Vercel Hobby é para uso não comercial | Uso como portfólio pessoal, sem cobrança |
 | Resposta do "enviar código" revela se o e-mail é contato cadastrado (403 x 200) | Risco residual aceito: impacto baixo, rate limit do Supabase; tentativas recusadas ficam no log do Auth |
 | Arquivo enviado mas não registrado (ex.: tipo inválido) fica no bucket, inacessível pelo app | Risco aceito; limpeza manual pelo admin no Storage |
-| Um único humano analisa e aprova (sem SoD) | Risco aceito e registrado; papéis separados já existem no modelo de dados |
+| Rotina de vencimento de aceite depende do pg_cron | Se a rotina falhar, a tela já marca o aceite com validade passada como vencido e o banco recusa assinatura fora da validade |
+| Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
 
 ## 8. Critérios de aceite do MVP
 
@@ -248,6 +270,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.20 | 2026-12-06 | Núcleo de riscos com origem por módulo, aceite com validade real e invalidação, apetite por categoria aprovado pelo comitê, carta de aceite congelada, SoD aplicada no banco (seção 2 e 5.1c) |
 | 1.18 | 2026-12-05 | Nomes claros: rating externo, avaliação do questionário, qualidade da evidência e perfil de risco do fornecedor (5.1f); rating externo sem peso no veredito |
 | 1.19 | 2026-12-05 | Questionário respondido no portal logado; Sim/Parcial exigem arquivo de evidência (PDF/PNG/JPG, 5 MB, 3 por pergunta, hash e imutável); ficha do fornecedor mostra avaliação em andamento e aba Avaliações |
 | 1.17 | 2026-12-05 | Scorecard do questionário: nota por resposta + qualidade da evidência, conceito, veredito por faixa, bloqueios, comparação com a nota externa e decisão com exceção aprovada por outra pessoa |

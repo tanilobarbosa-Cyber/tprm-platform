@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.8 · 2026-12-05 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.9 · 2026-12-06 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -10,7 +10,8 @@
 4. **Perfil de risco do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
 5. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
 6. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
-7. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
+7. **Plataforma de riscos em módulos.** O registro de riscos é o núcleo; TPRM, com escopo **TPCRM** (risco cibernético e de privacidade de terceiros), é o primeiro módulo; privacidade e governança de IA vêm depois, como novas origens do mesmo registro, com a mesma alçada e o mesmo apetite.
+8. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
 
 ## Ciclo de vida de TPRM coberto
 
@@ -49,7 +50,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Entrega:** lista, cadastro e edição de fornecedores sintéticos, com dono interno e categoria do serviço; formulário de tiering (SPEC 5.1) que calcula o tier e a data da próxima reavaliação; status do ciclo de vida (`planejado`, `em_due_diligence`, `em_contratacao`, `ativo`, `em_offboarding`, `encerrado`); histórico de mudanças lido do `audit_log`.
 - **Aceite:** o tier é calculado no banco (função SQL), não no navegador; mudar o tier ou o status gera linha de auditoria com antes e depois.
 - **Fornecedor crítico (separado do tier):** o tier mede o **risco** do fornecedor; a marca de **crítico** mede o quanto a empresa **depende** dele. Critérios (SPEC 5.1b): suporta processo essencial, difícil de substituir, sem alternativa ou plano de saída, parada acima do tempo tolerável, trata dado sensível em escala, exigência regulatória (por exemplo "serviço relevante" da CMN 4.893). A marca é sugerida pelo sistema e **confirmada por uma pessoa com justificativa**. Fornecedor crítico exige **plano de saída** (alternativa, prazo de transição, devolução de dados) e **dono executivo**.
-- **Registro de riscos de terceiros:** cada fornecedor tem uma lista de riscos (título, categoria: segurança, privacidade, continuidade, concentração, financeiro, regulatório, reputação), **probabilidade × impacto** (1 a 5) = risco inerente, controles existentes, risco residual, **resposta** (tratar, aceitar, evitar, transferir), dono, prazo e status. Achados da avaliação podem virar risco com um clique.
+- **Registro de riscos de terceiros** (desde a 020, parte do núcleo; ver "Núcleo de riscos"): cada fornecedor tem uma lista de riscos (título, categoria: segurança, privacidade, continuidade, concentração, regulatório; financeiro e reputação ficaram fora do escopo TPCRM na 025), **probabilidade × impacto** (1 a 5) = risco inerente, controles existentes, risco residual, **resposta** (tratar, aceitar, evitar, transferir), dono, prazo e status. Achados da avaliação podem virar risco com um clique.
 - **Aceite de risco com governança:** aceitar risco alto ou crítico exige justificativa, **aprovador diferente de quem registrou** (segregação de funções) e data de validade; ao vencer, o risco volta para revisão.
 - **Matriz de calor** 5×5 da carteira e visão "críticos × risco residual" (crítico com risco alto aparece no topo).
 - **Aceite (I1):** marca de crítico, confirmação, aceite de risco e mudança de resposta geram linha no `audit_log` com antes e depois; quem registrou o risco não consegue aprová-lo (regra no banco, testada).
@@ -119,7 +120,16 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Segurança:** conta de fornecedor separada dos papéis internos; um fornecedor nunca vê outro; desativar o contato revoga o acesso na hora.
 - **Aceite:** fornecedor A não consegue ler nada do fornecedor B (teste de RLS); evidência válida aparece para reuso na reavaliação; evidência vencida não é aceita.
 
+### Núcleo de riscos (entregue: migrações 020, 021, 025 e 026)
+- **020:** registro único com origem por módulo; risco não é apagado nem cai com o fornecedor; página Registro de riscos.
+- **021:** aceite com validade real (rotina diária), invalidação quando o risco piora, rejeição com justificativa, quem assinou não pode ser apagado.
+- **025:** apetite por categoria com declaração, proposto pelo CISO e aprovado pelo comitê, revisão anual; acima do apetite, só o comitê aceita.
+- **026:** Aceites de risco dentro do módulo de riscos e carta de aceite congelada com SHA-256.
+- **Próximo:** fila de candidatos a risco (aceitar, fundir ou descartar) quando a privacidade virar a segunda origem; tela para registrar risco sem fornecedor.
+
 ### I2b — Módulo de privacidade (LGPD): ROPA, triagem de RIPD e incidentes · *Due diligence e contratação*
+> Ajuste de 2026-12-06: o I2b deixa de ser só "privacidade que toca o fornecedor" e vira a porta de entrada do módulo de privacidade, que alimenta o núcleo de riscos. A triagem de RIPD passa a usar os critérios do **art. 4º da Resolução CD/ANPD 2/2022**, não os do GDPR/WP248.
+
 Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
 
 **a) ROPA ligado ao fornecedor (art. 37 LGPD; art. 30 GDPR)**
