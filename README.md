@@ -202,8 +202,9 @@ Segredos são separados por ambiente: a demo só tem as duas variáveis pública
 
 Um portfólio de segurança também precisa mostrar como os erros são tratados.
 
-- Configuração salva no ambiente errado: com várias abas abertas, salvei uma configuração no projeto errado. Restaurei o template, rotacionei a senha SMTP de produção e mudei o processo: conferir o projeto antes de salvar e usar links diretos para cada ambiente.
+- Configuração salva no ambiente errado: com várias abas abertas, salvei uma configuração no projeto errado. Restaurei o template, rotacionei a senha SMTP do ambiente de homologação e mudei o processo: conferir o projeto antes de salvar e usar links diretos para cada ambiente.
 - Dado real fora do lugar: arquivos com dados pessoais reais (certificados meus) foram removidos do ambiente, com registro na trilha de auditoria.
+- Segredo em print: uma senha de app apareceu num print de tela. Rotacionei antes de qualquer uso e a variável passou a ser marcada como Sensitive na Vercel.
 - Segredos: guardados num cofre de senhas, com senhas de app separadas por ambiente.
 
 ## Dados de demonstração
