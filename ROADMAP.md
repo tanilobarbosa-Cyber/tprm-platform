@@ -247,9 +247,14 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Entrega:** `docs/REPRODUZIR.md` com o passo a passo de fork → Supabase → Vercel → migrações → primeiro admin; modelos (`templates/`) de controles, pesos, faixas de conceito, perguntas de tiering e cláusulas; checklist de segurança para produção (região `sa-east-1`, backups, plano pago, SSO, revisão jurídica do uso de IA com dados reais, DPA com o provedor de IA, RIPD).
 - **Aceite:** uma pessoa sem acompanhamento sobe uma cópia limpa seguindo só o guia (teste com uma conta nova).
 
-### I11 — Demo pública e publicação
-- **Entrega:** `/demo` só leitura com dados pré-processados (sem chamar a IA), incluindo scorecards e painel; **`docs/SGSI.md` da própria plataforma**: escopo, riscos do app, e uma **SoA da plataforma** (controles da ISO 27001 Anexo A aplicados ou não, com justificativa e ligação para o código e as evidências: MFA, RLS, auditoria, gestão de segredos, incidente 2026-12-05-01); README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
+### I11 — Demo e publicação
+- **Status (06/12/2026):** demo **por convite** entregue no lugar da `/demo` anônima (migrações 027 e 028): projeto Supabase e Vercel separados, papel `visitante` só leitura, convite com validade, MFA e `access_log`. Ambientes e promoção `main` → `release` documentados no README.
+- **Entrega restante:** **`docs/SGSI.md` da própria plataforma**: escopo, riscos do app, e uma **SoA da plataforma** (controles da ISO 27001 Anexo A aplicados ou não, com justificativa e ligação para o código e as evidências: MFA, RLS, auditoria, gestão de segredos, incidente 2026-12-05-01); README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
 - **Aceite:** varredura de segredos no histórico antes de tornar o repositório público; demo funciona sem login.
+
+### I12 — IAM corporativo: SSO e SCIM · *Próximo passo de IAM (não iniciado)*
+- **Entrega:** login único (SSO) por **OIDC** com Microsoft Entra ID e Google Workspace (disponível no Supabase Free); **SAML 2.0** só no plano pago do Supabase, registrado como decisão de custo; papel vindo de grupo do provedor de identidade (sem promoção manual); **SCIM** para criar, mudar de área e desligar pessoas a partir do provedor, substituindo a manutenção manual de "Áreas e pessoas" e disparando o desligamento já existente (transferência de dono, migração 004).
+- **Aceite:** login de usuário sintético pelo provedor com MFA do próprio provedor; desativar no provedor corta o acesso e transfere fornecedores e riscos; MFA local continua obrigatório para contas que não vêm do SSO; tudo na trilha de auditoria.
 
 ## Suíte GRC (depois do TPRM)
 

@@ -171,6 +171,23 @@ A demo fica publicada, mas só entra quem o admin convida (recrutadores e colega
 - O acesso expira sozinho (no máximo 30 dias, renovável com `extend_visitor`), cada sessão fica em `access_log` (só o admin lê) e um visitante não vê o nome dos outros.
 - Nenhuma leitura sem login: as antigas políticas de leitura anônima foram removidas (migração 027).
 
+## Ambientes e promoção (gestão de mudanças)
+
+| Ambiente | Supabase | Vercel | Publica a branch | Para quê |
+|---|---|---|---|---|
+| Desenvolvimento e homologação | `tprm-platform` | `tprm-platform` | `main` | Onde as mudanças entram e são testadas |
+| Produção (demo por convite) | `tprm-demo` | `tprm-demo` | `release` | O que recrutadores e convidados veem |
+
+Fluxo de uma mudança:
+
+1. **Branch e PR** para a `main`, com descrição, testes SQL em `supabase/tests` e build da Vercel verde.
+2. **Homologação:** merge na `main`; a migração roda primeiro no Supabase de homologação e a mudança é testada lá.
+3. **Banco de produção primeiro:** a mesma migração roda no Supabase da demo. As migrações são aditivas, então o código antigo continua funcionando com o banco novo.
+4. **Promoção:** PR de `main` para `release`. O merge publica a demo; o PR é o registro de **o que** foi para produção, **quando** e **por quem**.
+5. **Volta atrás:** "Instant Rollback" da Vercel no projeto da demo, ou reverter o PR de promoção.
+
+Segredos são separados por ambiente: a demo só tem as duas variáveis públicas do Supabase, sem chave de IA, de e-mail ou de rotinas agendadas.
+
 ## Dados de demonstração
 
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
@@ -197,4 +214,4 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 
 ## Status
 
-Em desenvolvimento ativo. Próximos passos: demo pública só leitura, painel de indicadores, módulo de privacidade (ROPA e RIPD) e SoA da própria plataforma.
+Em desenvolvimento ativo. Próximos passos: carga sintética de avaliações, achados, scorecard e cartas de aceite para a demo; painel de indicadores; módulo de privacidade (ROPA e RIPD); SoA da própria plataforma; e, em IAM, **SSO (OIDC com Microsoft e Google; SAML no plano pago) e SCIM** para criar e desligar pessoas a partir do provedor de identidade.
