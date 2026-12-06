@@ -166,7 +166,14 @@ export function AppShell({
             {logout}
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-8">
+          {user.role.startsWith("Visitante") && (
+            <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
+              Modo visitante: você vê a demo com dados sintéticos, mas não altera nada. Botões de ação vão recusar.
+            </p>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

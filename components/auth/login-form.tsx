@@ -108,6 +108,11 @@ export function LoginForm() {
         <LockKeyhole className="size-3.5" aria-hidden="true" />
         Conexão protegida · Acesso só para usuários cadastrados
       </p>
+      <p className="mt-3 text-center text-sm">
+        <a href="/visitante/entrar" className="text-primary hover:underline">
+          Recebeu convite para a demo? Entrar com código
+        </a>
+      </p>
     </div>
   );
 }

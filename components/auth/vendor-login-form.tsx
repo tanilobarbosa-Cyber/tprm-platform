@@ -9,8 +9,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
 
-/** Vendor sign-in: one-time code sent by e-mail (no password). Access is decided by the database (vendor_contacts). */
-export function VendorLoginForm() {
+/**
+ * Sign-in with a one-time code sent by e-mail (no password). Used by vendor contacts
+ * and by invited demo visitors. Who may get an account is decided by the database
+ * (Auth Hook, migrations 014 and 027), never by this form.
+ */
+export function VendorLoginForm({
+  title = "Portal do fornecedor",
+  intro = "Informe o e-mail cadastrado pela empresa contratante. Enviaremos um código de acesso.",
+  placeholder = "voce@fornecedor.com",
+  redirectTo = "/fornecedor",
+}: { title?: string; intro?: string; placeholder?: string; redirectTo?: string } = {}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -45,16 +54,16 @@ export function VendorLoginForm() {
       return;
     }
     setCode("");
-    router.replace("/fornecedor");
+    router.replace(redirectTo);
     router.refresh();
   }
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Portal do fornecedor</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         {step === "email"
-          ? "Informe o e-mail cadastrado pela empresa contratante. Enviaremos um código de acesso."
+          ? intro
           : `Se ${email} estiver cadastrado, você recebeu um código. Ele vale por poucos minutos.`}
       </p>
 
@@ -62,7 +71,7 @@ export function VendorLoginForm() {
         <form onSubmit={sendCode} className="mt-8 space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
-            <Input id="email" type="email" required autoComplete="email" placeholder="voce@fornecedor.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input id="email" type="email" required autoComplete="email" placeholder={placeholder} value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           {error && (
             <Alert variant="destructive" role="alert">
