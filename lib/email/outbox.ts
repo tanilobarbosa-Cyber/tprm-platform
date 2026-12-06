@@ -6,7 +6,7 @@ import { createAnonClient } from "@/lib/supabase/anon";
 // Secrets (server only, Vercel > Environment Variables, type Secret):
 //   GMAIL_USER, GMAIL_APP_PASSWORD  - the project Gmail and its app password
 //   OUTBOX_KEY                      - from: select public.rotate_outbox_key();
-//   APP_URL                         - e.g. https://tprm-platform.vercel.app
+//   APP_URL                         - e.g. https://seu-app.vercel.app
 // Missing any of them: nothing is sent (the bell still works).
 
 type Row = { id: string; recipient: string; subject: string; body: string; link: string | null };
