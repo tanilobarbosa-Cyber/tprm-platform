@@ -1,121 +1,191 @@
 # TPRM Platform
 
-Plataforma de gestão de risco de terceiros (Third-Party Risk Management), construída como projeto de portfólio de GRC.
+**Gestão de risco de terceiros (Third-Party Risk Management) de ponta a ponta**, da solicitação de contratação à carta de aceite de risco assinada, com as regras de GRC aplicadas no banco de dados e trilha de auditoria em cada decisão.
 
-> **Só dados sintéticos.** Nenhum fornecedor, documento ou dado real de empregador é usado neste repositório ou no app publicado.
+Projeto de portfólio de [Tanilo Barbosa](https://github.com/tanilobarbosa-Cyber), Analista Sênior de Segurança da Informação (GRC, Privacidade, IAM e TPRM), construído com o Claude Code e hospedado só em planos gratuitos.
 
-## Status
+> **Só dados sintéticos.** Nenhum fornecedor, documento ou dado real de empregador é usado neste repositório ou no app publicado, nem "anonimizado". E-mails de demonstração usam apenas `@example.com`, e o banco recusa outro domínio em dados de demonstração.
 
-v0.2: login com MFA obrigatório, design system e painel inicial (incremento I0). O escopo do MVP está no [`SPEC.md`](SPEC.md) e a ordem de entrega no [`ROADMAP.md`](ROADMAP.md).
+![Menu por módulos](docs/screenshots/menu-desktop.png)
 
-## Telas
+## O problema
 
-| Antes | Depois |
+Em muitas empresas, o TPRM vive em planilhas e e-mails: o questionário é genérico, a evidência "comprova" só porque alguém anexou um PDF, o aceite de risco é um "ok" no e-mail sem validade, e ninguém consegue mostrar ao auditor **quem decidiu o quê, quando e com base em quê**.
+
+Esta plataforma mostra como seria um ciclo de TPRM em que:
+
+- o **método** é explícito (tier, severidade, SLA, alçada e apetite são regras escritas e testadas);
+- a **segregação de funções** é aplicada pelo banco, e não pela boa vontade da tela;
+- toda decisão deixa **rastro imutável**;
+- a IA **sugere** e a pessoa **decide**.
+
+## O que a plataforma faz
+
+| Etapa do ciclo | Funcionalidade |
 |---|---|
-| ![Login antes](docs/screenshots/antes-login.png) | ![Login depois](docs/screenshots/depois-login.png) |
+| Planejamento e inventário | Solicitação de contratação, dono automático, cadastro de fornecedores, tier calculado no banco, fornecedor crítico confirmado por pessoa |
+| Due diligence | Biblioteca de controles multi-framework, questionário por tier e setor, portal do fornecedor (link mágico e login por código), evidências em arquivo |
+| Avaliação e decisão | Revisão com checklist, nota externa (de fora para dentro), scorecard quantitativo e qualitativo com exceção governada |
+| Tratamento | Achados com SLA, plano de ação com validação independente, risco alvo e revisão periódica |
+| Núcleo de riscos | Registro único de riscos, apetite por categoria, aceite com alçada e validade, carta de aceite congelada |
+| Transversal | Notificações e e-mail, trilha de auditoria append-only, menu por módulos (Fornecedores, Privacidade, Riscos, Configuração) |
 
-| Cadastro do MFA | Verificação (modo escuro) | Painel |
-|---|---|---|
-| ![MFA](docs/screenshots/depois-mfa-cadastro.png) | ![MFA escuro](docs/screenshots/depois-mfa-verificacao-escuro.png) | ![Painel](docs/screenshots/depois-painel.png) |
-
-Prints gerados com dados sintéticos (QR code de demonstração, usuário "Admin Sintético").
-
-### I1: fornecedores, tiering, críticos e registro de riscos
+### Fornecedores, tiering e dono automático
 
 | Lista de fornecedores | Detalhe com matriz 5×5 |
 |---|---|
 | ![Fornecedores](docs/screenshots/i1-fornecedores.png) | ![Detalhe](docs/screenshots/i1-fornecedor-detalhe.png) |
 
-- **Tier calculado no banco** (trigger), nunca no navegador; próxima reavaliação por tier.
-- **Fornecedor crítico** separado do tier: o sistema sugere, uma pessoa confirma com justificativa (quem e quando ficam gravados).
-- **Registro de riscos** com probabilidade × impacto inerente e residual (o residual nunca passa o inerente).
-- **Aceite de risco com segregação de funções**: quem registrou o risco ou pediu o aceite não decide; validade de no máximo 12 meses; só o aceite aprovado muda o risco para "aceito". Regras no banco, testadas.
-- **Dados de demonstração** em `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios, e-mails só em `@example.com` (o banco recusa outro domínio em dados demo), botão de limpeza só para admin.
-
-### Matriz de alçada para aceite de risco
-
-| Fila do aprovador | Aceite com dois níveis |
+| Solicitação de contratação | Dono transferido no desligamento |
 |---|---|
-| ![Aprovações](docs/screenshots/i1b-aprovacoes.png) | ![Alçada](docs/screenshots/i1b-aceite-alcada.png) |
+| ![Solicitações](docs/screenshots/i1c-solicitacoes.png) | ![Dono transferido](docs/screenshots/i1c-dono-transferido.png) |
 
-| Risco residual | Quem aprova | Validade máxima |
-|---|---|---|
-| Baixo / moderado (1–9) | Dono do risco | 12 meses |
-| Alto (10–16) | Dono do risco + CISO | 6 meses |
-| Crítico (20–25) ou fornecedor crítico | Dono do risco + comitê/diretoria | 3 meses |
+- **Toda contratação começa numa solicitação.** Quem pede vira o dono de negócio do fornecedor; se não puder ser dono, o gestor da área assume. Cada risco novo herda o dono do fornecedor.
+- **Tier calculado no banco** (trigger), nunca no navegador, com próxima reavaliação por tier.
+- **Fornecedor crítico** é separado do tier: o sistema sugere e uma pessoa confirma com justificativa.
+- **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
-O banco calcula os níveis exigidos, confere o papel e a propriedade do risco, impede que quem registrou ou pediu assine, impede a mesma pessoa em dois níveis, e grava cada assinatura (que não pode ser editada nem apagada) na trilha de auditoria.
-
-## Stack
-
-- Next.js (App Router) na Vercel (plano Hobby)
-- Tailwind CSS + componentes no padrão shadcn/ui, ícones Lucide, fonte Geist; modo claro e escuro pelo sistema; acessibilidade WCAG 2.2 AA (Lighthouse 100)
-- Supabase (Postgres, Auth, Storage) no plano Free
-- API do Gemini (nível gratuito), com código preparado para trocar de modelo
-
-### Dono automático: solicitação, área e desligamento
-
-| Solicitação de contratação | Áreas e pessoas |
-|---|---|
-| ![Solicitações](docs/screenshots/i1c-solicitacoes.png) | ![Áreas](docs/screenshots/i1c-areas-pessoas.png) |
-
-| Dono transferido no fornecedor | Filtro "dono pendente" |
-|---|---|
-| ![Dono transferido](docs/screenshots/i1c-dono-transferido.png) | ![Dono pendente](docs/screenshots/i1c-dono-pendente.png) |
-
-- **Toda contratação começa numa solicitação.** Quem pede vira o dono de negócio do fornecedor; se não puder ser dono, o gestor da área assume.
-- **Cada risco novo herda o dono do fornecedor.** Analista e admin nunca são donos (separação entre quem avalia e quem decide).
-- **Trocar dono exige justificativa**, gravada na trilha de auditoria.
-- **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos abertos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
-- Áreas e gestores são mantidos pelo admin aqui; numa empresa real viriam do provedor de identidade (SCIM).
-
-### I2: biblioteca de controles multi-framework e questionário
+### Avaliações: biblioteca, questionário e portal do fornecedor
 
 | Biblioteca com crosswalk | Montar questionário |
 |---|---|
 | ![Biblioteca](docs/screenshots/i2-biblioteca.png) | ![Montar](docs/screenshots/i2-montar-questionario.png) |
 
-- **37 controles com texto próprio** mapeados para **183 requisitos de 12 frameworks**: ISO/IEC 27001:2022, 27701, 27036 e 42001, NIST CSF 2.0, NIST SP 800-161, NIST AI RMF, CIS Controls 8.1, CSA CCM/CAIQ v4, SOC 2, LGPD e Resolução CMN 4.893 (com a 5.274/2025).
-- **Crosswalk com status de revisão:** NIST CSF 2.0, LGPD e CMN 4.893 foram conferidos no texto oficial; nos demais (normas pagas ou protegidas) a tela avisa "crosswalk do autor, sujeito a revisão".
-- **Uma pergunta, vários frameworks:** o questionário junta os controles sem repetir pergunta (ex.: ISO 27001 + CMN 4.893 + LGPD em tier 2 SaaS = 32 perguntas no lugar de 77).
-- **Profundidade por tier** (tier 3 só o essencial) e filtro por tipo de solução (perguntas de IA só para fornecedor de IA).
-- **Cobertura por framework** calculada no banco; o questionário salvo fica congelado, mesmo se a biblioteca mudar.
-- **Direitos autorais:** ISO, SOC 2 e CIS aparecem só pelo ID e por um título curto nosso. Um teste roda antes de todo build e bloqueia o deploy se encontrar trecho típico de norma protegida (`npm run check:copyright`).
-- Fonte da biblioteca: `scripts/library_data.py` gera `supabase/library/biblioteca.sql` e os modelos `templates/controles.csv` e `templates/mapeamentos.csv`.
-
-### I2a: envio ao fornecedor e acompanhamento
-
-| Acompanhamento | Portal do fornecedor (sem login, pelo link) |
+| Acompanhamento | Portal do fornecedor |
 |---|---|
 | ![Acompanhamento](docs/screenshots/i2a-acompanhamento.png) | ![Portal](docs/screenshots/i2a-portal-fornecedor.png) |
 
-- **Link mágico por avaliação:** token aleatório de 244 bits guardado **só como hash SHA-256**; expira no fim do prazo; reenviar gera outro e invalida o anterior; cancelar ou iniciar a revisão revoga. O link aparece uma única vez para o analista (cookie httpOnly de 2 minutos, nunca na URL do painel).
-- **Fornecedor sem conta e sem acesso a tabelas:** só chama três funções do banco que conferem o token; link errado, vencido ou antigo dá a mesma resposta ("inválido ou expirado").
-- **Regras no banco:** Sim/Parcial exigem evidência, N/A exige justificativa técnica, só envia com tudo respondido; prazo mínimo de 3 dias; prorrogar e cancelar exigem justificativa. Página do portal com `Referrer-Policy: no-referrer`, `noindex` e sem cache.
-- **Acompanhamento:** status (não enviado, enviado, em andamento, vencido, respondido, em revisão, concluído), % respondido, dias de atraso, filtros por status e tier.
-- Próximos: anexar arquivos de evidência, lembretes automáticos por e-mail e portal persistente do fornecedor com cofre de evidências (I2c).
+- **Uma pergunta, vários frameworks:** o questionário junta controles sem repetir pergunta (ex.: ISO 27001 + CMN 4.893 + LGPD em tier 2 SaaS = 32 perguntas no lugar de 77). O questionário salvo fica congelado, mesmo se a biblioteca mudar.
+- **Profundidade por tier e por setor:** o setor da empresa (financeiro, pagamentos, energia, saúde, seguros, telecom) e as marcações do fornecedor (cartão, OT/SCADA, saúde, nuvem relevante) puxam as normas certas.
+- **Portal do fornecedor:** link mágico com token de 244 bits guardado só como hash SHA-256, ou login por código enviado ao e-mail. O fornecedor não acessa tabelas, só funções que filtram pela própria empresa.
+- **Regras no banco:** Sim/Parcial exigem evidência, N/A exige justificativa técnica, prazo mínimo de 3 dias, prorrogar e cancelar exigem justificativa.
+- **Nota externa:** análise de fora para dentro (e-mail, TLS, cabeçalhos, superfície, DNSSEC), com rodada semanal automática, comparada com o que o fornecedor declarou.
+- **Scorecard:** nota do questionário com pesos por domínio, divergência entre declarado e externo, e exceção ao veredito que só quem tem alçada aprova.
 
-### Biblioteca v3: regulação por setor
+### Achados e plano de ação
 
-| Setor da empresa na Biblioteca | Normas sugeridas no questionário |
+- Ao concluir a revisão, cada resposta "Não" ou "Parcial" vira um **achado** com severidade calculada pelo peso do controle e pelo tier.
+- **Prazo pelo SLA da severidade** (crítico 15 dias, alto 30, moderado 90, baixo 180). O prazo só muda por prorrogação com motivo.
+- **Plano de ação:** quem envia a evidência ou é dono da ação **não a valida**. A validação exige checklist e parecer, e o achado só encerra com ação validada.
+- O fornecedor vê só título, prazo e status das ações dele no portal, nunca a descrição do achado, os riscos ou as notas internas.
+
+### Núcleo de riscos: apetite, alçada e carta de aceite
+
+| Fila do aprovador | Aceite com dois níveis |
 |---|---|
-| ![Setor](docs/screenshots/v3-setor-biblioteca.png) | ![Sugestão](docs/screenshots/v3-sugestao-questionario.png) |
+| ![Aprovações](docs/screenshots/i1b-aprovacoes.png) | ![Alçada](docs/screenshots/i1b-aceite-alcada.png) |
 
-- **Pacote por setor:** o admin escolhe o setor da empresa (financeiro, pagamentos, energia, saúde, seguros, telecom), com motivo obrigatório e registro na trilha de auditoria. O questionário já vem com as normas do setor marcadas.
-- **Marcações do fornecedor:** dados de cartão, rede de operação (OT/SCADA), dados de saúde e serviço relevante de nuvem puxam o restante (ex.: cartão puxa o PCI DSS, OT puxa a rotina do ONS).
-- **Normas novas:** Resolução BCB 85/2021 (com BCB 448/2025), PCI DSS 4.0.1 (só IDs), ANEEL REN 964/2021, ONS RO-CB.BR.01, Circular SUSEP 638/2021 (com Res. Susep 90/2026), ANATEL 740/2020 (com 767/2024), CFM 1.821/2007 e HIPAA como referência; mais LGPD art. 11 e CMN 4.893 art. 15.
-- **Data de conferência:** cada framework mostra quando a vigência foi conferida na fonte, e se os IDs foram conferidos no texto oficial ou são crosswalk do autor.
+| Risco residual | Quem assina | Validade máxima |
+|---|---|---|
+| 1–9 | Dono do risco | 12 meses |
+| 10–16 | Dono + CISO | 6 meses |
+| 20–25, fornecedor crítico **ou acima do apetite da categoria** | Dono + comitê | 3 meses |
 
-## Segurança desde o início
+- **Registro único de riscos:** cada módulo (TPRM hoje; privacidade, IA e acessos depois) é uma origem do mesmo registro, com o mesmo método (probabilidade × impacto, inerente, residual e alvo).
+- **Apetite de risco por categoria**, versionado: o CISO propõe e o comitê aprova (nunca quem propôs).
+- **Aceite com validade real:** uma rotina diária vence o aceite e devolve o risco para revisão. Residual que sobe, fornecedor que vira crítico ou apetite que baixa anulam o aceite que não cobre mais o risco.
+- **Carta de aceite congelada:** na última assinatura o banco gera um snapshot JSON com SHA-256 (risco, apetite, condições, validade, quem pediu e quem assinou cada nível), que não pode ser editado nem apagado.
 
-- Segredos só em variáveis de ambiente da Vercel; `.env*` fica fora do Git (ver `.gitignore`), e `.env.example` lista só os nomes.
-- Cabeçalhos de segurança HTTP aplicados em todas as rotas (`next.config.ts`).
-- Push protection do GitHub ativo para barrar commits com chaves.
-- Integrações com mínimo privilégio (Claude GitHub App limitado a este repositório).
+### Login com MFA e menu por módulos
+
+| Login | MFA obrigatório (modo escuro) | Menu no celular |
+|---|---|---|
+| ![Login](docs/screenshots/depois-login.png) | ![MFA](docs/screenshots/depois-mfa-verificacao-escuro.png) | ![Menu no celular](docs/screenshots/menu-celular.png) |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  U[Usuário interno<br/>senha + MFA TOTP] --> V[Next.js na Vercel<br/>App Router, rotas de servidor]
+  F[Fornecedor<br/>link mágico ou código por e-mail] --> V
+  V -->|chave publicável + JWT do usuário| S[(Supabase Postgres<br/>RLS, triggers, funções)]
+  V --> ST[Supabase Storage<br/>bucket privado de evidências]
+  V -->|só no servidor| G[API do Gemini<br/>nível gratuito]
+  C[Vercel Cron] --> V
+  P[pg_cron] --> S
+  V -->|SMTP, fila no banco| E[E-mail]
+```
+
+| Camada | Tecnologia |
+|---|---|
+| Front e back-end | Next.js (App Router) na Vercel Hobby; Tailwind CSS e componentes no padrão shadcn/ui; modo claro e escuro; acessibilidade WCAG 2.2 AA |
+| Banco, autenticação e arquivos | Supabase Free (Postgres, Auth com MFA, Storage) |
+| Regras de negócio | No Postgres: RLS, triggers e funções `security definer` com testes SQL em `supabase/tests` |
+| Rotinas | `pg_cron` (vencimento de aceite) e Vercel Cron (fila de e-mail e nota externa semanal) |
+| IA | API do Gemini no nível gratuito, atrás de uma interface única para trocar de modelo |
+
+**Por que as regras ficam no banco:** a tela pode ser contornada, o banco não. Tier, SLA, alçada, segregação de funções, validade do aceite e imutabilidade da trilha são aplicados por triggers e funções, então valem para qualquer cliente que fale com a API.
+
+## Decisões de segurança
+
+| Controle | Como foi feito |
+|---|---|
+| Autenticação forte | MFA TOTP obrigatório (AAL2) para usuários internos |
+| Autorização | RLS em todas as tabelas, políticas por papel; o fornecedor não tem acesso direto a tabelas |
+| Segregação de funções | No banco: quem registra o risco ou pede o aceite não assina; ninguém assina dois níveis; quem propõe o apetite não aprova; quem envia a evidência não valida; admin não decide risco de negócio |
+| Mínimo privilégio de chaves | Só a chave publicável no navegador; o servidor **não tem** a chave `service_role`; a fila de e-mail usa uma chave própria cujo hash fica no banco |
+| Segredos | Só em variáveis de ambiente da Vercel (tipo Secret); `.env*` fora do Git; `.env.example` lista só os nomes; push protection do GitHub ativo; build bloqueado se uma chave secreta for exposta como variável pública |
+| Cadastro fechado | Auth Hook recusa criação de conta que não seja contato ativo de fornecedor ou e-mail liberado pelo admin |
+| Evidências | Bucket privado, tipo real checado pelos primeiros bytes, SHA-256 gravado, arquivo imutável, download só por link assinado de 60 segundos |
+| Tokens do portal | Só o hash SHA-256 é guardado; expiram; reenviar revoga o anterior; resposta igual para link errado, vencido ou antigo |
+| Cabeçalhos HTTP | HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; portal com `no-referrer`, `noindex` e sem cache |
+| IA | Só no servidor, com rate limit; evidência tratada como dado (proteção contra prompt injection); saída validada por schema; a IA nunca define a nota final |
+| Direitos autorais | ISO, SOC 2, CIS e PCI aparecem só por ID e título próprio; `npm run check:copyright` roda antes de todo build e bloqueia o deploy |
+
+### Trilha de auditoria
+
+- `audit_log` **append-only**: triggers gravam o antes e o depois de cada mudança, e ninguém tem `UPDATE` ou `DELETE` na tabela, nem o admin.
+- Trocar dono, mudar severidade, prorrogar prazo, validar ação, aprovar exceção e assinar aceite exigem justificativa, que vai para a trilha.
+- Assinaturas e cartas de aceite não podem ser editadas nem apagadas. Quem pediu, decidiu ou assinou não pode ser apagado, só desativado.
+- O portal do fornecedor aparece na trilha como `fornecedor_portal`, separado dos usuários internos.
+
+### Riscos aceitos e registrados
+
+| Risco | Decisão |
+|---|---|
+| Nível gratuito do Gemini pode usar as entradas para melhorar produtos do Google | Aceitável **só** porque os dados são sintéticos |
+| Supabase Free sem backup e com pausa após 7 dias sem uso | Migrações e seeds recriam tudo |
+| Região `us-east-1` | Ok para dados sintéticos; com dado real seria `sa-east-1` e análise de transferência internacional (LGPD art. 33) |
+| Sem logout por inatividade | Recurso do Supabase Pro; sessão com expiração fixa |
+| Remetente Gmail pode cair no spam | Domínio próprio com SPF, DKIM e DMARC fica para uma versão empresarial |
+
+A lista completa está na seção 7 do [`SPEC.md`](SPEC.md).
+
+## Frameworks de referência
+
+A biblioteca tem **37 controles com texto próprio** mapeados para **183 requisitos** de frameworks e regulações:
+
+- **Segurança e terceiros:** ISO/IEC 27001:2022, 27036, NIST CSF 2.0, NIST SP 800-161, CIS Controls 8.1, CSA CCM/CAIQ v4, SOC 2
+- **Privacidade:** LGPD, ISO/IEC 27701
+- **IA:** ISO/IEC 42001, NIST AI RMF
+- **Setoriais (Brasil):** Resolução CMN 4.893 (com a 5.274/2025), BCB 85/2021, PCI DSS 4.0.1, ANEEL REN 964/2021, ONS RO-CB.BR.01, SUSEP 638/2021, ANATEL 740/2020, CFM 1.821/2007; HIPAA como referência
+
+Cada framework mostra a data em que a vigência foi conferida e se o crosswalk foi conferido no texto oficial (NIST CSF 2.0, LGPD e CMN 4.893) ou é do autor, sujeito a revisão.
+
+## Dados de demonstração
+
+- `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
+- `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, admin), para mostrar a segregação de funções na prática.
+- Botão de limpeza dos dados de demonstração, só para admin.
 
 ## Rodar localmente
+
+1. Crie um projeto no Supabase e rode, em ordem, as migrações de `supabase/migrations`, depois `supabase/library/biblioteca.sql` e os seeds de `supabase/seed`.
+2. Copie `.env.example` para `.env.local` e preencha com os valores do seu projeto (nunca faça commit desse arquivo).
+3. Rode:
 
 ```bash
 npm install
 npm run dev
 ```
+
+Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no SQL Editor (regras do banco).
+
+## Documentação
+
+- [`SPEC.md`](SPEC.md): escopo, papéis, critérios de risco, controles de segurança e riscos aceitos.
+- [`ROADMAP.md`](ROADMAP.md): incrementos entregues e próximos (privacidade, KPIs e KRIs, IA de apoio, contratação, offboarding).
+
+## Status
+
+Em desenvolvimento ativo. Próximos passos: demo pública só leitura, painel de indicadores, módulo de privacidade (ROPA e RIPD) e SoA da própria plataforma.
