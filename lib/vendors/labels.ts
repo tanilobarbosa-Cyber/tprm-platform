@@ -138,6 +138,7 @@ export const ROLE_LABEL: Record<string, string> = {
   risk_owner: "Dono de risco",
   ciso: "CISO",
   committee: "Comitê / diretoria",
+  visitante: "Visitante (só leitura)",
 };
 
 export const APPROVAL_LEVEL: Record<string, string> = {

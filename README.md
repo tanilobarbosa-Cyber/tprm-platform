@@ -153,7 +153,7 @@ A lista completa está na seção 7 do [`SPEC.md`](SPEC.md).
 
 ## Frameworks de referência
 
-A biblioteca tem **37 controles com texto próprio** mapeados para **183 requisitos** de frameworks e regulações:
+A biblioteca tem **41 controles com texto próprio** mapeados para **237 requisitos** de 20 frameworks e regulações:
 
 - **Segurança e terceiros:** ISO/IEC 27001:2022, 27036, NIST CSF 2.0, NIST SP 800-161, CIS Controls 8.1, CSA CCM/CAIQ v4, SOC 2
 - **Privacidade:** LGPD, ISO/IEC 27701
@@ -161,6 +161,15 @@ A biblioteca tem **37 controles com texto próprio** mapeados para **183 requisi
 - **Setoriais (Brasil):** Resolução CMN 4.893 (com a 5.274/2025), BCB 85/2021, PCI DSS 4.0.1, ANEEL REN 964/2021, ONS RO-CB.BR.01, SUSEP 638/2021, ANATEL 740/2020, CFM 1.821/2007; HIPAA como referência
 
 Cada framework mostra a data em que a vigência foi conferida e se o crosswalk foi conferido no texto oficial (NIST CSF 2.0, LGPD e CMN 4.893) ou é do autor, sujeito a revisão.
+
+## Demo por convite
+
+A demo fica publicada, mas só entra quem o admin convida (recrutadores e colegas), num **projeto Supabase separado** com dados só sintéticos:
+
+- `select public.invite_visitor('pessoa@empresa.com', 'Nome', 30);` libera o e-mail por 7 dias (uso único). A pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA.
+- O papel `visitante` lê tudo que um membro lê e **não altera nada**: um trigger em todas as tabelas recusa qualquer escrita, mesmo dentro de funções do banco.
+- O acesso expira sozinho (no máximo 30 dias, renovável com `extend_visitor`), cada sessão fica em `access_log` (só o admin lê) e um visitante não vê o nome dos outros.
+- Nenhuma leitura sem login: as antigas políticas de leitura anônima foram removidas (migração 027).
 
 ## Dados de demonstração
 

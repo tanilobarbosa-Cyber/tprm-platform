@@ -15,11 +15,15 @@ export async function requireStaff() {
     .eq("user_id", claims.sub)
     .maybeSingle();
 
+  const role = (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | "visitante" | undefined) ?? null;
+  // Invite-only demo: each visitor session is logged (append-only, 30 min window, admin reads).
+  if (role === "visitante") await supabase.rpc("log_access");
+
   return {
     supabase,
     userId: claims.sub as string,
     name: (profile?.display_name as string | undefined) ?? "usuário",
-    role: (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | undefined) ?? null,
+    role,
   };
 }
 
@@ -94,6 +98,7 @@ export function friendlyDbError(message: string | undefined): string {
     "Esta decisão",
     "Faixas de",
     "Somente membros",
+    "Somente leitura",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

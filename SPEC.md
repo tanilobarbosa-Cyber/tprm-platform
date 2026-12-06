@@ -22,7 +22,7 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 | `risk_owner` | Pessoa fictícia de negócio | Dono de fornecedor e de risco; assina sempre o aceite dos próprios riscos. Nunca é analista nem admin |
 | `ciso` | CISO fictício | Assina aceite de risco alto; propõe o apetite de risco |
 | `committee` | Comitê ou diretoria fictícios | Assina aceite crítico, de fornecedor crítico ou acima do apetite; aprova o apetite |
-| `viewer` (demo pública) | Visitante anônimo | Só leitura de um conjunto fixo de fornecedores sintéticos com análises pré-processadas. **Nunca** chama a IA |
+| `visitante` (demo por convite, migração 027) | Pessoa convidada pelo admin | Só leitura de tudo que um membro lê, no **projeto de demo separado** (só seeds sintéticos). Convite de uso único, acesso de no máximo 30 dias, MFA obrigatório, cada sessão registrada em `access_log`. Não escreve em nenhuma tabela (trigger em todas) e não vê o nome de outros visitantes. Sem acesso anônimo |
 
 Separação de funções (SoD) **aplicada no banco** desde a migração 003: quem registra o risco ou pede o aceite não assina; ninguém assina dois níveis do mesmo aceite; quem propõe o apetite não o aprova; admin é papel técnico e não decide risco de negócio (aceite, apetite ou exceção ao veredito). No portfólio, cada papel é um usuário sintético separado (`@example.com`) com MFA.
 
@@ -246,6 +246,8 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Resposta do "enviar código" revela se o e-mail é contato cadastrado (403 x 200) | Risco residual aceito: impacto baixo, rate limit do Supabase; tentativas recusadas ficam no log do Auth |
 | Arquivo enviado mas não registrado (ex.: tipo inválido) fica no bucket, inacessível pelo app | Risco aceito; limpeza manual pelo admin no Storage |
 | Rotina de vencimento de aceite depende do pg_cron | Se a rotina falhar, a tela já marca o aceite com validade passada como vencido e o banco recusa assinatura fora da validade |
+| Visitante da demo vê telas com botões de ação | Aceito: o banco recusa toda escrita de visitante (trigger por tabela) e a tela mostra o aviso "Modo visitante". Tabela nova precisa do mesmo trigger (lembrar em cada migração) |
+| Código de login do visitante depende do SMTP configurado no Supabase Auth do projeto de demo | Sem SMTP próprio o Supabase só envia para membros da equipe; configurar o Gmail do projeto (senha de app) no Auth do projeto de demo |
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
 
 ## 8. Critérios de aceite do MVP
