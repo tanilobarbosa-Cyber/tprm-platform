@@ -99,6 +99,11 @@ export function friendlyDbError(message: string | undefined): string {
     "Faixas de",
     "Somente membros",
     "Somente leitura",
+    "Acesso de visitante",
+    "Este e-mail já tem conta",
+    "Já existe convite",
+    "Este e-mail é de contato",
+    "Visitante não encontrado",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
