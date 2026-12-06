@@ -80,6 +80,7 @@ export function friendlyDbError(message: string | undefined): string {
     "Risco sem fornecedor",
     "Risco não é apagado",
     "Categoria fora do escopo",
+    "Informe os controles compensatórios",
     "Já existe proposta",
     "Esta proposta",
     "Apetite de risco",

@@ -134,6 +134,7 @@ export async function requestAcceptance(vendorId: string, riskId: string, fd: Fo
   const { error } = await supabase.from("risk_acceptances").insert({
     risk_id: riskId,
     justification: text(fd, "justification", 2000),
+    compensating_controls: text(fd, "compensating_controls", 2000),
     valid_until: text(fd, "valid_until", 10),
   });
   if (error) {
