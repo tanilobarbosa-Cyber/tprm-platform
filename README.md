@@ -166,7 +166,7 @@ Cada framework mostra a data em que a vigência foi conferida e se o crosswalk f
 
 A demo fica publicada, mas só entra quem o admin convida (recrutadores e colegas), num **projeto Supabase separado** com dados só sintéticos:
 
-- `select public.invite_visitor('pessoa@empresa.com', 'Nome', 30);` libera o e-mail por 7 dias (uso único). A pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA.
+- O admin convida em **Configuração > Visitantes da demo** (e-mail, nome e dias de acesso). O convite vale 7 dias e é de uso único; a pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA. A mesma tela renova ou encerra o acesso e mostra o último acesso de cada visitante.
 - O papel `visitante` lê tudo que um membro lê e **não altera nada**: um trigger em todas as tabelas recusa qualquer escrita, mesmo dentro de funções do banco.
 - O acesso expira sozinho (no máximo 30 dias, renovável com `extend_visitor`), cada sessão fica em `access_log` (só o admin lê) e um visitante não vê o nome dos outros.
 - Nenhuma leitura sem login: as antigas políticas de leitura anônima foram removidas (migração 027).

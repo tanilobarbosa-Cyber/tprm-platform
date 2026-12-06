@@ -17,6 +17,7 @@ import {
   Stamp,
   UserLock,
   Users,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
@@ -69,6 +70,7 @@ const groups: NavGroup[] = [
       { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true },
       { href: "/painel/questionarios", label: "Modelos de questionário", icon: ListChecks, ready: true },
       { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true },
+      { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true },
     ],
   },
 ];
