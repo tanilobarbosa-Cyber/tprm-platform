@@ -429,10 +429,12 @@ export default async function FornecedorPage({
                               <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
                               <form action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
                                 <p className="text-muted-foreground">
-                                  Alçada: {rule.levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")} · validade máxima {rule.months} meses
+                                  Alçada: {rule.levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")} · validade máxima {rule.months} meses. Acima do apetite da categoria, o banco exige o comitê (3 meses).
                                 </p>
                                 <Label htmlFor={`j-${r.id}`} className="text-xs">Justificativa (mín. 20 caracteres)</Label>
                                 <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
+                                <Label htmlFor={`c-${r.id}`} className="text-xs">Controles compensatórios e condições (mín. 20 caracteres)</Label>
+                                <Textarea id={`c-${r.id}`} name="compensating_controls" required minLength={20} maxLength={2000} placeholder="Ex.: contingência manual testada; revisão trimestral; multa contratual" />
                                 <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até</Label>
                                 <Input id={`v-${r.id}`} name="valid_until" type="date" required />
                                 <Button type="submit" size="sm" variant="outline">Enviar para a alçada</Button>
