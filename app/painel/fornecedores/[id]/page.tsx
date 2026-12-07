@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -225,6 +226,7 @@ export default async function FornecedorPage({
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
+          <BackLink href="/painel/fornecedores" label="Voltar para fornecedores" />
           <p className="text-sm text-muted-foreground">
             <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> › {vendor.name}
           </p>

@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -50,6 +51,7 @@ export default async function QuestionarioPage({
     <AppShell active="/painel/questionarios" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
+          <BackLink href="/painel/questionarios" label="Voltar para questionários" />
           <p className="text-sm text-muted-foreground">
             <Link href="/painel/questionarios" className="hover:underline">Questionários</Link> › {q.name}
           </p>

@@ -25,7 +25,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - o **método** é explícito (tier, severidade, SLA, alçada e apetite são regras escritas e testadas);
 - a **segregação de funções** é aplicada pelo banco, e não pela boa vontade da tela;
 - toda decisão deixa **rastro imutável**;
-- a IA **sugere** e a pessoa **decide**.
+- a IA **sugere** e a pessoa **decide** (a análise de evidência por IA é o próximo incremento; hoje quem classifica a evidência é o analista).
 
 ## O que a plataforma faz
 
@@ -108,7 +108,7 @@ flowchart LR
   F[Fornecedor<br/>link mágico ou código por e-mail] --> V
   V -->|chave publicável + JWT do usuário| S[(Supabase Postgres<br/>RLS, triggers, funções)]
   V --> ST[Supabase Storage<br/>bucket privado de evidências]
-  V -->|só no servidor| G[API do Gemini<br/>nível gratuito]
+  V -.->|planejado| G[API do Gemini<br/>nível gratuito, planejado]
   C[Vercel Cron] --> V
   P[pg_cron] --> S
   V -->|SMTP, fila no banco| E[E-mail]
@@ -120,7 +120,7 @@ flowchart LR
 | Banco, autenticação e arquivos | Supabase Free (Postgres, Auth com MFA, Storage) |
 | Regras de negócio | No Postgres: RLS, triggers e funções `security definer` com testes SQL em `supabase/tests` |
 | Rotinas | `pg_cron` (vencimento de aceite) e Vercel Cron (fila de e-mail e nota externa semanal) |
-| IA | API do Gemini no nível gratuito, atrás de uma interface única para trocar de modelo |
+| IA (planejada) | API do Gemini no nível gratuito, atrás de uma interface única para trocar de modelo |
 
 **Por que as regras ficam no banco:** a tela pode ser contornada, o banco não. Tier, SLA, alçada, segregação de funções, validade do aceite e imutabilidade da trilha são aplicados por triggers e funções, então valem para qualquer cliente que fale com a API.
 
@@ -137,7 +137,7 @@ flowchart LR
 | Evidências | Bucket privado, tipo real checado pelos primeiros bytes, SHA-256 gravado, arquivo imutável, download só por link assinado de 60 segundos |
 | Tokens do portal | Só o hash SHA-256 é guardado; expiram; reenviar revoga o anterior; resposta igual para link errado, vencido ou antigo |
 | Cabeçalhos HTTP | HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; portal com `no-referrer`, `noindex` e sem cache |
-| IA | Só no servidor, com rate limit; evidência tratada como dado (proteção contra prompt injection); saída validada por schema; a IA nunca define a nota final |
+| IA (planejada) | Só no servidor, com rate limit; evidência tratada como dado (proteção contra prompt injection); saída validada por schema; a IA nunca define a nota final |
 | Direitos autorais | ISO, SOC 2, CIS e PCI aparecem só por ID e título próprio; `npm run check:copyright` roda antes de todo build e bloqueia o deploy |
 
 ### Trilha de auditoria
@@ -211,6 +211,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
 - `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, admin), para mostrar a segregação de funções na prática.
+- `supabase/seed/demo_ciclo_completo.sql`: o ciclo completo de um fornecedor fictício pelas mesmas funções da tela, com o papel de cada pessoa: questionário, respostas com 4 PDFs sintéticos (`docs/demo/evidencias`), evidência classificada (comprova, só declara, insuficiente, contradiz), nota externa com fatos sintéticos, achados com SLA, correção validada por outra pessoa, scorecard com exceção aprovada pelo comitê e aceite de risco com carta congelada.
 - Botão de limpeza dos dados de demonstração, só para admin.
 
 ## Rodar localmente
@@ -233,4 +234,4 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 
 ## Status
 
-Em desenvolvimento ativo. Próximos passos: carga sintética de avaliações, achados, scorecard e cartas de aceite para a demo; painel de indicadores; módulo de privacidade (ROPA e RIPD); SoA da própria plataforma; e, em IAM, **SSO (OIDC com Microsoft e Google; SAML no plano pago) e SCIM** para criar e desligar pessoas a partir do provedor de identidade.
+Em desenvolvimento ativo. Próximos passos: análise de evidência por IA com revisão humana (I5); painel de indicadores; módulo de privacidade (ROPA e RIPD); SoA da própria plataforma; e, em IAM, **SSO (OIDC com Microsoft e Google; SAML no plano pago) e SCIM** para criar e desligar pessoas a partir do provedor de identidade.
