@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { BackLink } from "@/components/app/back-link";
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { AppShell } from "@/components/app/app-shell";
 import { FlashMessage } from "@/components/vendors/flash";
 import { VendorForm } from "@/components/vendors/vendor-form";
@@ -23,9 +24,8 @@ export default async function NovoFornecedorPage({
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <p className="text-sm text-muted-foreground">
-            <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> › Novo
-          </p>
+          <BackLink href="/painel/fornecedores" label="Voltar para fornecedores" />
+          <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: "Novo fornecedor" }]} />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Novo fornecedor</h1>
           <p className="mt-1 text-sm text-muted-foreground">Use apenas dados fictícios.</p>
         </div>

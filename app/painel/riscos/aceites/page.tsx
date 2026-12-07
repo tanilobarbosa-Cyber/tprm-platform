@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app/app-shell";
@@ -64,6 +65,7 @@ export default async function AceitesPage() {
     <AppShell active="/painel/riscos/aceites" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
+          <Breadcrumbs items={[{ label: "Registro de riscos", href: "/painel/riscos" }, { label: "Aceites de risco" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Aceites de risco</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             O dono do risco assina sempre; o CISO ou o comitê entram conforme a alçada e o apetite. Cada aceite aprovado gera uma carta

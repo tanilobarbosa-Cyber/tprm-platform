@@ -1,6 +1,6 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { FlashMessage } from "@/components/vendors/flash";
@@ -32,10 +32,7 @@ export default async function EditarFornecedorPage({
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <BackLink href={`/painel/fornecedores/${id}`} label="Voltar ao fornecedor" />
-          <p className="text-sm text-muted-foreground">
-            <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> ›{" "}
-            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{data.name}</Link> › Editar
-          </p>
+          <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: data.name, href: `/painel/fornecedores/${id}` }, { label: "Editar" }]} />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Editar fornecedor</h1>
         </div>
         <FlashMessage erro={sp.erro} />

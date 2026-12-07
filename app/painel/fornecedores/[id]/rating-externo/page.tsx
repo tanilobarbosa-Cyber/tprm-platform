@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -100,10 +101,7 @@ export default async function RatingExternoPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <BackLink href={`/painel/fornecedores/${id}`} label="Voltar ao fornecedor" />
-          <p className="text-sm text-muted-foreground">
-            <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> ›{" "}
-            <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Rating externo
-          </p>
+          <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: vendor.name, href: `/painel/fornecedores/${id}` }, { label: "Rating externo" }]} />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Rating externo (de fora para dentro)</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Nota automática da <strong>fachada pública</strong> do fornecedor, no estilo SecurityScorecard e BitSight, calculada só com dados

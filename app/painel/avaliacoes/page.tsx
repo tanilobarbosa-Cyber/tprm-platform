@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app/app-shell";
@@ -69,6 +70,7 @@ export default async function AcompanhamentoPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
+            <Breadcrumbs items={[{ label: "Avaliações" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Acompanhamento</h1>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               Questionários enviados aos fornecedores: prazo, quanto já foi respondido e quem está atrasado.

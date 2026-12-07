@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -81,9 +82,7 @@ export default async function AvaliacaoPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <BackLink href={`/painel/fornecedores/${a.vendor_id}`} label="Voltar ao fornecedor" />
-          <p className="text-sm text-muted-foreground">
-            <Link href="/painel/avaliacoes" className="hover:underline">Acompanhamento</Link> › {v?.name}
-          </p>
+          <Breadcrumbs items={[{ label: "Avaliações", href: "/painel/avaliacoes" }, { label: v?.name ?? "Avaliação" }]} />
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{v?.name}</h1>
             <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", ASSESSMENT_STATUS_CLASS[eff])}>{ASSESSMENT_STATUS[eff]}</span>
