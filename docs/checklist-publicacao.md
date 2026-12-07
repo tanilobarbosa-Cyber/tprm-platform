@@ -10,7 +10,7 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 - [x] Dependabot configurado (`.github/dependabot.yml`).
 - [x] Depois de público: secret scanning e push protection ativos (Settings › Advanced Security).
 - [x] Depois de público: Private vulnerability reporting ativo.
-- [x] Depois de público: rulesets em `main` e `release` (PR obrigatório, check da Vercel, sem force push, sem apagar).
+- [x] Depois de público: rulesets em `main` e `release` (PR obrigatório, sem force push, sem apagar; exigir o check da Vercel fica como melhoria).
 - [x] "Website" do repositório apontando para a demo, não para a homologação.
 
 ## Aplicação
