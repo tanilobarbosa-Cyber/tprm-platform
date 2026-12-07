@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app/app-shell";
@@ -63,6 +64,7 @@ export default async function SolicitacoesPage({
     <AppShell active="/painel/solicitacoes" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
+          <Breadcrumbs items={[{ label: "Solicitações" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Solicitações de contratação</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Toda contratação começa aqui. Quem pede vira o dono de negócio do fornecedor, e cada risco herda esse dono. Se

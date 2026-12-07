@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, Star } from "lucide-react";
@@ -76,6 +77,7 @@ export default async function FornecedoresPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
+            <Breadcrumbs items={[{ label: "Fornecedores" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Fornecedores</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Inventário com tier calculado no banco, marca de crítico e riscos abertos.

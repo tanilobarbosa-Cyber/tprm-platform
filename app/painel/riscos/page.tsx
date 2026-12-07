@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app/app-shell";
@@ -100,6 +101,7 @@ export default async function RiscosPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <Breadcrumbs items={[{ label: "Registro de riscos" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Registro de riscos</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Todos os riscos de TI num só lugar, com o mesmo método (probabilidade × impacto), a mesma matriz de alçada e a mesma trilha.

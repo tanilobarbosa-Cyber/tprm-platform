@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -48,6 +49,7 @@ export default async function VisitorsPage({
     <AppShell active="/painel/visitantes" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
+          <Breadcrumbs items={[{ label: "Visitantes da demo" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Visitantes da demo</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Convide quem pode ver a demo (só leitura, dados sintéticos). A pessoa entra em <strong>/visitante/entrar</strong>{" "}
