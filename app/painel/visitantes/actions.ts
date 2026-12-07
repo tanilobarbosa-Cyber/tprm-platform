@@ -26,17 +26,19 @@ function days(fd: FormData, min: number): number {
 
 export async function inviteVisitor(fd: FormData) {
   const { supabase } = await requireAdmin();
+  const n = days(fd, 1);
   const email = String(fd.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   const name = String(fd.get("name") ?? "").trim().slice(0, 60);
   if (!EMAIL.test(email)) fail("Informe um e-mail válido.");
   if (name.length < 2) fail("Informe o nome que vai aparecer na demo.");
-  const { error } = await supabase.rpc("invite_visitor", { p_email: email, p_name: name, p_days: days(fd, 1) });
+  const { error } = await supabase.rpc("invite_visitor", { p_email: email, p_name: name, p_days: n });
   if (error) {
     console.error("[visitantes] invite", error.message);
     fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
-  redirect(`${PATH}?ok=convite`);
+  // Only the number of days goes in the URL (no e-mail or name), for the copy button.
+  redirect(`${PATH}?ok=convite&dias=${n}`);
 }
 
 /** Renew (1-30 days) or end now (0). The change goes to the audit trail (profiles trigger). */

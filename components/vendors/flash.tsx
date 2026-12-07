@@ -15,7 +15,7 @@ const OK: Record<string, string> = {
   avaliacao: "Avaliação iniciada. O dono de negócio veio da solicitação.",
   recusada: "Solicitação recusada com o motivo registrado.",
   area: "Área salva.",
-  convite: "Convite criado. Mande o endereço da demo para a pessoa: ela entra com o código que chega no e-mail.",
+  convite: "Convite liberado. O sistema não envia e-mail: copie a mensagem abaixo e envie você mesmo.",
   visitante_renovado: "Acesso renovado e registrado na trilha de auditoria.",
   visitante_encerrado: "Acesso encerrado. A pessoa não vê mais nada a partir de agora.",
   gestor: "Gestor da área atualizado.",
