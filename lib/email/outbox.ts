@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import nodemailer from "nodemailer";
+import { isDemoMode } from "@/lib/demo-mode";
 import { createAnonClient } from "@/lib/supabase/anon";
 
 // Sends the notifications outbox (migration 013) through the project's Gmail.
@@ -7,13 +8,14 @@ import { createAnonClient } from "@/lib/supabase/anon";
 //   GMAIL_USER, GMAIL_APP_PASSWORD  - the project Gmail and its app password
 //   OUTBOX_KEY                      - from: select public.rotate_outbox_key();
 //   APP_URL                         - e.g. https://seu-app.vercel.app
-// Missing any of them: nothing is sent (the bell still works).
+// Missing any of them, or DEMO_MODE=1: nothing is sent (the bell still works).
 
 type Row = { id: string; recipient: string; subject: string; body: string; link: string | null };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export async function processOutbox(limit = 20): Promise<{ sent: number; failed: number }> {
+  if (isDemoMode()) return { sent: 0, failed: 0 };
   const { GMAIL_USER, GMAIL_APP_PASSWORD, OUTBOX_KEY, APP_URL } = process.env;
   if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !OUTBOX_KEY || !APP_URL || !/^https:\/\//.test(APP_URL)) {
     return { sent: 0, failed: 0 };

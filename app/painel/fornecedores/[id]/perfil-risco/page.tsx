@@ -265,7 +265,7 @@ export default async function PerfilRiscoPage({
           )}
           <dl className="grid grid-cols-2 gap-2 text-sm">
             <dt className="text-muted-foreground">Tier (inerente)</dt>
-            <dd>{s.tier ? `Tier ${s.tier}` : "–"}{s.is_critical && " · crítico"}</dd>
+            <dd>{s.tier ? `Tier ${s.tier}` : "–"}{s.is_critical && " · fornecedor crítico"}</dd>
             <dt className="text-muted-foreground">Maior risco residual</dt>
             <dd>{s.risk.max_residual ?? "–"}{s.risk.level && ` (${s.risk.level})`}</dd>
             <dt className="text-muted-foreground">Achados abertos</dt>

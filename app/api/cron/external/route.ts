@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isDemoMode } from "@/lib/demo-mode";
 import { collectExternalFacts } from "@/lib/external/scan";
 import { createAnonClient } from "@/lib/supabase/anon";
 
@@ -15,6 +16,8 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
+  // Public demo: no e-mail, no scheduled writes (see lib/demo-mode.ts).
+  if (isDemoMode()) return NextResponse.json({ skipped: "demo", scanned: 0, failed: 0 });
   const key = process.env.SCAN_KEY;
   if (!key) return NextResponse.json({ scanned: 0, failed: 0 });
   const supabase = createAnonClient();
