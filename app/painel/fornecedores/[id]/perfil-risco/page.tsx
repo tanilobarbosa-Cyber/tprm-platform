@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -92,6 +93,7 @@ export default async function PerfilRiscoPage({
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
+          <BackLink href={`/painel/fornecedores/${id}`} label="Voltar ao fornecedor" />
           <p className="text-sm text-muted-foreground">
             <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> ›{" "}
             <Link href={`/painel/fornecedores/${id}`} className="hover:underline">{vendor.name}</Link> › Perfil de risco
