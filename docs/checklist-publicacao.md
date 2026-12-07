@@ -23,6 +23,7 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 - [ ] Homologação com trava extra: `HML_GATE_PASSWORD` (Sensitive) só no projeto `tprm-platform`; a demo não tem a variável e não muda.
 - [ ] `GEMINI_API_KEY` (e demais segredos) do projeto de homologação como **Sensitive**.
 - [ ] Deployment Protection dos previews ligada (padrão: Vercel Authentication).
+- [ ] Demo sem pausa: `CRON_SECRET` (Sensitive, valor aleatório) no projeto `tprm-demo`, para a rotina diária `/api/cron/keepalive` manter o Supabase Free ativo (ele pausa após ~7 dias sem uso). A rotina só chama `risk_level()`, que o anon já executa e não lê tabela: nenhuma chave ou permissão nova.
 
 ## Supabase (homologação e demo)
 - [ ] Security Advisor sem alertas de nível ERROR.
