@@ -4,6 +4,7 @@ import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CopyInviteButton } from "@/components/app/copy-invite-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FlashMessage } from "@/components/vendors/flash";
@@ -44,6 +45,9 @@ export default async function VisitorsPage({
   const admin = role === "admin";
   const { data } = admin ? await supabase.rpc("list_visitors") : { data: [] };
   const visitors = (data ?? []) as Visitor[];
+  // Days of the invite just created (from the redirect); the newest open invite is first in the list.
+  const justDays = sp.ok === "convite" && /^\d{1,2}$/.test(sp.dias ?? "") ? Number(sp.dias) : undefined;
+  const newest = justDays ? visitors.find((v) => v.status === "convite_aberto") : undefined;
 
   return (
     <AppShell active="/painel/visitantes" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -59,6 +63,19 @@ export default async function VisitorsPage({
         </div>
 
         <FlashMessage erro={sp.erro} ok={sp.ok} />
+
+        {admin && newest && (
+          <Card className="border-primary/40 bg-primary/5 p-5">
+            <h2 className="font-semibold">Agora envie o convite você mesmo</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              O sistema não envia e-mail de convite. Copie a mensagem e mande para {newest.display_name} pelo LinkedIn ou pelo
+              Gmail. O único e-mail que a pessoa recebe da plataforma é o código de acesso, quando ela entra.
+            </p>
+            <div className="mt-3">
+              <CopyInviteButton name={newest.display_name} email={newest.email} days={justDays} />
+            </div>
+          </Card>
+        )}
 
         {!admin ? (
           <Card className="p-5 text-sm text-muted-foreground">Somente o admin gerencia visitantes.</Card>
@@ -81,9 +98,9 @@ export default async function VisitorsPage({
                 </div>
                 <Button type="submit">Convidar</Button>
               </form>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Depois de convidar, mande você mesmo o endereço da demo para a pessoa. A plataforma não envia convite por
-                e-mail.
+              <p className="mt-3 text-sm text-muted-foreground">
+                <strong className="text-foreground">O sistema não envia e-mail de convite.</strong> Depois de convidar, copie a
+                mensagem e envie você mesmo pelo LinkedIn ou pelo Gmail.
               </p>
             </Card>
 
@@ -130,8 +147,14 @@ export default async function VisitorsPage({
                                 </form>
                               )}
                             </div>
+                          ) : v.status === "convite_aberto" ? (
+                            <CopyInviteButton
+                              name={v.display_name}
+                              email={v.email}
+                              days={newest && newest.email === v.email ? justDays : undefined}
+                            />
                           ) : (
-                            <span className="text-xs text-muted-foreground">aguardando primeiro acesso</span>
+                            <span className="text-xs text-muted-foreground">convide de novo para liberar</span>
                           )}
                         </td>
                       </tr>

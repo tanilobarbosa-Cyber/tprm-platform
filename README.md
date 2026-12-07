@@ -172,11 +172,11 @@ Cada framework mostra a data em que a vigência foi conferida e se o crosswalk f
 
 ## Demo por convite
 
-Quer ver a demo? Me chame no [LinkedIn](https://www.linkedin.com/in/tanilobarbosa/) e eu envio o convite. O acesso é só leitura, com MFA, e vence em até 30 dias.
+Quer ver a demo? Me chame no [LinkedIn](https://www.linkedin.com/in/tanilobarbosa/) e eu envio o convite pessoalmente, pelo LinkedIn ou por e-mail. O acesso é só leitura, com MFA, e vence em até 30 dias. A plataforma não envia convite: o único e-mail que ela manda é o código de acesso, quando você entra.
 
 A demo fica publicada, mas só entra quem o admin convida (recrutadores e colegas), num **projeto Supabase separado** com dados só sintéticos:
 
-- O admin convida em **Configuração > Visitantes da demo** (e-mail, nome e dias de acesso). O convite vale 7 dias e é de uso único; a pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA. A mesma tela renova ou encerra o acesso e mostra o último acesso de cada visitante.
+- O admin convida em **Configuração > Visitantes da demo** (e-mail, nome e dias de acesso). O convite vale 7 dias e é de uso único; a pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA. O sistema **não envia e-mail de convite**: a tela mostra a mensagem pronta (endereço, prazos, nenhum segredo) para o admin copiar e enviar pelo LinkedIn ou Gmail. A mesma tela renova ou encerra o acesso e mostra o último acesso de cada visitante.
 - O papel `visitante` lê tudo que um membro lê e **não altera nada**: um trigger em todas as tabelas recusa qualquer escrita, mesmo dentro de funções do banco.
 - O acesso expira sozinho (no máximo 30 dias, renovável com `extend_visitor`), cada sessão fica em `access_log` (só o admin lê) e um visitante não vê o nome dos outros.
 - Nenhuma leitura sem login: as antigas políticas de leitura anônima foram removidas (migração 027).

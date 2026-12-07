@@ -265,6 +265,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 ### I12 — IAM corporativo: SSO e SCIM · *Próximo passo de IAM (não iniciado)*
 - **Entrega:** login único (SSO) por **OIDC** com Microsoft Entra ID e Google Workspace (disponível no Supabase Free); **SAML 2.0** só no plano pago do Supabase, registrado como decisão de custo; papel vindo de grupo do provedor de identidade (sem promoção manual); **SCIM** para criar, mudar de área e desligar pessoas a partir do provedor, substituindo a manutenção manual de "Áreas e pessoas" e disparando o desligamento já existente (transferência de dono, migração 004).
+- **Convite automático por e-mail (depois):** hoje o admin envia o convite à mão. A automação fica numa função isolada no servidor, com a chave privilegiada só nela (nunca no app), limite de envio, log de cada envio e o mesmo texto da mensagem copiada; entra junto com SSO e SCIM.
 - **Aceite:** login de usuário sintético pelo provedor com MFA do próprio provedor; desativar no provedor corta o acesso e transfere fornecedores e riscos; MFA local continua obrigatório para contas que não vêm do SSO; tudo na trilha de auditoria.
 
 ## Suíte GRC (depois do TPRM)
