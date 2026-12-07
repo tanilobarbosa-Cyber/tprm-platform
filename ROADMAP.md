@@ -120,6 +120,17 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Segurança:** conta de fornecedor separada dos papéis internos; um fornecedor nunca vê outro; desativar o contato revoga o acesso na hora.
 - **Aceite:** fornecedor A não consegue ler nada do fornecedor B (teste de RLS); evidência válida aparece para reuso na reavaliação; evidência vencida não é aceita.
 
+### I2d — Integrações com o ambiente da empresa e requisitos mínimos · *Due diligence* (planejado, não iniciado)
+Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/propostas/integracoes-requisitos-minimos.md). Escopo escolhido: opção C (integrações + requisitos mínimos + relatório leve).
+- **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (SAP, ServiceNow, ERP), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
+- **A integração de maior risco define** o nível de acesso do tier, o modelo de questionário e os requisitos mínimos que se aplicam (SSO, MFA, autenticação forte na API, TLS, credencial em cofre, entre outros).
+- **Política de requisitos mínimos versionada:** o CISO propõe e o comitê aprova; quem propõe não aprova e o admin técnico não decide (mesmo padrão do apetite de risco, migração 025).
+- **Efeito de cada requisito:** bloqueia, exige exceção (aprovada por outra pessoa, com controle compensatório e validade) ou gera achado com SLA. O gate atua por integração; o fornecedor só vira "vetado" se a integração bloqueada for essencial.
+- **Banco de dados direto é proibido por padrão** (só com exceção do comitê). **Integração não declarada vira achado** e pede reavaliação do tier.
+- **Relatório do fornecedor imprimível** com snapshot e SHA-256, como a carta de aceite; versão interna e versão para o fornecedor.
+- **Entregas previstas:** migração 030 (tipo de integração, `integrations`, `data_flows`), 031 (política de requisitos mínimos), 032 (`evaluate_integration()`, gate e exceção vencida) e a página do relatório.
+- **Aceite:** chave estática de API com dado sensível bloqueia; exceção vencida suspende a integração; tipo marcado sem integração cadastrada não deixa concluir a avaliação; hash do relatório confere com o snapshot.
+
 ### Núcleo de riscos (entregue: migrações 020, 021, 025 e 026)
 - **020:** registro único com origem por módulo; risco não é apagado nem cai com o fornecedor; página Registro de riscos.
 - **021:** aceite com validade real (rotina diária), invalidação quando o risco piora, rejeição com justificativa, quem assinou não pode ser apagado.
