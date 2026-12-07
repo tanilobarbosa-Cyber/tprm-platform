@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -79,6 +80,7 @@ export default async function AvaliacaoPage({
     <AppShell active="/painel/avaliacoes" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
+          <BackLink href={`/painel/fornecedores/${a.vendor_id}`} label="Voltar ao fornecedor" />
           <p className="text-sm text-muted-foreground">
             <Link href="/painel/avaliacoes" className="hover:underline">Acompanhamento</Link> › {v?.name}
           </p>
