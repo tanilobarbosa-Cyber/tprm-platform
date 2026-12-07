@@ -1,3 +1,4 @@
+import { ROLE_LABEL } from "@/lib/vendors/labels";
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/bell";
 import {
@@ -23,7 +24,7 @@ import {
 import { Brand } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean };
+type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean; adminOnly?: boolean };
 type NavGroup = { title?: string; hint?: string; items: NavItem[] };
 
 /**
@@ -70,12 +71,12 @@ const groups: NavGroup[] = [
       { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true },
       { href: "/painel/questionarios", label: "Modelos de questionário", icon: ListChecks, ready: true },
       { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true },
-      { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true },
+      { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true, adminOnly: true },
     ],
   },
 ];
 
-function NavList({ active }: { active: string }) {
+function NavList({ active, isAdmin }: { active: string; isAdmin: boolean }) {
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto p-3">
       {groups.map((g, i) => (
@@ -86,7 +87,7 @@ function NavList({ active }: { active: string }) {
               {g.hint && <span className="font-normal normal-case tracking-normal">· {g.hint}</span>}
             </p>
           )}
-          {g.items.map(({ href, label, icon: Icon, ready }) =>
+          {g.items.filter((i) => isAdmin || !i.adminOnly).map(({ href, label, icon: Icon, ready }) =>
             ready ? (
               <Link
                 key={label}
@@ -128,6 +129,8 @@ export function AppShell({
   logout: React.ReactNode;
   children: React.ReactNode;
 }) {
+  // Menu only: the page and list_visitors() refuse anyone but the admin anyway.
+  const isAdmin = user.role === ROLE_LABEL.admin;
   return (
     <div className="flex min-h-dvh">
       <aside className="hidden w-72 shrink-0 flex-col border-r bg-card md:flex" aria-label="Navegação principal">
@@ -136,7 +139,7 @@ export function AppShell({
             <Brand className="text-sm" />
           </Link>
         </div>
-        <NavList active={active} />
+        <NavList active={active} isAdmin={isAdmin} />
         <div className="border-t p-4 text-xs text-muted-foreground">Ambiente com dados sintéticos</div>
       </aside>
 
@@ -147,7 +150,7 @@ export function AppShell({
               <Menu className="size-5" aria-hidden="true" /> Menu
             </summary>
             <div className="absolute left-0 top-11 z-50 flex max-h-[80dvh] w-72 flex-col rounded-md border bg-card shadow-lg">
-              <NavList active={active} />
+              <NavList active={active} isAdmin={isAdmin} />
             </div>
           </details>
           <Link href="/painel" className="rounded-md md:hidden">

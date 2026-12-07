@@ -147,6 +147,10 @@ begin
     "dnssec": {"available": true, "signed": false},
     "observacao": "Fatos sintéticos de demonstração: example.com não é analisado de verdade."}');
   perform public.review_assessment(c_a, 'concluir');
+  -- Due diligence just done: the next reassessment restarts from today (tier rule).
+  perform pg_temp.act_as('postgres');
+  update public.vendors set next_review_at = null where id = v_vendor;
+  perform pg_temp.act_as('admin');
 
   -- 4. remediation plan: one action per open finding --------------------
   for v_f in select id, control_code, title, due_date from public.findings
