@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -227,9 +228,7 @@ export default async function FornecedorPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <BackLink href="/painel/fornecedores" label="Voltar para fornecedores" />
-          <p className="text-sm text-muted-foreground">
-            <Link href="/painel/fornecedores" className="hover:underline">Fornecedores</Link> › {vendor.name}
-          </p>
+          <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: vendor.name }]} />
           <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">

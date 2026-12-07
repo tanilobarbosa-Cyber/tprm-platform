@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -42,6 +43,7 @@ export default async function AreasPage({
     <AppShell active="/painel/areas" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
+          <Breadcrumbs items={[{ label: "Áreas e pessoas" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Áreas e pessoas</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             O gestor da área é o dono reserva: assume fornecedores sem dono e herda tudo de quem é desligado. Numa empresa
