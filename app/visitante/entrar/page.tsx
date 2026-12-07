@@ -11,7 +11,7 @@ export default function VisitorLoginPage() {
     <AuthShell>
       <VendorLoginForm
         title="Entrar na demo"
-        intro="Use o e-mail que recebeu o convite. Enviaremos um código de acesso; depois você configura o MFA."
+        intro="Acesso só por convite pessoal de Tanilo Barbosa. Use o e-mail convidado: você recebe por e-mail apenas um código de acesso e, no primeiro acesso, configura o MFA."
         placeholder="voce@empresa.com"
         redirectTo="/mfa"
       />
