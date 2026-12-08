@@ -274,6 +274,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
   - **Limite:** o controle roda no navegador. Um refresh token já roubado continua valendo até ser revogado; só o inactivity timeout do Supabase Pro fecha isso no servidor. Por isso o RA-01 continua registrado, com impacto menor.
   - **Aceite:** teste E2E com relógio simulado (aviso aos X−1 minutos, logout aos X, outra aba também sai); depois do logout o refresh token antigo é recusado; nenhuma chave nova nem permissão nova.
 
+- **Captcha no login e no pedido de código** (reduz o risco aceito RA-02, SPEC 7.2): Cloudflare Turnstile (gratuito) ou hCaptcha, ligado em Supabase › Authentication › Attack Protection, com o widget no login da equipe, no `/visitante/entrar` e no portal do fornecedor; o token vai em `options.captchaToken`. A chave secreta fica só no Supabase; o app recebe só a chave pública.
+  - **Aceite:** login e pedido de código sem token de captcha são recusados pelo Auth; o fluxo de visitante e fornecedor continua com no máximo um clique a mais; nenhum segredo novo no app.
+
 ## Suíte GRC (depois do TPRM)
 
 A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão humana) vira outros módulos do portfólio:

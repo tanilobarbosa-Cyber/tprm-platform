@@ -250,6 +250,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Código de login do visitante depende do SMTP configurado no Supabase Auth do projeto de demo | Sem SMTP próprio o Supabase só envia para membros da equipe; configurar o Gmail do projeto (senha de app) no Auth do projeto de demo |
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
 | Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
+| Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
 
 ### 7.1 Ficha de risco aceito RA-01: sessão sem logout por inatividade
 
@@ -269,6 +270,26 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Dono do risco | Tanilo Barbosa |
 | Data do aceite | 2026-12-08 |
 | Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mudança para o plano Pro do Supabase (ligar inactivity timeout e time-box); (3) incidente ligado a sessão; (4) revisão anual, até 2027-12-08 |
+| Status | Aceito |
+
+### 7.2 Ficha de risco aceito RA-02: sem proteção de senha vazada
+
+| Campo | Registro |
+|---|---|
+| ID | RA-02 |
+| Descrição | A checagem de senha vazada (Have I Been Pwned) do Supabase Auth é recurso do plano Pro ([documentação](https://supabase.com/docs/guides/auth/password-security)). No Free, uma senha que já apareceu em vazamento é aceita no cadastro e na troca de senha |
+| Ativos | Login com senha do painel interno (admin e equipe), em homologação e demo. Visitante e fornecedor entram por código no e-mail, sem senha, e não são afetados |
+| Ameaça | Credential stuffing ou spraying com senhas vazadas contra contas da equipe |
+| Impacto | **Médio.** Com a senha, ainda falta o segundo fator; sem ele não há escrita. Só dados sintéticos |
+| Probabilidade | **Baixa.** Poucas contas conhecidas, cadastro fechado, MFA obrigatório e rate limit |
+| Risco residual | **Baixo**, dentro do apetite para um ambiente só com dados sintéticos |
+| Justificativa | Custo: o plano Pro não se justifica para um portfólio sem dado real |
+| Controles compensatórios | MFA TOTP obrigatório (AAL2) para escrita (S1); rate limit do Supabase Auth de **10 sign-ups/sign-ins e 10 verificações de token a cada 5 minutos por IP** nos dois projetos (ajustado em 08/12/2026, antes 30); cadastro fechado por hook (S13); senha da equipe única e gerada no gerenciador de senhas; tentativas ficam no log do Auth |
+| Melhoria sem custo planejada | Captcha (Cloudflare Turnstile ou hCaptcha) no login e no pedido de código (ROADMAP, "Melhorias de segurança sem custo") |
+| Referência | ISO/IEC 27001:2022 Anexo A **A.5.17 Informação de autenticação** e **A.8.5 Autenticação segura**; NIST SP 800-63B, 3.1.1.2 (checar senhas contra listas de senhas comprometidas) |
+| Dono do risco | Tanilo Barbosa |
+| Data do aceite | 2026-12-08 |
+| Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mudança para o plano Pro (ligar a checagem); (3) pico de tentativas de login no log do Auth; (4) revisão anual, até 2027-12-08 |
 | Status | Aceito |
 
 ## 8. Critérios de aceite do MVP
@@ -293,6 +314,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |
 | 1.21 | 2026-12-08 | Risco aceito RA-01 (sessão sem logout por inatividade no Supabase Free) com ficha na seção 7.1; S1 corrigido: a sessão não expira em 8 h |
 | 1.20 | 2026-12-06 | Núcleo de riscos com origem por módulo, aceite com validade real e invalidação, apetite por categoria aprovado pelo comitê, carta de aceite congelada, SoD aplicada no banco (seção 2 e 5.1c) |
 | 1.18 | 2026-12-05 | Nomes claros: rating externo, avaliação do questionário, qualidade da evidência e perfil de risco do fornecedor (5.1f); rating externo sem peso no veredito |
