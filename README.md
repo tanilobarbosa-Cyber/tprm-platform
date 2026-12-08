@@ -154,7 +154,7 @@ flowchart LR
 | Nível gratuito do Gemini pode usar as entradas para melhorar produtos do Google | Aceitável **só** porque os dados são sintéticos |
 | Supabase Free sem backup e com pausa após 7 dias sem uso | Migrações e seeds recriam tudo |
 | Região `us-east-1` | Ok para dados sintéticos; com dado real seria `sa-east-1` e análise de transferência internacional (LGPD art. 33) |
-| Sem logout por inatividade | Recurso do Supabase Pro; sessão com expiração fixa |
+| Sem logout por inatividade (RA-01) | Recurso do Supabase Pro; compensado por MFA, RLS, trilha append-only, cadastro fechado e dados sintéticos. Ficha na seção 7.1 do SPEC |
 | Remetente Gmail pode cair no spam | Domínio próprio com SPF, DKIM e DMARC fica para uma versão empresarial |
 
 A lista completa está na seção 7 do [`SPEC.md`](SPEC.md).

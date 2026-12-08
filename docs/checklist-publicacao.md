@@ -29,4 +29,4 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 ## Supabase (homologação e demo)
 - [x] Security Advisor sem alertas de nível ERROR.
 - [ ] Attack Protection: proteção de senha vazada (se disponível no plano) e rate limits de e-mail/OTP revisados.
-- [ ] Sessão: risco aceito de não ter logout por inatividade (recurso do plano Pro), registrado no SPEC.
+- [x] Sessão: risco aceito de não ter logout por inatividade (recurso do plano Pro), registrado no SPEC como RA-01, seção 7.1 (08/12/2026). Logout por inatividade no app fica no ROADMAP como melhoria sem custo.

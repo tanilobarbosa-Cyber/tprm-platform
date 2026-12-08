@@ -268,6 +268,12 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Convite automático por e-mail (depois):** hoje o admin envia o convite à mão. A automação fica numa função isolada no servidor, com a chave privilegiada só nela (nunca no app), limite de envio, log de cada envio e o mesmo texto da mensagem copiada; entra junto com SSO e SCIM.
 - **Aceite:** login de usuário sintético pelo provedor com MFA do próprio provedor; desativar no provedor corta o acesso e transfere fornecedores e riscos; MFA local continua obrigatório para contas que não vêm do SSO; tudo na trilha de auditoria.
 
+### Melhorias de segurança sem custo (opcionais)
+
+- **Logout por inatividade no próprio app** (trata o risco aceito RA-01, SPEC 7.1, sem o plano Pro): um componente no layout do painel e do portal do fornecedor conta o tempo sem interação (teclado, mouse, toque, rolagem, volta para a aba), sincronizado entre abas. Depois de **X minutos** (padrão 30, em `org_settings`, só o admin altera, auditado) mostra um aviso de 60 segundos com "Continuar conectado"; sem resposta, chama `signOut({ scope: "local" })`, que revoga o refresh token daquela sessão no servidor, e volta para o login com a mensagem "Sessão encerrada por inatividade".
+  - **Limite:** o controle roda no navegador. Um refresh token já roubado continua valendo até ser revogado; só o inactivity timeout do Supabase Pro fecha isso no servidor. Por isso o RA-01 continua registrado, com impacto menor.
+  - **Aceite:** teste E2E com relógio simulado (aviso aos X−1 minutos, logout aos X, outra aba também sai); depois do logout o refresh token antigo é recusado; nenhuma chave nova nem permissão nova.
+
 ## Suíte GRC (depois do TPRM)
 
 A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão humana) vira outros módulos do portfólio:
