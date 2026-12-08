@@ -259,7 +259,7 @@ export default async function AvaliacaoPage({
         )}
 
         {mandatory.length > 0 && (
-          <Card className="overflow-x-auto p-5">
+          <Card id="obrigatorios" className="overflow-x-auto p-5">
             <h2 className="font-semibold">Controles obrigatórios da empresa</h2>
             <p className="mb-3 text-sm text-muted-foreground">
               Vieram no topo do questionário. A aprovação só sai com todos atendidos ou aceitos formalmente. Em Tier 1 e 2, &quot;Sim&quot; só

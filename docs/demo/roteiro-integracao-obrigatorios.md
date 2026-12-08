@@ -80,7 +80,8 @@ Depois, em **Pi Benefícios** › **Editar**: aparece a caixa amarela pedindo o 
 
 1. **Fornecedores** › **Rô Marketing** › **Avaliações** › avaliação ISO 27001.
 2. O esperado: TP-IAM-01 como **Não atende** e o texto "Só aprova com correção pelo fornecedor (ou veredito vetado)".
-3. Vá em **Perfil de risco**, escolha **Aprovado**, escreva uma justificativa e registre. O esperado é ser **recusado**, com a mensagem "Controle obrigatório não atendido: TP-IAM-01...".
+3. Em **Perfil de risco**, o veredito calculado (Aprovado, pela nota) aparece riscado, ao lado de **"Bloqueado: controle obrigatório"** e de uma caixa vermelha com o TP-IAM-01. A nota alta não esconde o controle que falta.
+4. Ainda no **Perfil de risco**, escolha **Aprovado**, escreva uma justificativa e registre. O esperado é ser **recusado**, com a mensagem "Controle obrigatório não atendido: TP-IAM-01...".
 
 ## Passo 9: concluir com integração em aberto (opcional)
 
