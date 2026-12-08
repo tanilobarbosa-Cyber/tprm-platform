@@ -1,6 +1,6 @@
 # Roteiro de teste: integração entre sistemas e controles obrigatórios
 
-Para as migrações 030, 031 e 032 e o seed `demo_integracao_obrigatorios.sql`. Só dados sintéticos. Primeiro na **homologação**. Na **demo**, só depois do ok do Tanilo e do PR de `main` para `release`.
+Para as migrações 030 a 033 e o seed `demo_integracao_obrigatorios.sql`. Só dados sintéticos. Primeiro na **homologação**. Na **demo**, só depois do ok do Tanilo e do PR de `main` para `release`.
 
 Tempo estimado: 20 minutos.
 
@@ -18,7 +18,7 @@ Tempo estimado: 20 minutos.
 1. Abra o Supabase, escolha o projeto de **homologação** e clique em **SQL Editor** › **New query**.
 2. No GitHub, abra `supabase/migrations/20261208000030_system_integration.sql`, clique em **Raw**, copie tudo, cole no editor e clique em **Run**. O esperado é *Success. No rows returned*.
 3. Repita com `supabase/migrations/20261208000031_mandatory_controls.sql`.
-4. Repita com `supabase/migrations/20261208000032_fix_org_settings_where.sql` (correção: sem ela, aprovar um controle obrigatório pela tela dá "Não foi possível salvar.", porque o Supabase recusa UPDATE sem WHERE em chamadas pela API).
+4. Repita com `supabase/migrations/20261208000032_fix_org_settings_where.sql` e depois com `supabase/migrations/20261208000033_mandatory_message.sql` (mensagem da trava em linguagem de usuário) (correção: sem ela, aprovar um controle obrigatório pela tela dá "Não foi possível salvar.", porque o Supabase recusa UPDATE sem WHERE em chamadas pela API).
 
 Se der erro, pare e me mande o texto do erro. As duas migrações são aditivas: o código antigo continua funcionando.
 
@@ -81,7 +81,7 @@ Depois, em **Pi Benefícios** › **Editar**: aparece a caixa amarela pedindo o 
 1. **Fornecedores** › **Rô Marketing** › **Avaliações** › avaliação ISO 27001.
 2. O esperado: TP-IAM-01 como **Não atende** e o texto "Só aprova com correção pelo fornecedor (ou veredito vetado)".
 3. Em **Perfil de risco**, o veredito calculado (Aprovado, pela nota) aparece riscado, ao lado de **"Bloqueado: controle obrigatório"** e de uma caixa vermelha com o TP-IAM-01. A nota alta não esconde o controle que falta.
-4. Ainda no **Perfil de risco**, escolha **Aprovado**, escreva uma justificativa e registre. O esperado é ser **recusado**, com a mensagem "Controle obrigatório não atendido: TP-IAM-01...".
+4. Ainda no **Perfil de risco**, escolha **Aprovado**, escreva uma justificativa e registre. O esperado é ser **recusado**, com a mensagem "Controle obrigatório não atendido: MFA para acesso administrativo (TP-IAM-01) não atendido. Por ser eliminatório, só aprova depois da correção pelo fornecedor...".
 
 ## Passo 9: concluir com integração em aberto (opcional)
 
