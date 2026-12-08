@@ -3,16 +3,54 @@ import { ArrowRight, CheckCircle2, Fingerprint, ScrollText, UserCog } from "luci
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-const stages: { title: string; href?: string }[] = [
-  { title: "Inventário, tiering e riscos", href: "/painel/fornecedores" },
-  { title: "Due diligence" },
-  { title: "Perfil de risco e decisão" },
-  { title: "Contratação" },
-  { title: "Onboarding" },
-  { title: "Monitoramento" },
-  { title: "Achados" },
-  { title: "Offboarding" },
+type StageStatus = "disponivel" | "parcial" | "em_breve";
+
+/**
+ * Lifecycle stages shown on the overview. Keep in sync with the "Ciclo de vida de TPRM coberto"
+ * table in ROADMAP.md: a stage is "disponivel" only when its main flow works end to end, and
+ * "parcial" when part of it is delivered (the note says what is still missing).
+ */
+const stages: { title: string; status: StageStatus; note: string; href?: string }[] = [
+  {
+    title: "Inventário, tiering e riscos",
+    status: "disponivel",
+    note: "Cadastro, tiering, fornecedores críticos e registro de riscos.",
+    href: "/painel/fornecedores",
+  },
+  {
+    title: "Due diligence",
+    status: "disponivel",
+    note: "Questionários por tier, portal do fornecedor, evidências e controles obrigatórios.",
+    href: "/painel/avaliacoes",
+  },
+  {
+    title: "Perfil de risco e decisão",
+    status: "disponivel",
+    note: "Nota, conceito, rating externo e veredito na ficha de cada fornecedor.",
+    href: "/painel/fornecedores",
+  },
+  { title: "Contratação", status: "em_breve", note: "Checklist de cláusulas de segurança e privacidade." },
+  { title: "Onboarding", status: "em_breve", note: "Ativação só com perfil aprovado e cláusulas mínimas." },
+  {
+    title: "Monitoramento",
+    status: "parcial",
+    note: "Reavaliação por tier, rating externo e validade dos aceites; eventos e incidentes em breve.",
+    href: "/painel/riscos",
+  },
+  {
+    title: "Achados e aceites",
+    status: "disponivel",
+    note: "Achados com SLA e plano de ação na ficha do fornecedor; aceite formal pela alçada.",
+    href: "/painel/riscos/aceites",
+  },
+  { title: "Offboarding", status: "em_breve", note: "Checklist de encerramento, acessos e dados." },
 ];
+
+const STATUS_BADGE: Record<StageStatus, { label: string; variant: "success" | "warning" | "outline" }> = {
+  disponivel: { label: "Disponível", variant: "success" },
+  parcial: { label: "Parcial", variant: "warning" },
+  em_breve: { label: "em breve", variant: "outline" },
+};
 
 export function Overview({ name, role }: { name: string; role: string | null }) {
   const status = [
@@ -26,7 +64,7 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Olá, {name}</h1>
         <p className="mt-1 text-muted-foreground">
-          Login com MFA confirmado. O inventário de fornecedores, com tiering, críticos e registro de riscos, já está disponível; as demais etapas chegam nos próximos incrementos.
+          Login com MFA confirmado. O ciclo já funciona do inventário à decisão, com due diligence, achados e aceites de risco; o monitoramento está em parte, e contratação, onboarding e offboarding chegam nos próximos incrementos.
         </p>
       </div>
 
@@ -53,23 +91,23 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
       <Card>
         <CardHeader>
           <CardTitle>Ciclo de vida de TPRM</CardTitle>
-          <CardDescription>Etapas que a plataforma vai cobrir, conforme o roadmap.</CardDescription>
+          <CardDescription>Clique numa etapa disponível para abrir a tela correspondente.</CardDescription>
         </CardHeader>
         <CardContent>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {stages.map((s, i) => {
+              const badge = STATUS_BADGE[s.status];
               const inner = (
                 <>
-                  <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${s.href ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                  <span
+                    className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${s.href ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+                  >
                     {i + 1}
                   </span>
                   <span className="min-w-0 space-y-1">
                     <span className="block text-sm font-medium">{s.title}</span>
-                    {s.href ? (
-                      <Badge variant="success" className="text-[10px]">Disponível</Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[10px]">em breve</Badge>
-                    )}
+                    <Badge variant={badge.variant} className="text-[10px]">{badge.label}</Badge>
+                    <span className="block text-xs text-muted-foreground">{s.note}</span>
                   </span>
                 </>
               );
@@ -86,9 +124,14 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
               );
             })}
           </ol>
-          <Link href="/painel/fornecedores" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-            Abrir fornecedores <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/painel/fornecedores" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+              Abrir fornecedores <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link href="/painel/avaliacoes" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+              Abrir avaliações <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

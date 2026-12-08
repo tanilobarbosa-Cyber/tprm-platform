@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.9 · 2026-12-06 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.10 · 2026-12-08 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -15,17 +15,19 @@
 
 ## Ciclo de vida de TPRM coberto
 
-| # | Etapa do ciclo | O que a plataforma faz | Incrementos |
-|---|---|---|---|
-| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente), marca de fornecedor crítico, registro de riscos de terceiros | I1 |
-| 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 |
-| 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 |
-| 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 |
-| 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 |
-| 6 | Monitoramento contínuo | Reavaliação periódica por tier, alertas de vencimento, eventos (incidente no fornecedor, mudança de escopo) que disparam reavaliação | I8 |
-| 7 | Tratamento de achados | Plano de ação com dono, prazo, status, aceite formal de risco | I8 |
-| 8 | Offboarding | Checklist de encerramento: revogação de acessos, devolução ou eliminação de dados com evidência, encerramento do contrato | I9 |
-| — | Gestão e reporte | Painel de KPIs e KRIs, exportação, relatório por fornecedor | I4, I10 |
+| # | Etapa do ciclo | O que a plataforma faz | Incrementos | Status (08/12/2026) |
+|---|---|---|---|---|
+| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente), marca de fornecedor crítico, registro de riscos de terceiros | I1 | Disponível |
+| 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 | Disponível (privacidade e IA pendentes) |
+| 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 | Disponível |
+| 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 | Em breve |
+| 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 | Em breve |
+| 6 | Monitoramento contínuo | Reavaliação periódica por tier, alertas de vencimento, eventos (incidente no fornecedor, mudança de escopo) que disparam reavaliação | I8 | Parcial (reavaliação por tier, rating externo, validade dos aceites; faltam eventos de gatilho e incidentes) |
+| 7 | Tratamento de achados | Plano de ação com dono, prazo, status, aceite formal de risco | I8 | Disponível |
+| 8 | Offboarding | Checklist de encerramento: revogação de acessos, devolução ou eliminação de dados com evidência, encerramento do contrato | I9 | Em breve |
+| — | Gestão e reporte | Painel de KPIs e KRIs, exportação, relatório por fornecedor | I4, I10 | Em breve (indicadores) |
+
+A coluna de status é a mesma que aparece no cartão "Ciclo de vida de TPRM" da tela Visão geral (`components/app/overview.tsx`). Ao entregar uma etapa, atualize os dois juntos.
 
 ## Já entregue (v0.1)
 
