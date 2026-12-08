@@ -16,12 +16,12 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const features = [
+const features: { icon: typeof Radar; ready: boolean | "parcial"; title: string; text: string }[] = [
   { icon: Radar, ready: true, title: "Inventário e tiering", text: "Tier de risco, marca de fornecedor crítico e registro de riscos com aceite formal." },
-  { icon: ClipboardCheck, ready: false, title: "Due diligence", text: "Portal do fornecedor, evidências e revisão de arquitetura e fluxo de dados." },
+  { icon: ClipboardCheck, ready: true, title: "Due diligence", text: "Questionário por tier, portal do fornecedor, evidências e controles obrigatórios da empresa." },
   { icon: Bot, ready: false, title: "IA com revisão humana", text: "A IA diz se a evidência comprova ou só declara o controle. A pessoa decide." },
   { icon: Gauge, ready: true, title: "Perfil de risco do fornecedor", text: "Avaliação do questionário, qualidade da evidência e rating externo passivo, lado a lado, com decisão auditada." },
-  { icon: ShieldCheck, ready: false, title: "Privacidade (LGPD)", text: "ROPA, triagem de RIPD e régua de incidentes com a ANPD." },
+  { icon: ShieldCheck, ready: "parcial", title: "Privacidade (LGPD)", text: "Já no tiering, na nota de privacidade e nos bloqueios da decisão (ex.: art. 33). Em breve: ROPA, triagem de RIPD e incidentes com a ANPD." },
   { icon: FileSignature, ready: false, title: "Contratação e offboarding", text: "Cláusulas mínimas, plano de saída e eliminação de dados com evidência." },
   { icon: BarChart3, ready: false, title: "KPIs e KRIs", text: "Cobertura, reavaliações em dia, achados vencidos, críticos sem plano." },
   { icon: ScrollText, ready: true, title: "Trilha de auditoria", text: "Cada decisão gravada com antes e depois, sem edição nem exclusão." },
@@ -48,8 +48,9 @@ export default function Home() {
           <p className="mt-5 max-w-2xl text-lg text-muted-foreground">
             Plataforma de TPRM em construção, com tiering, perfil de risco de fornecedores, análise de evidências por IA com revisão
             humana e indicadores de risco, sobre uma biblioteca de controles multi-framework (ISO 27001, NIST CSF, CIS,
-            LGPD e outros). Hoje já funcionam o login com MFA obrigatório, o inventário de fornecedores com tiering e
-            registro de riscos, o controle de acesso no banco e a trilha de auditoria.
+            LGPD e outros). Hoje já funcionam o inventário com tiering, a due diligence com portal do fornecedor, o perfil
+            de risco com decisão auditada, achados e aceites de risco, além de MFA obrigatório, controle de acesso no banco e
+            trilha de auditoria.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/login" className={buttonVariants({ size: "lg" })}>
@@ -75,7 +76,9 @@ export default function Home() {
                         <span className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                           <Icon className="size-5" aria-hidden="true" />
                         </span>
-                        <Badge variant={ready ? "success" : "outline"}>{ready ? "Disponível" : "Em construção"}</Badge>
+                        <Badge variant={ready === "parcial" ? "warning" : ready ? "success" : "outline"}>
+                          {ready === "parcial" ? "Parcial" : ready ? "Disponível" : "Em construção"}
+                        </Badge>
                       </div>
                       <h3 className="mt-4 font-medium">{title}</h3>
                       <p className="mt-1 text-sm text-muted-foreground">{text}</p>
