@@ -264,6 +264,8 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Visitante da demo vê telas com botões de ação | Aceito: o banco recusa toda escrita de visitante (trigger por tabela) e a tela mostra o aviso "Modo visitante". Tabela nova precisa do mesmo trigger (lembrar em cada migração) |
 | Código de login do visitante depende do SMTP configurado no Supabase Auth do projeto de demo | Sem SMTP próprio o Supabase só envia para membros da equipe; configurar o Gmail do projeto (senha de app) no Auth do projeto de demo |
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
+| No `audit_log`, ação feita pelo SQL Editor aparece como `postgres`, sem a pessoa; as cargas de demo assumem usuários sintéticos (`act_as`) e aparecem com o papel deles (ex.: `ciso`, `committee`) | **Limitação conhecida, risco aceito:** SQL Editor só para o dono do projeto Supabase (com MFA na conta), usado para migração e carga sintética; nunca para decisão real. Na versão da empresa: migração por pipeline com identidade própria e proibição de DML manual em produção |
+| Tentativa recusada pela trava (ex.: aprovar com controle obrigatório não atendido) não fica no `audit_log`, porque a transação é desfeita | Limitação conhecida: a trilha mostra o que mudou, não o que foi tentado. Registro de tentativas negadas fica no roadmap |
 | Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
 | Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
 
@@ -329,6 +331,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.25 | 2026-12-08 | Teste na homologação: migrações 032 (UPDATE sem WHERE recusado pelo Supabase) e 033 (mensagem da trava em linguagem de usuário); veredito calculado mostra o bloqueio por controle obrigatório; limitações da trilha registradas na seção 7 (SQL Editor como `postgres`, cargas com `act_as`, tentativas recusadas não ficam na trilha) |
 | 1.24 | 2026-12-08 | Implementado na `main` (migrações 030 e 031): integração entre sistemas com tier provisório e as decisões confirmadas por Tanilo (essencial + lógico ≥ Tier 2; em aberto conta como "dados"; Tier 3 aceita declaração), controles obrigatórios como marca na biblioteca com trava em `decide_vendor`, lacunas e decisão de lista vazia |
 | 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa como marca na biblioteca, eliminatórios ou com aceite formal (5.1g); tabelas novas marcadas como planejadas na seção 4 |
 | 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |

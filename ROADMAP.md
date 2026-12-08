@@ -297,6 +297,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Cancelar convite de visitante:** botão "Cancelar convite" na tela Visitantes da demo para convites com status "Convite enviado". Hoje o convite só some quando vence (7 dias). Uma função `revoke_visitor_invite(email)`, só admin, marca o convite como cancelado (sem apagar), e o cancelamento vai para a trilha de auditoria. Fecha o ciclo conceder, renovar e revogar.
   - **Aceite:** convite cancelado não deixa criar a conta no primeiro código; aparece como "Convite cancelado" na lista; analista e visitante não conseguem cancelar; o registro fica no `audit_log` com quem cancelou e quando.
 
+- **Registrar tentativas negadas pela trava** (limitação da trilha, SPEC seção 7): hoje uma aprovação recusada por controle obrigatório não deixa rastro, porque a transação é desfeita. Uma tabela `denied_attempts` (quem, quando, ação, motivo), gravada pelo servidor do app depois do erro, mostraria quem tentou passar por cima da regra.
+  - **Aceite:** tentar aprovar a Rô Marketing com o eliminatório aberto grava uma linha com usuário, papel e motivo; ninguém altera nem apaga; aparece num filtro da trilha.
+
 ## Suíte GRC (depois do TPRM)
 
 A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão humana) vira outros módulos do portfólio:
