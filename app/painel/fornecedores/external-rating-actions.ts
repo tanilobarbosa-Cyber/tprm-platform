@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { collectExternalFacts } from "@/lib/external/scan";
 import { normalizeDomain } from "@/lib/external/rules";
+import { isDemoMode } from "@/lib/demo-mode";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,7 +30,12 @@ export async function setVendorDomain(vendorId: string, fd: FormData) {
 export async function runExternalScan(vendorId: string) {
   if (!UUID.test(vendorId)) redirect("/painel/fornecedores");
   const back = `/painel/fornecedores/${vendorId}/rating-externo`;
-  const { supabase } = await requireStaff();
+  const { supabase, role } = await requireStaff();
+  // Checked BEFORE any outbound call: the database would refuse the write anyway,
+  // but the scan (DNS, TLS, crt.sh) would already have run, with no rate limit.
+  if (isDemoMode() || !role || role === "visitante") {
+    go(back, "erro", "Rating externo desativado na demo (somente leitura)");
+  }
   const { data: v } = await supabase.from("vendors").select("domain").eq("id", vendorId).maybeSingle();
   if (!v?.domain) go(back, "erro", "Cadastre o domínio do fornecedor antes de rodar o rating externo");
   // Fail fast on the rate limit before calling third-party services.
