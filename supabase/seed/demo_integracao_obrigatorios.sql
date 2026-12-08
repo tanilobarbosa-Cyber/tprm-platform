@@ -139,9 +139,9 @@ begin
            array(select id from public.frameworks where code = 'ISO27001'), v_tier, 'saas', v_eta, null);
   perform pg_temp.act_as('postgres');
   -- answers loaded directly (the portal flow with files is shown in demo_ciclo_completo.sql)
-  insert into public.assessments (id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, sent_at, submitted_at, created_by, is_demo)
+  insert into public.assessments (id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, sent_at, first_opened_at, last_activity_at, submitted_at, created_by, is_demo)
   values (c_eta, v_q, v_eta, 'Contato Eta (fictício)', 'seguranca.eta@example.com', current_date + 15, 'respondido',
-          now() - interval '6 days', now() - interval '1 day', v_admin, true);
+          now() - interval '6 days', now() - interval '5 days', now() - interval '1 day', now() - interval '1 day', v_admin, true);
   insert into public.assessment_answers (assessment_id, position, answer, comment, evidence_note)
   select c_eta, i.position,
          case when i.code = 'EMP-IAM-01' then 'nao' else 'sim' end,
@@ -216,9 +216,9 @@ begin
   v_q := public.create_questionnaire('Due diligence ISO 27001 - Rô Marketing',
            array(select id from public.frameworks where code = 'ISO27001'), v_tier, 'on_premise', v_ro, null);
   perform pg_temp.act_as('postgres');
-  insert into public.assessments (id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, sent_at, submitted_at, created_by, is_demo)
+  insert into public.assessments (id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, sent_at, first_opened_at, last_activity_at, submitted_at, created_by, is_demo)
   values (c_ro, v_q, v_ro, 'Contato Rô (fictício)', 'seguranca.ro@example.com', current_date + 15, 'respondido',
-          now() - interval '5 days', now() - interval '2 days', v_admin, true);
+          now() - interval '5 days', now() - interval '4 days', now() - interval '2 days', now() - interval '2 days', v_admin, true);
   insert into public.assessment_answers (assessment_id, position, answer, comment, evidence_note)
   select c_ro, i.position,
          case when i.code = 'TP-IAM-01' then 'nao' else 'sim' end,
