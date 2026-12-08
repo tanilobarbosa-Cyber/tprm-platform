@@ -9,7 +9,7 @@ export const STATUS = {
 
 export const SOLUTION_TYPES = {
   saas: "SaaS",
-  api: "Integração via API",
+  api: "Serviço via API",
   conector: "Conector de mercado / iPaaS",
   addon: "Add-on ou plugin",
   arquivo: "Troca de arquivos",
