@@ -4,7 +4,7 @@ Status: proposta registrada no ROADMAP (I2d) em 07/12/2026. Nada implementado.
 
 ## 1. O que você pediu (minha leitura)
 
-1. **Registrar na avaliação se a solução se integra ao ambiente da empresa avaliadora, e como:** só SaaS isolado (sem integração), API, integração com sistema corporativo (SAP, ServiceNow, ERP), conexão direta com banco de dados, VPN, add-on etc. O tipo de integração **pesa na avaliação** (tier, perguntas e requisitos mínimos). Também: se a integração é **essencial** e o que trafega (dados, acessos, credenciais).
+1. **Registrar na avaliação se a solução se integra ao ambiente da empresa avaliadora, e como:** só SaaS isolado (sem integração), API, integração com sistema corporativo (ERP, CRM, ITSM), conexão direta com banco de dados, VPN, add-on etc. O tipo de integração **pesa na avaliação** (tier, perguntas e requisitos mínimos). Também: se a integração é **essencial** e o que trafega (dados, acessos, credenciais).
 2. **Requisitos mínimos definidos pela empresa avaliadora:** por exemplo "SaaS com dado pessoal precisa de SSO", "API precisa de autenticação forte", "acesso remoto precisa de MFA". Quem não atende fica **bloqueado** ou precisa de **exceção** formal.
 3. **Talvez** um **relatório exportável do fornecedor**.
 
@@ -25,7 +25,7 @@ Vira a **primeira pergunta do tiering**, de múltipla escolha, respondida pelo a
 |---|---|---|---|---|
 | **Nenhuma** (SaaS isolado, sem ligação com nossos sistemas) | ferramenta web onde o time sobe planilhas | 0 a 2 (só pelo dado que recebe) | SaaS: SSO, MFA, local dos dados, isolamento | MIN-IAM-01, MIN-PRI-01 |
 | **API** (nossa ou dele, REST/SOAP/GraphQL) | fornecedor lê pedidos via API | 2 | API: autenticação, escopos, rotação, TLS, IPs, logs | MIN-API-01/02/03, MIN-NET-01/02 |
-| **Sistema corporativo** (SAP, ServiceNow, ERP, ITSM, via conector ou iPaaS) | conector entre o ERP e o SaaS | 3 | conector: quem mantém, usuário técnico com perfil mínimo, onde guarda credencial | MIN-API-01/02, MIN-IAM-03 (usuário técnico com perfil mínimo e revisado) |
+| **Sistema corporativo** (ERP, CRM, ITSM, via conector ou iPaaS) | conector entre o ERP e o SaaS | 3 | conector: quem mantém, usuário técnico com perfil mínimo, onde guarda credencial | MIN-API-01/02, MIN-IAM-03 (usuário técnico com perfil mínimo e revisado) |
 | **Banco de dados direto** | leitura direta numa base nossa | 4 | banco: conta dedicada, só leitura, só as tabelas necessárias, rede restrita | MIN-DB-01 (proibido por padrão; só com exceção do comitê) |
 | **Troca de arquivos** (SFTP, bucket) | arquivo diário sintético | 2 | arquivo: chave ou certificado, criptografia, eliminação | MIN-API-02, MIN-NET-01 |
 | **Rede ou acesso remoto** (VPN, suporte remoto) | suporte ao servidor on-premise | 4 | VPN: usuário nominal com MFA, segmentação, gravação | MIN-IAM-02, MIN-NET-02 |
@@ -36,7 +36,7 @@ Vira a **primeira pergunta do tiering**, de múltipla escolha, respondida pelo a
 - **"Nenhuma" também é uma resposta registrada**, com justificativa. Se depois aparecer uma integração não declarada (no questionário, no diagrama ou no contrato), o sistema gera achado e pede reavaliação do tier.
 - Cada tipo marcado diferente de "nenhuma" exige ao menos um registro em `integrations` (3.1) antes de concluir a avaliação.
 
-Mudança no SPEC: incluir os cenários `banco_dados` e `sistema_corporativo` (com campo `target_system`: SAP, ServiceNow, outro) na lista de `integrations.scenario`, que hoje não tem banco direto.
+Mudança no SPEC: incluir os cenários `banco_dados` e `sistema_corporativo` (com campo `target_system`: ERP, ITSM, outro) na lista de `integrations.scenario`, que hoje não tem banco direto.
 
 ### 3.1 Integrações e fluxos (implementar o que o SPEC já descreve, com 4 campos a mais)
 

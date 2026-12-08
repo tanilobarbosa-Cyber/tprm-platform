@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 011: vendor portal with login
 --
---   Market pattern (ServiceNow VRM, OneTrust, Prevalent): each third party
+--   Market pattern (common in VRM tools): each third party
 --   has named contacts who sign in to a portal and see a to-do list
 --   (questionnaires, remediation actions, evidence status) for THEIR
 --   company only.

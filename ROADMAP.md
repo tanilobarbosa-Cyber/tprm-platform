@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.9 · 2026-12-06 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.10 · 2026-12-08 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -15,17 +15,19 @@
 
 ## Ciclo de vida de TPRM coberto
 
-| # | Etapa do ciclo | O que a plataforma faz | Incrementos |
-|---|---|---|---|
-| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente), marca de fornecedor crítico, registro de riscos de terceiros | I1 |
-| 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 |
-| 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 |
-| 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 |
-| 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 |
-| 6 | Monitoramento contínuo | Reavaliação periódica por tier, alertas de vencimento, eventos (incidente no fornecedor, mudança de escopo) que disparam reavaliação | I8 |
-| 7 | Tratamento de achados | Plano de ação com dono, prazo, status, aceite formal de risco | I8 |
-| 8 | Offboarding | Checklist de encerramento: revogação de acessos, devolução ou eliminação de dados com evidência, encerramento do contrato | I9 |
-| — | Gestão e reporte | Painel de KPIs e KRIs, exportação, relatório por fornecedor | I4, I10 |
+| # | Etapa do ciclo | O que a plataforma faz | Incrementos | Status (08/12/2026) |
+|---|---|---|---|---|
+| 1 | Planejamento e inventário | Cadastro de fornecedores, categoria do serviço, dono interno, tiering (risco inerente), marca de fornecedor crítico, registro de riscos de terceiros | I1 | Disponível |
+| 2 | Due diligence | Envio e acompanhamento dos questionários com portal do fornecedor e lembretes; módulo de privacidade (LGPD); Biblioteca multi-framework (ISO, NIST, CIS, LGPD, BACEN, ANEEL, SOC 2), questionário por tier e por framework, evidências, análise por IA com revisão humana | I2, I2a, I2b, I5, I6 | Disponível (privacidade e IA pendentes) |
+| 3 | Avaliação e decisão | Scorecard, risco residual, aprovação ou recusa com justificativa | I3, I6 | Disponível |
+| 4 | Contratação | Checklist de cláusulas de segurança e privacidade (DPA, direito de auditoria, notificação de incidente, suboperadores, transferência internacional, devolução e eliminação de dados) | I7 | Em breve |
+| 5 | Onboarding | Liberação condicionada: só ativa o fornecedor com scorecard aprovado e cláusulas mínimas | I7 | Em breve |
+| 6 | Monitoramento contínuo | Reavaliação periódica por tier, alertas de vencimento, eventos (incidente no fornecedor, mudança de escopo) que disparam reavaliação | I8 | Parcial (reavaliação por tier, rating externo, validade dos aceites; faltam eventos de gatilho e incidentes) |
+| 7 | Tratamento de achados | Plano de ação com dono, prazo, status, aceite formal de risco | I8 | Disponível |
+| 8 | Offboarding | Checklist de encerramento: revogação de acessos, devolução ou eliminação de dados com evidência, encerramento do contrato | I9 | Em breve |
+| — | Gestão e reporte | Painel de KPIs e KRIs, exportação, relatório por fornecedor | I4, I10 | Em breve (indicadores) |
+
+A coluna de status é a mesma que aparece no cartão "Ciclo de vida de TPRM" da tela Visão geral (`components/app/overview.tsx`). Ao entregar uma etapa, atualize os dois juntos.
 
 ## Já entregue (v0.1)
 
@@ -125,15 +127,15 @@ Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/p
 **Revisão 2 (08/12/2026):** [`docs/propostas/portao-integracao-controles-obrigatorios.md`](docs/propostas/portao-integracao-controles-obrigatorios.md). Muda o que está abaixo em três pontos:
 - **Pergunta de integração no cadastro (sem trava):** campo "Integração entre sistemas": "o sistema do fornecedor vai se integrar aos sistemas internos da empresa?" (sim, não, ainda não sei), respondida pelo analista no cadastro ou pelo fornecedor no questionário. Vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário e libera o bloco de arquitetura (cenário, sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama) com regras ARQ-v1. Em aberto deixa o tier provisório. Concluir não é travado: pergunta em aberto pede motivo auditado, divergência e arquitetura incompleta viram achado.
 - **Controles obrigatórios da empresa (guardrails), revisão 3:** marca em controles da biblioteca (herda pergunta, evidência e mapeamento ISO/NIST), com filtros por tipo de solução, tier e dado pessoal. A lista pode ser vazia, registrada como decisão. Dois efeitos: **eliminatório** (raro, não aprova) e **exige aceite** (aceite de risco pela alçada que já existe, com validade). Perguntas obrigatórias no topo do questionário (pré-qualificação, antes do contrato). Evidência validada em Tier 1 e 2; declaração formal em Tier 3. Lista nova não reprova quem já foi aprovado: gera lacuna com prazo. Uma tabela nova (`mandatory_controls`) e uma foto da lista na avaliação.
-- **Mercado:** ServiceNow VRM (*issue generation rules*), OneTrust (riscos sinalizados e *risk workflow*), Prevalent (*pre-packaged rules*), Whistic (MVSP). Nenhuma mostra em material público uma política própria de controles obrigatórios versionada com bloqueio e exceção: é o diferencial.
+- **Diferencial:** uma política própria de controles obrigatórios, versionada, com quem propõe separado de quem aprova, trava no banco e exceção formal pela alçada.
 - **Entregas da revisão 2:** 030 (pergunta de integração, tier provisório, `integrations`, `data_flows`, `architecture_reviews`, alertas), 031 (controles obrigatórios), 032 (resultado, aprovação e lacunas), telas e relatório. Cada uma em branch própria com PR para a `main`; nada vai para a `release` sem ok de Tanilo.
 
-- **Entregue na `main` em 08/12/2026 (não promovido para a demo):** migração 030 (pergunta de integração entre sistemas no cadastro e no portal, tier provisório, essencial + lógico ≥ Tier 2, motivo para concluir em aberto, achado INT-v1 na divergência) e 031 (controles obrigatórios como marca na biblioteca, propor/aprovar com segregação, lista vazia como decisão, obrigatórios no topo do questionário, trava em `decide_vendor`, risco para aceite, lacunas). Testes em `supabase/tests/031_mandatory_controls_test.sql`.
+- **Entregue na `main` e na demo em 08/12/2026** (testado na homologação no mesmo dia; correções nas migrações 032 e 033): migração 030 (pergunta de integração entre sistemas no cadastro e no portal, tier provisório, essencial + lógico ≥ Tier 2, motivo para concluir em aberto, achado INT-v1 na divergência) e 031 (controles obrigatórios como marca na biblioteca, propor/aprovar com segregação, lista vazia como decisão, obrigatórios no topo do questionário, trava em `decide_vendor`, risco para aceite, lacunas). Testes em `supabase/tests/031_mandatory_controls_test.sql`.
 - **Seed de demonstração:** `supabase/seed/demo_integracao_obrigatorios.sql` (controle próprio de SSO, 4 obrigatórios, aprovação com aceite, eliminatório, lacuna e divergência). Roteiro de teste em `docs/demo/roteiro-integracao-obrigatorios.md`.
 - **Falta no I2d:** bloco de arquitetura (`integrations`, `data_flows`, `architecture_reviews`, regras ARQ-v1), KRIs de lacunas e o relatório do fornecedor.
 
 Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
-- **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (SAP, ServiceNow, ERP), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
+- **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (ERP, CRM, ITSM), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
 - **A integração de maior risco define** o nível de acesso do tier, o modelo de questionário e os requisitos mínimos que se aplicam (SSO, MFA, autenticação forte na API, TLS, credencial em cofre, entre outros).
 - **Política de requisitos mínimos versionada:** o CISO propõe e o comitê aprova; quem propõe não aprova e o admin técnico não decide (mesmo padrão do apetite de risco, migração 025).
 - **Efeito de cada requisito:** bloqueia, exige exceção (aprovada por outra pessoa, com controle compensatório e validade) ou gera achado com SLA. O gate atua por integração; o fornecedor só vira "vetado" se a integração bloqueada for essencial.

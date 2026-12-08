@@ -123,7 +123,7 @@ Risco = probabilidade (1–5) × impacto (1–5). Faixas: 1–4 baixo · 5–9 m
 
 **Apetite de risco (migração 025):** residual máximo e declaração em texto por categoria, versionados; o CISO propõe, o comitê aprova (nunca quem propôs), revisão anual. Valores iniciais sintéticos.
 
-### 5.1d Achados e SLA (padrão de mercado: ServiceNow VRM, Prevalent)
+### 5.1d Achados e SLA (padrão de mercado)
 
 Ao **concluir a revisão** de uma avaliação, cada resposta "Não" ou "Parcial" vira um **achado** ligado ao controle (regra v1, gravada no achado):
 
@@ -264,8 +264,8 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Visitante da demo vê telas com botões de ação | Aceito: o banco recusa toda escrita de visitante (trigger por tabela) e a tela mostra o aviso "Modo visitante". Tabela nova precisa do mesmo trigger (lembrar em cada migração) |
 | Código de login do visitante depende do SMTP configurado no Supabase Auth do projeto de demo | Sem SMTP próprio o Supabase só envia para membros da equipe; configurar o Gmail do projeto (senha de app) no Auth do projeto de demo |
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
-| No `audit_log`, ação feita pelo SQL Editor aparece como `postgres`, sem a pessoa; as cargas de demo assumem usuários sintéticos (`act_as`) e aparecem com o papel deles (ex.: `ciso`, `committee`) | **Limitação conhecida, risco aceito:** SQL Editor só para o dono do projeto Supabase (com MFA na conta), usado para migração e carga sintética; nunca para decisão real. Na versão da empresa: migração por pipeline com identidade própria e proibição de DML manual em produção |
-| Tentativa recusada pela trava (ex.: aprovar com controle obrigatório não atendido) não fica no `audit_log`, porque a transação é desfeita | Limitação conhecida: a trilha mostra o que mudou, não o que foi tentado. Registro de tentativas negadas fica no roadmap |
+| No `audit_log`, ação feita pelo SQL Editor aparece como `postgres`, sem a pessoa; as cargas de demo assumem usuários sintéticos (`act_as`) e aparecem com o papel deles (ex.: `ciso`, `committee`) | **Risco aceito RA-03**, ficha na seção 7.3. SQL Editor só para o dono do projeto Supabase (com MFA na conta), usado para migração e carga sintética; nunca para decisão real. Na versão da empresa: migração por pipeline com identidade própria e proibição de DML manual em produção |
+| Tentativa recusada pela trava (ex.: aprovar com controle obrigatório não atendido) não fica no `audit_log`, porque a transação é desfeita | **Risco aceito RA-03**, ficha na seção 7.3: a trilha mostra o que mudou, não o que foi tentado. Registro de tentativas negadas fica no roadmap |
 | Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
 | Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
 
@@ -309,6 +309,26 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mudança para o plano Pro (ligar a checagem); (3) pico de tentativas de login no log do Auth; (4) revisão anual, até 2027-12-08 |
 | Status | Aceito |
 
+### 7.3 Ficha de risco aceito RA-03: limitações da trilha de auditoria
+
+| Campo | Registro |
+|---|---|
+| ID | RA-03 |
+| Descrição | (1) Ação feita pelo SQL Editor do Supabase aparece no `audit_log` como `postgres`, sem a pessoa; as cargas de demonstração assumem usuários sintéticos (`act_as`) e aparecem com o papel deles. (2) Tentativa recusada por uma trava (ex.: aprovar com controle obrigatório não atendido) não fica no `audit_log`, porque a transação é desfeita |
+| Ativos | `audit_log` da homologação e da demo |
+| Ameaça | Mudança feita fora do app sem autor identificável; tentativa repetida de passar por cima de uma regra sem deixar rastro |
+| Impacto | **Médio.** Perde-se a atribuição individual de mudanças diretas no banco e o histórico de tentativas negadas. Atenuado porque o resultado de toda mudança continua na trilha, com antes e depois |
+| Probabilidade | **Baixa.** Só o dono do projeto Supabase tem o SQL Editor (conta com MFA), usado para migração e carga sintética; as travas ficam no banco e não dependem do app |
+| Risco residual | **Baixo**, dentro do apetite para um ambiente só com dados sintéticos |
+| Justificativa | Portfólio com um único operador e só dados sintéticos; registrar tentativas negadas exige gravar fora da transação recusada, o que fica para uma melhoria |
+| Controles compensatórios | `audit_log` append-only com antes e depois (S5); travas em funções `security definer` no banco; segregação de funções (quem propõe não aprova); SQL Editor nunca usado para decisão; cargas de demo versionadas no repositório |
+| Melhoria planejada | Registrar tentativas negadas (ROADMAP, "Melhorias de segurança sem custo"); na versão da empresa, migração por pipeline com identidade própria e proibição de DML manual em produção |
+| Referência | ISO/IEC 27001:2022 Anexo A **A.8.15 Registro de eventos (logging)** e **A.8.2 Direitos de acesso privilegiado** |
+| Dono do risco | Tanilo Barbosa |
+| Data do aceite | 2026-12-08 |
+| Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mais de uma pessoa com acesso ao SQL Editor; (3) entrega do registro de tentativas negadas |
+| Status | Aceito |
+
 ## 8. Critérios de aceite do MVP
 
 1. Fluxo completo para 3 fornecedores sintéticos (um de cada tier), do cadastro ao plano de ação.
@@ -331,6 +351,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.26 | 2026-12-08 | Integração entre sistemas e controles obrigatórios (migrações 030 a 033) promovidos para a demo depois do teste na homologação; carga `demo_integracao_obrigatorios.sql` aplicada; teste como visitante (só leitura) aprovado; limitações da trilha formalizadas como risco aceito RA-03 (ficha na seção 7.3); referências a produtos de mercado retiradas dos textos públicos |
 | 1.25 | 2026-12-08 | Teste na homologação: migrações 032 (UPDATE sem WHERE recusado pelo Supabase) e 033 (mensagem da trava em linguagem de usuário); veredito calculado mostra o bloqueio por controle obrigatório; limitações da trilha registradas na seção 7 (SQL Editor como `postgres`, cargas com `act_as`, tentativas recusadas não ficam na trilha) |
 | 1.24 | 2026-12-08 | Implementado na `main` (migrações 030 e 031): integração entre sistemas com tier provisório e as decisões confirmadas por Tanilo (essencial + lógico ≥ Tier 2; em aberto conta como "dados"; Tier 3 aceita declaração), controles obrigatórios como marca na biblioteca com trava em `decide_vendor`, lacunas e decisão de lista vazia |
 | 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa como marca na biblioteca, eliminatórios ou com aceite formal (5.1g); tabelas novas marcadas como planejadas na seção 4 |

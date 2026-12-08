@@ -2,7 +2,7 @@
 -- TPRM Platform - Migration 023: questionnaire answered inside the logged
 -- vendor portal, with FILE evidence for every "Sim" or "Parcial"
 --
---   Market pattern (OneTrust, Prevalent, Whistic): a "yes" without an
+--   Market pattern (common in VRM tools): a "yes" without an
 --   attached artifact is only a declaration. From now on each Sim/Parcial
 --   answer needs at least one file before the questionnaire can be sent.
 --

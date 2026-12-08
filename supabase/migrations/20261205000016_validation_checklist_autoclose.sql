@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 016: validation checklist + finding auto-close
 --
---   Market pattern (ServiceNow VRM, OneTrust): the reviewer records a
+--   Market pattern (common in VRM tools): the reviewer records a
 --   decision, not a click; when the last remediation task of an issue is
 --   validated, the issue closes with an automatic note and the linked
 --   risk is flagged for re-assessment.

@@ -170,17 +170,9 @@ Quando atende pela metade (por exemplo, MFA só para administradores), a respost
 5. **Gravação direta nas tabelas.** Resultados e trava só por funções `security definer` com `search_path` fixo; RLS em todas as tabelas novas; trigger de visitante só leitura; nada de `service_role` no app.
 6. **Demo.** Seeds novos com `is_demo` e só dados sintéticos; nenhuma migração vai para o Supabase da demo antes do ok de Tanilo depois do lançamento.
 
-## 5. Mercado: como as ferramentas fazem (pesquisa de 08/12/2026)
+## 5. Mercado (pesquisa de 08/12/2026)
 
-| Ferramenta | Nome da funcionalidade | Como funciona | Fonte |
-|---|---|---|---|
-| ServiceNow VRM | *Issue generation rules* | A regra observa perguntas e respostas de um modelo de questionário. Quando o avaliador move a avaliação para "Generating Observations", cria um *issue* e uma tarefa de tratamento. O tier vem do questionário de risco inerente (IRQ). | [docs ServiceNow](https://www.servicenow.com/docs/r/UUPLjuAXTo4SlQO8Ml6ZjQ/~ktxFxiBGzUAta2OVRlYGQ) |
-| OneTrust TPRM | Riscos sinalizados na avaliação e *risk workflow* | Riscos identificados na avaliação recebem plano de tratamento; o nível geral sai da contagem de riscos por severidade. Clientes documentam o fluxo de tratamento e revisão. | [UW-Madison KB](https://kb.wisc.edu/security/109830), [Stanford](https://uit.stanford.edu/security/dra/onetrust/riskmitigation) |
-| Mitratech Prevalent | *Pre-packaged rules* e registro de riscos na conclusão | Biblioteca de regras para automatizar onboarding, avaliação e revisão; gera o registro de riscos quando o questionário é concluído; pontua risco inerente. | [datasheet Prevalent](https://mitratech.com/wp-content/uploads/Prevalent-Vendor-Risk-Assessment.pdf) |
-| Whistic | Perfil do fornecedor contra o MVSP | Apoia o *Minimum Viable Secure Product* (Google, Okta, Salesforce, Slack), uma linha de base mínima de segurança para software B2B. É uma base do setor, não da empresa compradora. | [Whistic](https://www.whistic.com/about-whistic/news-press/whistic-announces-support-of-googles-minimum-viable-secure-product-framework) |
-| SecurityScorecard | Validação de respostas pelo rating | Confere respostas do questionário contra o rating externo; não achei regra de requisito eliminatório. | [datasheet](https://securityscorecard.com/wp-content/uploads/2025/03/Datasheet-Automate-Your-Third-Party-Risk-Assessment-Process-With-Atlas-0325.pdf) |
-
-**Conclusão:** a ideia faz sentido e existe no mercado, mas aparece espalhada: regras sobre respostas que criam *issues* ou riscos, mais um fluxo de exceção. Nos materiais públicos que li, nenhuma delas mostra um objeto próprio de "política de controles obrigatórios" versionada, por tipo de solução e tier, com bloqueio e exceção governada. Isso é um diferencial do portfólio. Limite da pesquisa: só documentação pública; os produtos podem ter configuração equivalente que não está publicada.
+Ferramentas de TPRM já usam regras sobre as respostas do questionário para sinalizar riscos e abrir tratamento, com fluxo de exceção. Esta proposta junta isso num objeto próprio da empresa: uma política de controles obrigatórios, versionada, por tipo de solução e tier, com quem propõe separado de quem aprova, trava no banco e exceção formal pela alçada.
 
 Base normativa (já na biblioteca): ISO/IEC 27001:2022 A.5.19 e A.5.20 (requisitos de segurança acordados com o fornecedor), ISO/IEC 27036-2, NIST CSF 2.0 GV.SC-05, LGPD arts. 33 e 46.
 

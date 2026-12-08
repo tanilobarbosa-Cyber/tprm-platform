@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 015: evidence files (upload in the vendor portal)
 --
---   Market pattern (OneTrust, ServiceNow VRM, Prevalent): the third party
+--   Market pattern (common in VRM tools): the third party
 --   attaches the proof of the fix to the remediation action; the analyst
 --   downloads it and validates or returns it.
 --

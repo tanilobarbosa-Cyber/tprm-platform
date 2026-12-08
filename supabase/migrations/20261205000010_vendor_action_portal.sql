@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 010: action plan in the vendor portal
 --
---   Market pattern (ServiceNow VRM, Prevalent): remediation tasks are
+--   Market pattern (common in VRM tools): remediation tasks are
 --   assigned to the third party, who answers with evidence in a portal;
 --   the analyst validates.
 --
