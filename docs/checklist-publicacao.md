@@ -12,6 +12,8 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 - [x] Depois de público: Private vulnerability reporting ativo.
 - [x] Depois de público: rulesets em `main` e `release` (PR obrigatório, sem force push, sem apagar; exigir o check da Vercel fica como melhoria).
 - [x] "Website" do repositório apontando para a demo, não para a homologação.
+- [x] CodeQL ligado (08/12/2026). Alerta #1 "Disabling certificate validation" em `lib/external/scan.ts` dispensado como *Won't fix*: é intencional, o rating externo precisa ler o certificado de sites com TLS inválido para registrar o problema, e a conexão não envia nenhum dado.
+- [x] GitHub Actions com Workflow permissions **somente leitura** (Settings › Actions › General), conferido em 08/12/2026.
 
 ## Aplicação
 - [x] Cabeçalhos: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy.
@@ -21,12 +23,14 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 
 ## Vercel
 - [x] Homologação com trava extra: `HML_GATE_PASSWORD` (Sensitive) só no projeto `tprm-platform`; a demo não tem a variável e não muda.
-- [ ] `GEMINI_API_KEY` (e demais segredos) do projeto de homologação como **Sensitive**.
-- [ ] Deployment Protection dos previews ligada (padrão: Vercel Authentication).
+- [x] `GEMINI_API_KEY` e demais segredos do projeto de homologação como **Sensitive** (conferido em 08/12/2026).
+- [x] Deployment Protection dos previews ligada: Vercel Authentication (Standard Protection) nos dois projetos (conferido em 08/12/2026).
 - [x] Demo sem pausa: `CRON_SECRET` (Sensitive, valor aleatório) no projeto `tprm-demo`, para a rotina diária `/api/cron/keepalive` manter o Supabase Free ativo (ele pausa após ~7 dias sem uso). A rotina só chama `risk_level()`, que o anon já executa e não lê tabela: nenhuma chave ou permissão nova.
 - [ ] Demo sem e-mail nem gravação agendada: `DEMO_MODE=1` (Production) no projeto `tprm-demo`. Com ela, `/api/cron/emails` e `/api/cron/external` respondem `skipped: "demo"` sem tocar no banco, e nenhuma ação envia e-mail. Conferir também que `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `OUTBOX_KEY` e `SCAN_KEY` não existem na demo.
 
 ## Supabase (homologação e demo)
 - [x] Security Advisor sem alertas de nível ERROR.
+- [x] Hook **Before user created** ativo na demo (cadastro fechado: só e-mail convidado cria conta), conferido em 08/12/2026.
+- [x] Redirect URLs da demo só com o domínio da própria demo (Authentication › URL Configuration), conferido em 08/12/2026.
 - [x] Attack Protection (08/12/2026): rate limits de sign-ups/sign-ins e de verificação de token de 30 para 10 a cada 5 min nos dois projetos; código (OTP) com validade de 600 s na demo. Proteção de senha vazada é do plano Pro: risco aceito RA-02 (SPEC 7.2). Captcha fica no ROADMAP.
 - [x] Sessão: risco aceito de não ter logout por inatividade (recurso do plano Pro), registrado no SPEC como RA-01, seção 7.1 (08/12/2026). Logout por inatividade no app fica no ROADMAP como melhoria sem custo.
