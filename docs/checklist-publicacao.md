@@ -34,3 +34,6 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 - [x] Redirect URLs da demo só com o domínio da própria demo (Authentication › URL Configuration), conferido em 08/12/2026.
 - [x] Attack Protection (08/12/2026): rate limits de sign-ups/sign-ins e de verificação de token de 30 para 10 a cada 5 min nos dois projetos; código (OTP) com validade de 600 s na demo. Proteção de senha vazada é do plano Pro: risco aceito RA-02 (SPEC 7.2). Captcha fica no ROADMAP.
 - [x] Sessão: risco aceito de não ter logout por inatividade (recurso do plano Pro), registrado no SPEC como RA-01, seção 7.1 (08/12/2026). Logout por inatividade no app fica no ROADMAP como melhoria sem custo.
+
+## Mudanças promovidas para a demo
+- [x] 08/12/2026: integração entre sistemas e controles obrigatórios (PRs 66 e 67, migrações 030 a 033). Ordem seguida: teste completo na homologação, migrações no Supabase da demo (projeto conferido pelo nome no topo), conferência de tier (0 provisórios), carga sintética, merge `main` → `release`, conferência como admin e teste como visitante (lê tudo, não grava nada). Só dados sintéticos.

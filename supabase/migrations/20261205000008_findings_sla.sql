@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 008: findings generated from answers, with SLA
 --
---   Market pattern (ServiceNow VRM, Prevalent, OneTrust, Archer):
+--   Market pattern (common in VRM tools):
 --   a weak answer becomes a FINDING tied to the control; findings feed
 --   the risk register; each finding has a due date set by an SLA.
 --

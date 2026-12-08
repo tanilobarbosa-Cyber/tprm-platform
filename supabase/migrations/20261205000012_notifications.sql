@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 012: notifications (portal bell + outbox)
 --
---   Market pattern (ServiceNow VRM, OneTrust, Prevalent): the third party
+--   Market pattern (common in VRM tools): the third party
 --   and the analyst get an in-app notification (and an e-mail) whenever
 --   something needs them.
 --
