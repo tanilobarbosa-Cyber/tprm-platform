@@ -106,3 +106,28 @@ export async function reviewAssessment(id: string, step: "iniciar" | "concluir" 
   revalidatePath(back);
   go(back, "ok", `revisao_${step}`);
 }
+
+/** Concluir with the system-integration question still open: the reason goes to the audit trail (migration 030). */
+export async function concludeWithOpenIntegration(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { error: e1 } = await supabase.rpc("ack_integration_open", { p_assessment: id, p_reason: text(fd, "reason", 1000) });
+  if (e1) go(back, "erro", friendlyDbError(e1.message));
+  const { error } = await supabase.rpc("review_assessment", { p_assessment: id, p_step: "concluir" });
+  if (error) go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  go(back, "ok", "revisao_concluir");
+}
+
+/** Opens the register risk that goes through the existing acceptance flow (migration 031). */
+export async function openMandatoryRisk(id: string, position: number) {
+  if (!UUID.test(id) || !Number.isInteger(position) || position < 1) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { data: riskId, error } = await supabase.rpc("open_mandatory_risk", { p_assessment: id, p_position: position });
+  if (error || !riskId) go(back, "erro", friendlyDbError(error?.message));
+  const { data: a } = await supabase.from("assessments").select("vendor_id").eq("id", id).maybeSingle();
+  revalidatePath(back);
+  redirect(`/painel/fornecedores/${a?.vendor_id}?ok=risco#riscos`);
+}

@@ -1,11 +1,12 @@
 -- Manual test for migration 008 (findings + SLA). Run on a THROWAWAY database
+-- 030: vendor inserted with the integration answer (no open question at "concluir").
 -- (local Postgres with an auth shim), never on production. Synthetic data only.
 \set ON_ERROR_STOP 0
 insert into auth.users (id) values ('00000000-0000-0000-0000-00000000000a'),('00000000-0000-0000-0000-00000000000b'),('00000000-0000-0000-0000-00000000000c');
 insert into public.profiles (user_id, role, display_name) values
  ('00000000-0000-0000-0000-00000000000a','analyst','Ana Teste'),('00000000-0000-0000-0000-00000000000b','analyst','Beto Teste'),('00000000-0000-0000-0000-00000000000c','risk_owner','Dono Teste');
-insert into public.vendors (id, name, service_category, t_data_type, t_access_level, t_business_crit, t_volume, is_demo, contact_email)
- values ('11111111-1111-1111-1111-111111111111','Fornecedor Sintético SA','SaaS','sensivel','logico','alta','alto', true, 'contato@example.com');
+insert into public.vendors (id, name, service_category, t_data_type, t_access_level, t_business_crit, t_volume, is_demo, contact_email, integration_answer_analyst)
+ values ('11111111-1111-1111-1111-111111111111','Fornecedor Sintético SA','SaaS','sensivel','logico','alta','alto', true, 'contato@example.com', 'sim');
 select name, tier from public.vendors;
 insert into public.controls (id, code, domain, title, question, weight) values
  ('22222222-2222-2222-2222-222222222221','TP-AC-01','acesso','MFA para admins','Exige MFA para acessos administrativos?',5),

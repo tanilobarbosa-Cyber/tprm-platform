@@ -20,7 +20,7 @@ import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
-import { REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
+import { INTEGRATION_SCENARIOS, REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
   APPROVAL_LEVEL,
   approvalRule,
@@ -264,7 +264,7 @@ export default async function FornecedorPage({
               <div className="mt-3 flex flex-wrap gap-2">
                 {vendor.tier ? (
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", TIER_CLASS[vendor.tier])}>
-                    {TIER_LABEL[vendor.tier]} · {vendor.tier_score} pts
+                    {TIER_LABEL[vendor.tier]} · {vendor.tier_score} pts{vendor.tier_provisional ? " · provisório" : ""}
                   </span>
                 ) : (
                   <Badge variant="outline">Sem tiering</Badge>
@@ -275,6 +275,13 @@ export default async function FornecedorPage({
                   <Badge variant="outline">Crítico sugerido, falta confirmar</Badge>
                 ) : null}
                 <Badge>{STATUS[vendor.status as keyof typeof STATUS]}</Badge>
+                {vendor.integration_effective === "sim" && (
+                  <Badge variant="outline" title={((vendor.integration_scenarios ?? []) as string[]).map((k) => INTEGRATION_SCENARIOS[k as keyof typeof INTEGRATION_SCENARIOS] ?? k).join(", ")}>
+                    Integra com sistemas internos{vendor.integration_essential ? " (essencial)" : ""}
+                  </Badge>
+                )}
+                {vendor.integration_effective === "nao_sei" && <Badge variant="warning">Integração entre sistemas em aberto</Badge>}
+                {vendor.integration_divergent && <Badge variant="warning">Integração divergente: analista × fornecedor</Badge>}
                 {vendor.solution_type && (
                   <Badge variant="outline">{SOLUTION_TYPES[vendor.solution_type as keyof typeof SOLUTION_TYPES]}</Badge>
                 )}

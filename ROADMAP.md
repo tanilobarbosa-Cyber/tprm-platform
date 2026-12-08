@@ -120,13 +120,17 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Segurança:** conta de fornecedor separada dos papéis internos; um fornecedor nunca vê outro; desativar o contato revoga o acesso na hora.
 - **Aceite:** fornecedor A não consegue ler nada do fornecedor B (teste de RLS); evidência válida aparece para reuso na reavaliação; evidência vencida não é aceita.
 
-### I2d — Integrações com o ambiente da empresa e controles obrigatórios · *Due diligence* (planejado, não iniciado)
+### I2d — Integrações com o ambiente da empresa e controles obrigatórios · *Due diligence* (em andamento)
 Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/propostas/integracoes-requisitos-minimos.md). Escopo escolhido: opção C (integrações + requisitos mínimos + relatório leve).
 **Revisão 2 (08/12/2026):** [`docs/propostas/portao-integracao-controles-obrigatorios.md`](docs/propostas/portao-integracao-controles-obrigatorios.md). Muda o que está abaixo em três pontos:
 - **Pergunta de integração no cadastro (sem trava):** campo "Integração entre sistemas": "o sistema do fornecedor vai se integrar aos sistemas internos da empresa?" (sim, não, ainda não sei), respondida pelo analista no cadastro ou pelo fornecedor no questionário. Vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário e libera o bloco de arquitetura (cenário, sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama) com regras ARQ-v1. Em aberto deixa o tier provisório. Concluir não é travado: pergunta em aberto pede motivo auditado, divergência e arquitetura incompleta viram achado.
 - **Controles obrigatórios da empresa (guardrails), revisão 3:** marca em controles da biblioteca (herda pergunta, evidência e mapeamento ISO/NIST), com filtros por tipo de solução, tier e dado pessoal. A lista pode ser vazia, registrada como decisão. Dois efeitos: **eliminatório** (raro, não aprova) e **exige aceite** (aceite de risco pela alçada que já existe, com validade). Perguntas obrigatórias no topo do questionário (pré-qualificação, antes do contrato). Evidência validada em Tier 1 e 2; declaração formal em Tier 3. Lista nova não reprova quem já foi aprovado: gera lacuna com prazo. Uma tabela nova (`mandatory_controls`) e uma foto da lista na avaliação.
 - **Mercado:** ServiceNow VRM (*issue generation rules*), OneTrust (riscos sinalizados e *risk workflow*), Prevalent (*pre-packaged rules*), Whistic (MVSP). Nenhuma mostra em material público uma política própria de controles obrigatórios versionada com bloqueio e exceção: é o diferencial.
 - **Entregas da revisão 2:** 030 (pergunta de integração, tier provisório, `integrations`, `data_flows`, `architecture_reviews`, alertas), 031 (controles obrigatórios), 032 (resultado, aprovação e lacunas), telas e relatório. Cada uma em branch própria com PR para a `main`; nada vai para a `release` sem ok de Tanilo.
+
+- **Entregue na `main` em 08/12/2026 (não promovido para a demo):** migração 030 (pergunta de integração entre sistemas no cadastro e no portal, tier provisório, essencial + lógico ≥ Tier 2, motivo para concluir em aberto, achado INT-v1 na divergência) e 031 (controles obrigatórios como marca na biblioteca, propor/aprovar com segregação, lista vazia como decisão, obrigatórios no topo do questionário, trava em `decide_vendor`, risco para aceite, lacunas). Testes em `supabase/tests/031_mandatory_controls_test.sql`.
+- **Seed de demonstração:** `supabase/seed/demo_integracao_obrigatorios.sql` (controle próprio de SSO, 4 obrigatórios, aprovação com aceite, eliminatório, lacuna e divergência). Roteiro de teste em `docs/demo/roteiro-integracao-obrigatorios.md`.
+- **Falta no I2d:** bloco de arquitetura (`integrations`, `data_flows`, `architecture_reviews`, regras ARQ-v1), KRIs de lacunas e o relatório do fornecedor.
 
 Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
 - **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (SAP, ServiceNow, ERP), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
@@ -292,6 +296,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 - **Cancelar convite de visitante:** botão "Cancelar convite" na tela Visitantes da demo para convites com status "Convite enviado". Hoje o convite só some quando vence (7 dias). Uma função `revoke_visitor_invite(email)`, só admin, marca o convite como cancelado (sem apagar), e o cancelamento vai para a trilha de auditoria. Fecha o ciclo conceder, renovar e revogar.
   - **Aceite:** convite cancelado não deixa criar a conta no primeiro código; aparece como "Convite cancelado" na lista; analista e visitante não conseguem cancelar; o registro fica no `audit_log` com quem cancelou e quando.
+
+- **Registrar tentativas negadas pela trava** (limitação da trilha, SPEC seção 7): hoje uma aprovação recusada por controle obrigatório não deixa rastro, porque a transação é desfeita. Uma tabela `denied_attempts` (quem, quando, ação, motivo), gravada pelo servidor do app depois do erro, mostraria quem tentou passar por cima da regra.
+  - **Aceite:** tentar aprovar a Rô Marketing com o eliminatório aberto grava uma linha com usuário, papel e motivo; ninguém altera nem apaga; aparece num filtro da trilha.
 
 ## Suíte GRC (depois do TPRM)
 

@@ -1,6 +1,7 @@
 # Proposta: pergunta de integração no cadastro e controles obrigatórios da empresa (TPRM)
 
-Status: proposta registrada no ROADMAP (I2d, revisão 2) em 08/12/2026. Nada implementado.
+Status: aprovada por Tanilo em 08/12/2026. Seções 1 e 3 implementadas na `main` (migrações 030 e 031), ainda não promovidas para a demo. O bloco de arquitetura (seção 2) é a próxima etapa.
+Decisões da seção 7 confirmadas por Tanilo em 08/12/2026: as três como "sim".
 Complementa [`integracoes-requisitos-minimos.md`](integracoes-requisitos-minimos.md) (07/12/2026), que continua valendo. Aqui entram duas mudanças pedidas por Tanilo em 08/12:
 
 1. **Pergunta de integração no cadastro:** "o sistema do fornecedor vai se integrar aos sistemas internos da empresa?" (integração entre sistemas, ou seja, troca de dados ou conexão entre o sistema dele e os nossos) entra já no cadastro do fornecedor. Quem responde é o analista que cadastra ou o fornecedor no questionário, e ela pode ficar em aberto para depois. Quando a resposta é "sim", o tier sobe e entram as perguntas de arquitetura. **Não trava a avaliação** (ajuste de Tanilo em 08/12, 20h38 UTC): só alertas e achados.
@@ -195,7 +196,7 @@ Base normativa (já na biblioteca): ISO/IEC 27001:2022 A.5.19 e A.5.20 (requisit
 
 Cada item é uma branch e um PR para a `main`. A promoção para a `release` é um PR separado, só com o ok de Tanilo depois de 09/12.
 
-## 7. Para Tanilo decidir
+## 7. Decisões (confirmadas em 08/12/2026: sim nas três)
 
 1. Integração essencial com acesso lógico força no mínimo Tier 2? (recomendo sim; continua fazendo sentido sem a trava)
 2. Enquanto a pergunta está em aberto, o tier provisório conta como "dados" (2 pontos)? (recomendo sim: conservador sem ser alarmista. A alternativa é contar como 0 e só subir quando alguém responder)

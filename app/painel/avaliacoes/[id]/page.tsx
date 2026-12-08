@@ -14,11 +14,11 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, EVIDENCE_REVIEW, ROLE_LABEL } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, EVIDENCE_REVIEW, INTEGRATION_ANSWERS, MANDATORY_EFFECTS, MANDATORY_RESULTS, ROLE_LABEL } from "@/lib/vendors/labels";
 import { reviewAnswer } from "../../fornecedores/risk-profile-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { cancelAssessment, extendAssessment, reviewAssessment, sendAssessment } from "../actions";
+import { cancelAssessment, concludeWithOpenIntegration, extendAssessment, openMandatoryRisk, reviewAssessment, sendAssessment } from "../actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Avaliação" };
@@ -49,7 +49,7 @@ export default async function AvaliacaoPage({
     .maybeSingle();
   if (!a) notFound();
   const [{ data: v }, { data: q }, { data: it }, { data: an }, { data: rv }] = await Promise.all([
-    supabase.from("vendors").select("id, name").eq("id", a.vendor_id).maybeSingle(),
+    supabase.from("vendors").select("id, name, integration_effective, integration_divergent, integration_answer_analyst, integration_answer_vendor, tier_provisional").eq("id", a.vendor_id).maybeSingle(),
     supabase.from("questionnaires").select("id, name").eq("id", a.questionnaire_id).maybeSingle(),
     supabase.from("questionnaire_items").select("position, domain, code, question, refs, weight").eq("questionnaire_id", a.questionnaire_id).order("position"),
     supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
@@ -65,6 +65,10 @@ export default async function AvaliacaoPage({
   // Delivery status per portal contact (migration 022). Missing function = older database: just hide the card.
   const { data: dl } = a.status === "rascunho" ? { data: [] } : await supabase.rpc("assessment_delivery", { p_assessment: id });
   const delivery = (dl ?? []) as { contact_name: string; contact_email: string; notified_at: string; email_status: string; emailed_at: string | null; read_at: string | null }[];
+  // Mandatory controls (migration 031). Missing function = older database: section hidden.
+  const { data: ms } = await supabase.rpc("mandatory_status", { p_assessment: id });
+  const mandatory = (ms ?? []) as { item_position: number; code: string; title: string; effect: keyof typeof MANDATORY_EFFECTS; answer: string | null; review_verdict: string | null; result: keyof typeof MANDATORY_RESULTS; risk_id: string | null; risk_status: string | null }[];
+  const integrationOpen = v?.integration_effective === "nao_sei";
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
   const items = (it ?? []) as Item[];
@@ -215,11 +219,22 @@ export default async function AvaliacaoPage({
                   {a.status === "respondido" && (
                     <form action={reviewAssessment.bind(null, id, "iniciar")}><Button type="submit" size="sm">Iniciar revisão</Button></form>
                   )}
-                  {a.status === "em_revisao" && (
+                  {a.status === "em_revisao" && !integrationOpen && (
                     <form action={reviewAssessment.bind(null, id, "concluir")}><Button type="submit" size="sm">Concluir</Button></form>
                   )}
                   <form action={reviewAssessment.bind(null, id, "devolver")}><Button type="submit" size="sm" variant="outline">Devolver ao fornecedor</Button></form>
                 </div>
+                {a.status === "em_revisao" && integrationOpen && (
+                  <form action={concludeWithOpenIntegration.bind(null, id)} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
+                    <p className="text-sm">
+                      A pergunta &quot;integração entre sistemas&quot; ainda está em aberto e o tier é provisório. Você pode concluir mesmo assim; o
+                      motivo fica na trilha de auditoria.
+                    </p>
+                    <Label htmlFor="int-reason" className="text-xs">Motivo (mín. 10 caracteres)</Label>
+                    <Input id="int-reason" name="reason" required minLength={10} maxLength={1000} />
+                    <Button type="submit" size="sm">Concluir mesmo assim</Button>
+                  </form>
+                )}
               </Card>
             )}
             {!["concluido", "cancelado"].includes(a.status) && (
@@ -233,6 +248,57 @@ export default async function AvaliacaoPage({
               </Card>
             )}
           </div>
+        )}
+
+        {v && (v.integration_divergent || integrationOpen) && (
+          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950">
+            {integrationOpen
+              ? "Integração entre sistemas em aberto: o tier deste fornecedor é provisório."
+              : `Integração entre sistemas divergente: analista "${INTEGRATION_ANSWERS[v.integration_answer_analyst as keyof typeof INTEGRATION_ANSWERS] ?? "—"}", fornecedor "${INTEGRATION_ANSWERS[v.integration_answer_vendor as keyof typeof INTEGRATION_ANSWERS] ?? "—"}". Vale "sim" até o analista registrar o motivo; ao concluir, vira achado.`}
+          </p>
+        )}
+
+        {mandatory.length > 0 && (
+          <Card id="obrigatorios" className="overflow-x-auto p-5">
+            <h2 className="font-semibold">Controles obrigatórios da empresa</h2>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Vieram no topo do questionário. A aprovação só sai com todos atendidos ou aceitos formalmente. Em Tier 1 e 2, &quot;Sim&quot; só
+              conta com parecer &quot;comprova&quot;; em Tier 3 vale a declaração do fornecedor.
+            </p>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="py-2 pr-3">Controle</th>
+                  <th className="py-2 pr-3">Efeito</th>
+                  <th className="py-2 pr-3">Resultado</th>
+                  <th className="py-2">Próximo passo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mandatory.map((m) => (
+                  <tr key={m.item_position} className="border-b last:border-0">
+                    <td className="py-2 pr-3"><span className="font-mono text-xs">{m.code}</span> {m.title}</td>
+                    <td className="py-2 pr-3">{MANDATORY_EFFECTS[m.effect]}</td>
+                    <td className={cn("py-2 pr-3 font-medium", m.result === "atende" || m.result === "aceito" ? "text-emerald-700 dark:text-emerald-400" : m.result === "nao_atende" ? "text-destructive" : "text-amber-700 dark:text-amber-400")}>
+                      {MANDATORY_RESULTS[m.result]}
+                    </td>
+                    <td className="py-2 text-xs text-muted-foreground">
+                      {m.result === "nao_atende" && m.effect === "eliminatorio" && "Só aprova com correção pelo fornecedor (ou veredito vetado)."}
+                      {m.result === "nao_atende" && m.effect === "exige_aceite" && !m.risk_id && staff && a.status === "concluido" && (
+                        <form action={openMandatoryRisk.bind(null, id, m.item_position)}>
+                          <Button type="submit" size="sm" variant="outline">Abrir risco para aceite</Button>
+                        </form>
+                      )}
+                      {m.result === "nao_atende" && m.effect === "exige_aceite" && m.risk_id && (
+                        <Link href={`/painel/fornecedores/${a.vendor_id}#riscos`} className="text-primary hover:underline">Pedir o aceite no risco</Link>
+                      )}
+                      {m.result === "pendente" && "Aguardando resposta ou parecer da evidência."}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         )}
 
         <Card className="overflow-x-auto p-5">

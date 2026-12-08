@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { requireStaff } from "@/lib/vendors/session";
 import { DEPTH, DOMAIN, FRAMEWORK_KIND, REG_FLAG_SHORT, ROLE_LABEL, SECTORS, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { setOrgSector, setOrgSla } from "./actions";
+import { MandatoryControls, type MandatoryGap, type MandatoryRow } from "@/components/library/mandatory-controls";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 
@@ -53,15 +54,20 @@ export default async function BibliotecaPage({
   searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const sp = await searchParams;
-  const { supabase, name, role } = await requireStaff();
+  const { supabase, name, role, userId } = await requireStaff();
 
   const [{ data: fw }, { data: rq }, { data: ct }, { data: mp }, { data: org }] = await Promise.all([
     supabase.from("frameworks").select("*").eq("active", true).order("code"),
     supabase.from("framework_requirements").select("id, framework_id, ref, short_title"),
     supabase.from("controls").select("*").order("code"),
     supabase.from("control_mappings").select("control_id, requirement_id"),
-    supabase.from("org_settings").select("sector, change_reason, updated_at, sla_critico, sla_alto, sla_medio, sla_baixo").maybeSingle(),
+    supabase.from("org_settings").select("sector, change_reason, updated_at, sla_critico, sla_alto, sla_medio, sla_baixo, mandatory_none_at, mandatory_none_note").maybeSingle(),
   ]);
+  // Mandatory controls (migration 031). Missing table = older database: section shows empty.
+  const { data: mc } = await supabase.from("mandatory_controls").select("*, controls(code, title)").order("proposed_at", { ascending: false });
+  const { data: gp } = await supabase.rpc("mandatory_gaps");
+  const mandatory = (mc ?? []) as MandatoryRow[];
+  const gaps = (gp ?? []) as MandatoryGap[];
   const sector = (org?.sector as string | undefined) ?? "geral";
   const sectorFw = sector === "geral" ? [] : ((fw ?? []) as Framework[]).filter((f) => (f.sectors ?? []).includes(sector));
   const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
@@ -104,7 +110,7 @@ export default async function BibliotecaPage({
           </Link>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        {sp.sec !== "obrigatorios" && <FlashMessage erro={sp.erro} ok={sp.ok} />}
 
         <Card id="setor" className="grid gap-4 p-5 lg:grid-cols-[1fr_22rem]">
           <div>
@@ -173,6 +179,17 @@ export default async function BibliotecaPage({
             <p className="self-center text-xs text-muted-foreground">Só o administrador muda o SLA.</p>
           )}
         </Card>
+
+        <MandatoryControls
+          rows={mandatory}
+          gaps={gaps}
+          role={role}
+          userId={userId}
+          noneAt={(org?.mandatory_none_at as string | null | undefined) ?? null}
+          noneNote={(org?.mandatory_none_note as string | null | undefined) ?? null}
+          flash={sp.sec === "obrigatorios" ? { erro: sp.erro, ok: sp.ok } : undefined}
+          controlCodes={((ct ?? []) as Control[]).filter((c) => c.active).map((c) => ({ code: c.code, title: c.title }))}
+        />
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {frameworks.map((f) => {

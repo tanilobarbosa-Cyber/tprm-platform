@@ -50,6 +50,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 
 - **Toda contratação começa numa solicitação.** Quem pede vira o dono de negócio do fornecedor; se não puder ser dono, o gestor da área assume. Cada risco novo herda o dono do fornecedor.
 - **Tier calculado no banco** (trigger), nunca no navegador, com próxima reavaliação por tier.
+- **Integração entre sistemas** (migração 030, na `main`, ainda não na demo): o cadastro pergunta se o sistema do fornecedor vai se integrar aos sistemas internos. Responde o analista e também o fornecedor no portal; vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário (API, conector, VPN, agente, banco...); em aberto, o tier fica provisório. Nada trava: concluir com a pergunta em aberto pede motivo auditado, e divergência vira achado.
 - **Fornecedor crítico** é separado do tier: o sistema sugere e uma pessoa confirma com justificativa.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
@@ -68,6 +69,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Portal do fornecedor:** link mágico com token de 244 bits guardado só como hash SHA-256, ou login por código enviado ao e-mail. O fornecedor não acessa tabelas, só funções que filtram pela própria empresa.
 - **Regras no banco:** Sim/Parcial exigem evidência, N/A exige justificativa técnica, prazo mínimo de 3 dias, prorrogar e cancelar exigem justificativa.
 - **Nota externa:** análise de fora para dentro (e-mail, TLS, cabeçalhos, superfície, DNSSEC), com rodada semanal automática, comparada com o que o fornecedor declarou.
+- **Controles obrigatórios da empresa** (migrações 031 a 033, na `main`, ainda não na demo): a empresa marca controles da biblioteca como obrigatórios (ex.: SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil), por tipo de solução, tier, dado pessoal e integração. Eles vão para o topo do questionário. Efeito **eliminatório** (não aprova) ou **exige aceite** (só aprova com aceite de risco pela alçada). Quem propõe não aprova; a lista pode ser vazia, como decisão registrada. Mudança na lista vira lacuna para quem já foi aprovado, nunca reprovação automática.
 - **Scorecard:** nota do questionário com pesos por domínio, divergência entre declarado e externo, e exceção ao veredito que só quem tem alçada aprova.
 
 ### Achados e plano de ação
@@ -211,6 +213,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
 - `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, admin), para mostrar a segregação de funções na prática.
+- `supabase/seed/demo_integracao_obrigatorios.sql` (depois das migrações 030 a 033): integração entre sistemas em 5 fornecedores (sim, não, em aberto e divergente), um controle próprio de SSO com o IdP corporativo, controles obrigatórios propostos pelo CISO e aprovados pelo comitê, uma aprovação recusada pela trava e liberada com aceite formal, um eliminatório não atendido e uma lacuna depois de mudar a lista. Roteiro em [`docs/demo/roteiro-integracao-obrigatorios.md`](docs/demo/roteiro-integracao-obrigatorios.md).
 - `supabase/seed/demo_ciclo_completo.sql`: o ciclo completo de um fornecedor fictício pelas mesmas funções da tela, com o papel de cada pessoa: questionário, respostas com 4 PDFs sintéticos (`docs/demo/evidencias`), evidência classificada (comprova, só declara, insuficiente, contradiz), nota externa com fatos sintéticos, achados com SLA, correção validada por outra pessoa, scorecard com exceção aprovada pelo comitê e aceite de risco com carta congelada.
 - Botão de limpeza dos dados de demonstração, só para admin.
 
@@ -234,4 +237,4 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 
 ## Status
 
-Em desenvolvimento ativo. Próximos passos: análise de evidência por IA com revisão humana (I5); painel de indicadores; módulo de privacidade (ROPA e RIPD); SoA da própria plataforma; e, em IAM, **SSO (OIDC com Microsoft e Google; SAML no plano pago) e SCIM** para criar e desligar pessoas a partir do provedor de identidade.
+Em desenvolvimento ativo. Na `main` (aguardando promoção para a demo): integração entre sistemas no tiering e controles obrigatórios da empresa. Próximos passos: análise de evidência por IA com revisão humana (I5); painel de indicadores; módulo de privacidade (ROPA e RIPD); SoA da própria plataforma; e, em IAM, **SSO (OIDC com Microsoft e Google; SAML no plano pago) e SCIM** para criar e desligar pessoas a partir do provedor de identidade.

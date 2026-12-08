@@ -9,7 +9,7 @@ export const STATUS = {
 
 export const SOLUTION_TYPES = {
   saas: "SaaS",
-  api: "Integração via API",
+  api: "Serviço via API",
   conector: "Conector de mercado / iPaaS",
   addon: "Add-on ou plugin",
   arquivo: "Troca de arquivos",
@@ -18,13 +18,49 @@ export const SOLUTION_TYPES = {
   ia: "Solução de IA",
 } as const;
 
+/** Integração entre sistemas (migração 030): o sistema do fornecedor ligado aos sistemas internos. */
+export const INTEGRATION_ANSWERS = {
+  sim: "Sim, vai se integrar",
+  nao: "Não, sem integração entre sistemas",
+  nao_sei: "Ainda não sei",
+} as const;
+
+export const INTEGRATION_SCENARIOS = {
+  api: "API (o fornecedor lê ou envia dados por API)",
+  conector: "Conector com ERP/SAP ou iPaaS",
+  saas: "SaaS integrado (SSO, webhook, sincronização)",
+  addon: "Add-on ou plugin instalado em sistema nosso",
+  arquivo: "Troca de arquivos (SFTP, bucket)",
+  rede_vpn: "VPN ou acesso remoto à nossa rede",
+  agente: "Agente instalado no nosso ambiente",
+  banco_dados: "Acesso direto a banco de dados",
+} as const;
+
+/** Controles obrigatórios da empresa (migração 031). */
+export const MANDATORY_EFFECTS = {
+  eliminatorio: "Eliminatório",
+  exige_aceite: "Exige aceite formal",
+} as const;
+
+export const MANDATORY_EFFECT_HINT = {
+  eliminatorio: "Não aprova sem correção. Use só para exigência legal, regulatória ou contratual.",
+  exige_aceite: "Só aprova com aceite de risco pela alçada, com controle compensatório e validade.",
+} as const;
+
+export const MANDATORY_RESULTS = {
+  atende: "Atende",
+  pendente: "Pendente",
+  aceito: "Aceito formalmente",
+  nao_atende: "Não atende",
+} as const;
+
 export const TIERING = {
   t_data_type: {
     label: "Tipo de dado tratado",
     options: { nenhum: "Nenhum dado pessoal", pessoal: "Pessoal comum", sensivel: "Pessoal sensível ou de crianças" },
   },
   t_access_level: {
-    label: "Nível de acesso",
+    label: "Nível de acesso (marcado pelo analista)",
     options: { nenhum: "Nenhum", dados: "Dados via API ou arquivo", logico: "Acesso lógico ou privilegiado a sistemas" },
   },
   t_business_crit: {
