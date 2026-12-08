@@ -120,8 +120,15 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Segurança:** conta de fornecedor separada dos papéis internos; um fornecedor nunca vê outro; desativar o contato revoga o acesso na hora.
 - **Aceite:** fornecedor A não consegue ler nada do fornecedor B (teste de RLS); evidência válida aparece para reuso na reavaliação; evidência vencida não é aceita.
 
-### I2d — Integrações com o ambiente da empresa e requisitos mínimos · *Due diligence* (planejado, não iniciado)
+### I2d — Integrações com o ambiente da empresa, portão de arquitetura e controles obrigatórios · *Due diligence* (planejado, não iniciado)
 Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/propostas/integracoes-requisitos-minimos.md). Escopo escolhido: opção C (integrações + requisitos mínimos + relatório leve).
+**Revisão 2 (08/12/2026):** [`docs/propostas/portao-integracao-controles-obrigatorios.md`](docs/propostas/portao-integracao-controles-obrigatorios.md). Muda o que está abaixo em três pontos:
+- **Portão de integração:** o passo 0 do tiering é "o serviço vai se conectar ao ambiente interno?". **Não** (ex.: site institucional) → justificativa e fluxo leve. **Sim** → **revisão de arquitetura obrigatória** (cenário, sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama como evidência), regras ARQ-v1 com achados automáticos, pior cenário sobe o tier, e "concluir avaliação" fica travado até a revisão estar concluída.
+- **Controles obrigatórios da empresa (guardrails):** requisitos que valem para a **solução**, não só para a integração (ex.: SSO com o IdP corporativo como Entra ID, MFA, segregação de perfis, dados no Brasil), filtrados por tipo de solução, tier e classificação do dado. A política pode ter **nenhum** controle, registrado como decisão. Efeitos: **bloqueia** (sem exceção), **exige exceção** (aceite formal pela alçada, com risco no registro, controle compensatório e validade) ou **gera achado**. "Atende" só com evidência validada pelo analista. Os `MIN-*` de integração passam a viver na mesma tabela (`mandatory_controls`).
+- **Mercado:** ServiceNow VRM (*issue generation rules*), OneTrust (riscos sinalizados e *risk workflow*), Prevalent (*pre-packaged rules*), Whistic (MVSP). Nenhuma mostra em material público uma política própria de controles obrigatórios versionada com bloqueio e exceção: é o diferencial.
+- **Entregas da revisão 2:** 030 (portão, `integrations`, `data_flows`, `architecture_reviews`, trava), 031 (política de controles obrigatórios), 032 (resultado, trava e exceção), telas e relatório. Cada uma em branch própria com PR para a `main`; nada vai para a `release` sem ok de Tanilo.
+
+Texto da revisão 1 (07/12), ainda válido onde a revisão 2 não muda:
 - **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (SAP, ServiceNow, ERP), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
 - **A integração de maior risco define** o nível de acesso do tier, o modelo de questionário e os requisitos mínimos que se aplicam (SSO, MFA, autenticação forte na API, TLS, credencial em cofre, entre outros).
 - **Política de requisitos mínimos versionada:** o CISO propõe e o comitê aprova; quem propõe não aprova e o admin técnico não decide (mesmo padrão do apetite de risco, migração 025).
@@ -267,6 +274,12 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Entrega:** login único (SSO) por **OIDC** com Microsoft Entra ID e Google Workspace (disponível no Supabase Free); **SAML 2.0** só no plano pago do Supabase, registrado como decisão de custo; papel vindo de grupo do provedor de identidade (sem promoção manual); **SCIM** para criar, mudar de área e desligar pessoas a partir do provedor, substituindo a manutenção manual de "Áreas e pessoas" e disparando o desligamento já existente (transferência de dono, migração 004).
 - **Convite automático por e-mail (depois):** hoje o admin envia o convite à mão. A automação fica numa função isolada no servidor, com a chave privilegiada só nela (nunca no app), limite de envio, log de cada envio e o mesmo texto da mensagem copiada; entra junto com SSO e SCIM.
 - **Aceite:** login de usuário sintético pelo provedor com MFA do próprio provedor; desativar no provedor corta o acesso e transfere fornecedores e riscos; MFA local continua obrigatório para contas que não vêm do SSO; tudo na trilha de auditoria.
+
+### Melhorias de usabilidade e visual (pedido de 08/12/2026, não iniciado)
+- **Objetivo:** deixar a plataforma mais prática de usar e mais bonita, sem trocar a stack.
+- **A levantar antes de mexer:** os 5 fluxos mais usados (cadastrar fornecedor, tiering, enviar questionário, revisar respostas, decidir) contados em cliques e telas; pontos onde o usuário não sabe o próximo passo; consistência de tabelas, formulários, estados vazios e mensagens de erro; leitura no celular; contraste e acessibilidade (WCAG 2.2 AA).
+- **Possíveis entregas:** "próximo passo" destacado na ficha do fornecedor, assistente passo a passo para o tiering (encaixa com o portão de integração do I2d), filtros salvos nas listas, componentes padronizados e prints novos para o README.
+- **Aceite:** antes e depois com prints e contagem de cliques nos 5 fluxos; nenhuma regressão nos testes E2E.
 
 ### Melhorias de segurança sem custo (opcionais)
 
