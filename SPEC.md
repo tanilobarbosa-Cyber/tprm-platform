@@ -70,10 +70,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `integrations` | `vendor_id`, `scenario` (`api`/`conector`/`saas`/`addon`/`arquivo`/`rede_vpn`/`agente`), `direction` (`envia`/`recebe`/`ambos`), `auth_method`, `credential_rotation_days`, `tls_min`, `ip_allowlist`, `needs_vpn`, `named_users_mfa`, `diagram_evidence_id` |
 | `data_flows` | `integration_id`, `source`, `destination`, `data_categories`, `classification` (`publico`/`interno`/`confidencial`/`pessoal`/`sensivel`), `volume`, `frequency`, `ropa_activity_id` |
 | `architecture_reviews` *(planejado, I2d rev. 2)* | `assessment_id`, `status` (`pendente`/`em_revisao`/`concluida`), `reviewed_by`, `reviewed_at`, `opinion`. `vendors` ganha `integration_answer_analyst` e `integration_answer_vendor` (`sim`/`nao`/`nao_sei`, com autor e data) e `tier_provisional`; `integrations` ganha `scenario` `banco_dados`, `target_system`, `endpoints`, `scopes`, `technical_user_profile`, `credential_vault`, `is_essential` |
-| `mandatory_control_policies` *(planejado)* | `version`, `status` (`rascunho`/`aprovada`/`substituida`), `proposed_by`, `approved_by` (≠ `proposed_by`), `review_due`, `is_empty_by_decision` |
-| `mandatory_controls` *(planejado)* | `policy_id`, `code`, `title`, `description`, `control_id`, `question_id`, `scope` (`solucao`/`integracao`), `solution_types[]`, `tiers[]`, `min_classification`, `scenarios[]`, `essential_only`, `effect` (`bloqueia`/`exige_excecao`/`gera_achado`), `severity`, `evidence_required` |
-| `mandatory_control_results` *(planejado)* | `assessment_id`, `mandatory_control_id`, `integration_id`, `policy_version`, `result` (`atende`/`nao_atende`/`pendente`/`na`), `source`, `validated_by`, `exception_id` |
-| `mandatory_control_exceptions` *(planejado)* | `result_id`, `requested_by`, `approved_by` (≠ solicitante, pela alçada), `compensating_control`, `valid_until` (≤ 12 meses), `risk_id`, `status` |
+| `mandatory_controls` *(planejado)* | `control_id` (marca num controle da biblioteca), `solution_types[]`, `tiers[]`, `personal_data_only`, `effect` (`eliminatorio`/`exige_aceite`), `rationale`, `active`, `proposed_by`, `approved_by` (≠ `proposed_by`). `assessments` ganha `mandatory_snapshot` (jsonb); o resultado é uma view; o aceite usa `risk_acceptances` |
 | `external_scans` | `vendor_id`, `domain`, `scanned_at`, `source` (`passivo_interno`/`importado`), `score_total`, `score_email`, `score_tls`, `score_headers`, `score_surface`, `score_dnssec`, `raw` (jsonb), `subdomain_count` |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `before` (jsonb), `after` (jsonb), `ip_hash`, `at` — **append-only** |
 
@@ -93,7 +90,7 @@ Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Q
 
 ### 5.1a Pergunta de integração (planejado, I2d rev. 2)
 
-No cadastro do fornecedor: **"O serviço vai se integrar ao ambiente interno da empresa?"** (sim, não, ainda não sei). Responde o analista no cadastro ou o fornecedor no questionário; as duas respostas ficam gravadas e vale a mais conservadora.
+No cadastro do fornecedor, campo **"Integração entre sistemas"**: **"O sistema do fornecedor vai se integrar aos sistemas internos da empresa?"** (troca de dados ou conexão direta; usar o SaaS só pelo navegador é "não") (sim, não, ainda não sei). Responde o analista no cadastro ou o fornecedor no questionário; as duas respostas ficam gravadas e vale a mais conservadora.
 - **Sim:** cenários marcados, o pior define o nível de acesso do tier e entra o bloco de arquitetura (sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama); regras ARQ-v1 geram achados.
 - **Não:** nível de acesso pelo dado enviado; sem bloco de arquitetura.
 - **Em aberto:** tier provisório, recalculado quando houver resposta.
@@ -179,9 +176,9 @@ Categoria sem dado (ex.: crt.sh fora do ar) sai do cálculo e os pesos são reno
 
 Por que o rating externo não entra na nota: ele só enxerga a fachada (site e DNS), não os controles internos que importam para o serviço; tem falso positivo (CDN, hospedagem compartilhada, domínio de marketing diferente do domínio do serviço); e o fornecedor não tem como contestar. Se um dia virar nota híbrida, o peso sugerido é de no máximo 20%, e só com o domínio técnico do serviço confirmado.
 
-### 5.1g Controles obrigatórios da empresa (planejado, I2d rev. 2)
+### 5.1g Controles obrigatórios da empresa (planejado, I2d rev. 3)
 
-Política versionada (CISO propõe, comitê aprova, admin não decide) com zero ou mais controles, filtrados por tipo de solução, tier, classificação do dado e cenário de integração. A avaliação congela a versão. "Atende" exige evidência validada pelo analista. Efeitos: **bloqueia** (não aprova, sem exceção), **exige exceção** (risco no registro + aceite pela alçada, com controle compensatório e validade ≤ 12 meses) ou **gera achado** (SLA). Resultados congelados na decisão e tudo no `audit_log`.
+Marca em controles da biblioteca, aprovada por pessoa diferente de quem propôs (CISO ou comitê; admin técnico não aprova). A lista pode ser vazia, registrada como decisão. Filtros: tipo de solução, tier e "trata dado pessoal". As perguntas obrigatórias vão para o topo do questionário (pré-qualificação). A avaliação grava a lista vigente ao começar. "Atende" exige evidência validada em Tier 1 e 2; em Tier 3 vale a declaração formal. Efeitos: **eliminatório** (não aprova) ou **exige aceite** (risco no registro e aceite pela alçada, validade ≤ 12 meses). Lista nova não reprova quem já foi aprovado: gera lacuna com prazo. Tudo no `audit_log`.
 
 ### 5.2 Domínios, controles e pesos (risco residual)
 
@@ -332,7 +329,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
-| 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa com bloqueio, exceção e achado (5.1g); tabelas novas marcadas como planejadas na seção 4 |
+| 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa como marca na biblioteca, eliminatórios ou com aceite formal (5.1g); tabelas novas marcadas como planejadas na seção 4 |
 | 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |
 | 1.21 | 2026-12-08 | Risco aceito RA-01 (sessão sem logout por inatividade no Supabase Free) com ficha na seção 7.1; S1 corrigido: a sessão não expira em 8 h |
 | 1.20 | 2026-12-06 | Núcleo de riscos com origem por módulo, aceite com validade real e invalidação, apetite por categoria aprovado pelo comitê, carta de aceite congelada, SoD aplicada no banco (seção 2 e 5.1c) |

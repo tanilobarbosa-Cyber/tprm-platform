@@ -3,7 +3,7 @@
 Status: proposta registrada no ROADMAP (I2d, revisão 2) em 08/12/2026. Nada implementado.
 Complementa [`integracoes-requisitos-minimos.md`](integracoes-requisitos-minimos.md) (07/12/2026), que continua valendo. Aqui entram duas mudanças pedidas por Tanilo em 08/12:
 
-1. **Pergunta de integração no cadastro:** "o serviço vai se integrar ao ambiente interno?" entra já no cadastro do fornecedor. Quem responde é o analista que cadastra ou o fornecedor no questionário, e ela pode ficar em aberto para depois. Quando a resposta é "sim", o tier sobe e entram as perguntas de arquitetura. **Não trava a avaliação** (ajuste de Tanilo em 08/12, 20h38 UTC): só alertas e achados.
+1. **Pergunta de integração no cadastro:** "o sistema do fornecedor vai se integrar aos sistemas internos da empresa?" (integração entre sistemas, ou seja, troca de dados ou conexão entre o sistema dele e os nossos) entra já no cadastro do fornecedor. Quem responde é o analista que cadastra ou o fornecedor no questionário, e ela pode ficar em aberto para depois. Quando a resposta é "sim", o tier sobe e entram as perguntas de arquitetura. **Não trava a avaliação** (ajuste de Tanilo em 08/12, 20h38 UTC): só alertas e achados.
 2. **Controles obrigatórios da empresa (guardrails):** requisitos mínimos que valem para a **solução**, não só para a integração (SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil). Cada empresa define os seus, ou nenhum.
 
 Tudo com dados sintéticos e texto próprio. Nada vai para a `release` antes do lançamento de 09/12 e sem o ok de Tanilo.
@@ -11,7 +11,10 @@ Tudo com dados sintéticos e texto próprio. Nada vai para a `release` antes do 
 ## 1. Fluxo
 
 ```
-Cadastro do fornecedor: "O serviço vai se integrar ao ambiente interno da empresa?"
+Cadastro do fornecedor, campo "Integração entre sistemas":
+   "O sistema do fornecedor vai se integrar aos sistemas internos da empresa?"
+   (troca de dados ou conexão direta entre o sistema dele e os nossos;
+    usar o SaaS só pelo navegador, sem ligação com nossos sistemas, é "não")
    Sim · Não · Ainda não sei
    respondida por: analista no cadastro  OU  fornecedor no questionário
    (as duas respostas ficam gravadas, com quem respondeu e quando)
@@ -38,10 +41,9 @@ Nada disso trava o botão "concluir avaliação". Ver os alertas na seção 1.1.
 
 Controles obrigatórios da empresa (seção 3), em qualquer caminho:
      atende ............................ segue
-     não atende, efeito "bloqueia" ...... não aprova (só corrigindo)
-     não atende, efeito "exige exceção" . segue só com exceção ou aceite formal
+     não atende, "eliminatório" ......... não aprova (só corrigindo)
+     não atende, "exige aceite" ......... aprova só com aceite de risco
                                           pela alçada, com validade
-     não atende, efeito "gera achado" ... segue, com achado e SLA
 ```
 
 **Duas fontes, uma resposta valendo.** O campo guarda `integration_answer_analyst` e `integration_answer_vendor`, cada um com autor e data. A resposta que vale para o tier é a **mais conservadora**: se qualquer um disse "sim", conta como "sim" até o analista registrar por que a outra está certa (justificativa auditada). Assim o fornecedor não consegue baixar o tier sozinho, e o analista também não.
@@ -90,55 +92,80 @@ O analista registra o parecer da arquitetura (`architecture_reviews`: `status` `
 
 ## 3. Controles obrigatórios da empresa (guardrails)
 
-### 3.1 Conceito
+**Revisão 3 (08/12/2026):** Tanilo pediu uma avaliação crítica do primeiro desenho. A análise está em 3.1 e o desenho recomendado, mais simples, em 3.2 a 3.5. Ele substitui as quatro tabelas da versão anterior.
 
-Um controle obrigatório é um requisito que a empresa decide que **todo fornecedor de um certo tipo precisa cumprir**, independentemente da nota do questionário. É o que o mercado chama de *knockout question*, *deal-breaker* ou *minimum security requirement* (seção 5).
+### 3.1 Avaliação crítica do primeiro desenho
 
-- Unifica os `MIN-*` da proposta de 07/12 (escopo `integracao`) com os novos de escopo `solucao`. Uma tabela só.
-- **Nenhum também é uma escolha:** a política aprovada pode ter zero controles. Fica registrado "sem controles obrigatórios", aprovado e auditado, diferente de "ainda não configurado" (que mostra um aviso no painel).
-- **Versionada, CISO propõe e comitê aprova**, admin técnico não decide (mesmo padrão do apetite de risco, migração 025).
-- A avaliação **congela a versão** da política ao começar. Versão nova vale para o próximo ciclo, ou para a avaliação aberta só por reavaliação explícita (auditada).
+**O que estava certo e fica:**
+- **Separar o controle obrigatório da nota.** Nota média compensa: um fornecedor com 85 pontos pode não ter MFA. O controle obrigatório olha item por item, e é isso que o mercado chama de *knockout question*.
+- **Segregação de funções** (quem cadastra o controle não aprova) e **trilha de auditoria** em cada decisão.
+- **Exceção formal com validade**, para não virar "sim" para sempre.
+- **Lista vazia é válida**, desde que registrada como decisão.
 
-### 3.2 Modelo de dados
+**O que era pesado ou fraco:**
 
-| Tabela | Campos principais |
+| Ponto | Problema | Ajuste |
+|---|---|---|
+| 4 tabelas novas e política com versões (rascunho, aprovada, substituída) | Burocracia para um time pequeno. A empresa muda essa lista poucas vezes por ano | **1 tabela** e a foto da lista gravada na avaliação. O histórico fica no `audit_log` |
+| Requisito com texto próprio, separado da biblioteca | Duplica o que a biblioteca já tem (pergunta, evidência, mapeamento ISO e NIST) | **O controle obrigatório é uma marca num controle da biblioteca.** Herda a pergunta, a evidência e o crosswalk. Na auditoria, dá para mostrar "exigimos MFA por causa da ISO 27001 A.5.20" |
+| 3 efeitos (bloqueia, exige exceção, gera achado) | "Gera achado" já acontece com qualquer "Não" (regra de achados da migração 008). Não é um controle obrigatório | **2 efeitos:** *eliminatório* e *exige aceite* |
+| Tabela própria de exceções | Repete o aceite de risco que já existe, com alçada e validade (003, 021, 025) | **A exceção é um aceite de risco**, com origem "controle obrigatório" |
+| Evidência validada para tudo | Para Tier 3, pedir prova de SSO é desproporcional e trava o time | **Evidência proporcional ao tier**: Tier 1 e 2 com evidência validada; Tier 3 aceita declaração formal do fornecedor |
+| Filtros demais (cenário, classificação mínima, só essencial) | Difícil de configurar e de explicar | **3 filtros:** tipo de solução, tier e "trata dado pessoal". A integração entra pelo tipo de solução e pela resposta "sim" da seção 1 |
+| Checagem no fim da avaliação | O analista descobre o problema depois de semanas de questionário | **Pré-qualificação:** as perguntas obrigatórias vão para o topo do questionário. Quem não atende aparece na hora, antes do resto do trabalho |
+| Nada dizia o que acontece com quem já foi aprovado | Mudança na lista podia deixar fornecedores fora da regra sem ninguém ver | **Sem efeito retroativo automático:** vira lacuna com prazo (seção 3.4) |
+
+**Um ponto de negócio que vale apontar:** SSO costuma ser vendido só no plano mais caro do SaaS. Se o controle obrigatório só aparecer depois da compra, a empresa perde o poder de negociação. Por isso a pré-qualificação deve acontecer **antes do contrato**, e o controle deve virar cláusula no I7 (contratação).
+
+### 3.2 Desenho recomendado
+
+Uma tabela só:
+
+| `mandatory_controls` | |
 |---|---|
-| `mandatory_control_policies` | `version`, `status` (`rascunho`/`aprovada`/`substituida`), `proposed_by`, `approved_by` (≠ `proposed_by`, papel comitê), `approved_at`, `review_due` (anual), `is_empty_by_decision` |
-| `mandatory_controls` | `policy_id`, `code` (`GR-…` solução, `MIN-…` integração), `title`, `description` (texto próprio), `control_id` (biblioteca, herda o crosswalk), `question_id` (pergunta-gatilho), `scope` (`solucao`/`integracao`), filtros `solution_types[]`, `tiers[]`, `min_classification`, `scenarios[]`, `essential_only`, `effect` (`bloqueia`/`exige_excecao`/`gera_achado`), `severity`, `evidence_required` |
-| `mandatory_control_results` | `assessment_id`, `mandatory_control_id`, `integration_id` (se escopo integração), `policy_version`, `result` (`atende`/`nao_atende`/`pendente`/`na`), `source` (`resposta`/`atributo_integracao`/`validacao_analista`), `validated_by`, `exception_id` |
-| `mandatory_control_exceptions` | `result_id`, `requested_by`, `approved_by` (≠ solicitante; alçada pela severidade e pelo fornecedor crítico), `compensating_control`, `valid_until` (≤ 12 meses), `risk_id` (risco criado no registro com origem `controle_obrigatorio`), `status` |
+| `control_id` | controle da biblioteca (herda pergunta, evidência e mapeamentos) |
+| `solution_types[]`, `tiers[]`, `personal_data_only` | quando se aplica (vazio = todos) |
+| `effect` | `eliminatorio` ou `exige_aceite` |
+| `rationale` | por que a empresa exige (texto curto, aparece para o fornecedor) |
+| `active`, `proposed_by`, `approved_by` (≠ `proposed_by`, papel CISO ou comitê), `approved_at` | aprovação simples, com segregação |
 
-**Como o resultado é calculado:** a pergunta-gatilho entra no questionário sempre que o controle se aplica, mesmo que o tier não puxaria aquela pergunta. `atende` exige resposta "Sim" **com evidência validada pelo analista**; declaração sozinha fica `pendente`. A IA pode sugerir, nunca marcar `atende`. Função `evaluate_mandatory_controls(assessment)`; ninguém digita o resultado.
+Mais um campo em `assessments`: `mandatory_snapshot` (jsonb), a lista que valia quando a avaliação começou. Mudanças na tabela vão para o `audit_log` com antes e depois. A lista vazia aprovada fica registrada como uma decisão no `audit_log` ("sem controles obrigatórios"), e o painel mostra um aviso enquanto ninguém decidiu.
 
-### 3.3 Efeitos e trava
+O resultado (`atende`, `não atende`, `pendente`) é **calculado** a partir da resposta e da evidência que já existem. É uma view, e ninguém digita.
 
-| Efeito | O que acontece ao concluir |
-|---|---|
-| `bloqueia` | Não deixa aprovar. Caminhos: o fornecedor corrige (plano de ação) ou o veredito é "não aprovado". Sem exceção. |
-| `exige_excecao` | Só aprova com exceção vigente: cria risco no registro (origem `controle_obrigatorio`) e passa pela alçada de aceite já existente (migrações 003, 021, 025), com controle compensatório e validade. Exceção vencida vira achado e pede reavaliação. |
-| `gera_achado` | Aprova, com achado e SLA (regra `GR-v1`). |
+### 3.3 Os dois efeitos
 
-Na decisão, os resultados são **congelados** junto com o perfil de risco (como o snapshot da carta de aceite, migração 026). Tudo no `audit_log`: proposta e aprovação da política, cálculo de cada resultado, validação, exceção, recusa da trava.
+| Efeito | Quando usar | O que acontece se não atende |
+|---|---|---|
+| **Eliminatório** | Raro: exigência legal, regulatória ou contratual da própria empresa | Não aprova. Só segue se o fornecedor corrigir |
+| **Exige aceite** | O padrão para os demais | Só aprova com **aceite de risco** pelo fluxo que já existe: cria risco com origem "controle obrigatório", passa pela alçada, exige controle compensatório e validade de até 12 meses |
 
-### 3.4 Política inicial sintética (exemplo para a demo)
+Quando atende pela metade (por exemplo, MFA só para administradores), a resposta é "Parcial" e conta como "não atende". Quem decide se é aceitável é a alçada, não o sistema.
 
-| Código | Controle | Aplica a | Efeito |
-|---|---|---|---|
-| GR-01 | SSO com o IdP corporativo (SAML 2.0 ou OIDC, por exemplo Microsoft Entra ID) para os nossos usuários | SaaS e on-premise com usuários internos, todos os tiers | exige exceção |
-| GR-02 | MFA em todo acesso humano, sem conta compartilhada | todos | bloqueia |
-| GR-03 | Segregação de perfis (RBAC, administrador separado do usuário comum) | SaaS e on-premise, Tier 1 e 2 | exige exceção |
-| GR-04 | Dados armazenados no Brasil | dado pessoal sensível, Tier 1 | bloqueia; demais com dado pessoal: exige exceção com mecanismo do art. 33 da LGPD |
-| MIN-* | requisitos de integração da proposta de 07/12 | escopo integração | como lá |
+### 3.4 Quando a lista muda
 
-GR-04 é **escolha de negócio**, não exigência legal: a LGPD permite transferência internacional com os mecanismos do art. 33. O texto da tela deixa isso claro.
+- **Avaliações em andamento** continuam com a lista da foto. Quem quiser aplicar a nova precisa fazer isso de forma explícita, com motivo auditado.
+- **Fornecedores já aprovados** não são reprovados automaticamente. O sistema lista os que ficam fora da regra nova como **lacuna**, com prazo: na próxima reavaliação, ou em até 90 dias para fornecedor crítico. A lacuna aparece como KRI.
+
+### 3.5 Exemplo sintético para a demo
+
+| Controle da biblioteca | Aplica a | Efeito |
+|---|---|---|
+| SSO com o IdP corporativo (SAML 2.0 ou OIDC, por exemplo Microsoft Entra ID) | SaaS e on-premise, Tier 1 e 2 | exige aceite |
+| MFA em todo acesso humano, sem conta compartilhada | todos | eliminatório |
+| Segregação de perfis (administrador separado do usuário comum) | SaaS e on-premise, Tier 1 e 2 | exige aceite |
+| Dados armazenados no Brasil | trata dado pessoal, Tier 1 | exige aceite |
+| Autenticação forte entre sistemas (OAuth 2.0 ou mTLS, sem chave estática) | integração = sim | exige aceite |
+
+"Dados no Brasil" é **escolha de negócio**, não exigência legal: a LGPD permite transferência internacional com os mecanismos do art. 33. Por isso o exemplo usa "exige aceite", não "eliminatório".
 
 ## 4. Riscos que aponto (segurança e trilha de auditoria)
 
 1. **Baixar o tier marcando "não integra".** Mitigação: vale a resposta mais conservadora entre analista e fornecedor, a troca de "sim" para "não" exige justificativa auditada, divergência vira achado e integração descoberta depois pede reavaliação do tier.
 1b. **Tier provisório esquecido.** Fica marcado na ficha e na lista, e concluir com a pergunta em aberto exige motivo gravado. KRI sugerido: "fornecedores com tier provisório há mais de 30 dias".
-2. **Declaração sem prova.** "Tem SSO" sem evidência não conta como `atende`; fica `pendente` e trava igual.
-3. **Mudar a política para destravar um fornecedor.** Versão congelada na avaliação, SoD na aprovação, admin técnico sem poder de aprovar, e a troca de versão em avaliação aberta é auditada com motivo.
-4. **Exceção que vira regra.** Validade máxima de 12 meses, rotina diária que vence a exceção, KRI novo "exceções a controles obrigatórios vigentes" e "fornecedores com controle obrigatório vencido".
+2. **Declaração sem prova.** Em Tier 1 e 2, "tem SSO" sem evidência validada fica `pendente` e não aprova. Em Tier 3 vale a declaração formal, e o risco disso fica explícito.
+3. **Mudar a lista para destravar um fornecedor.** Foto da lista na avaliação, quem propõe não aprova, admin técnico não aprova, e aplicar a lista nova em avaliação aberta exige motivo auditado.
+4. **Aceite que vira regra.** Validade máxima de 12 meses (o aceite de risco já vence e invalida, migração 021), KRIs "aceites de controle obrigatório vigentes" e "lacunas de controle obrigatório".
 5. **Gravação direta nas tabelas.** Resultados e trava só por funções `security definer` com `search_path` fixo; RLS em todas as tabelas novas; trigger de visitante só leitura; nada de `service_role` no app.
 6. **Demo.** Seeds novos com `is_demo` e só dados sintéticos; nenhuma migração vai para o Supabase da demo antes do ok de Tanilo depois do lançamento.
 
@@ -161,9 +188,9 @@ Base normativa (já na biblioteca): ISO/IEC 27001:2022 A.5.19 e A.5.20 (requisit
 | # | Branch / migração | Entrega | Aceite |
 |---|---|---|---|
 | 1 | 030 — pergunta de integração e integrações | pergunta no cadastro (analista e fornecedor), tier provisório, `integrations`, `data_flows`, `architecture_reviews`, alertas e achados da seção 1.1, regras ARQ-v1 | "Sim" sobe o tier; em aberto deixa o tier provisório; divergência vale "sim" e gera achado; concluir em aberto exige motivo e não é recusado; chave estática com dado sensível gera achado crítico |
-| 2 | 031 — política de controles obrigatórios | `mandatory_control_policies`, `mandatory_controls`, aprovação CISO → comitê, política vazia por decisão, seed sintético | Quem propõe não aprova; admin não aprova; versão anterior vira "substituída" |
-| 3 | 032 — resultado, trava e exceção | `evaluate_mandatory_controls()`, resultados, exceção com alçada e risco, vencimento diário, congelamento na decisão | `bloqueia` não aprova nem com exceção; `exige_excecao` só com exceção vigente aprovada por outra pessoa; declaração sem evidência fica `pendente` |
-| 4 | telas | pergunta de integração no cadastro e no questionário, bloco de arquitetura na ficha do fornecedor, tela da política, painel de resultados na avaliação | testes E2E do fluxo leve e do fluxo com integração |
+| 2 | 031 — controles obrigatórios | `mandatory_controls` (marca na biblioteca), aprovação com segregação, lista vazia como decisão, `mandatory_snapshot` na avaliação, seed sintético | Quem propõe não aprova; admin não aprova; mudança aparece no `audit_log` com antes e depois |
+| 3 | 032 — resultado e aprovação | view de resultado, perguntas obrigatórias no topo do questionário, trava da aprovação, aceite via registro de riscos, lacunas quando a lista muda | eliminatório não aprova; exige aceite só aprova com aceite vigente de outra pessoa; Tier 1 e 2 sem evidência ficam `pendente` |
+| 4 | telas | pergunta de integração no cadastro e no questionário, bloco de arquitetura na ficha do fornecedor, tela de controles obrigatórios, painel de resultados na avaliação | testes E2E do fluxo leve e do fluxo com integração |
 | 5 | relatório do fornecedor | como na proposta de 07/12, com a seção de controles obrigatórios | hash confere com o snapshot |
 
 Cada item é uma branch e um PR para a `main`. A promoção para a `release` é um PR separado, só com o ok de Tanilo depois de 09/12.
@@ -172,6 +199,6 @@ Cada item é uma branch e um PR para a `main`. A promoção para a `release` é 
 
 1. Integração essencial com acesso lógico força no mínimo Tier 2? (recomendo sim; continua fazendo sentido sem a trava)
 2. Enquanto a pergunta está em aberto, o tier provisório conta como "dados" (2 pontos)? (recomendo sim: conservador sem ser alarmista. A alternativa é contar como 0 e só subir quando alguém responder)
-3. GR-04 (dados no Brasil) como `bloqueia` só para dado sensível em Tier 1? (recomendo sim, o resto com exceção)
+3. Aceitar declaração formal (sem evidência) para controles obrigatórios em Tier 3? (recomendo sim, pela proporcionalidade)
 
 A decisão antiga "em Tier 1, 'não integra' precisa de segunda pessoa" saiu: com duas fontes e a regra da resposta mais conservadora, ela deixou de ser necessária.
