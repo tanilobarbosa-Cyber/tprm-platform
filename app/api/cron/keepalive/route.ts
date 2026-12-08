@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isCronAuthorized } from "@/lib/security/cron-auth";
 import { createAnonClient } from "@/lib/supabase/anon";
 
 // Daily keep-alive (vercel.json). The Supabase Free plan pauses a project after
@@ -9,8 +10,7 @@ import { createAnonClient } from "@/lib/supabase/anon";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isCronAuthorized(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const { error } = await createAnonClient().rpc("risk_level", { score: 1 });

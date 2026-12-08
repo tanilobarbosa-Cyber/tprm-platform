@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isCronAuthorized } from "@/lib/security/cron-auth";
 import { isDemoMode } from "@/lib/demo-mode";
 import { collectExternalFacts } from "@/lib/external/scan";
 import { createAnonClient } from "@/lib/supabase/anon";
@@ -12,8 +13,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isCronAuthorized(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   // Public demo: no e-mail, no scheduled writes (see lib/demo-mode.ts).
