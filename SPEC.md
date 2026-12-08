@@ -216,7 +216,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 
 | # | Controle | Implementação |
 |---|---|---|
-| S1 | Autenticação forte | Supabase Auth + MFA TOTP obrigatório (AAL2) para rotas de escrita; sessão expira em 8 h |
+| S1 | Autenticação forte | Supabase Auth + MFA TOTP obrigatório (AAL2) para rotas de escrita; token de acesso (JWT) de 1 h renovado pelo refresh token. **Sem expiração por inatividade nem limite de duração da sessão** (recursos do Supabase Pro): risco aceito RA-01, seção 7.1 |
 | S2 | Autorização | RLS em todas as tabelas; políticas por `role`; demo só lê linhas com `is_demo = true` |
 | S3 | Mínimo privilégio de chaves | Chave `anon` no navegador; `service_role` **nunca** no front e só em rotas de servidor que realmente precisam; chave Gemini só no servidor |
 | S4 | Segredos | Só em variáveis de ambiente da Vercel (Production separado de Preview); `.env*` no `.gitignore`; GitHub push protection ativo |
@@ -249,6 +249,48 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Visitante da demo vê telas com botões de ação | Aceito: o banco recusa toda escrita de visitante (trigger por tabela) e a tela mostra o aviso "Modo visitante". Tabela nova precisa do mesmo trigger (lembrar em cada migração) |
 | Código de login do visitante depende do SMTP configurado no Supabase Auth do projeto de demo | Sem SMTP próprio o Supabase só envia para membros da equipe; configurar o Gmail do projeto (senha de app) no Auth do projeto de demo |
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
+| Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
+| Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
+
+### 7.1 Ficha de risco aceito RA-01: sessão sem logout por inatividade
+
+| Campo | Registro |
+|---|---|
+| ID | RA-01 |
+| Descrição | No plano Free do Supabase a sessão não expira por inatividade nem tem duração máxima: dura até a pessoa sair ou o refresh token ser revogado. Inactivity timeout, time-box de sessão e sessão única por usuário são recursos do plano Pro ([documentação](https://supabase.com/docs/guides/auth/sessions)). Uma sessão deixada aberta num dispositivo desacompanhado continua válida, já com MFA (AAL2) |
+| Ativos | Painel interno (homologação e demo) e portal do fornecedor |
+| Ameaça | Pessoa com acesso físico ao dispositivo desbloqueado, ou refresh token roubado do navegador, usa a sessão aberta |
+| Impacto | **Médio.** No painel, quem usar a sessão age como o usuário, inclusive escrita. Atenuado porque só há dados sintéticos e toda escrita vai para a trilha com o usuário. Na demo, o visitante só lê |
+| Probabilidade | **Baixa.** Poucos usuários conhecidos, cadastro fechado, uso pessoal de portfólio |
+| Risco residual | **Baixo**, dentro do apetite para um ambiente só com dados sintéticos |
+| Justificativa | Custo: o plano Pro não se justifica para um portfólio sem dado real. Os controles abaixo reduzem o impacto e a chance de uso indevido |
+| Controles compensatórios | MFA TOTP obrigatório para escrita (S1); RLS em todas as tabelas (S2); `audit_log` append-only com antes e depois (S5); só dados sintéticos; visitante da demo só leitura, com acesso de no máximo 30 dias e `access_log`; cadastro fechado por hook (S13); desativar um contato de fornecedor corta o acesso na próxima requisição; botão "Sair" no painel e no portal |
+| Melhoria sem custo planejada | Logout por inatividade no próprio app (ROADMAP, "Melhorias de segurança sem custo") |
+| Referência | ISO/IEC 27001:2022 Anexo A **A.8.5 Autenticação segura** (a ISO/IEC 27002:2022, 8.5, orienta encerrar sessões inativas após um período definido) |
+| Dono do risco | Tanilo Barbosa |
+| Data do aceite | 2026-12-08 |
+| Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mudança para o plano Pro do Supabase (ligar inactivity timeout e time-box); (3) incidente ligado a sessão; (4) revisão anual, até 2027-12-08 |
+| Status | Aceito |
+
+### 7.2 Ficha de risco aceito RA-02: sem proteção de senha vazada
+
+| Campo | Registro |
+|---|---|
+| ID | RA-02 |
+| Descrição | A checagem de senha vazada (Have I Been Pwned) do Supabase Auth é recurso do plano Pro ([documentação](https://supabase.com/docs/guides/auth/password-security)). No Free, uma senha que já apareceu em vazamento é aceita no cadastro e na troca de senha |
+| Ativos | Login com senha do painel interno (admin e equipe), em homologação e demo. Visitante e fornecedor entram por código no e-mail, sem senha, e não são afetados |
+| Ameaça | Credential stuffing ou spraying com senhas vazadas contra contas da equipe |
+| Impacto | **Médio.** Com a senha, ainda falta o segundo fator; sem ele não há escrita. Só dados sintéticos |
+| Probabilidade | **Baixa.** Poucas contas conhecidas, cadastro fechado, MFA obrigatório e rate limit |
+| Risco residual | **Baixo**, dentro do apetite para um ambiente só com dados sintéticos |
+| Justificativa | Custo: o plano Pro não se justifica para um portfólio sem dado real |
+| Controles compensatórios | MFA TOTP obrigatório (AAL2) para escrita (S1); rate limit do Supabase Auth de **10 sign-ups/sign-ins e 10 verificações de token a cada 5 minutos por IP** nos dois projetos (ajustado em 08/12/2026, antes 30); cadastro fechado por hook (S13); senha da equipe única e gerada no gerenciador de senhas; tentativas ficam no log do Auth |
+| Melhoria sem custo planejada | Captcha (Cloudflare Turnstile ou hCaptcha) no login e no pedido de código (ROADMAP, "Melhorias de segurança sem custo") |
+| Referência | ISO/IEC 27001:2022 Anexo A **A.5.17 Informação de autenticação** e **A.8.5 Autenticação segura**; NIST SP 800-63B, 3.1.1.2 (checar senhas contra listas de senhas comprometidas) |
+| Dono do risco | Tanilo Barbosa |
+| Data do aceite | 2026-12-08 |
+| Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mudança para o plano Pro (ligar a checagem); (3) pico de tentativas de login no log do Auth; (4) revisão anual, até 2027-12-08 |
+| Status | Aceito |
 
 ## 8. Critérios de aceite do MVP
 
@@ -272,6 +314,8 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |
+| 1.21 | 2026-12-08 | Risco aceito RA-01 (sessão sem logout por inatividade no Supabase Free) com ficha na seção 7.1; S1 corrigido: a sessão não expira em 8 h |
 | 1.20 | 2026-12-06 | Núcleo de riscos com origem por módulo, aceite com validade real e invalidação, apetite por categoria aprovado pelo comitê, carta de aceite congelada, SoD aplicada no banco (seção 2 e 5.1c) |
 | 1.18 | 2026-12-05 | Nomes claros: rating externo, avaliação do questionário, qualidade da evidência e perfil de risco do fornecedor (5.1f); rating externo sem peso no veredito |
 | 1.19 | 2026-12-05 | Questionário respondido no portal logado; Sim/Parcial exigem arquivo de evidência (PDF/PNG/JPG, 5 MB, 3 por pergunta, hash e imutável); ficha do fornecedor mostra avaliação em andamento e aba Avaliações |
