@@ -92,15 +92,15 @@ Depois, em **Pi Benefícios** › **Editar**: aparece a caixa amarela pedindo o 
 ## Passo 10: trilha de auditoria
 
 ```sql
-select at, actor_role, action, entity
+select actor_role, action, entity, count(*) as qtd, max(at) as ultima
 from public.audit_log
-where entity in ('mandatory_controls', 'org_settings', 'vendors', 'risk_acceptances', 'acceptance_approvals', 'vendor_decisions')
-  and at > now() - interval '1 hour'
-order by at desc
-limit 30;
+where entity in ('mandatory_controls','org_settings','vendors','vendor_risks','risk_acceptances','acceptance_approvals','vendor_decisions')
+  and at > now() - interval '6 hours'
+group by actor_role, action, entity
+order by ultima desc;
 ```
 
-O esperado: as propostas e aprovações dos controles obrigatórios (com o papel de quem fez), as mudanças de integração nos fornecedores, o aceite e a decisão.
+O esperado: `ciso` com INSERT em `mandatory_controls` (propostas), `committee` com UPDATE em `mandatory_controls` (aprovações, inclusive a sua do TP-IAM-04), aceite e decisão da Eta, e `postgres` para o que foi rodado no SQL Editor. Ação pelo SQL Editor aparece como `postgres`, sem a pessoa; a carga da demo assume os usuários sintéticos. A tentativa recusada pela trava não aparece (a transação é desfeita). Limitações registradas no SPEC, seção 7.
 
 ## Passo 11: demo (só com ok)
 
