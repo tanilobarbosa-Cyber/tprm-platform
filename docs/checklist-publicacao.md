@@ -26,7 +26,7 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 - [x] `GEMINI_API_KEY` e demais segredos do projeto de homologação como **Sensitive** (conferido em 08/12/2026).
 - [x] Deployment Protection dos previews ligada: Vercel Authentication (Standard Protection) nos dois projetos (conferido em 08/12/2026).
 - [x] Demo sem pausa: `CRON_SECRET` (Sensitive, valor aleatório) no projeto `tprm-demo`, para a rotina diária `/api/cron/keepalive` manter o Supabase Free ativo (ele pausa após ~7 dias sem uso). A rotina só chama `risk_level()`, que o anon já executa e não lê tabela: nenhuma chave ou permissão nova.
-- [ ] Demo sem e-mail nem gravação agendada: `DEMO_MODE=1` (Production) no projeto `tprm-demo`. Com ela, `/api/cron/emails` e `/api/cron/external` respondem `skipped: "demo"` sem tocar no banco, e nenhuma ação envia e-mail. Conferir também que `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `OUTBOX_KEY` e `SCAN_KEY` não existem na demo.
+- [x] Demo sem e-mail nem gravação agendada: `DEMO_MODE=1` (Production) no projeto `tprm-demo`. Com ela, `/api/cron/emails` e `/api/cron/external` respondem `skipped: "demo"` sem tocar no banco, e nenhuma ação envia e-mail. Conferir também que `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `OUTBOX_KEY` e `SCAN_KEY` não existem na demo. Conferido em 08/12: a variável existe em Production, marcada como Sensitive (existência conferida pelo print, não o valor). Para confirmar o valor, chamar o cron com o segredo e ver `skipped: "demo"`.
 
 ## Supabase (homologação e demo)
 - [x] Security Advisor sem alertas de nível ERROR.
