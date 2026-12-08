@@ -37,3 +37,4 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 
 ## Mudanças promovidas para a demo
 - [x] 08/12/2026: integração entre sistemas e controles obrigatórios (PRs 66 e 67, migrações 030 a 033). Ordem seguida: teste completo na homologação, migrações no Supabase da demo (projeto conferido pelo nome no topo), conferência de tier (0 provisórios), carga sintética, merge `main` → `release`, conferência como admin e teste como visitante (lê tudo, não grava nada). Só dados sintéticos.
+- [ ] Visão geral com o status real do ciclo de vida (etapas disponíveis, parcial e em breve, com links). Na `main` pelo PR desta mudança; promover para a `release` só com ok de Tanilo, depois conferir `/painel` como admin e como visitante.
