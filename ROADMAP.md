@@ -277,6 +277,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Captcha no login e no pedido de código** (reduz o risco aceito RA-02, SPEC 7.2): Cloudflare Turnstile (gratuito) ou hCaptcha, ligado em Supabase › Authentication › Attack Protection, com o widget no login da equipe, no `/visitante/entrar` e no portal do fornecedor; o token vai em `options.captchaToken`. A chave secreta fica só no Supabase; o app recebe só a chave pública.
   - **Aceite:** login e pedido de código sem token de captcha são recusados pelo Auth; o fluxo de visitante e fornecedor continua com no máximo um clique a mais; nenhum segredo novo no app.
 
+- **Cancelar convite de visitante:** botão "Cancelar convite" na tela Visitantes da demo para convites com status "Convite enviado". Hoje o convite só some quando vence (7 dias). Uma função `revoke_visitor_invite(email)`, só admin, marca o convite como cancelado (sem apagar), e o cancelamento vai para a trilha de auditoria. Fecha o ciclo conceder, renovar e revogar.
+  - **Aceite:** convite cancelado não deixa criar a conta no primeiro código; aparece como "Convite cancelado" na lista; analista e visitante não conseguem cancelar; o registro fica no `audit_log` com quem cancelou e quando.
+
 ## Suíte GRC (depois do TPRM)
 
 A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão humana) vira outros módulos do portfólio:
