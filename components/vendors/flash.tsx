@@ -51,6 +51,10 @@ const OK: Record<string, string> = {
   decisao_pendente: "Decisão registrada como exceção: aguarda aprovação de outra pessoa (CISO ou comitê; comitê se o fornecedor for crítico).",
   excecao_aprovada: "Exceção aprovada. A decisão ficou vigente.",
   excecao_recusada: "Exceção recusada e registrada na auditoria.",
+  obrigatorio_proposto: "Controle obrigatório proposto. Outra pessoa (CISO ou comitê) precisa aprovar.",
+  obrigatorio_decidido: "Decisão registrada na trilha de auditoria.",
+  obrigatorio_retirado: "Controle obrigatório retirado. Questionários já montados mantêm a marca que tinham.",
+  obrigatorio_nenhum: "Decisão registrada: a empresa não exige controles obrigatórios por enquanto.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 

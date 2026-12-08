@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
-import { CRITICALITY, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
+import { CRITICALITY, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,7 +36,12 @@ function vendorFields(fd: FormData) {
     contact_email: text(fd, "contact_email", 200),
     status: oneOf(fd, "status", STATUS) ?? "planejado",
     reg_flags: fd.getAll("reg_flags").map(String).filter((f) => f in REG_FLAGS),
+    // Integração entre sistemas (030). The database computes the effective answer and the tier.
+    integration_answer_analyst: oneOf(fd, "integration_answer_analyst", INTEGRATION_ANSWERS),
+    integration_scenarios: fd.getAll("integration_scenarios").map(String).filter((f) => f in INTEGRATION_SCENARIOS),
+    integration_essential: fd.get("integration_essential") === "on",
   };
+  if (fd.has("integration_override_reason")) fields.integration_override_reason = text(fd, "integration_override_reason", 1000);
   for (const key of Object.keys(TIERING) as (keyof typeof TIERING)[]) {
     fields[key] = oneOf(fd, key, TIERING[key].options);
   }

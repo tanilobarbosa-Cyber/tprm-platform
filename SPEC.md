@@ -69,6 +69,8 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `risk_acceptances` | `risk_id`, `requested_by`, `approved_by` (≠ `requested_by`), `justification`, `valid_until`, `decided_at` |
 | `integrations` | `vendor_id`, `scenario` (`api`/`conector`/`saas`/`addon`/`arquivo`/`rede_vpn`/`agente`), `direction` (`envia`/`recebe`/`ambos`), `auth_method`, `credential_rotation_days`, `tls_min`, `ip_allowlist`, `needs_vpn`, `named_users_mfa`, `diagram_evidence_id` |
 | `data_flows` | `integration_id`, `source`, `destination`, `data_categories`, `classification` (`publico`/`interno`/`confidencial`/`pessoal`/`sensivel`), `volume`, `frequency`, `ropa_activity_id` |
+| `architecture_reviews` *(planejado, próxima etapa do I2d)* | `assessment_id`, `status` (`pendente`/`em_revisao`/`concluida`), `reviewed_by`, `reviewed_at`, `opinion`. `vendors` ganha *(migração 030)* `integration_answer_analyst` e `integration_answer_vendor` (`sim`/`nao`/`nao_sei`, com autor e data), `integration_scenarios`, `integration_essential`, `integration_effective`, `integration_divergent`, `effective_access_level` e `tier_provisional`; `integrations` ganha `scenario` `banco_dados`, `target_system`, `endpoints`, `scopes`, `technical_user_profile`, `credential_vault`, `is_essential` |
+| `mandatory_controls` *(migração 031)* | `control_id` (marca num controle da biblioteca), `solution_types[]`, `tiers[]`, `personal_data_only`, `effect` (`eliminatorio`/`exige_aceite`), `rationale`, `active`, `proposed_by`, `approved_by` (≠ `proposed_by`). `assessments` ganha `mandatory_snapshot` (jsonb); o resultado é uma view; o aceite usa `risk_acceptances` |
 | `external_scans` | `vendor_id`, `domain`, `scanned_at`, `source` (`passivo_interno`/`importado`), `score_total`, `score_email`, `score_tls`, `score_headers`, `score_surface`, `score_dnssec`, `raw` (jsonb), `subdomain_count` |
 | `audit_log` | `actor_id`, `action`, `entity`, `entity_id`, `before` (jsonb), `after` (jsonb), `ip_hash`, `at` — **append-only** |
 
@@ -85,6 +87,15 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 
 **Tier:** 0–4 → Tier 3 (baixo) · 5–9 → Tier 2 (médio) · 10–14 → Tier 1 (alto).
 Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
+
+### 5.1a Pergunta de integração (implementado na `main`, migração 030; demo após ok)
+
+No cadastro do fornecedor, campo **"Integração entre sistemas"**: **"O sistema do fornecedor vai se integrar aos sistemas internos da empresa?"** (troca de dados ou conexão direta; usar o SaaS só pelo navegador é "não") (sim, não, ainda não sei). Responde o analista no cadastro ou o fornecedor no questionário; as duas respostas ficam gravadas e vale a mais conservadora.
+- **Sim:** cenários marcados, o pior define o nível de acesso do tier e entra o bloco de arquitetura (sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama); regras ARQ-v1 geram achados.
+- **Não:** nível de acesso pelo dado enviado; sem bloco de arquitetura.
+- **Em aberto:** tier provisório, recalculado quando houver resposta.
+- **Sem trava:** concluir com a pergunta em aberto exige motivo no `audit_log`; divergência entre as respostas e arquitetura incompleta geram achado.
+Detalhes em [`docs/propostas/portao-integracao-controles-obrigatorios.md`](docs/propostas/portao-integracao-controles-obrigatorios.md).
 
 ### 5.1b Fornecedor crítico (dependência, não risco)
 
@@ -164,6 +175,10 @@ Categoria sem dado (ex.: crt.sh fora do ar) sai do cálculo e os pesos são reno
 | **Perfil de risco do fornecedor** | Tela que cruza tudo: as três visões, as contradições, bloqueios, veredito e decisão | 5.1e + 5.2 | Onde a decisão é registrada |
 
 Por que o rating externo não entra na nota: ele só enxerga a fachada (site e DNS), não os controles internos que importam para o serviço; tem falso positivo (CDN, hospedagem compartilhada, domínio de marketing diferente do domínio do serviço); e o fornecedor não tem como contestar. Se um dia virar nota híbrida, o peso sugerido é de no máximo 20%, e só com o domínio técnico do serviço confirmado.
+
+### 5.1g Controles obrigatórios da empresa (implementado na `main`, migração 031; demo após ok)
+
+Marca em controles da biblioteca, aprovada por pessoa diferente de quem propôs (CISO ou comitê; admin técnico não aprova). A lista pode ser vazia, registrada como decisão. Filtros: tipo de solução, tier e "trata dado pessoal". As perguntas obrigatórias vão para o topo do questionário (pré-qualificação). A avaliação grava a lista vigente ao começar. "Atende" exige evidência validada em Tier 1 e 2; em Tier 3 vale a declaração formal. Efeitos: **eliminatório** (não aprova) ou **exige aceite** (risco no registro e aceite pela alçada, validade ≤ 12 meses). Lista nova não reprova quem já foi aprovado: gera lacuna com prazo. Tudo no `audit_log`.
 
 ### 5.2 Domínios, controles e pesos (risco residual)
 
@@ -249,6 +264,8 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Visitante da demo vê telas com botões de ação | Aceito: o banco recusa toda escrita de visitante (trigger por tabela) e a tela mostra o aviso "Modo visitante". Tabela nova precisa do mesmo trigger (lembrar em cada migração) |
 | Código de login do visitante depende do SMTP configurado no Supabase Auth do projeto de demo | Sem SMTP próprio o Supabase só envia para membros da equipe; configurar o Gmail do projeto (senha de app) no Auth do projeto de demo |
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
+| No `audit_log`, ação feita pelo SQL Editor aparece como `postgres`, sem a pessoa; as cargas de demo assumem usuários sintéticos (`act_as`) e aparecem com o papel deles (ex.: `ciso`, `committee`) | **Limitação conhecida, risco aceito:** SQL Editor só para o dono do projeto Supabase (com MFA na conta), usado para migração e carga sintética; nunca para decisão real. Na versão da empresa: migração por pipeline com identidade própria e proibição de DML manual em produção |
+| Tentativa recusada pela trava (ex.: aprovar com controle obrigatório não atendido) não fica no `audit_log`, porque a transação é desfeita | Limitação conhecida: a trilha mostra o que mudou, não o que foi tentado. Registro de tentativas negadas fica no roadmap |
 | Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
 | Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
 
@@ -314,6 +331,9 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.25 | 2026-12-08 | Teste na homologação: migrações 032 (UPDATE sem WHERE recusado pelo Supabase) e 033 (mensagem da trava em linguagem de usuário); veredito calculado mostra o bloqueio por controle obrigatório; limitações da trilha registradas na seção 7 (SQL Editor como `postgres`, cargas com `act_as`, tentativas recusadas não ficam na trilha) |
+| 1.24 | 2026-12-08 | Implementado na `main` (migrações 030 e 031): integração entre sistemas com tier provisório e as decisões confirmadas por Tanilo (essencial + lógico ≥ Tier 2; em aberto conta como "dados"; Tier 3 aceita declaração), controles obrigatórios como marca na biblioteca com trava em `decide_vendor`, lacunas e decisão de lista vazia |
+| 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa como marca na biblioteca, eliminatórios ou com aceite formal (5.1g); tabelas novas marcadas como planejadas na seção 4 |
 | 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |
 | 1.21 | 2026-12-08 | Risco aceito RA-01 (sessão sem logout por inatividade no Supabase Free) com ficha na seção 7.1; S1 corrigido: a sessão não expira em 8 h |
 | 1.20 | 2026-12-06 | Núcleo de riscos com origem por módulo, aceite com validade real e invalidação, apetite por categoria aprovado pelo comitê, carta de aceite congelada, SoD aplicada no banco (seção 2 e 5.1c) |

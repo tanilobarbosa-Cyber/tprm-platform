@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/field";
 import { AnswerFiles } from "@/components/portal/answer-files";
 import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
 import { createClient } from "@/lib/supabase/server";
-import { ANSWER_LABEL, DOMAIN } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, DOMAIN, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { vendorSaveAssessment } from "../../questionario-actions";
 
@@ -29,7 +29,8 @@ type Q = {
   due_date: string;
   status: string;
   editable: boolean;
-  items: { position: number; domain: string; question: string; evidence_hint: string | null }[];
+  items: { position: number; domain: string; question: string; evidence_hint: string | null; mandatory?: boolean; rationale?: string | null }[];
+  integration?: { answer: string | null; scenarios: string[]; answered_at: string | null } | null;
   answers: { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null }[];
   files: AnswerFile[];
 };
@@ -58,7 +59,9 @@ export default async function VendorQuestionnairePage({
   const pct = total ? Math.round((done / total) * 100) : 0;
   const filesOf = (p: number) => q.files.filter((f) => f.position === p);
   const needFile = q.answers.filter((a) => (a.answer === "sim" || a.answer === "parcial") && filesOf(a.position).length === 0).length;
-  const domains = Object.keys(DOMAIN).filter((d) => q.items.some((i) => i.domain === d));
+  const mandatoryItems = q.items.filter((i) => i.mandatory);
+  const domains = Object.keys(DOMAIN).filter((d) => q.items.some((i) => i.domain === d && !i.mandatory));
+  const integ = q.integration ?? null;
 
   return (
     <div className="min-h-dvh bg-background">
@@ -127,11 +130,49 @@ export default async function VendorQuestionnairePage({
         )}
 
         <form action={vendorSaveAssessment.bind(null, q.id)} className="space-y-6">
-          {domains.map((d) => (
-            <section key={d} aria-labelledby={`d-${d}`} className="space-y-3">
-              <h2 id={`d-${d}`} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{DOMAIN[d]}</h2>
-              {q.items
-                .filter((i) => i.domain === d)
+          <section aria-labelledby="integracao" className="space-y-3">
+            <h2 id="integracao" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Integração entre sistemas</h2>
+            <Card className="space-y-3 p-4">
+              <fieldset disabled={readOnly} className="space-y-3">
+                <legend className="text-sm font-medium">
+                  O seu sistema vai se integrar aos sistemas internos da nossa empresa (troca de dados ou conexão direta)? Uso só pelo
+                  navegador, sem ligação com nossos sistemas, é &quot;não&quot;.
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(INTEGRATION_ANSWERS).map(([k, l]) => (
+                    <label key={k} className="flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                      <input type="radio" name="integration_answer" value={k} defaultChecked={integ?.answer === k} className="size-4" />
+                      {l}
+                    </label>
+                  ))}
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">Se sim, como (marque todos que se aplicam):</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {Object.entries(INTEGRATION_SCENARIOS).map(([k, l]) => (
+                      <label key={k} className="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="integration_scenarios" value={k} defaultChecked={integ?.scenarios?.includes(k)} className="mt-0.5 size-4" />
+                        {l}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </fieldset>
+            </Card>
+          </section>
+
+          {[
+            ...(mandatoryItems.length ? [{ key: "obrigatorios", title: "Requisitos obrigatórios da empresa", items: mandatoryItems }] : []),
+            ...domains.map((d) => ({ key: d, title: DOMAIN[d], items: q.items.filter((i) => i.domain === d && !i.mandatory) })),
+          ].map((g) => (
+            <section key={g.key} aria-labelledby={`d-${g.key}`} className="space-y-3">
+              <h2 id={`d-${g.key}`} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{g.title}</h2>
+              {g.key === "obrigatorios" && (
+                <p className="text-sm text-muted-foreground">
+                  Sem estes itens a contratação não segue, salvo aprovação formal da empresa. Responda primeiro e anexe a evidência.
+                </p>
+              )}
+              {g.items
                 .map((i) => {
                   const a = q.answers.find((x) => x.position === i.position);
                   const files = filesOf(i.position);
@@ -143,6 +184,7 @@ export default async function VendorQuestionnairePage({
                         <legend className="text-sm font-medium">
                           <span className="mr-1 tabular-nums text-muted-foreground">{i.position}.</span>
                           {i.question}
+                          {i.rationale && <span className="mt-1 block text-xs font-normal text-muted-foreground">Por que exigimos: {i.rationale}</span>}
                         </legend>
                         <div className="flex flex-wrap gap-2">
                           {Object.entries(ANSWER_LABEL).map(([k, l]) => (

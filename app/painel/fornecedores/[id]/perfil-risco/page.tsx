@@ -137,6 +137,13 @@ export default async function PerfilRiscoPage({
   const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente") && !expired(d));
   const expiredNow = decisions.find((d) => d.assessment_id === chosen.id && expired(d));
   const { data: vcrit } = await supabase.from("vendors").select("is_critical").eq("id", id).maybeSingle();
+  // Mandatory controls (migration 031): a high score never hides a failed one. Missing function = older database: nothing shown.
+  const { data: ms } = await supabase.rpc("mandatory_status", { p_assessment: chosen.id });
+  const mandatoryOpen = ((ms ?? []) as { code: string; title: string; effect: string; result: string }[]).filter(
+    (m) => m.result !== "atende" && m.result !== "aceito",
+  );
+  const mandatoryBlock = mandatoryOpen.filter((m) => m.effect === "eliminatorio");
+  const mandatoryAccept = mandatoryOpen.filter((m) => m.effect !== "eliminatorio");
   const maxValid = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
   const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
   const vLabel = (k: string) => s.config.verdicts[k]?.label ?? k;
@@ -249,8 +256,29 @@ export default async function PerfilRiscoPage({
         <Card className="space-y-4 p-5">
           <div>
             <h2 className="flex items-center gap-2 font-semibold"><Scale className="size-4" aria-hidden="true" /> Veredito calculado</h2>
-            <span className={cn("mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold", VERDICT_CLASS[s.computed_verdict])}>{vLabel(s.computed_verdict)}</span>
+            <span className={cn("mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold", VERDICT_CLASS[s.computed_verdict], mandatoryOpen.length > 0 && "line-through opacity-60")}>{vLabel(s.computed_verdict)}</span>
+            {mandatoryBlock.length > 0 ? (
+              <span className={cn("ml-2 mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold", VERDICT_CLASS.vetado)}>Bloqueado: controle obrigatório</span>
+            ) : mandatoryAccept.length > 0 ? (
+              <span className="ml-2 mt-2 inline-block rounded-full bg-warning/15 px-3 py-1 text-sm font-semibold text-warning">Só aprova com aceite formal</span>
+            ) : null}
           </div>
+          {mandatoryOpen.length > 0 && (
+            <div className={cn("rounded-md border p-3 text-sm", mandatoryBlock.length > 0 ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5")}>
+              <p className={cn("font-medium", mandatoryBlock.length > 0 ? "text-destructive" : "text-warning")}>
+                Controle obrigatório da empresa não atendido: a nota não basta
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {mandatoryBlock.map((m) => (
+                  <li key={m.code}>{m.title} <span className="text-muted-foreground">({m.code}, eliminatório: só aprova com correção pelo fornecedor, ou veredito vetado)</span></li>
+                ))}
+                {mandatoryAccept.map((m) => (
+                  <li key={m.code}>{m.title} <span className="text-muted-foreground">({m.code}, exige aceite formal de risco pela alçada)</span></li>
+                ))}
+              </ul>
+              <Link href={`/painel/avaliacoes/${chosen.id}#obrigatorios`} className="mt-1 inline-block text-xs text-primary hover:underline">Ver na avaliação</Link>
+            </div>
+          )}
           {s.blockers.length > 0 && (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
               <p className="font-medium text-destructive">Regra de bloqueio: força o veto</p>
