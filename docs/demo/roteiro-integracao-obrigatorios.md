@@ -48,7 +48,8 @@ Rodar de novo é recusado de propósito.
 1. Menu **Biblioteca** › seção **Controles obrigatórios da empresa**.
 2. O esperado: 4 aprovados (EMP-IAM-01 SSO, TP-IAM-01 MFA administrativo, TP-DAD-02 local dos dados, TP-IAM-02 MFA para usuários) e 1 **proposto** (TP-IAM-04).
 3. Na proposta TP-IAM-04 **não** aparece o botão Aprovar, porque foi o próprio CISO quem propôs (segregação de funções).
-4. A caixa amarela **Lacunas** mostra a Eta Telecom com TP-IAM-02 e um prazo.
+4. A caixa amarela **Lacunas** mostra a Eta Telecom com TP-IAM-02 "entra na próxima reavaliação" e a data dela (a Eta não é crítica; para fornecedor crítico o prazo é de até 90 dias).
+5. Quem não é CISO nem comitê (admin, analista) não vê os botões Aprovar/Recusar.
 
 ## Passo 5: aprovar a proposta pendente (entre como comitê, `comite@example.com`)
 

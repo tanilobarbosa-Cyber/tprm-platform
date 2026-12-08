@@ -132,12 +132,14 @@ export function MandatoryControls({
       {gaps.length > 0 && (
         <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950">
           <p className="font-medium">Lacunas: fornecedores aprovados antes de um controle obrigatório novo</p>
-          <p className="text-xs text-muted-foreground">Nada é reprovado automaticamente. O controle entra na próxima avaliação; fornecedor crítico em até 90 dias.</p>
+          <p className="text-xs text-muted-foreground">Nada é reprovado automaticamente. O controle entra na próxima reavaliação do fornecedor. Se o fornecedor for crítico, o prazo é de até 90 dias.</p>
           <ul className="mt-2 list-disc pl-5">
             {gaps.map((g) => (
               <li key={`${g.vendor_id}-${g.control_code}`}>
                 <a href={`/painel/fornecedores/${g.vendor_id}`} className="text-primary hover:underline">{g.vendor_name}</a>
-                {g.is_critical ? " (crítico)" : ""}: {g.control_code}, prazo {fmt(g.due_date)}
+                {g.is_critical
+                  ? <>: {g.control_code}, fornecedor crítico, prazo {fmt(g.due_date)} (até 90 dias)</>
+                  : <>: {g.control_code}, entra na próxima reavaliação{g.due_date ? `, em ${fmt(g.due_date)}` : " (sem data marcada)"}</>}
               </li>
             ))}
           </ul>
