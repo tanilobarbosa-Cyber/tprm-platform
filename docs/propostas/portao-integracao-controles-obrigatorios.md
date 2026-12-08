@@ -1,9 +1,9 @@
-# Proposta: portão de integração e controles obrigatórios da empresa (TPRM)
+# Proposta: pergunta de integração no cadastro e controles obrigatórios da empresa (TPRM)
 
 Status: proposta registrada no ROADMAP (I2d, revisão 2) em 08/12/2026. Nada implementado.
 Complementa [`integracoes-requisitos-minimos.md`](integracoes-requisitos-minimos.md) (07/12/2026), que continua valendo. Aqui entram duas mudanças pedidas por Tanilo em 08/12:
 
-1. **Portão de integração:** a primeira pergunta do tiering decide entre fluxo leve e fluxo com **revisão de arquitetura obrigatória**, que trava a conclusão da avaliação.
+1. **Pergunta de integração no cadastro:** "o serviço vai se integrar ao ambiente interno?" entra já no cadastro do fornecedor. Quem responde é o analista que cadastra ou o fornecedor no questionário, e ela pode ficar em aberto para depois. Quando a resposta é "sim", o tier sobe e entram as perguntas de arquitetura. **Não trava a avaliação** (ajuste de Tanilo em 08/12, 20h38 UTC): só alertas e achados.
 2. **Controles obrigatórios da empresa (guardrails):** requisitos mínimos que valem para a **solução**, não só para a integração (SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil). Cada empresa define os seus, ou nenhum.
 
 Tudo com dados sintéticos e texto próprio. Nada vai para a `release` antes do lançamento de 09/12 e sem o ok de Tanilo.
@@ -11,26 +11,32 @@ Tudo com dados sintéticos e texto próprio. Nada vai para a `release` antes do 
 ## 1. Fluxo
 
 ```
-Tiering, passo 0: "O serviço vai se conectar ao ambiente interno da empresa?"
+Cadastro do fornecedor: "O serviço vai se integrar ao ambiente interno da empresa?"
+   Sim · Não · Ainda não sei
+   respondida por: analista no cadastro  OU  fornecedor no questionário
+   (as duas respostas ficam gravadas, com quem respondeu e quando)
 │
 ├─ NÃO (ex.: site institucional, SaaS isolado onde o time só sobe arquivos)
-│    justificativa obrigatória → fluxo leve
-│    nível de acesso: no máximo "dados" (2 pontos), conforme o que o time envia
-│    questionário pelo tipo de solução, sem revisão de arquitetura
-│    controles obrigatórios de escopo "solução" continuam valendo
+│    nível de acesso conforme o dado que o time envia (0 ou 2 pontos)
+│    questionário pelo tipo de solução, sem bloco de arquitetura
+│
+├─ AINDA NÃO SEI (em aberto)
+│    tier PROVISÓRIO, calculado como "dados" (2 pontos) e marcado como provisório
+│    a pergunta vai no questionário do fornecedor, na seção "Dados gerais do serviço"
+│    quando alguém responder, o tier é recalculado na hora (com trilha de auditoria)
 │
 └─ SIM
      marcar cenários (API, conector SAP/ERP/iPaaS, SaaS integrado, add-on,
      arquivo, VPN/acesso remoto, agente, banco direto)
      → pior cenário define o nível de acesso do tier (sobe o tier)
-     → abre a REVISÃO DE ARQUITETURA (obrigatória)
-          por integração: sentido, endpoints e portas, autenticação,
-          rotação e privilégio mínimo, dados e classificação, diagrama
+     → entra o bloco de ARQUITETURA no questionário e na ficha:
+          sentido, endpoints e portas, autenticação, rotação e
+          privilégio mínimo, dados e classificação, diagrama
      → regras ARQ-v1 geram achados automáticos
-     → "concluir avaliação" fica travado até a revisão estar concluída
 
-Em qualquer caminho, antes de concluir:
-     controles obrigatórios aplicáveis (por tipo de solução, tier, dado)
+Nada disso trava o botão "concluir avaliação". Ver os alertas na seção 1.1.
+
+Controles obrigatórios da empresa (seção 3), em qualquer caminho:
      atende ............................ segue
      não atende, efeito "bloqueia" ...... não aprova (só corrigindo)
      não atende, efeito "exige exceção" . segue só com exceção ou aceite formal
@@ -38,11 +44,20 @@ Em qualquer caminho, antes de concluir:
      não atende, efeito "gera achado" ... segue, com achado e SLA
 ```
 
-**Quem responde o passo 0:** o analista (dono interno), não o fornecedor. O questionário do fornecedor tem uma pergunta de confirmação; se aparecer integração não declarada (questionário, diagrama ou contrato), vira achado e pede reavaliação do tier (já previsto no I2d).
+**Duas fontes, uma resposta valendo.** O campo guarda `integration_answer_analyst` e `integration_answer_vendor`, cada um com autor e data. A resposta que vale para o tier é a **mais conservadora**: se qualquer um disse "sim", conta como "sim" até o analista registrar por que a outra está certa (justificativa auditada). Assim o fornecedor não consegue baixar o tier sozinho, e o analista também não.
 
-## 2. Revisão de arquitetura (obrigatória quando integra)
+### 1.1 Controles leves (no lugar da trava)
 
-Uma revisão por avaliação, com um ou mais registros em `integrations`. Campos obrigatórios por integração:
+| Situação | O que acontece | Por quê |
+|---|---|---|
+| Pergunta ainda em aberto ao concluir a avaliação | Alerta na tela e pedido de confirmação "concluir mesmo assim", com motivo. O motivo vai para o `audit_log` e o tier continua marcado como provisório | O tier provisório não pode virar definitivo sem ninguém perceber |
+| Analista e fornecedor divergem | Alerta na ficha, vale a resposta mais conservadora e o sistema gera achado médio "integração divergente" para o analista resolver | Integração não declarada é um dos riscos mais comuns em terceiros |
+| "Sim", mas o bloco de arquitetura está incompleto ao concluir | Alerta e achado médio "arquitetura não documentada" com SLA, que o fornecedor resolve pelo portal | Mantém o controle sem parar a avaliação |
+| Integração aparece depois (diagrama, contrato, questionário) e a resposta era "não" | Achado e reavaliação do tier (já previsto no I2d) | Detecção tardia |
+
+## 2. Bloco de arquitetura (quando a resposta é "sim")
+
+Um ou mais registros em `integrations`. O fornecedor preenche pelo questionário e o analista completa ou corrige na ficha. Campos esperados por integração:
 
 | Item | Campo | Valores |
 |---|---|---|
@@ -55,7 +70,7 @@ Uma revisão por avaliação, com um ou mais registros em `integrations`. Campos
 | Dados | `data_flows` (≥ 1) | categorias, classificação (`publico`…`sensivel`), volume, frequência |
 | Diagrama | `diagram_evidence_id` | arquivo com hash (mesmo upload das evidências, migração 015/023) |
 
-A revisão (`architecture_reviews`) tem `status` `pendente` → `em_revisao` → `concluida`, `reviewed_by`, `reviewed_at` e parecer. Só conclui se todas as integrações tiverem os campos acima e um diagrama.
+O analista registra o parecer da arquitetura (`architecture_reviews`: `status` `pendente`/`em_revisao`/`concluida`, `reviewed_by`, `reviewed_at`, parecer). Faltar campo ou diagrama gera alerta e achado (seção 1.1), não trava.
 
 **Regras ARQ-v1 (achado automático, versão gravada no achado, texto próprio):**
 
@@ -71,7 +86,7 @@ A revisão (`architecture_reviews`) tem `status` `pendente` → `em_revisao` →
 
 **Efeito no tier:** o pior cenário vira o nível de acesso (arquivo e API só leitura = `dados`, 2 pontos; conector com escrita, VPN, agente, add-on, banco = `logico`, 4 pontos). Proposta para Tanilo decidir: **integração essencial com acesso lógico força no mínimo Tier 2**.
 
-**Trava:** `review_assessment(…, 'concluir')` (hoje na migração 008) passa a recusar com mensagem clara quando `integrates = true` e a revisão não está `concluida`.
+**Sem trava:** `review_assessment(…, 'concluir')` (hoje na migração 008) não recusa por causa da integração. Ele só exige o motivo quando a pergunta está em aberto e gera os achados da seção 1.1 na mesma transação.
 
 ## 3. Controles obrigatórios da empresa (guardrails)
 
@@ -119,7 +134,8 @@ GR-04 é **escolha de negócio**, não exigência legal: a LGPD permite transfer
 
 ## 4. Riscos que aponto (segurança e trilha de auditoria)
 
-1. **Fugir da revisão marcando "não integra".** Mitigação: só o analista responde, justificativa obrigatória, confirmação no questionário e achado para integração não declarada. Opcional: em Tier 1, "não" precisa de confirmação de uma segunda pessoa.
+1. **Baixar o tier marcando "não integra".** Mitigação: vale a resposta mais conservadora entre analista e fornecedor, a troca de "sim" para "não" exige justificativa auditada, divergência vira achado e integração descoberta depois pede reavaliação do tier.
+1b. **Tier provisório esquecido.** Fica marcado na ficha e na lista, e concluir com a pergunta em aberto exige motivo gravado. KRI sugerido: "fornecedores com tier provisório há mais de 30 dias".
 2. **Declaração sem prova.** "Tem SSO" sem evidência não conta como `atende`; fica `pendente` e trava igual.
 3. **Mudar a política para destravar um fornecedor.** Versão congelada na avaliação, SoD na aprovação, admin técnico sem poder de aprovar, e a troca de versão em avaliação aberta é auditada com motivo.
 4. **Exceção que vira regra.** Validade máxima de 12 meses, rotina diária que vence a exceção, KRI novo "exceções a controles obrigatórios vigentes" e "fornecedores com controle obrigatório vencido".
@@ -144,16 +160,18 @@ Base normativa (já na biblioteca): ISO/IEC 27001:2022 A.5.19 e A.5.20 (requisit
 
 | # | Branch / migração | Entrega | Aceite |
 |---|---|---|---|
-| 1 | 030 — portão e integrações | passo 0 do tiering, `integrations`, `data_flows`, `architecture_reviews`, trava no `concluir`, regras ARQ-v1 | "Não" sem justificativa é recusado; "sim" sem revisão concluída não conclui; chave estática com dado sensível gera achado crítico; pior cenário sobe o tier |
+| 1 | 030 — pergunta de integração e integrações | pergunta no cadastro (analista e fornecedor), tier provisório, `integrations`, `data_flows`, `architecture_reviews`, alertas e achados da seção 1.1, regras ARQ-v1 | "Sim" sobe o tier; em aberto deixa o tier provisório; divergência vale "sim" e gera achado; concluir em aberto exige motivo e não é recusado; chave estática com dado sensível gera achado crítico |
 | 2 | 031 — política de controles obrigatórios | `mandatory_control_policies`, `mandatory_controls`, aprovação CISO → comitê, política vazia por decisão, seed sintético | Quem propõe não aprova; admin não aprova; versão anterior vira "substituída" |
 | 3 | 032 — resultado, trava e exceção | `evaluate_mandatory_controls()`, resultados, exceção com alçada e risco, vencimento diário, congelamento na decisão | `bloqueia` não aprova nem com exceção; `exige_excecao` só com exceção vigente aprovada por outra pessoa; declaração sem evidência fica `pendente` |
-| 4 | telas | passo 0, revisão de arquitetura na ficha do fornecedor, tela da política, painel de resultados na avaliação | testes E2E do fluxo leve e do fluxo com integração |
+| 4 | telas | pergunta de integração no cadastro e no questionário, bloco de arquitetura na ficha do fornecedor, tela da política, painel de resultados na avaliação | testes E2E do fluxo leve e do fluxo com integração |
 | 5 | relatório do fornecedor | como na proposta de 07/12, com a seção de controles obrigatórios | hash confere com o snapshot |
 
 Cada item é uma branch e um PR para a `main`. A promoção para a `release` é um PR separado, só com o ok de Tanilo depois de 09/12.
 
 ## 7. Para Tanilo decidir
 
-1. Integração essencial com acesso lógico força no mínimo Tier 2? (recomendo sim)
-2. Em Tier 1, "não integra" precisa de confirmação de uma segunda pessoa? (recomendo sim)
+1. Integração essencial com acesso lógico força no mínimo Tier 2? (recomendo sim; continua fazendo sentido sem a trava)
+2. Enquanto a pergunta está em aberto, o tier provisório conta como "dados" (2 pontos)? (recomendo sim: conservador sem ser alarmista. A alternativa é contar como 0 e só subir quando alguém responder)
 3. GR-04 (dados no Brasil) como `bloqueia` só para dado sensível em Tier 1? (recomendo sim, o resto com exceção)
+
+A decisão antiga "em Tier 1, 'não integra' precisa de segunda pessoa" saiu: com duas fontes e a regra da resposta mais conservadora, ela deixou de ser necessária.

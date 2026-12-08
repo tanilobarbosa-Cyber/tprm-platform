@@ -69,7 +69,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | `risk_acceptances` | `risk_id`, `requested_by`, `approved_by` (≠ `requested_by`), `justification`, `valid_until`, `decided_at` |
 | `integrations` | `vendor_id`, `scenario` (`api`/`conector`/`saas`/`addon`/`arquivo`/`rede_vpn`/`agente`), `direction` (`envia`/`recebe`/`ambos`), `auth_method`, `credential_rotation_days`, `tls_min`, `ip_allowlist`, `needs_vpn`, `named_users_mfa`, `diagram_evidence_id` |
 | `data_flows` | `integration_id`, `source`, `destination`, `data_categories`, `classification` (`publico`/`interno`/`confidencial`/`pessoal`/`sensivel`), `volume`, `frequency`, `ropa_activity_id` |
-| `architecture_reviews` *(planejado, I2d rev. 2)* | `assessment_id`, `integrates` (bool, passo 0 do tiering), `no_integration_reason`, `status` (`pendente`/`em_revisao`/`concluida`), `reviewed_by`, `reviewed_at`, `opinion`. `integrations` ganha `scenario` `banco_dados`, `target_system`, `endpoints`, `scopes`, `technical_user_profile`, `credential_vault`, `is_essential` |
+| `architecture_reviews` *(planejado, I2d rev. 2)* | `assessment_id`, `status` (`pendente`/`em_revisao`/`concluida`), `reviewed_by`, `reviewed_at`, `opinion`. `vendors` ganha `integration_answer_analyst` e `integration_answer_vendor` (`sim`/`nao`/`nao_sei`, com autor e data) e `tier_provisional`; `integrations` ganha `scenario` `banco_dados`, `target_system`, `endpoints`, `scopes`, `technical_user_profile`, `credential_vault`, `is_essential` |
 | `mandatory_control_policies` *(planejado)* | `version`, `status` (`rascunho`/`aprovada`/`substituida`), `proposed_by`, `approved_by` (≠ `proposed_by`), `review_due`, `is_empty_by_decision` |
 | `mandatory_controls` *(planejado)* | `policy_id`, `code`, `title`, `description`, `control_id`, `question_id`, `scope` (`solucao`/`integracao`), `solution_types[]`, `tiers[]`, `min_classification`, `scenarios[]`, `essential_only`, `effect` (`bloqueia`/`exige_excecao`/`gera_achado`), `severity`, `evidence_required` |
 | `mandatory_control_results` *(planejado)* | `assessment_id`, `mandatory_control_id`, `integration_id`, `policy_version`, `result` (`atende`/`nao_atende`/`pendente`/`na`), `source`, `validated_by`, `exception_id` |
@@ -91,11 +91,13 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 **Tier:** 0–4 → Tier 3 (baixo) · 5–9 → Tier 2 (médio) · 10–14 → Tier 1 (alto).
 Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
 
-### 5.1a Portão de integração (planejado, I2d rev. 2)
+### 5.1a Pergunta de integração (planejado, I2d rev. 2)
 
-Passo 0 do tiering, respondido pelo analista: **"O serviço vai se conectar ao ambiente interno da empresa?"**
-- **Não:** justificativa obrigatória; nível de acesso no máximo "dados"; sem revisão de arquitetura.
-- **Sim:** cenários marcados; o pior define o nível de acesso; **revisão de arquitetura obrigatória** (sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama); regras ARQ-v1 geram achados; `review_assessment('concluir')` recusa enquanto a revisão não estiver concluída.
+No cadastro do fornecedor: **"O serviço vai se integrar ao ambiente interno da empresa?"** (sim, não, ainda não sei). Responde o analista no cadastro ou o fornecedor no questionário; as duas respostas ficam gravadas e vale a mais conservadora.
+- **Sim:** cenários marcados, o pior define o nível de acesso do tier e entra o bloco de arquitetura (sentido, endpoints e portas, autenticação, rotação e privilégio mínimo, dados e classificação, diagrama); regras ARQ-v1 geram achados.
+- **Não:** nível de acesso pelo dado enviado; sem bloco de arquitetura.
+- **Em aberto:** tier provisório, recalculado quando houver resposta.
+- **Sem trava:** concluir com a pergunta em aberto exige motivo no `audit_log`; divergência entre as respostas e arquitetura incompleta geram achado.
 Detalhes em [`docs/propostas/portao-integracao-controles-obrigatorios.md`](docs/propostas/portao-integracao-controles-obrigatorios.md).
 
 ### 5.1b Fornecedor crítico (dependência, não risco)
@@ -330,7 +332,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
-| 1.23 | 2026-12-08 | Planejado (I2d rev. 2): portão de integração no tiering com revisão de arquitetura obrigatória (5.1a) e controles obrigatórios da empresa com bloqueio, exceção e achado (5.1g); tabelas novas marcadas como planejadas na seção 4 |
+| 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa com bloqueio, exceção e achado (5.1g); tabelas novas marcadas como planejadas na seção 4 |
 | 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |
 | 1.21 | 2026-12-08 | Risco aceito RA-01 (sessão sem logout por inatividade no Supabase Free) com ficha na seção 7.1; S1 corrigido: a sessão não expira em 8 h |
 | 1.20 | 2026-12-06 | Núcleo de riscos com origem por módulo, aceite com validade real e invalidação, apetite por categoria aprovado pelo comitê, carta de aceite congelada, SoD aplicada no banco (seção 2 e 5.1c) |
