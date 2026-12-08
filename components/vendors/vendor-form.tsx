@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
-import { CRITICALITY, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
+import { CRITICALITY, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
 
 export type VendorValues = Partial<Record<string, string | boolean | string[] | null>>;
 
@@ -70,6 +70,66 @@ export function VendorForm({
             </label>
           )}
         </div>
+      </Card>
+
+      <Card className="space-y-4 p-5">
+        <div>
+          <h2 className="font-semibold">Integração entre sistemas</h2>
+          <p className="text-sm text-muted-foreground">
+            O sistema do fornecedor vai se integrar aos sistemas internos da empresa (troca de dados ou conexão direta)? Usar o
+            SaaS só pelo navegador, sem ligação com nossos sistemas, é &quot;não&quot;. O fornecedor também responde no
+            questionário; vale a resposta mais conservadora. Sem resposta, o tier fica provisório.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="integration_answer_analyst">Resposta do analista</Label>
+            <Select id="integration_answer_analyst" name="integration_answer_analyst" defaultValue={v("integration_answer_analyst")}>
+              <option value="">Não respondido</option>
+              {Object.entries(INTEGRATION_ANSWERS).map(([k, l]) => (
+                <option key={k} value={k}>{l}</option>
+              ))}
+            </Select>
+          </div>
+          <label className="flex items-start gap-2 self-end pb-2 text-sm">
+            <input type="checkbox" name="integration_essential" defaultChecked={values.integration_essential === true} className="mt-0.5 size-4" />
+            A integração é essencial para o processo (com acesso lógico, força no mínimo Tier 2)
+          </label>
+        </div>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Como vai se integrar (se &quot;sim&quot;; o pior cenário define o nível de acesso)</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {Object.entries(INTEGRATION_SCENARIOS).map(([k, l]) => (
+              <label key={k} className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="integration_scenarios"
+                  value={k}
+                  defaultChecked={Array.isArray(values.integration_scenarios) && values.integration_scenarios.includes(k)}
+                  className="mt-0.5 size-4"
+                />
+                {l}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {values.integration_divergent === true && (
+          <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950">
+            <p>
+              O fornecedor respondeu &quot;{INTEGRATION_ANSWERS[v("integration_answer_vendor") as keyof typeof INTEGRATION_ANSWERS] ?? "—"}&quot;.
+              Enquanto houver divergência, vale &quot;sim&quot;. Para manter o &quot;não&quot;, registre por quê (fica na trilha de auditoria).
+            </p>
+            <Label htmlFor="integration_override_reason">Por que vale o &quot;não&quot; (mínimo 10 caracteres)</Label>
+            <textarea
+              id="integration_override_reason"
+              name="integration_override_reason"
+              defaultValue={v("integration_override_reason")}
+              maxLength={1000}
+              rows={2}
+              className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+        )}
       </Card>
 
       <Card className="space-y-4 p-5">

@@ -1,4 +1,5 @@
 -- Manual test for migration 018 (questionnaire scorecard + decision). Run on a THROWAWAY database
+-- 030: vendor inserted with the integration answer (no open question at "concluir").
 -- (local Postgres with an auth shim) after 017, never on production. Self-contained. Synthetic data only.
 \set ON_ERROR_STOP 0
 reset role;
@@ -8,8 +9,8 @@ insert into public.profiles (user_id, role, display_name) values
  ('00000000-0000-0000-0000-0000000018a1','analyst','Analista 018'),('00000000-0000-0000-0000-0000000018d1','admin','Admin 018'),
  ('00000000-0000-0000-0000-0000000018c1','ciso','CISO 018') on conflict do nothing;
 -- Tier 1 vendor with sensitive data
-insert into public.vendors (id, name, service_category, t_data_type, t_access_level, t_business_crit, t_volume, is_demo, domain)
- values ('18181818-0000-4000-8000-000000000001','Fornecedor Scorecard Sintético','SaaS','sensivel','logico','alta','alto', true, 'exemplo-scorecard.com.br');
+insert into public.vendors (id, name, service_category, t_data_type, t_access_level, t_business_crit, t_volume, is_demo, domain, integration_answer_analyst)
+ values ('18181818-0000-4000-8000-000000000001','Fornecedor Scorecard Sintético','SaaS','sensivel','logico','alta','alto', true, 'exemplo-scorecard.com.br', 'sim');
 select name, tier, t_data_type from public.vendors where id='18181818-0000-4000-8000-000000000001';
 insert into public.frameworks (id, code, name, kind) values ('18181818-0000-4000-8000-0000000000f1','TST18','Framework de teste 018','boa_pratica');
 insert into public.framework_requirements (id, framework_id, ref, short_title) values

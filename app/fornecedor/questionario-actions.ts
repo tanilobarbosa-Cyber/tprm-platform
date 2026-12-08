@@ -12,7 +12,7 @@ const ANSWERS = ["sim", "parcial", "nao", "na"];
 
 function questionnaireError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
-  const ours = ["Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência"];
+  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência"];
   return ours.some((p) => message.includes(p)) ? message.slice(0, 220) : "Não foi possível salvar.";
 }
 
@@ -37,6 +37,13 @@ export async function vendorSaveAssessment(assessmentId: string, fd: FormData) {
       p_evidence: String(fd.get(`e-${p}`) ?? "").slice(0, 500),
       p_na: String(fd.get(`n-${p}`) ?? "").slice(0, 1000),
     });
+    if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}`);
+  }
+  // Integração entre sistemas (migration 030): the vendor's own answer, kept next to the analyst's.
+  const integration = String(fd.get("integration_answer") ?? "");
+  if (["sim", "nao", "nao_sei"].includes(integration)) {
+    const scenarios = fd.getAll("integration_scenarios").map(String).filter((s) => /^[a-z_]{2,20}$/.test(s));
+    const { error } = await supabase.rpc("vendor_set_integration", { p_answer: integration, p_scenarios: scenarios });
     if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}`);
   }
   revalidatePath(base);

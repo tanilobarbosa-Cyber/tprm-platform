@@ -104,6 +104,16 @@ export function friendlyDbError(message: string | undefined): string {
     "Já existe convite",
     "Este e-mail é de contato",
     "Visitante não encontrado",
+    // 030 and 031
+    "Integração entre sistemas",
+    "Motivo obrigatório",
+    "Controle obrigatório",
+    "Controle ",
+    "Este controle",
+    "Há controles obrigatórios",
+    "Só controle obrigatório",
+    "Não há questionário aberto",
+    "Resposta inválida",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

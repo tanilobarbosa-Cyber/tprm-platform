@@ -1,6 +1,7 @@
 # Proposta: pergunta de integração no cadastro e controles obrigatórios da empresa (TPRM)
 
-Status: proposta registrada no ROADMAP (I2d, revisão 2) em 08/12/2026. Nada implementado.
+Status: aprovada por Tanilo em 08/12/2026. Seções 1 e 3 implementadas na `main` (migrações 030 e 031), ainda não promovidas para a demo. O bloco de arquitetura (seção 2) é a próxima etapa.
+Decisões provisórias usadas (seção 7), até Tanilo confirmar: as três como "sim".
 Complementa [`integracoes-requisitos-minimos.md`](integracoes-requisitos-minimos.md) (07/12/2026), que continua valendo. Aqui entram duas mudanças pedidas por Tanilo em 08/12:
 
 1. **Pergunta de integração no cadastro:** "o sistema do fornecedor vai se integrar aos sistemas internos da empresa?" (integração entre sistemas, ou seja, troca de dados ou conexão entre o sistema dele e os nossos) entra já no cadastro do fornecedor. Quem responde é o analista que cadastra ou o fornecedor no questionário, e ela pode ficar em aberto para depois. Quando a resposta é "sim", o tier sobe e entram as perguntas de arquitetura. **Não trava a avaliação** (ajuste de Tanilo em 08/12, 20h38 UTC): só alertas e achados.
