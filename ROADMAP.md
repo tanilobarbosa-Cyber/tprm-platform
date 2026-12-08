@@ -133,7 +133,7 @@ Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/p
 - **Falta no I2d:** bloco de arquitetura (`integrations`, `data_flows`, `architecture_reviews`, regras ARQ-v1), KRIs de lacunas e o relatório do fornecedor.
 
 Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
-- **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (SAP, ServiceNow, ERP), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
+- **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (ERP, CRM, ITSM), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.
 - **A integração de maior risco define** o nível de acesso do tier, o modelo de questionário e os requisitos mínimos que se aplicam (SSO, MFA, autenticação forte na API, TLS, credencial em cofre, entre outros).
 - **Política de requisitos mínimos versionada:** o CISO propõe e o comitê aprova; quem propõe não aprova e o admin técnico não decide (mesmo padrão do apetite de risco, migração 025).
 - **Efeito de cada requisito:** bloqueia, exige exceção (aprovada por outra pessoa, com controle compensatório e validade) ou gera achado com SLA. O gate atua por integração; o fornecedor só vira "vetado" se a integração bloqueada for essencial.

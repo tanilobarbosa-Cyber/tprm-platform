@@ -1,7 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - Migration 009: action plans, target risk, risk review
 --
---   Market pattern (ServiceNow VRM, Archer, OneTrust): remediation tasks
+--   Market pattern (common in VRM tools): remediation tasks
 --   with owner and due date, validated by someone else; risk assessed in
 --   stages (inherent -> residual -> TARGET); periodic risk review.
 --
