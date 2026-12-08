@@ -37,6 +37,7 @@ O esperado é `provisorios = 0`, se todos os fornecedores já tinham "nível de 
 ## Passo 3: carga da demo
 
 1. Confirme que já rodaram antes: `supabase/library/biblioteca.sql`, `seed/demo_seed.sql`, `seed/demo_roles.sql` e `seed/demo_areas.sql`.
+   - `demo_roles.sql` precisa dos usuários sintéticos `ciso@example.com`, `comite@example.com`, `dono.rh@example.com` e `dono.compras@example.com`, criados antes em **Authentication** › **Users** › **Add user** › **Create new user**, com **Auto Confirm User** marcado. Sem eles, a carga para logo no início com a mensagem "Faltam usuários sintéticos com papel: ...", e nada é gravado.
 2. Rode `supabase/seed/demo_integracao_obrigatorios.sql` inteiro.
 3. O esperado são duas mensagens (*NOTICE*): "Trava funcionando: Controle obrigatório não atendido: EMP-IAM-01..." e "Carga aplicada: ...".
 

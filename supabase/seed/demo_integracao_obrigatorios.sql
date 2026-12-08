@@ -81,6 +81,15 @@ begin
   if not exists (select 1 from public.controls where code = 'TP-IAM-01') then
     raise exception 'Biblioteca não carregada: rode antes supabase/library/biblioteca.sql.';
   end if;
+  -- Usuários sintéticos que assinam (CISO, comitê, dono do risco).
+  select string_agg(x.email, ', ') into v_msg
+    from (values ('ciso@example.com', 'ciso'), ('comite@example.com', 'committee'),
+                 ('dono.compras@example.com', 'risk_owner')) x(email, role)
+   where not exists (select 1 from auth.users u join public.profiles p on p.user_id = u.id
+                      where lower(u.email) = x.email and p.role = x.role and p.is_active);
+  if v_msg is not null then
+    raise exception 'Faltam usuários sintéticos com papel: %. Crie-os em Authentication > Users (Auto Confirm) e rode antes supabase/seed/demo_roles.sql.', v_msg;
+  end if;
 
   -- 1. integração entre sistemas (analista) ----------------------------
   v_admin := pg_temp.act_as('admin');
