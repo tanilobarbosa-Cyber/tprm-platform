@@ -1,3 +1,4 @@
+import { FlashMessage } from "@/components/vendors/flash";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,6 +46,7 @@ export function MandatoryControls({
   noneAt,
   noneNote,
   controlCodes,
+  flash,
 }: {
   rows: MandatoryRow[];
   gaps: MandatoryGap[];
@@ -53,6 +55,7 @@ export function MandatoryControls({
   noneAt: string | null;
   noneNote: string | null;
   controlCodes: { code: string; title: string }[];
+  flash?: { erro?: string; ok?: string };
 }) {
   const live = rows.filter((r) => r.status === "aprovado");
   const pending = rows.filter((r) => r.status === "proposto");
@@ -69,6 +72,8 @@ export function MandatoryControls({
           pergunta, evidência e mapeamentos. Vão para o topo do questionário. Quem propõe não aprova; aprova CISO ou comitê.
         </p>
       </div>
+
+      {flash && <FlashMessage erro={flash.erro} ok={flash.ok} />}
 
       {live.length === 0 && (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">

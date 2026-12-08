@@ -110,7 +110,7 @@ export default async function BibliotecaPage({
           </Link>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        {sp.sec !== "obrigatorios" && <FlashMessage erro={sp.erro} ok={sp.ok} />}
 
         <Card id="setor" className="grid gap-4 p-5 lg:grid-cols-[1fr_22rem]">
           <div>
@@ -187,6 +187,7 @@ export default async function BibliotecaPage({
           userId={userId}
           noneAt={(org?.mandatory_none_at as string | null | undefined) ?? null}
           noneNote={(org?.mandatory_none_note as string | null | undefined) ?? null}
+          flash={sp.sec === "obrigatorios" ? { erro: sp.erro, ok: sp.ok } : undefined}
           controlCodes={((ct ?? []) as Control[]).filter((c) => c.active).map((c) => ({ code: c.code, title: c.title }))}
         />
 

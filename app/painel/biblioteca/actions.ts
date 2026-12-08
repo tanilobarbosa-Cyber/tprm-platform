@@ -57,7 +57,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MANDATORY_BACK = "/painel/biblioteca";
 
 function mandatoryGo(kind: "erro" | "ok", msg: string): never {
-  redirect(`${MANDATORY_BACK}?${kind}=${encodeURIComponent(msg)}#obrigatorios`);
+  redirect(`${MANDATORY_BACK}?sec=obrigatorios&${kind}=${encodeURIComponent(msg)}#obrigatorios`);
 }
 
 export async function proposeMandatory(fd: FormData) {
@@ -74,7 +74,10 @@ export async function proposeMandatory(fd: FormData) {
     p_personal_data_only: fd.get("personal_data_only") === "on",
     p_integration_only: fd.get("integration_only") === "on",
   });
-  if (error) mandatoryGo("erro", friendlyDbError(error.message));
+  if (error) {
+    console.error("[mandatory]", error.message);
+    mandatoryGo("erro", friendlyDbError(error.message));
+  }
   revalidatePath(MANDATORY_BACK);
   mandatoryGo("ok", "obrigatorio_proposto");
 }
@@ -87,7 +90,10 @@ export async function decideMandatory(id: string, approve: boolean, fd: FormData
     p_approve: approve,
     p_note: String(fd.get("note") ?? "").trim().slice(0, 1000),
   });
-  if (error) mandatoryGo("erro", friendlyDbError(error.message));
+  if (error) {
+    console.error("[mandatory]", error.message);
+    mandatoryGo("erro", friendlyDbError(error.message));
+  }
   revalidatePath(MANDATORY_BACK);
   mandatoryGo("ok", "obrigatorio_decidido");
 }
@@ -99,7 +105,10 @@ export async function deactivateMandatory(id: string, fd: FormData) {
     p_id: id,
     p_note: String(fd.get("note") ?? "").trim().slice(0, 1000),
   });
-  if (error) mandatoryGo("erro", friendlyDbError(error.message));
+  if (error) {
+    console.error("[mandatory]", error.message);
+    mandatoryGo("erro", friendlyDbError(error.message));
+  }
   revalidatePath(MANDATORY_BACK);
   mandatoryGo("ok", "obrigatorio_retirado");
 }
@@ -109,7 +118,10 @@ export async function declareNoMandatory(fd: FormData) {
   const { error } = await supabase.rpc("declare_no_mandatory_controls", {
     p_note: String(fd.get("note") ?? "").trim().slice(0, 1000),
   });
-  if (error) mandatoryGo("erro", friendlyDbError(error.message));
+  if (error) {
+    console.error("[mandatory]", error.message);
+    mandatoryGo("erro", friendlyDbError(error.message));
+  }
   revalidatePath(MANDATORY_BACK);
   mandatoryGo("ok", "obrigatorio_nenhum");
 }
