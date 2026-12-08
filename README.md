@@ -50,7 +50,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 
 - **Toda contratação começa numa solicitação.** Quem pede vira o dono de negócio do fornecedor; se não puder ser dono, o gestor da área assume. Cada risco novo herda o dono do fornecedor.
 - **Tier calculado no banco** (trigger), nunca no navegador, com próxima reavaliação por tier.
-- **Integração entre sistemas** (migração 030, na `main`, ainda não na demo): o cadastro pergunta se o sistema do fornecedor vai se integrar aos sistemas internos. Responde o analista e também o fornecedor no portal; vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário (API, conector, VPN, agente, banco...); em aberto, o tier fica provisório. Nada trava: concluir com a pergunta em aberto pede motivo auditado, e divergência vira achado.
+- **Integração entre sistemas** (migração 030, na `main` e na demo desde 08/12/2026): o cadastro pergunta se o sistema do fornecedor vai se integrar aos sistemas internos. Responde o analista e também o fornecedor no portal; vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário (API, conector, VPN, agente, banco...); em aberto, o tier fica provisório. Nada trava: concluir com a pergunta em aberto pede motivo auditado, e divergência vira achado.
 - **Fornecedor crítico** é separado do tier: o sistema sugere e uma pessoa confirma com justificativa.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
@@ -69,7 +69,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Portal do fornecedor:** link mágico com token de 244 bits guardado só como hash SHA-256, ou login por código enviado ao e-mail. O fornecedor não acessa tabelas, só funções que filtram pela própria empresa.
 - **Regras no banco:** Sim/Parcial exigem evidência, N/A exige justificativa técnica, prazo mínimo de 3 dias, prorrogar e cancelar exigem justificativa.
 - **Nota externa:** análise de fora para dentro (e-mail, TLS, cabeçalhos, superfície, DNSSEC), com rodada semanal automática, comparada com o que o fornecedor declarou.
-- **Controles obrigatórios da empresa** (migrações 031 a 033, na `main`, ainda não na demo): a empresa marca controles da biblioteca como obrigatórios (ex.: SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil), por tipo de solução, tier, dado pessoal e integração. Eles vão para o topo do questionário. Efeito **eliminatório** (não aprova) ou **exige aceite** (só aprova com aceite de risco pela alçada). Quem propõe não aprova; a lista pode ser vazia, como decisão registrada. Mudança na lista vira lacuna para quem já foi aprovado, nunca reprovação automática.
+- **Controles obrigatórios da empresa** (migrações 031 a 033, na `main` e na demo desde 08/12/2026): a empresa marca controles da biblioteca como obrigatórios (ex.: SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil), por tipo de solução, tier, dado pessoal e integração. Eles vão para o topo do questionário. Efeito **eliminatório** (não aprova) ou **exige aceite** (só aprova com aceite de risco pela alçada). Quem propõe não aprova; a lista pode ser vazia, como decisão registrada. Mudança na lista vira lacuna para quem já foi aprovado, nunca reprovação automática.
 - **Scorecard:** nota do questionário com pesos por domínio, divergência entre declarado e externo, e exceção ao veredito que só quem tem alçada aprova.
 
 ### Achados e plano de ação
