@@ -129,7 +129,8 @@ Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/p
 - **Entregas da revisão 2:** 030 (pergunta de integração, tier provisório, `integrations`, `data_flows`, `architecture_reviews`, alertas), 031 (controles obrigatórios), 032 (resultado, aprovação e lacunas), telas e relatório. Cada uma em branch própria com PR para a `main`; nada vai para a `release` sem ok de Tanilo.
 
 - **Entregue na `main` em 08/12/2026 (não promovido para a demo):** migração 030 (pergunta de integração entre sistemas no cadastro e no portal, tier provisório, essencial + lógico ≥ Tier 2, motivo para concluir em aberto, achado INT-v1 na divergência) e 031 (controles obrigatórios como marca na biblioteca, propor/aprovar com segregação, lista vazia como decisão, obrigatórios no topo do questionário, trava em `decide_vendor`, risco para aceite, lacunas). Testes em `supabase/tests/031_mandatory_controls_test.sql`.
-- **Falta no I2d:** bloco de arquitetura (`integrations`, `data_flows`, `architecture_reviews`, regras ARQ-v1), seed de demonstração dos controles obrigatórios (com um controle próprio de SSO), KRIs de lacunas e o relatório do fornecedor.
+- **Seed de demonstração:** `supabase/seed/demo_integracao_obrigatorios.sql` (controle próprio de SSO, 4 obrigatórios, aprovação com aceite, eliminatório, lacuna e divergência). Roteiro de teste em `docs/demo/roteiro-integracao-obrigatorios.md`.
+- **Falta no I2d:** bloco de arquitetura (`integrations`, `data_flows`, `architecture_reviews`, regras ARQ-v1), KRIs de lacunas e o relatório do fornecedor.
 
 Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
 - **Pergunta de entrada do tiering:** "a solução se integra ao nosso ambiente?", com as opções nenhuma (SaaS isolado), API, sistema corporativo (SAP, ServiceNow, ERP), banco de dados direto, troca de arquivos, VPN/acesso remoto e agente/add-on. "Nenhuma" também exige justificativa.

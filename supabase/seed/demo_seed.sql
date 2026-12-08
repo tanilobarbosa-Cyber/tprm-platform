@@ -127,6 +127,18 @@ select id,
        case when n < 3 then 'Aprovado pelo gestor fictício.' end
 from numbered;
 
+-- Integração entre sistemas (migração 030): same rule as the migration's
+-- backfill, so the demo tiers do not change (nenhum -> nao; dados/logico -> sim).
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'vendors' and column_name = 'integration_answer_analyst') then
+    update public.vendors
+       set integration_answer_analyst = case t_access_level when 'nenhum' then 'nao' else 'sim' end
+     where is_demo and t_access_level is not null and integration_answer_analyst is null;
+  end if;
+end $$;
+
 commit;
 
 select count(*) as demo_vendors from public.vendors where is_demo;

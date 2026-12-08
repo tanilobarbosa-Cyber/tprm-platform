@@ -213,6 +213,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
 - `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, admin), para mostrar a segregação de funções na prática.
+- `supabase/seed/demo_integracao_obrigatorios.sql` (depois das migrações 030 e 031): integração entre sistemas em 5 fornecedores (sim, não, em aberto e divergente), um controle próprio de SSO com o IdP corporativo, controles obrigatórios propostos pelo CISO e aprovados pelo comitê, uma aprovação recusada pela trava e liberada com aceite formal, um eliminatório não atendido e uma lacuna depois de mudar a lista. Roteiro em [`docs/demo/roteiro-integracao-obrigatorios.md`](docs/demo/roteiro-integracao-obrigatorios.md).
 - `supabase/seed/demo_ciclo_completo.sql`: o ciclo completo de um fornecedor fictício pelas mesmas funções da tela, com o papel de cada pessoa: questionário, respostas com 4 PDFs sintéticos (`docs/demo/evidencias`), evidência classificada (comprova, só declara, insuficiente, contradiz), nota externa com fatos sintéticos, achados com SLA, correção validada por outra pessoa, scorecard com exceção aprovada pelo comitê e aceite de risco com carta congelada.
 - Botão de limpeza dos dados de demonstração, só para admin.
 

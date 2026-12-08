@@ -329,7 +329,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
-| 1.24 | 2026-12-08 | Implementado na `main` (migrações 030 e 031): integração entre sistemas com tier provisório e decisões provisórias (essencial + lógico ≥ Tier 2; em aberto conta como "dados"; Tier 3 aceita declaração), controles obrigatórios como marca na biblioteca com trava em `decide_vendor`, lacunas e decisão de lista vazia |
+| 1.24 | 2026-12-08 | Implementado na `main` (migrações 030 e 031): integração entre sistemas com tier provisório e as decisões confirmadas por Tanilo (essencial + lógico ≥ Tier 2; em aberto conta como "dados"; Tier 3 aceita declaração), controles obrigatórios como marca na biblioteca com trava em `decide_vendor`, lacunas e decisão de lista vazia |
 | 1.23 | 2026-12-08 | Planejado (I2d rev. 2): pergunta de integração no cadastro, respondida pelo analista ou pelo fornecedor, que sobe o tier e libera o bloco de arquitetura, sem travar a avaliação (5.1a) e controles obrigatórios da empresa como marca na biblioteca, eliminatórios ou com aceite formal (5.1g); tabelas novas marcadas como planejadas na seção 4 |
 | 1.22 | 2026-12-08 | Risco aceito RA-02 (sem proteção de senha vazada no Supabase Free) com ficha na seção 7.2; rate limit do Auth em 10 a cada 5 min |
 | 1.21 | 2026-12-08 | Risco aceito RA-01 (sessão sem logout por inatividade no Supabase Free) com ficha na seção 7.1; S1 corrigido: a sessão não expira em 8 h |
