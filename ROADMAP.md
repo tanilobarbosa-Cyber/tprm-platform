@@ -27,7 +27,7 @@
 | 8 | Offboarding | Checklist de encerramento: revogação de acessos, devolução ou eliminação de dados com evidência, encerramento do contrato | I9 | Em breve |
 | — | Gestão e reporte | Painel de KPIs e KRIs, exportação, relatório por fornecedor | I4, I10 | Em breve (indicadores) |
 
-A coluna de status é a mesma que aparece no cartão "Ciclo de vida de TPRM" da tela Visão geral (`components/app/overview.tsx`). Ao entregar uma etapa, atualize os dois juntos.
+A coluna de status é a mesma que aparece no cartão "Ciclo de vida de TPRM" da tela Visão geral (`components/app/overview.tsx`). A tela também mostra a arquitetura em módulos (item 7 acima): Riscos como núcleo, TPRM como origem disponível e Privacidade (LGPD) parcial, que hoje entra pelo TPRM (tiering pelo tipo de dado, nota de privacidade, bloqueios do art. 33 e de dado sensível sem criptografia) e vira origem própria com o I2b. Ao entregar uma etapa, atualize os dois juntos.
 
 ## Já entregue (v0.1)
 
