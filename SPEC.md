@@ -377,6 +377,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.33 | 2026-12-09 | Card do papel no tratamento: recusa do banco aparece dentro do card (antes ficava no topo da página, fora da vista) e o motivo é obrigatório no formulário quando o papel já existe |
 | 1.32 | 2026-12-09 | Ficha do fornecedor: etiqueta "LGPD: papel" no topo (ou "Papel LGPD não classificado" quando o tiering diz que há dado pessoal) e aba Privacidade levando ao card do papel no tratamento |
 | 1.31 | 2026-12-09 | Papel do fornecedor no tratamento (migração 035): operador, suboperador (ligado ao operador), controlador independente ou conjunto, "não trata"; coerência com o tiering, motivo obrigatório ao mudar, Encarregado define pela função sem UPDATE na tabela |
 | 1.30 | 2026-12-09 | Matriz de RBAC em rascunho (`docs/rbac.md`): estado atual por papel e ação, proposta de acesso fechado para ROPA e RIPD |
