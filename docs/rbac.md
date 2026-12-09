@@ -21,7 +21,7 @@
 | `risk_owner` | Dono do risco | Gestor de negócio dono do fornecedor; assina o aceite dos riscos dele |
 | `ciso` | CISO | Assina aceites no nível CISO, propõe apetite, decide controles obrigatórios |
 | `committee` | Comitê / diretoria | Último nível de aceite, aprova o apetite e decisões de fornecedor |
-| `dpo` | Encarregado (DPO) | Hoje só leitura. Vai ser o dono do ROPA e do RIPD (seção 4) |
+| `dpo` | Encarregado (DPO) | Define o papel do fornecedor no tratamento (035) e cria e edita o ROPA com o analista (036). Vai ser o dono do RIPD (seção 4) |
 | `visitante` | Visitante | Só na demo, por convite com validade: lê tudo, não grava nada |
 | contato do fornecedor | (portal) | Fora do painel: vê e responde só o que é da própria empresa, por código no e-mail |
 
@@ -70,7 +70,9 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Convidar e renovar visitante | ✅ | — | — | — | — | — | — | — | `invite_visitor`, `extend_visitor` |
 | Mudar o papel de alguém | SQL | — | — | — | — | — | — | — | Só pelo SQL Editor |
 
-## 4. Matriz proposta para Privacidade (ROPA e RIPD)
+## 4. Matriz de Privacidade (ROPA e RIPD)
+
+**Aplicado:** as linhas do ROPA valem no banco desde a migração 036 (RLS de `processing_activities` e `processing_activity_vendors`, funções `can_edit_ropa()` e `can_read_ropa_all()`), com o teste `supabase/tests/036_ropa_minimo_test.sql`. As linhas do RIPD continuam proposta até o passo 4.
 
 O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce **fechado**: só quem cuida da privacidade lê o inventário completo.
 

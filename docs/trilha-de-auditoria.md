@@ -11,9 +11,9 @@ Status: documentado em 09/12/2026 (NIST Privacy Framework 1.1 `CT.DM-P9`: regist
 
 A coluna `audit_log.ip_hash` existe desde a 001, mas **nenhuma rotina a preenche**: a trilha não guarda IP, nem em hash.
 
-## 2. Tabelas auditadas (29, conferido no banco em 09/12/2026)
+## 2. Tabelas auditadas (31 depois da migração 036; 29 conferidas no banco em 09/12/2026)
 
-`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `profiles`, `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
+`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `processing_activities` (036), `processing_activity_vendors` (036), `profiles`, `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
 
 Consulta usada (rode no SQL Editor para conferir de novo):
 
@@ -33,6 +33,7 @@ Como a trilha copia a linha inteira, ela também copia os dados pessoais que est
 | `vendor_contacts` | **nome e e-mail** do contato do fornecedor | Em parte: basta saber que o contato X foi ativado ou desativado |
 | `vendors`, `assessments` | **e-mail de contato** (`contact_email`) | Em parte |
 | `visitor_invites` | **e-mail** do convidado | Em parte |
+| `processing_activities`, `processing_activity_vendors` (036) | Nenhum: descrevem a operação (categorias, finalidade), não o titular. Mas o conjunto é um mapa de onde estão os dados, então a trilha herda o sigilo do ROPA | Sim |
 | `signup_allowlist` | **e-mail** liberado para cadastro | Em parte |
 | `vendor_requests`, `vendor_risks`, `findings` etc. | nomes de donos só por id (`uuid`), textos livres escritos pelos usuários | Sim |
 

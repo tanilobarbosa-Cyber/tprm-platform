@@ -1,0 +1,85 @@
+-- =====================================================================
+-- TPRM Platform - DEMO ROPA (after migration 036, demo_seed.sql and
+-- demo_areas.sql). FICTITIOUS DATA ONLY.
+--
+-- * classifies the role in the processing (migration 035) of 4 demo
+--   vendors that still have none (only where the tiering says they
+--   handle personal data)
+-- * creates 5 fictitious processing operations (ROPA), one of them
+--   with sensitive data, one with children, one with international
+--   transfer, one under review
+-- * links demo vendors to the operations
+--
+-- Run in Supabase > SQL Editor. Safe to run more than once. If you
+-- re-run demo_seed.sql, run demo_areas.sql and this script again
+-- (demo vendors are recreated and their links go with them).
+-- =====================================================================
+
+begin;
+
+-- 1. Role in the processing, only where it is still empty (never overwrites a choice made in the UI).
+update public.vendors v
+set privacy_role = 'operador',
+    privacy_role_note = 'Classificação inicial da demo (dado fictício)'
+where v.is_demo and v.privacy_role is null and v.t_data_type in ('pessoal', 'sensivel')
+  and v.name in ('Beta Folha S.A.', 'Pi Benefícios Ltda', 'Mi Consultoria S.A.', 'Xi Data Center S.A.');
+
+-- 2. Operations (code ROPA-NNN comes from the database).
+insert into public.processing_activities
+  (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention,
+   international_transfer, transfer_countries, security_measures, status, is_demo)
+select 'seed', x.name, x.purpose, x.basis, a.id, x.subjects, x.categories, x.retention,
+       x.transfer, x.countries, x.measures, x.status, true
+from (values
+  ('Folha de pagamento (fictícia)',
+   'Calcular e pagar salários, recolher encargos e cumprir obrigações trabalhistas dos colaboradores.',
+   'obrigacao_legal', 'RH', '{colaboradores}'::text[], '{identificacao,financeiro,profissional}'::text[],
+   '5 anos após o desligamento (prazo fictício)', false, null::text,
+   'Acesso por perfil com MFA; arquivo de folha criptografado na troca com o fornecedor.', 'ativa'),
+  ('Benefícios e plano de saúde (fictício)',
+   'Administrar o plano de saúde e os benefícios previstos no contrato de trabalho.',
+   'exercicio_direitos', 'RH', '{colaboradores}', '{identificacao,contato,saude}',
+   'Enquanto durar o vínculo e mais 5 anos (prazo fictício)', false, null,
+   'Dado de saúde fica só no fornecedor de benefícios; RH vê apenas a adesão.', 'ativa'),
+  ('Campanhas de e-mail marketing (fictícias)',
+   'Enviar ofertas a clientes e potenciais clientes que aceitaram receber comunicação.',
+   'consentimento', 'Marketing', '{clientes,prospects}', '{identificacao,contato,navegacao}',
+   'Até a retirada do consentimento ou 2 anos sem interação (prazo fictício)', true, 'Estados Unidos (ferramenta de envio fictícia)',
+   'Descadastro em um clique; registro do aceite com data e origem.', 'ativa'),
+  ('Controle de acesso físico (fictício)',
+   'Identificar quem entra no prédio com digital, para segurança das pessoas e prevenção de fraude na identificação.',
+   'prevencao_fraude', 'Facilities', '{colaboradores,visitantes}', '{identificacao,biometria}',
+   '6 meses para registros de entrada; digital apagada no desligamento (prazo fictício)', false, null,
+   'Template biométrico, não a imagem; servidor isolado com acesso restrito.', 'ativa'),
+  ('Programa jovem aprendiz (fictício)',
+   'Selecionar e acompanhar aprendizes, cumprindo a cota legal de aprendizagem.',
+   'obrigacao_legal', 'RH', '{candidatos,criancas}', '{identificacao,contato,profissional}',
+   '2 anos após o fim do programa (prazo fictício)', false, null,
+   'Consentimento do responsável legal guardado junto ao cadastro.', 'em_revisao')
+) as x(name, purpose, basis, area, subjects, categories, retention, transfer, countries, measures, status)
+join public.business_areas a on a.name = x.area
+where not exists (select 1 from public.processing_activities p where p.is_demo and p.name = x.name);
+
+-- 3. Vendors in each operation (only classified vendors are accepted by the database).
+insert into public.processing_activity_vendors (activity_id, vendor_id, shared_data)
+select p.id, v.id, x.shared
+from (values
+  ('Folha de pagamento (fictícia)', 'Beta Folha S.A.', 'Nome, CPF fictício, salário e conta'),
+  ('Folha de pagamento (fictícia)', 'Xi Data Center S.A.', 'Hospedagem do sistema de folha'),
+  ('Benefícios e plano de saúde (fictício)', 'Pi Benefícios Ltda', 'Nome, dependentes e dados do plano'),
+  ('Campanhas de e-mail marketing (fictícias)', 'Mi Consultoria S.A.', 'Nome e e-mail')
+) as x(activity, vendor, shared)
+join public.processing_activities p on p.is_demo and p.name = x.activity
+join public.vendors v on v.is_demo and v.name = x.vendor
+where v.privacy_role is not null and v.privacy_role <> 'nao_trata'
+on conflict (activity_id, vendor_id) do nothing;
+
+commit;
+
+-- Check: 5 operations, 4 links.
+select p.code, p.name, p.has_sensitive, p.has_children, count(l.vendor_id) as fornecedores
+from public.processing_activities p
+left join public.processing_activity_vendors l on l.activity_id = p.id
+where p.is_demo
+group by p.id
+order by p.code;
