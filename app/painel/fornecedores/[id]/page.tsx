@@ -21,7 +21,7 @@ import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
-import { INTEGRATION_SCENARIOS, REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
+import { INTEGRATION_SCENARIOS, PRIVACY_ROLES, REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
 import {
   APPROVAL_LEVEL,
   approvalRule,
@@ -297,6 +297,15 @@ export default async function FornecedorPage({
                   <Badge variant="outline">Crítico sugerido, falta confirmar</Badge>
                 ) : null}
                 <Badge>{STATUS[vendor.status as keyof typeof STATUS]}</Badge>
+                {vendor.privacy_role ? (
+                  <a href="#tratamento" title="Papel no tratamento de dados pessoais (LGPD)">
+                    <Badge variant="outline">LGPD: {PRIVACY_ROLES[vendor.privacy_role as keyof typeof PRIVACY_ROLES]?.label ?? vendor.privacy_role}</Badge>
+                  </a>
+                ) : vendor.t_data_type === "pessoal" || vendor.t_data_type === "sensivel" ? (
+                  <a href="#tratamento">
+                    <Badge variant="warning">Papel LGPD não classificado</Badge>
+                  </a>
+                ) : null}
                 {vendor.integration_effective === "sim" && (
                   <Badge variant="outline" title={((vendor.integration_scenarios ?? []) as string[]).map((k) => INTEGRATION_SCENARIOS[k as keyof typeof INTEGRATION_SCENARIOS] ?? k).join(", ")}>
                     Integra com sistemas internos{vendor.integration_essential ? " (essencial)" : ""}
@@ -409,7 +418,8 @@ export default async function FornecedorPage({
           <a href="#avaliacoes" className="pb-2 text-muted-foreground hover:text-foreground">Avaliações</a>
           <a href="#criticidade" className="pb-2 text-muted-foreground hover:text-foreground">Criticidade</a>
           <a href="#historico" className="pb-2 text-muted-foreground hover:text-foreground">Histórico</a>
-          {["Privacidade", "Arquitetura", "Contrato"].map((t) => (
+          <a href="#tratamento" className="pb-2 text-muted-foreground hover:text-foreground">Privacidade</a>
+          {["Arquitetura", "Contrato"].map((t) => (
             <span key={t} aria-disabled="true" className="pb-2 text-muted-foreground/60">
               {t} <span className="text-[10px]">em breve</span>
             </span>
