@@ -131,9 +131,11 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   // Menu only: the page and list_visitors() refuse anyone but the admin anyway.
-  const isAdmin = user.role === ROLE_LABEL.admin;
-  // Items with "roles" (ROPA) are hidden from the other roles; the page and RLS refuse them anyway.
-  const roleKey = Object.keys(ROLE_LABEL).find((k) => ROLE_LABEL[k] === user.role);
+  // Pages pass the label ("Encarregado (DPO)"); accept the raw key ("dpo") too, so a page that
+  // forgets the label does not hide menu items. Items with "roles" (ROPA) are menu only:
+  // the page and RLS refuse the other roles anyway.
+  const roleKey = user.role in ROLE_LABEL ? user.role : Object.keys(ROLE_LABEL).find((k) => ROLE_LABEL[k] === user.role);
+  const isAdmin = roleKey === "admin";
   return (
     <div className="flex min-h-dvh">
       <aside className="hidden w-72 shrink-0 flex-col border-r bg-card md:flex" aria-label="Navegação principal">
@@ -163,7 +165,7 @@ export function AppShell({
             <NotificationBell />
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-sm font-medium">{user.name}</p>
-              <p className="text-xs text-muted-foreground">{user.role}</p>
+              <p className="text-xs text-muted-foreground">{(roleKey && ROLE_LABEL[roleKey]) || user.role}</p>
             </div>
             <span
               aria-hidden="true"
@@ -175,7 +177,7 @@ export function AppShell({
           </div>
         </header>
         <main className="flex-1 p-4 sm:p-8">
-          {user.role.startsWith("Visitante") && (
+          {roleKey === "visitante" && (
             <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
               Modo visitante: você vê a demo com dados sintéticos, mas não altera nada. Botões de ação vão recusar.
             </p>
