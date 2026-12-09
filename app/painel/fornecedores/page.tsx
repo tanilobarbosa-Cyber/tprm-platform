@@ -1,3 +1,4 @@
+import { canReadVendorContacts } from "@/lib/rbac";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -42,6 +43,8 @@ export default async function FornecedoresPage({
 }) {
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
+  // Contatos do portal (038): só analista, admin e Encarregado leem; para os demais o embed vem vazio.
+  const showContacts = canReadVendorContacts(role);
 
   let query = supabase
     .from("vendors")
@@ -178,6 +181,7 @@ export default async function FornecedoresPage({
                         )}
                         {r.owner_transferred_at && <span className="font-medium text-warning"> · dono transferido</span>}
                       </div>
+                      {showContacts && (
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         Portal:{" "}
                         {portal.length ? (
@@ -190,6 +194,7 @@ export default async function FornecedoresPage({
                           )
                         )}
                       </div>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       {r.tier ? (

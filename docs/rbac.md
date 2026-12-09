@@ -35,7 +35,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor | Onde |
 |---|---|---|---|---|---|---|---|---|---|
 | Fornecedores, avaliações, achados, riscos, aceites, decisões, biblioteca, questionários | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | RLS `is_member()`; portal por funções `vendor_*` |
-| Contatos do fornecedor (nome e e-mail) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | — | RLS `is_member()` |
+| Contatos do portal do fornecedor (nome e e-mail) | ✅ | ✅ | — | — | — | ✅ | — | — | RLS `can_read_vendor_contacts()` (migração 038; antes era `is_member()`) |
 | Solicitações de contratação | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | D | — | RLS: equipe vê todas; os demais, só as próprias |
 | Evidências (arquivos) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | `can_read_evidence()` |
 | Lista de pessoas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👤 | — | `list_members()`; visitantes só o admin vê |
@@ -97,6 +97,9 @@ Decisões de Tanilo (09/12/2026):
 - **Visitante na demo:** lê tudo, porque o dado é sintético. Na homologação o papel não tem uso.
 
 ## 5. Pontos a corrigir
+
+**Corrigido no passo 5:**
+- **Contatos do portal (migração 038, 09/12/2026):** antes qualquer membro lia nome e e-mail. Agora só analista e admin (dão acesso ao portal) e Encarregado (canal com o operador em incidente e pedido de titular). O visitante fica de fora também na demo, porque um contato do portal pode ser o e-mail real de quem testa o login. Teste: `supabase/tests/038_rbac_contatos_test.sql`; a tela usa `lib/rbac.ts`, e `tests/rbac.test.mjs` falha se a lista da tela divergir da função do banco.
 
 As diferenças entre esta matriz e o comportamento atual estão numa lista interna de pendências, fora do repositório, até serem corrigidas no passo 5 do I2b. Cada correção entra aqui como mudança na matriz, com o teste correspondente.
 
