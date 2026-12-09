@@ -1,153 +1,392 @@
-# Proposta: indicadores do módulo de Privacidade (passo 7 do I2b)
+# Proposta: indicadores de Privacidade e TPRM (passo 7 do I2b)
 
-Status: **proposta para aprovação**, 09/12/2026. Nada implementado: sem código e sem migração.
+Status: **proposta para aprovação, versão 2** (09/12/2026). Nada implementado: sem código e sem migração.
 Base: esquema do repositório até a migração 042, lido em 09/12/2026. Só dados sintéticos.
+
+> **O que mudou da versão 1 para a 2 (pedido do Tanilo, 09/12/2026):** cada indicador virou uma ficha no formato da ISO/IEC 27004 e da NIST SP 800-55 (objetivo, tipo, fórmula, meta, frequência, responsáveis, fonte e formato); cada um foi mapeado para as normas de indicadores, risco, privacidade e terceiros da seção 3; os indicadores foram separados em **Privacidade**, **TPRM** e **Governança comum**; entraram indicadores de TPRM e de governança que dá para calcular com as tabelas de hoje. A numeração mudou (equivalência na seção 8).
 
 ## 1. Resumo
 
-1. **12 indicadores (11 KRIs e 1 KPI)**, todos calculáveis com tabelas que **já existem** (ROPA 036, triagem de RIPD 037, papel do fornecedor 035, offboarding 041, áreas e gestores 042, núcleo de riscos 020 e apetite 025). Só o PRIV-01 tem uma parte que pede campo novo.
-2. **"ROPA sem base legal" mede zero por construção.** A coluna `legal_basis` é obrigatória e o banco só aceita as 11 bases dos arts. 7º e 11 (migração 036). Proponho trocar por um indicador que pega o que ainda escapa: base que exige registro complementar (legítimo interesse sem teste de balanceamento, consentimento sem evidência de coleta).
-3. **"RIPD pendente" vira dois indicadores**, porque hoje só existe a triagem: operação sem triagem concluída (PRIV-02) e triagem de alto risco sem RIPD elaborado (PRIV-03). O KRI "RIPD pendente" do I4 ainda usa "2+ critérios" (WP248); proponho alinhar à Resolução CD/ANPD nº 2/2022, que é o que o banco já calcula.
-4. **Área sem gestor trava o módulo**, não só a governança: `conclude_ripd_screening` recusa concluir triagem de alto risco quando a área não tem gestor, porque o gestor vira dono do risco aberto. Por isso o PRIV-05 pesa a área pelo que depende dela.
-5. **Offboarding ganha um indicador-sentinela:** fornecedor `encerrado` com risco aberto deveria ser impossível (migração 041), mas o SQL Editor passa pela trava (`auth.uid()` nulo). Valor acima de zero é sinal de desvio, a investigar na trilha.
-6. **Visibilidade decidida em 09/12/2026 (Tanilo):** CISO e comitê veem **só números agregados**, sem nome de operação; o ROPA continua fechado para eles (seção 5).
+1. **24 indicadores:** 10 de Privacidade, 10 de TPRM e 4 de Governança comum. Todos calculáveis com tabelas que **já existem**; só a fase 2 do PRIV-01 pede campo novo.
+2. **Cada indicador tem ficha completa** no formato da ISO/IEC 27004:2016 e da NIST SP 800-55 Vol. 1 (2024), com o tipo de medida (implementação, eficácia, eficiência, impacto), se é antecedente ou consequente, e quem é dono, quem coleta e quem recebe.
+3. **"ROPA sem base legal" mede zero por construção** (NOT NULL + CHECK, migração 036). Virou "base que exige registro complementar".
+4. **Área sem gestor trava o módulo:** `conclude_ripd_screening` recusa concluir triagem de alto risco sem gestor na área.
+5. **Sentinelas:** indicadores que deveriam ser sempre zero porque o banco barra (ex.: fornecedor encerrado com risco aberto). Valor acima de zero é desvio pelo SQL Editor, a investigar na trilha.
+6. **Visibilidade decidida (Tanilo, 09/12/2026):** CISO e comitê veem só números agregados nos indicadores de Privacidade (seção 6).
 
-## 2. Convenções de todos os indicadores
+## 2. Método: a ficha de cada indicador
 
-- **Data de referência:** hoje em `America/Sao_Paulo`, como o resto do banco.
-- **Universo:** operação do ROPA "viva" = `processing_activities.status in ('ativa', 'em_revisao')`. Fornecedor "vivo" = `vendors.status <> 'encerrado'`. Vínculo ROPA × fornecedor ativo = `processing_activity_vendors.ended_at is null`. Risco aberto = `vendor_risks.status in ('aberto', 'em_tratamento')`.
-- **Demo × real:** cada indicador filtra por `is_demo` coerente com o ambiente; a demo mostra só dados sintéticos.
-- **Formato:** valor (contagem), denominador quando houver (%), lista de detalhe com **códigos** (ROPA-NNN, RIPD-NNN, nome do fornecedor sintético), nunca dado de titular.
-- **Faixas:** verde = dentro do limiar; amarelo = fora do limiar há menos de 30 dias ou só em itens de baixa criticidade; vermelho = fora do limiar em item crítico (sensível, criança, Tier 1, fornecedor crítico) ou há 30 dias ou mais. Limiares ficam em tabela editável só por admin, com trilha (seção 6).
-- **Normas:** ISO/IEC 27701 só pelos IDs da edição 2025 que já estão na biblioteca (marcados "não conferido" lá). Onde a biblioteca não tem o ID, está escrito "a conferir", sem número inventado.
+A ficha junta os campos da ISO/IEC 27004:2016 (construção da medida) e da NIST SP 800-55 Vol. 1 (2024, seção 3.1.1):
 
-## 3. Indicadores
-
-### 3.1 Os pedidos
-
-#### PRIV-01 · Base legal que exige registro complementar (KRI)
-
-| Item | Definição |
-|---|---|
-| Pergunta | Alguma operação usa uma base que depende de prova que o ROPA não guarda? |
-| Fórmula (v1, hoje) | Operações vivas com `legal_basis in ('legitimo_interesse', 'consentimento')`. Informativo: lista para o Encarregado revisar |
-| Fórmula (v2, com campo novo) | Operações vivas com `legitimo_interesse` sem referência ao teste de balanceamento **ou** com `consentimento` sem descrição da forma de coleta e de revogação ÷ operações vivas com essas bases |
-| Fonte | `processing_activities.legal_basis`, `status`; v2 pede duas colunas novas (ex.: `lia_ref`, `consent_evidence`), texto curto, sem dado de titular |
-| Limiar | v1: acompanhar. v2: **0** |
-| Controle por construção | Base ausente ou fora das 11 previstas = **0 sempre** (NOT NULL + CHECK, 036); sensível com execução de contrato, legítimo interesse ou proteção do crédito = **0 sempre** (guard da 036). Aparecem no painel como "garantido pelo banco", não como KRI |
-| Normas | LGPD art. 7º, 8º (consentimento, §5º revogação), 10 (legítimo interesse), 11, 37 · NIST PF 1.1 `GV.PO-P5`, `ID.IM-P` · ISO/IEC 27701:2025 A.1.2.2 (finalidade), A.1.2.9 (registros); identificação da base legal: a conferir · ISO/IEC 27001:2022 A.5.31, A.5.34 |
-
-#### PRIV-02 · Operação sem triagem de RIPD concluída (KRI)
-
-| Item | Definição |
-|---|---|
-| Pergunta | Quanto do ROPA ainda não passou pela triagem de alto risco? |
-| Fórmula | Operações vivas sem nenhuma `ripd_screenings` com `status = 'concluida'` ÷ operações vivas. Recorte crítico: as que têm `has_sensitive` ou `has_children` |
-| Fonte | `processing_activities`, `ripd_screenings` (`activity_id`, `status`, `created_at`) |
-| Limiar | **0** no recorte crítico; ≤ 10% no total; rascunho parado há mais de 30 dias fica amarelo |
-| Normas | LGPD art. 38 · Resolução CD/ANPD nº 2/2022, art. 4º · NIST PF 1.1 `ID.RA-P` · ISO/IEC 27701:2025 avaliação de impacto: a conferir · ISO/IEC 27001:2022 cl. 6.1.2, A.5.34 |
-
-#### PRIV-03 · Alto risco sem RIPD elaborado (KRI)
-
-| Item | Definição |
-|---|---|
-| Pergunta | Quantos tratamentos de alto risco seguem sem relatório de impacto? |
-| Fórmula | Triagens `concluida` com `result = 'alto_risco'` cujo `risk_id` está em risco aberto, com a idade em dias desde `concluded_at`. Enquanto o RIPD completo não existir, conta todas; depois, "sem RIPD aprovado" |
-| Fonte | `ripd_screenings` (`result`, `concluded_at`, `risk_id`), `vendor_risks` (`status`) |
-| Limiar | **0 com mais de 90 dias** |
-| Normas | LGPD art. 38 e 10 §3º · Resolução CD/ANPD nº 2/2022, art. 4º · NIST PF 1.1 `ID.RA-P` · ISO/IEC 27001:2022 cl. 6.1.3 |
-
-#### PRIV-04 · Fornecedor crítico sem dono válido (KRI)
-
-| Item | Definição |
-|---|---|
-| Pergunta | Algum fornecedor crítico está sem alguém respondendo por ele? |
-| Fórmula | Fornecedores vivos com `is_critical` e (`business_owner_id is null` **ou** `not is_eligible_owner(business_owner_id)`, ou seja, dono inativo ou sem papel `risk_owner`) |
-| Fonte | `vendors` (`is_critical`, `business_owner_id`, `status`), `profiles` (`role`, `is_active`) via `is_eligible_owner` |
-| Limiar | **0** |
-| Normas | LGPD art. 6º X, 50 · NIST PF 1.1 `GV.RR-P`, `GV.DE-P` · ISO/IEC 27001:2022 cl. 5.3, A.5.2, A.5.19 |
-
-#### PRIV-05 · Área sem gestor (KRI)
-
-| Item | Definição |
-|---|---|
-| Pergunta | Alguma área com operação ou fornecedor está sem gestor para responder pelo risco? |
-| Fórmula | `business_areas` com `manager_id is null` ou gestor inativo, **e** com pelo menos uma operação viva no ROPA ou um fornecedor vivo. Peso = operações vivas + fornecedores vivos + triagens em rascunho da área |
-| Fonte | `business_areas`, `profiles`, `processing_activities.area_id`, `vendors.area_id`, `ripd_screenings.area_id` |
-| Limiar | **0** em área com operação sensível ou triagem em rascunho; demais, 0 em até 30 dias |
-| Por que importa além da governança | Sem gestor, o Encarregado não consegue concluir triagem de alto risco (a função recusa) e o risco de privacidade não nasce |
-| Normas | LGPD art. 50 §2º I · NIST PF 1.1 `GV.RR-P` · ISO/IEC 27001:2022 cl. 5.3, A.5.2 |
-
-#### PRIV-06 · Offboarding com risco aberto (KRI) e sentinela de encerramento
-
-| Item | Definição |
-|---|---|
-| Pergunta | Quem está saindo ainda deixa risco aberto, e alguém encerrou passando pela trava? |
-| Fórmula A | Fornecedores `em_offboarding` com pelo menos um risco aberto, com idade desde a mudança de status (lida da `audit_log`) |
-| Fórmula B (sentinela) | Fornecedores `encerrado` com risco aberto. **Esperado 0**: a 041 barra pela aplicação; acima de 0 só pelo SQL Editor |
-| Fonte | `vendors.status`, `vendor_risks` (`vendor_id`, `status`), `audit_log` (data da mudança para `em_offboarding`) |
-| Limiar | A: 0 com mais de 30 dias em offboarding. B: **0**, e qualquer valor abre investigação na trilha |
-| Normas | LGPD art. 15, 16, 39 · NIST PF 1.1 `CT.DM-P5`, `GV.DE-P` · ISO/IEC 27701:2025 A.1.4.6, A.2.4.3 · ISO/IEC 27001:2022 A.5.11, A.5.18, A.5.20 |
-
-### 3.2 Propostos a mais
-
-| ID | Indicador | Fórmula | Fonte | Limiar | Normas |
-|---|---|---|---|---|---|
-| PRIV-07 | **Operador fora do ROPA** | Fornecedores vivos com `privacy_role in ('operador', 'suboperador', 'controlador_conjunto')` sem vínculo ativo em nenhuma operação viva | `vendors.privacy_role`, `processing_activity_vendors.ended_at` | **0** | LGPD art. 37, 39 · PF 1.1 `ID.IM-P`, `CM.AW-P4` · 27701:2025 A.1.2.9, A.2.5.7 |
-| PRIV-08 | **Papel no tratamento não classificado** | Fornecedores vivos com `t_data_type in ('pessoal', 'sensivel')` e `privacy_role is null` | `vendors` | **0** em Tier 1 e crítico; demais em 30 dias | LGPD art. 5º VI–VII, 39 · PF 1.1 `ID.BE-P`, `GV.DE-P` |
-| PRIV-09 | **Sensibilidade divergente (ROPA × tiering)** | Vínculos ativos em operação com `has_sensitive` cujo fornecedor tem `t_data_type <> 'sensivel'`. Sinal de tier subestimado | `processing_activities`, `processing_activity_vendors`, `vendors.t_data_type` | **0** | LGPD art. 11, 46 · PF 1.1 `ID.IM-P`, `GV.DE-P` · 27001:2022 A.5.12 |
-| PRIV-10 | **ROPA sem revisão** | Operações vivas com `reviewed_at is null` ou mais antigo que 12 meses ÷ operações vivas | `processing_activities.reviewed_at` | **0** em sensível ou criança; ≤ 10% no total | LGPD art. 37 · PF 1.1 `ID.IM-P`, `GV.MT-P` · 27701:2025 A.1.2.9 · 27001:2022 A.5.9 |
-| PRIV-11 | **Risco de privacidade acima do apetite sem aceite** | Riscos abertos com `category = 'privacidade'` e `residual_score` > `max_residual` do apetite vigente de privacidade, sem aceite aprovado e dentro da validade | `vendor_risks`, `risk_appetite` (`status = 'vigente'`), `risk_acceptances` (`status`, `valid_until`) | **0** | LGPD art. 50 · PF 1.1 `GV.RM-P` · 27001:2022 cl. 6.1.3 |
-| PRIV-12 | **Operador sem decisão vigente** | Fornecedores com vínculo ativo no ROPA e papel de operador ou suboperador, sem `vendor_decisions` com `status = 'vigente'` ou com `next_review_at` vencido | `processing_activity_vendors`, `vendors`, `vendor_decisions` | **0** com dado sensível; demais ≤ 5% | LGPD art. 39 · PF 1.1 `GV.DE-P4` · 27701:2025 A.1.2.7 · 27001:2022 A.5.22 |
-| KPI-P1 | **Tempo de triagem de RIPD** | Média de (`concluded_at` − `created_at`) das triagens concluídas no período | `ripd_screenings` | ≤ 15 dias | Res. CD/ANPD nº 2/2022 · PF 1.1 `GV.OV-P` · 27001:2022 cl. 9.1 |
-
-**Reaproveitados do I4, com filtro de privacidade (sem indicador novo):** aceites vencidos (`category = 'privacidade'`), achados vencidos do domínio de privacidade e transferência internacional sem mecanismo do art. 33.
-
-**Ficam para depois (a fonte ainda não existe):** incidentes comunicados à ANPD em até 3 dias úteis (Res. CD/ANPD nº 15/2024; `CM.AW-P7`), pedidos de titular no prazo (art. 18 e 19; `CT.PO-P3`), contratos com cláusulas de proteção de dados (I7; `GV.DE-P2`) e suboperador sem autorização por escrito (27701:2025 A.2.5.7).
-
-## 4. Painel proposto
-
-Uma seção "Privacidade" em `/painel/indicadores` (I4), com três blocos:
-
-1. **Inventário:** PRIV-01, PRIV-07, PRIV-08, PRIV-09, PRIV-10.
-2. **Risco ao titular:** PRIV-02, PRIV-03, PRIV-11, KPI-P1.
-3. **Governança e terceiros:** PRIV-04, PRIV-05, PRIV-06, PRIV-12.
-
-Cada cartão mostra o valor, a faixa, a tendência de 90 dias e o link para a lista de detalhe (ROPA, triagens, fornecedores ou riscos já filtrados). Exportação CSV com a data de referência e a versão da fórmula.
-
-## 5. Quem vê o quê (decidido em 09/12/2026)
-
-| Papel | Hoje no ROPA e RIPD | Proposta para os indicadores |
+| Campo | O que guarda | Origem |
 |---|---|---|
-| Encarregado, analista | Lê tudo | Valores e detalhe completos |
-| Admin | Lê o ROPA (só leitura) | Valores e detalhe completos |
-| Dono de risco | Só as próprias áreas | Valores e detalhe **das próprias áreas** (mesma regra de `in_my_areas`) |
-| CISO, comitê | **Não lê** o ROPA nem a triagem | **Só números agregados** (decisão de Tanilo, 09/12/2026), sem código nem nome de operação. Supervisão (`GV.OV-P`) pede o número, não o mapa |
-| Visitante (demo) | Lê na demo | Igual ao analista, só dados sintéticos |
+| ID e nome | Código estável (`PRIV-NN`, `TPRM-NN`, `GOV-NN`) | 27004 e 800-55 |
+| Objetivo | A necessidade de informação: que pergunta de gestão o número responde | 27004 ("necessidade de informação"); 800-55 ("goal") |
+| Tipo | **Implementação** (o controle existe?), **eficácia** (funciona?), **eficiência** (quanto tempo custa?) ou **impacto** (efeito no negócio ou no titular); e se é **antecedente** (prevê problema) ou **consequente** (mostra o resultado) | 800-55 Vol. 1, seção 3.3 e Apêndice A |
+| Fórmula | Cálculo exato sobre as tabelas | 27004 e 800-55 |
+| Meta | Valor de referência para o verde; amarelo e vermelho pela regra da seção 4 | 27004 ("critérios de decisão"); 800-55 ("target") |
+| Frequência | Coleta e relato | 27004; 800-55 ("time-based reference") |
+| Responsáveis | **Dono** da informação, **coletor** e **cliente** (quem recebe e decide) | 27004 e 800-55 |
+| Fonte | Tabelas e colunas | 27004 e 800-55 |
+| Formato | Cartão com valor, faixa e tendência; lista de detalhe; CSV | 800-55 ("reporting format") |
+| Normas | Referências da seção 3 | — |
 
-**Por que a regra importa:** uma função de indicador `security definer` que devolve a lista de detalhe a todos fura a RBAC do ROPA e entrega o mapa de onde estão os dados sensíveis.
+**Regras comuns:**
 
-## 6. Riscos de segurança e de trilha de auditoria
+- **Só medidas quantitativas.** A SP 800-55 Vol. 1 só trata como medida o que é quantitativo. Nível de maturidade (ex.: os Tiers do NIST PF) é semiquantitativo e fica como avaliação separada, fora do painel.
+- **Coleta:** foto diária gravada pelo cron que já existe (`app/api/cron`), em tabela append-only. **Relato:** mensal ao comitê; o painel mostra o valor de hoje.
+- **Coletor:** a função SQL do indicador, automática, em todos. Ninguém digita número.
+- **Data de referência:** hoje em `America/Sao_Paulo`. **Universo:** operação viva = `processing_activities.status in ('ativa', 'em_revisao')`; fornecedor vivo = `vendors.status <> 'encerrado'`; vínculo ativo = `processing_activity_vendors.ended_at is null`; risco aberto = `vendor_risks.status in ('aberto', 'em_tratamento')`; achado aberto = `findings.status in ('aberto', 'em_tratamento')`.
+- **Demo × real:** filtro `is_demo` coerente com o ambiente em toda consulta.
+- **Sem dado de titular:** valores, códigos (ROPA-NNN, RIPD-NNN) e nomes de fornecedores sintéticos.
+
+## 3. Normas de referência
+
+ISO entra **só por número de cláusula ou controle**, sem texto (regra do ROADMAP). Onde a biblioteca da plataforma não tem o ID conferido, está escrito "a conferir".
+
+| Sigla | Norma | Para que serve aqui |
+|---|---|---|
+| 27004 | ISO/IEC 27004:2016 | Formato da ficha e processo de medição (monitorar, medir, analisar, avaliar) |
+| 800-55 | NIST SP 800-55 Vol. 1 e Vol. 2 (dez/2024) | Tipos de medida, campos da ficha, programa de medição |
+| 31000 | ISO 31000:2018 | Princípios de risco: 6.4 avaliação, 6.5 tratamento, 6.6 monitoramento e análise crítica, 6.7 registro e relato |
+| 27005 | ISO/IEC 27005:2022 | Processo de risco de segurança da informação: avaliação, tratamento, aceite e monitoramento |
+| RMF | NIST RMF (SP 800-37 Rev. 2) | Etapa **Monitorar**: monitoramento contínuo de controles e riscos |
+| 27701 | ISO/IEC 27701:2025 | SGPI; controles do controlador (A.1) e do operador (A.2) já na biblioteca |
+| 27557 | ISO/IEC 27557:2022 | Risco de privacidade com foco no **impacto ao titular**, dentro da gestão de risco da organização |
+| PF | NIST Privacy Framework 1.1 | Funções e Categorias (`ID.IM-P`, `ID.RA-P`, `GV.*-P`, `CT.*-P`) |
+| 27036 | ISO/IEC 27036 (partes 1 a 4) | Segurança no relacionamento com fornecedores: seleção, acordo, monitoramento, encerramento; nuvem na parte 4 |
+| 27002 | ISO/IEC 27002:2022, controles 5.19 a 5.23 | 5.19 segurança com fornecedores · 5.20 requisitos no acordo · 5.21 cadeia de TIC · 5.22 monitoramento e mudança dos serviços · 5.23 serviços em nuvem |
+| 800-161 | NIST SP 800-161 Rev. 1 (C-SCRM) | Risco na cadeia de suprimentos: criticidade, avaliação de fornecedor (SR-6), encerramento (SR-12) |
+| CSF | NIST CSF 2.0, `GV.SC` (e `GV.RM`, `GV.RR`, `GV.OV`) | `GV.SC-02` papéis com fornecedores · `-04` fornecedores por criticidade · `-05` requisitos em contrato · `-06` due diligence antes da relação · `-07` riscos avaliados e monitorados durante a relação · `-10` plano para o fim da relação |
+| LGPD / ANPD | Lei 13.709/2018; Res. CD/ANPD nº 2/2022 | Obrigações legais de privacidade |
+| 27001 | ISO/IEC 27001:2022 | Cláusulas 5.3, 6.1, 9.1, 10.1 e controles do Anexo A |
+
+## 4. Faixas (iguais para todos)
+
+- **Verde:** dentro da meta.
+- **Amarelo:** fora da meta há menos de 30 dias, ou só em itens de baixa criticidade.
+- **Vermelho:** fora da meta em item crítico (dado sensível, criança, Tier 1, fornecedor crítico, severidade crítica) ou há 30 dias ou mais.
+- **Sentinela:** meta 0; qualquer valor acima é vermelho e abre investigação na trilha.
+
+Metas e prazos ficam em tabela editável só por admin, com trilha; mudança de meta de KRI vermelho passa pelo comitê (seção 7).
+
+## 5. Indicadores
+
+Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor** = gestor da área (dono de risco) · **Com** = comitê · **CISO**. O coletor é a função SQL em todos.
+
+### 5.1 Privacidade
+
+#### PRIV-01 · Base legal que exige registro complementar
+- **Objetivo:** alguma operação usa uma base que depende de prova que o ROPA não guarda?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** v1 (hoje): contagem de operações vivas com `legal_basis in ('legitimo_interesse', 'consentimento')`, informativa. v2: as que não têm referência ao teste de balanceamento (legítimo interesse) ou descrição de coleta e revogação (consentimento) ÷ operações vivas com essas bases.
+- **Meta:** v1 acompanhar · v2 **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Enc · cliente Enc e Com (agregado).
+- **Fonte:** `processing_activities` (`legal_basis`, `status`); a v2 pede duas colunas curtas novas (ex.: `lia_ref`, `consent_evidence`), sem dado de titular.
+- **Garantido pelo banco (não é KRI):** base ausente ou fora das 11 = 0; sensível com execução de contrato, legítimo interesse ou proteção do crédito = 0 (036).
+- **Normas:** LGPD art. 7º, 8º, 10, 11, 37 · PF `GV.PO-P5`, `ID.IM-P` · 27701 A.1.2.2; base legal: a conferir · 27001 A.5.31, A.5.34.
+
+#### PRIV-02 · Operação sem triagem de RIPD concluída
+- **Objetivo:** quanto do ROPA ainda não passou pela triagem de alto risco?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** operações vivas sem `ripd_screenings` com `status = 'concluida'` ÷ operações vivas. Recorte crítico: `has_sensitive` ou `has_children`.
+- **Meta:** **0** no recorte crítico; ≤ 10% no total; rascunho parado há mais de 30 dias fica amarelo.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Enc · cliente Enc, Gestor (próprias áreas), Com (agregado).
+- **Fonte:** `processing_activities`, `ripd_screenings` (`activity_id`, `status`, `created_at`).
+- **Normas:** LGPD art. 38 · Res. CD/ANPD nº 2/2022 art. 4º · PF `ID.RA-P` · 27557 · 27701 avaliação de impacto: a conferir · 27001 6.1.2.
+
+#### PRIV-03 · Tratamento de alto risco sem RIPD
+- **Objetivo:** quantos tratamentos de alto risco seguem sem relatório de impacto, e há quanto tempo?
+- **Tipo:** impacto (no titular) · consequente.
+- **Fórmula:** triagens `concluida` com `result = 'alto_risco'` cujo `risk_id` está aberto, com a idade em dias desde `concluded_at`. Enquanto o RIPD completo não existir, conta todas.
+- **Meta:** **0 com mais de 90 dias**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Enc · cliente Gestor, CISO e Com (agregado).
+- **Fonte:** `ripd_screenings` (`result`, `concluded_at`, `risk_id`), `vendor_risks.status`.
+- **Normas:** LGPD art. 38 · Res. CD/ANPD nº 2/2022 · PF `ID.RA-P` · 27557 · 31000 6.5 · 27001 6.1.3.
+
+#### PRIV-04 · Operador fora do ROPA
+- **Objetivo:** algum fornecedor que trata dado pessoal não aparece em nenhuma operação do inventário?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** fornecedores vivos com `privacy_role in ('operador', 'suboperador', 'controlador_conjunto')` sem vínculo ativo em operação viva.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Enc · cliente GRC e Enc.
+- **Fonte:** `vendors.privacy_role`, `processing_activity_vendors.ended_at`, `processing_activities.status`.
+- **Normas:** LGPD art. 37, 39 · PF `ID.IM-P`, `CM.AW-P4` · 27701 A.1.2.9, A.2.5.7.
+
+#### PRIV-05 · Papel no tratamento não classificado
+- **Objetivo:** há fornecedor com dado pessoal sem papel definido (operador, controlador etc.)?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** fornecedores vivos com `t_data_type in ('pessoal', 'sensivel')` e `privacy_role is null`.
+- **Meta:** **0** em Tier 1 e crítico; demais em até 30 dias.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Enc · cliente GRC.
+- **Fonte:** `vendors` (`t_data_type`, `privacy_role`, `tier`, `is_critical`).
+- **Normas:** LGPD art. 5º VI–VII, 39 · PF `ID.BE-P`, `GV.DE-P` · 27701 A.1.2.7, A.2.2.2.
+
+#### PRIV-06 · Sensibilidade divergente entre ROPA e tiering
+- **Objetivo:** o tier do fornecedor está subestimado em relação ao dado que ele recebe?
+- **Tipo:** eficácia (da classificação) · antecedente.
+- **Fórmula:** vínculos ativos em operação viva com `has_sensitive` cujo fornecedor tem `t_data_type <> 'sensivel'`.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente Enc.
+- **Fonte:** `processing_activities.has_sensitive`, `processing_activity_vendors`, `vendors.t_data_type`.
+- **Normas:** LGPD art. 11, 46 · PF `ID.IM-P`, `GV.DE-P` · CSF `GV.SC-04` · 27001 A.5.12.
+
+#### PRIV-07 · ROPA sem revisão
+- **Objetivo:** o inventário está atualizado?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** operações vivas com `reviewed_at is null` ou mais antigo que 12 meses ÷ operações vivas.
+- **Meta:** **0** em sensível ou criança; ≤ 10% no total.
+- **Frequência:** coleta diária · relato trimestral.
+- **Responsáveis:** dono Enc · cliente Gestor (próprias áreas).
+- **Fonte:** `processing_activities` (`reviewed_at`, `has_sensitive`, `has_children`).
+- **Normas:** LGPD art. 37 · PF `ID.IM-P`, `GV.MT-P` · 27701 A.1.2.9 · 27001 A.5.9.
+
+#### PRIV-08 · Risco de privacidade acima do apetite sem aceite
+- **Objetivo:** há risco ao titular além do que o comitê aceitou?
+- **Tipo:** impacto · consequente.
+- **Fórmula:** riscos abertos com `category = 'privacidade'` e `residual_score` > `max_residual` do apetite vigente de privacidade, sem `risk_acceptances` aprovado e dentro de `valid_until`. Inclui riscos sem fornecedor (origem `privacidade`).
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Enc · cliente CISO e Com.
+- **Fonte:** `vendor_risks`, `risk_appetite` (`status = 'vigente'`), `risk_acceptances`.
+- **Normas:** LGPD art. 50 · PF `GV.RM-P` · 27557 · 31000 6.5 · 27005 · 27001 6.1.3.
+
+#### PRIV-09 · Operador sem decisão vigente
+- **Objetivo:** todo operador que recebe dado pessoal tem avaliação válida?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** fornecedores com vínculo ativo no ROPA e papel de operador ou suboperador sem `vendor_decisions.status = 'vigente'`, ou com `next_review_at` vencido.
+- **Meta:** **0** com dado sensível; ≤ 5% nos demais.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente Enc.
+- **Fonte:** `processing_activity_vendors`, `vendors`, `vendor_decisions`.
+- **Normas:** LGPD art. 39 · PF `GV.DE-P4` · 27701 A.1.2.7 · 27002 5.22 · CSF `GV.SC-07`.
+
+#### PRIV-10 · Tempo de triagem de RIPD (KPI)
+- **Objetivo:** a triagem anda no ritmo do negócio?
+- **Tipo:** eficiência · consequente.
+- **Fórmula:** média e mediana de (`concluded_at` − `created_at`) das triagens concluídas no período.
+- **Meta:** mediana ≤ 15 dias.
+- **Frequência:** coleta diária · relato mensal (janela de 90 dias).
+- **Responsáveis:** dono Enc · cliente Com (agregado).
+- **Fonte:** `ripd_screenings`.
+- **Normas:** Res. CD/ANPD nº 2/2022 · PF `GV.OV-P` · 27001 9.1 · 800-55 (eficiência).
+
+### 5.2 TPRM
+
+#### TPRM-01 · Fornecedores críticos avaliados (%)
+- **Objetivo:** todo fornecedor que pode parar o negócio ou vazar dado tem decisão válida?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** fornecedores vivos com `is_critical` ou `tier = 1` e `vendor_decisions.status = 'vigente'` ÷ fornecedores vivos com `is_critical` ou `tier = 1`.
+- **Meta:** **100%**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO e Com.
+- **Fonte:** `vendors` (`is_critical`, `tier`, `status`), `vendor_decisions`.
+- **Normas:** CSF `GV.SC-04`, `GV.SC-06` · 27002 5.19 · 27036-2 · 800-161 SR-6.
+
+#### TPRM-02 · Reavaliações no prazo (%)
+- **Objetivo:** o monitoramento contínuo está acontecendo?
+- **Tipo:** eficácia · antecedente.
+- **Fórmula:** fornecedores `ativo` com `next_review_at >= hoje` ÷ fornecedores `ativo` com `next_review_at` preenchido. Corte: Tier 1 e crítico.
+- **Meta:** ≥ 90% no total; **100%** em Tier 1 e crítico.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO.
+- **Fonte:** `vendors` (`next_review_at`, `status`, `tier`).
+- **Normas:** CSF `GV.SC-07` · 27002 5.22 · 27036-2 · 31000 6.6 · RMF Monitorar.
+
+#### TPRM-03 · Fornecedores acima do apetite
+- **Objetivo:** algum terceiro carrega risco além do aceito pelo comitê?
+- **Tipo:** impacto · consequente.
+- **Fórmula:** fornecedores vivos com pelo menos um risco aberto cujo `residual_score` > `max_residual` do apetite vigente da categoria, sem aceite aprovado e válido. O PRIV-08 é o recorte de privacidade.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO e Com.
+- **Fonte:** `vendor_risks`, `risk_appetite`, `risk_acceptances`.
+- **Normas:** CSF `GV.RM-02`, `GV.SC-07` · 31000 6.5 · 27005 · 800-161.
+
+#### TPRM-04 · Fornecedor crítico sem dono válido
+- **Objetivo:** algum fornecedor crítico está sem alguém respondendo por ele?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** fornecedores vivos com `is_critical` e (`business_owner_id is null` ou `not is_eligible_owner(business_owner_id)`).
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO.
+- **Fonte:** `vendors`, `profiles` (via `is_eligible_owner`).
+- **Normas:** CSF `GV.SC-02`, `GV.RR` · 27002 5.19 · 27001 5.3, A.5.2 · LGPD art. 50.
+
+#### TPRM-05 · Crítico sem alternativa e sem plano de saída
+- **Objetivo:** se este fornecedor parar, há como sair?
+- **Tipo:** impacto · antecedente.
+- **Fórmula:** fornecedores vivos com `is_critical` e (`c_no_alternative` ou `c_hard_to_replace`) e `exit_plan` vazio.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato trimestral.
+- **Responsáveis:** dono Gestor · cliente CISO e Com.
+- **Fonte:** `vendors` (`is_critical`, `c_no_alternative`, `c_hard_to_replace`, `exit_plan`).
+- **Normas:** CSF `GV.SC-10` · 27036-2 · 800-161 · 27002 5.19.
+
+#### TPRM-06 · Achados críticos e altos vencidos
+- **Objetivo:** o fornecedor corrige no prazo o que mais importa?
+- **Tipo:** eficácia · consequente.
+- **Fórmula:** achados abertos com `severity in ('critico', 'alto')` e `due_date < hoje`, por severidade e idade.
+- **Meta:** **0** críticos; altos ≤ 5% dos abertos.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente Gestor e CISO.
+- **Fonte:** `findings` (`severity`, `status`, `due_date`).
+- **Normas:** 27002 5.22 · 27036-2 · CSF `GV.SC-07` · 31000 6.6.
+
+#### TPRM-07 · Offboarding com risco aberto
+- **Objetivo:** quem está saindo ainda deixa risco aberto?
+- **Tipo:** eficácia · consequente.
+- **Fórmula:** fornecedores `em_offboarding` com risco aberto, com a idade desde a mudança de status (lida da `audit_log`).
+- **Meta:** 0 com mais de 30 dias.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Gestor · cliente GRC e Enc.
+- **Fonte:** `vendors.status`, `vendor_risks`, `audit_log`.
+- **Normas:** CSF `GV.SC-10` · 27036-2 · 800-161 SR-12 · 27002 5.19 · LGPD art. 15, 16 · PF `CT.DM-P5` · 27701 A.1.4.6, A.2.4.3.
+
+#### TPRM-08 · Sentinela: fornecedor encerrado com risco aberto
+- **Objetivo:** alguém encerrou fornecedor passando pela trava?
+- **Tipo:** eficácia (do controle da migração 041) · consequente.
+- **Fórmula:** fornecedores `encerrado` com risco aberto.
+- **Meta:** **0 sempre** (a aplicação barra; só o SQL Editor passa).
+- **Frequência:** coleta diária · alerta imediato.
+- **Responsáveis:** dono GRC · cliente CISO.
+- **Fonte:** `vendors`, `vendor_risks`, `audit_log` (ator nulo).
+- **Normas:** 27001 A.8.15 · RMF Monitorar · 27002 5.19.
+
+#### TPRM-09 · Exceções de scorecard vencidas
+- **Objetivo:** alguma aprovação por exceção passou da validade sem nova decisão?
+- **Tipo:** eficácia · consequente.
+- **Fórmula:** `vendor_decisions` com `is_exception` e (`status = 'vencida'` ou `exception_valid_until < hoje`) sem decisão mais nova vigente para o mesmo fornecedor.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente Com.
+- **Fonte:** `vendor_decisions` (`is_exception`, `exception_valid_until`, `status`).
+- **Normas:** 31000 6.6 · 27005 · CSF `GV.SC-07` · 27036-2.
+
+#### TPRM-10 · Tempo até a decisão do fornecedor (KPI)
+- **Objetivo:** a due diligence atrasa a contratação?
+- **Tipo:** eficiência · consequente.
+- **Fórmula:** mediana de (`vendor_decisions.decided_at` − criação da avaliação ligada) no período.
+- **Meta:** ≤ 15 dias (igual ao I4).
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente Com.
+- **Fonte:** `vendor_decisions`, `assessments`.
+- **Normas:** CSF `GV.SC-06` · 800-55 (eficiência) · 27036-2.
+
+### 5.3 Governança comum
+
+#### GOV-01 · Risco sem dono válido
+- **Objetivo:** todo risco aberto tem alguém respondendo?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** riscos abertos com `risk_owner_id is null` ou `not is_eligible_owner(risk_owner_id)`, por categoria.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO e Com.
+- **Fonte:** `vendor_risks.risk_owner_id`, `profiles`.
+- **Normas:** 31000 6.5 · 27005 · 27001 5.3, 6.1.3 · CSF `GV.RR` · PF `GV.RR-P`.
+
+#### GOV-02 · Área sem gestor
+- **Objetivo:** alguma área com operação ou fornecedor está sem gestor para responder pelo risco?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** `business_areas` com `manager_id is null` ou gestor inativo, e com pelo menos uma operação viva ou um fornecedor vivo. Peso = operações vivas + fornecedores vivos + triagens em rascunho.
+- **Meta:** **0** em área com operação sensível ou triagem em rascunho; demais em até 30 dias.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono admin · cliente Enc e GRC.
+- **Fonte:** `business_areas`, `profiles`, `processing_activities.area_id`, `vendors.area_id`, `ripd_screenings.area_id`.
+- **Por que importa:** sem gestor, o Encarregado não conclui triagem de alto risco e o risco de privacidade não nasce.
+- **Normas:** 27001 5.3, A.5.2 · PF `GV.RR-P` · CSF `GV.RR` · LGPD art. 50 §2º I.
+
+#### GOV-03 · Aceites de risco vencidos
+- **Objetivo:** algum risco segue aceito depois do fim do aceite?
+- **Tipo:** eficácia · consequente.
+- **Fórmula:** `risk_acceptances` aprovados com `valid_until < hoje` cujo risco segue aberto ou `aceito`, sem aceite novo; por categoria.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Gestor · cliente Com.
+- **Fonte:** `risk_acceptances`, `vendor_risks`.
+- **Normas:** 31000 6.6 · 27005 · CSF `GV.RM` · 27001 6.1.3.
+
+#### GOV-04 · Ações de tratamento no prazo (%)
+- **Objetivo:** o que se planeja para tratar risco e achado é entregue no prazo?
+- **Tipo:** eficácia · consequente.
+- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ ações concluídas no período.
+- **Meta:** ≥ 85%.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Gestor · cliente CISO e Com.
+- **Fonte:** `remediation_actions` (`status`, `due_date`, `validated_at`).
+- **Normas:** 31000 6.5 · 27005 · RMF Monitorar · 27001 10.1.
+
+### 5.4 Ficam para depois (a fonte ainda não existe)
+
+| Ideia | O que falta | Normas |
+|---|---|---|
+| Pedidos de titular atendidos no prazo | Módulo de direitos do titular | LGPD art. 18, 19 · PF `CT.PO-P3` |
+| Dados além do prazo de retenção | `retention` é texto livre; pede prazo estruturado (ex.: meses) e data de início | LGPD art. 15, 16 · PF `CT.DM-P5` |
+| Incidente comunicado à ANPD no prazo | Módulo de incidentes | Res. CD/ANPD nº 15/2024 · PF `CM.AW-P7` |
+| Contratos com cláusulas mínimas | Checklist de cláusulas (I7) | CSF `GV.SC-05` · 27002 5.20 |
+| Suboperador sem autorização por escrito | Registro da autorização | 27701 A.2.5.7 |
+| Decisão fora da alçada (sentinela) | Consulta da matriz de alçada sobre o histórico de aceites | 31000 6.7 · CSF `GV.RR` |
+| Serviços críticos com recuperação testada | Dados de continuidade do fornecedor | CSF `GV.SC-08` · 27002 5.30 |
+
+## 6. Quem vê o quê (decidido em 09/12/2026)
+
+| Papel | Indicadores de Privacidade | Indicadores de TPRM e Governança |
+|---|---|---|
+| Encarregado, analista, admin | Valor e detalhe | Valor e detalhe |
+| Dono de risco | Valor e detalhe das próprias áreas (`in_my_areas`) | Valor e detalhe das próprias áreas e dos fornecedores que vê (`can_see_vendor`) |
+| CISO, comitê | **Só números agregados** (decisão de Tanilo), sem código nem nome de operação | Valor e detalhe, como já leem riscos e fornecedores hoje |
+| Visitante (demo) | Igual ao analista, só dado sintético | Igual ao analista, só dado sintético |
+
+**Por que a regra importa:** uma função de indicador `security definer` que devolve o detalhe a todos fura a RBAC do ROPA e entrega o mapa de onde estão os dados sensíveis.
+
+## 7. Riscos de segurança e de trilha de auditoria
 
 | Risco | Controle proposto |
 |---|---|
-| Indicador fura a RBAC (seção 5) | Uma função de valor (agregado) e outra de detalhe; a de detalhe aplica as mesmas regras de `can_read_ropa_all`, `can_read_ripd_all` e `in_my_areas`; teste SQL com recusa por papel |
-| Número do painel não bate com a base | Cada indicador tem uma consulta SQL de conferência no repositório (aceite do I4) e teste com carga sintética que cobre verde, amarelo e vermelho |
-| Limiar afrouxado para "ficar verde" | Limiares em tabela editável só por admin; mudança grava quem, quando e motivo na `audit_log`; mudança de limiar de KRI vermelho passa pelo comitê, como o apetite (025) |
-| Tendência reescrita | Foto diária em tabela append-only (`valor`, `denominador`, `versão da fórmula`, `data de referência`), gravada pelo cron que já existe; sem UPDATE nem DELETE |
-| Desvio pelo SQL Editor | PRIV-06B como sentinela; a trilha registra o ator nulo e a investigação cita a linha da `audit_log` |
-| Dado pessoal no painel | Só contagens e códigos; nenhum campo de titular entra no detalhe nem no CSV |
-| Demo misturada com real | Filtro `is_demo` em todas as consultas e teste que falha se a demo contar registro real |
+| Indicador fura a RBAC (seção 6) | Uma função de valor (agregado) e outra de detalhe; a de detalhe aplica `can_read_ropa_all`, `can_read_ripd_all`, `in_my_areas` e `can_see_vendor`; teste SQL com recusa por papel |
+| Número do painel não bate com a base | Consulta SQL de conferência por indicador no repositório e teste com carga sintética que cobre verde, amarelo e vermelho |
+| Meta afrouxada para "ficar verde" | Metas em tabela editável só por admin; quem, quando e motivo na `audit_log`; meta de KRI vermelho muda só com o comitê, como o apetite (025) |
+| Tendência reescrita | Foto diária append-only com valor, denominador, **versão da fórmula** e data de referência; sem UPDATE nem DELETE |
+| Fórmula muda e a série fica incomparável | Versão da fórmula na foto e registro da mudança na ficha (a 27004 pede revisar as medidas periodicamente) |
+| Desvio pelo SQL Editor | Sentinela TPRM-08 e investigação pela linha da `audit_log` |
+| Dado pessoal no painel | Só contagens e códigos; nada de titular no detalhe nem no CSV |
+| Demo misturada com real | Filtro `is_demo` em toda consulta e teste que falha se a demo contar registro real |
 
-## 7. Sequência sugerida depois da aprovação (um passo por vez)
+## 8. Equivalência com a versão 1
 
-1. Migração com as funções de valor e detalhe dos 12 indicadores, a tabela de limiares e a de fotos diárias, mais os testes SQL por papel.
-2. Seção "Privacidade" no painel com os três blocos e a exportação CSV.
-3. Carga sintética na demo que acende cada faixa e roteiro de teste.
-4. Fase 2 do PRIV-01 (campos de teste de balanceamento e evidência de consentimento) e o RIPD completo, que muda a fórmula do PRIV-03.
+| v1 | v2 |
+|---|---|
+| PRIV-01, 02, 03 | PRIV-01, 02, 03 |
+| PRIV-04 Fornecedor crítico sem dono | TPRM-04 |
+| PRIV-05 Área sem gestor | GOV-02 |
+| PRIV-06 Offboarding com risco aberto (A e B) | TPRM-07 e TPRM-08 |
+| PRIV-07 a PRIV-12 | PRIV-04 a PRIV-09 |
+| KPI-P1 | PRIV-10 |
+| — | Novos: TPRM-01, 02, 03, 05, 06, 09, 10 e GOV-01, 03, 04 |
 
-## 8. O que preciso de você
+## 9. Sequência sugerida depois da aprovação (um passo por vez)
 
-1. Aprovar (ou cortar) a lista da seção 3.
-2. ~~Decidir a visibilidade de CISO e comitê~~: decidido em 09/12/2026, só números agregados (seção 5).
-3. Confirmar os limiares de exemplo (0, 10%, 30 e 90 dias, 12 meses).
+1. Migração com as funções de valor e detalhe, a tabela de metas e a de fotos diárias, mais os testes SQL por papel. Começar pelos 10 de Privacidade.
+2. Seção "Privacidade" no painel (`/painel/indicadores`), com exportação CSV.
+3. TPRM e Governança no mesmo painel (alimentam o I4).
+4. Carga sintética na demo que acende cada faixa e roteiro de teste.
+5. Fase 2 do PRIV-01, retenção estruturada e RIPD completo.
+
+## 10. O que preciso de você
+
+1. Aprovar (ou cortar) a lista da seção 5.
+2. Confirmar as metas de exemplo (0, 5%, 10%, 85%, 90%, 100%; 15, 30 e 90 dias; 12 meses).
+3. ~~Visibilidade de CISO e comitê~~: decidido, só números agregados nos de Privacidade.
+
+## Fontes
+
+- [NIST SP 800-55 Vol. 1 (final, dez/2024)](https://csrc.nist.gov/pubs/sp/800/55/v1/final) e [Vol. 2](https://csrc.nist.gov/pubs/sp/800/55/v2/final)
+- [ISO/IEC 27004:2016 (notícia da ISO)](https://www.iso.org/news/2016/12/Ref2151.html)
+- [ISO/IEC 27557:2022 (página da ISO)](https://www.iso.org/standard/71675.html)
+- Demais normas: ver [`modulo-privacidade-nist-pf11.md`](modulo-privacidade-nist-pf11.md) e a biblioteca da plataforma.
