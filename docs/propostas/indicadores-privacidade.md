@@ -10,7 +10,7 @@ Base: esquema do repositório até a migração 042, lido em 09/12/2026. Só dad
 3. **"RIPD pendente" vira dois indicadores**, porque hoje só existe a triagem: operação sem triagem concluída (PRIV-02) e triagem de alto risco sem RIPD elaborado (PRIV-03). O KRI "RIPD pendente" do I4 ainda usa "2+ critérios" (WP248); proponho alinhar à Resolução CD/ANPD nº 2/2022, que é o que o banco já calcula.
 4. **Área sem gestor trava o módulo**, não só a governança: `conclude_ripd_screening` recusa concluir triagem de alto risco quando a área não tem gestor, porque o gestor vira dono do risco aberto. Por isso o PRIV-05 pesa a área pelo que depende dela.
 5. **Offboarding ganha um indicador-sentinela:** fornecedor `encerrado` com risco aberto deveria ser impossível (migração 041), mas o SQL Editor passa pela trava (`auth.uid()` nulo). Valor acima de zero é sinal de desvio, a investigar na trilha.
-6. **Decisão pendente:** quem vê os indicadores. CISO e comitê não leem o ROPA hoje (RBAC). Recomendo que vejam **só números agregados**, sem nome de operação (seção 5).
+6. **Visibilidade decidida em 09/12/2026 (Tanilo):** CISO e comitê veem **só números agregados**, sem nome de operação; o ROPA continua fechado para eles (seção 5).
 
 ## 2. Convenções de todos os indicadores
 
@@ -115,17 +115,17 @@ Uma seção "Privacidade" em `/painel/indicadores` (I4), com três blocos:
 
 Cada cartão mostra o valor, a faixa, a tendência de 90 dias e o link para a lista de detalhe (ROPA, triagens, fornecedores ou riscos já filtrados). Exportação CSV com a data de referência e a versão da fórmula.
 
-## 5. Quem vê o quê (decisão pendente)
+## 5. Quem vê o quê (decidido em 09/12/2026)
 
 | Papel | Hoje no ROPA e RIPD | Proposta para os indicadores |
 |---|---|---|
 | Encarregado, analista | Lê tudo | Valores e detalhe completos |
 | Admin | Lê o ROPA (só leitura) | Valores e detalhe completos |
 | Dono de risco | Só as próprias áreas | Valores e detalhe **das próprias áreas** (mesma regra de `in_my_areas`) |
-| CISO, comitê | **Não lê** o ROPA nem a triagem | **Recomendado: só números agregados**, sem código nem nome de operação. Supervisão (`GV.OV-P`) pede o número, não o mapa |
+| CISO, comitê | **Não lê** o ROPA nem a triagem | **Só números agregados** (decisão de Tanilo, 09/12/2026), sem código nem nome de operação. Supervisão (`GV.OV-P`) pede o número, não o mapa |
 | Visitante (demo) | Lê na demo | Igual ao analista, só dados sintéticos |
 
-**Risco se não decidir:** uma função de indicador `security definer` que devolve a lista de detalhe a todos fura a RBAC do ROPA e entrega o mapa de onde estão os dados sensíveis.
+**Por que a regra importa:** uma função de indicador `security definer` que devolve a lista de detalhe a todos fura a RBAC do ROPA e entrega o mapa de onde estão os dados sensíveis.
 
 ## 6. Riscos de segurança e de trilha de auditoria
 
@@ -149,5 +149,5 @@ Cada cartão mostra o valor, a faixa, a tendência de 90 dias e o link para a li
 ## 8. O que preciso de você
 
 1. Aprovar (ou cortar) a lista da seção 3.
-2. Decidir a visibilidade de CISO e comitê (seção 5).
+2. ~~Decidir a visibilidade de CISO e comitê~~: decidido em 09/12/2026, só números agregados (seção 5).
 3. Confirmar os limiares de exemplo (0, 10%, 30 e 90 dias, 12 meses).
