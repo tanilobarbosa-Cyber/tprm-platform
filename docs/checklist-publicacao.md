@@ -14,10 +14,7 @@ Registro de gestão de mudança (06/12/2026). Marque com data ao concluir.
 - [x] "Website" do repositório apontando para a demo, não para a homologação.
 - [x] CodeQL ligado (08/12/2026). Alerta #1 "Disabling certificate validation" em `lib/external/scan.ts` dispensado como *Won't fix*: é intencional, o rating externo precisa ler o certificado de sites com TLS inválido para registrar o problema, e a conexão não envia nenhum dado.
 - [x] GitHub Actions com Workflow permissions **somente leitura** (Settings › Actions › General), conferido em 08/12/2026.
-- [x] 09/12/2026: nova varredura de exposição (histórico de todas as branches, PRs e comentários, logs do Actions, screenshots, vídeo e textos do LinkedIn). Sem segredo, e-mail pessoal ou dado de empregador; histórico não precisa ser reescrito. Relatório fora do repositório (é sensível). Checklist para as próximas publicações em [`publicacao-segura.md`](publicacao-segura.md).
-- [ ] Secret scanning: ligar *Non-provider patterns* e *Validity checks* (Settings › Advanced Security).
-- [ ] Apagar branches já mescladas e ligar *Automatically delete head branches* (Settings › General).
-- [ ] Vercel do projeto de homologação sem comentário automático em PR (Settings › Git › Pull Request Comments), para não publicar a URL da homologação.
+- [x] Checklist para as próximas publicações (git, prints, vídeos e LinkedIn) em [`publicacao-segura.md`](publicacao-segura.md), 09/12/2026.
 
 ## Aplicação
 - [x] Cabeçalhos: CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy.
