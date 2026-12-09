@@ -52,3 +52,25 @@ test("040: as 15 tabelas ligadas ao fornecedor trocam is_member() pela leitura c
   // O dono de risco é o único papel com escopo: os demais continuam vendo tudo.
   assert.match(sql, /public\.is_member\(\) and public\.app_role\(\) <> 'risk_owner'/);
 });
+
+test("indicadores: quem vê o detalhe na tela é igual à privacy_indicator_detail() da 043", async () => {
+  const { INDICATOR_DETAIL_READERS } = await import("../lib/indicators/privacy.ts");
+  const sql = readFileSync(new URL("../supabase/migrations/20261209000043_indicadores_privacidade.sql", import.meta.url), "utf8");
+  const body = sql.slice(sql.indexOf("function public.privacy_indicator_detail("));
+  const list = body.match(/v_role in \(([^)]*)\)/)[1].split(",").map((r) => r.trim().replace(/'/g, "")).sort();
+  assert.deepEqual([...INDICATOR_DETAIL_READERS].sort(), list);
+});
+
+test("indicadores: CISO e comitê veem só os números (decisão de 09/12)", async () => {
+  const { canSeeIndicatorDetail } = await import("../lib/indicators/privacy.ts");
+  for (const r of ["ciso", "committee", null, undefined, ""]) assert.equal(canSeeIndicatorDetail(r), false, String(r));
+  for (const r of ["admin", "analyst", "dpo", "risk_owner"]) assert.equal(canSeeIndicatorDetail(r), true, r);
+});
+
+test("indicadores: o CSV neutraliza fórmula e usa vírgula decimal", async () => {
+  const { indicatorsCsv } = await import("../lib/indicators/privacy.ts");
+  const csv = indicatorsCsv([{ code: "PRIV-02", name: "=HYPERLINK(\"x\")", unit: "percentual", direction: "min", value: 12.5, denominator: 8, critical_value: 1, target: 10, target_critical: 0, status: "vermelho", formula_version: 1, ref_date: "2026-12-09", scope: "tudo" }]);
+  assert.ok(!/;=HYPERLINK/.test(csv), "fórmula não neutralizada");
+  assert.match(csv, /'=HYPERLINK/);
+  assert.match(csv, /12,5/);
+});

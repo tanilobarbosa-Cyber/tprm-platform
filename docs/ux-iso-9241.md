@@ -1,0 +1,17 @@
+# Princípios de UX da série ISO 9241 aplicados nas telas
+
+Este documento registra quais princípios de usabilidade cada tela segue. As normas são citadas só pelo número da parte; o texto delas não é reproduzido aqui. Não há design system novo: as telas reutilizam os componentes que já existem em `components/ui/` (Card, Badge, Button). A revisão de UX da plataforma inteira está no [ROADMAP](../ROADMAP.md), em "Revisão de UX com base na série ISO 9241".
+
+## Tela de indicadores (`/painel/indicadores`, 09/12/2026)
+
+| Parte | Princípio | Como a tela aplica |
+|---|---|---|
+| ISO 9241-11 | Usabilidade como eficácia, eficiência e satisfação num contexto de uso | O contexto é a revisão mensal do Encarregado e do comitê: cada card responde "estamos dentro da meta?" sem abrir outra tela; o detalhe fica a um clique, só para quem precisa da lista. |
+| ISO 9241-110 | Autodescrição | Cada card mostra código, nome, objetivo, meta, recorte crítico e data de referência; a faixa tem nome por extenso ("Dentro da meta", "Crítico fora da meta"). |
+| ISO 9241-110 | Tolerância a erro | Erro ao carregar mostra uma caixa com `role="alert"`, o que aconteceu e o que fazer (recarregar; se continuar, conferir o acesso em Áreas e pessoas ou falar com o admin), sem detalhe técnico do banco. Código de indicador inválido na URL leva à página 404, não a um erro do servidor. |
+| ISO 9241-110 | Conformidade com expectativas | Mesmo layout, cabeçalho e menu das outras telas do painel; o item "Indicadores" fica no mesmo grupo do menu. |
+| ISO 9241-161 | Elementos de interface consistentes | Faixa usa o Badge existente (variantes success, warning, outline); exportar usa o estilo de botão existente (`buttonVariants`); cards usam o Card existente. Nenhum componente de base novo. |
+| ISO 9241-171 | Acessibilidade | Faixa nunca só por cor: ícone e texto em todos os estados. Links com foco visível (`focus-visible`) e texto para leitor de tela ("Ver itens de PRIV-02, nome do indicador"). Ícones decorativos com `aria-hidden`. Tabela do detalhe com `caption` e `th scope`. Meta e recorte em lista de definição (`dl`). |
+| ISO 9241-210 | Projeto centrado no usuário | Os papéis e o que cada um vê vieram da decisão de Tanilo (CISO e comitê só números); a tela será revisada com o uso na homologação antes da demo. |
+
+Critério verificável usado junto: WCAG 2.2 nível AA (1.4.1 uso de cor, 2.4.7 foco visível, 1.3.1 informação e relações).
