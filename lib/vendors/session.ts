@@ -15,7 +15,7 @@ export async function requireStaff() {
     .eq("user_id", claims.sub)
     .maybeSingle();
 
-  const role = (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | "visitante" | undefined) ?? null;
+  const role = (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | "dpo" | "visitante" | undefined) ?? null;
   // Invite-only demo: each visitor session is logged (append-only, 30 min window, admin reads).
   if (role === "visitante") await supabase.rpc("log_access");
 

@@ -312,7 +312,7 @@ PROFILES = [
 # ISO and CSA are referenced by ID only (protected / licensed text).
 # ---------------------------------------------------------------------------
 FRAMEWORKS += [
-    ("ISO27701", "ISO/IEC 27701 (privacidade)", "2019 (numeração Anexos A e B)", "norma", "Internacional", None, True, "https://www.iso.org/standard/71670.html"),
+    ("ISO27701", "ISO/IEC 27701 (privacidade)", "2025 (A.1 controlador, A.2 operador)", "norma", "Internacional", None, True, "https://www.iso.org/search.html?q=27701"),
     ("ISO27036", "ISO/IEC 27036 (fornecedores)", "partes 2, 3 e 4", "norma", "Internacional", None, True, "https://www.iso.org/standard/82905.html"),
     ("ISO42001", "ISO/IEC 42001 (sistema de gestão de IA)", "2023", "norma", "Internacional", "IA", True, "https://www.iso.org/standard/81230.html"),
     ("CSACCM", "CSA Cloud Controls Matrix / CAIQ", "4", "boa_pratica", "Internacional", "Nuvem", True, "https://cloudsecurityalliance.org/research/cloud-controls-matrix/"),
@@ -320,17 +320,17 @@ FRAMEWORKS += [
 ]
 
 REQUIREMENTS += [
-    ("ISO27701", "A.7.2.1", "Finalidade identificada e documentada"),
-    ("ISO27701", "A.7.2.6", "Contrato com operadores"),
-    ("ISO27701", "A.7.2.8", "Registros do tratamento (controlador)"),
-    ("ISO27701", "A.7.3.6", "Acesso, correção e eliminação pelo titular"),
-    ("ISO27701", "A.7.4.5", "Desidentificação e eliminação ao fim do tratamento"),
-    ("ISO27701", "A.7.5.1", "Base para transferência entre jurisdições"),
-    ("ISO27701", "B.8.2.1", "Acordo com o cliente"),
-    ("ISO27701", "B.8.2.2", "Finalidades do operador limitadas"),
-    ("ISO27701", "B.8.4.2", "Devolução, transferência ou descarte"),
-    ("ISO27701", "B.8.5.1", "Base para transferência internacional (operador)"),
-    ("ISO27701", "B.8.5.6", "Divulgação dos subcontratados"),
+    ("ISO27701", "A.1.2.2", "Finalidade identificada e documentada"),
+    ("ISO27701", "A.1.2.7", "Contrato com operadores"),
+    ("ISO27701", "A.1.2.9", "Registros do tratamento (controlador)"),
+    ("ISO27701", "A.1.3.7", "Acesso, correção e eliminação pelo titular"),
+    ("ISO27701", "A.1.4.6", "Desidentificação e eliminação ao fim do tratamento"),
+    ("ISO27701", "A.1.5.2", "Base para transferência entre jurisdições"),
+    ("ISO27701", "A.2.2.2", "Acordo com o cliente"),
+    ("ISO27701", "A.2.2.3", "Finalidades do operador limitadas"),
+    ("ISO27701", "A.2.4.3", "Devolução, transferência ou descarte"),
+    ("ISO27701", "A.2.5.2", "Base para transferência internacional (operador)"),
+    ("ISO27701", "A.2.5.7", "Divulgação dos subcontratados"),
     ("ISO27036", "27036-2", "Requisitos para relação com fornecedores"),
     ("ISO27036", "27036-3", "Cadeia de suprimentos de hardware, software e serviços"),
     ("ISO27036", "27036-4", "Segurança de serviços em nuvem"),
@@ -389,7 +389,7 @@ EXTRA_MAPPINGS = {
     "TP-IAM-02": {"CSACCM": ["IAM-14"]},
     "TP-IAM-03": {"CSACCM": ["IAM-07"]},
     "TP-IAM-04": {"CSACCM": ["IAM-05"]},
-    "TP-DAD-01": {"CSACCM": ["DSP-03"], "ISO27701": ["A.7.2.8"]},
+    "TP-DAD-01": {"CSACCM": ["DSP-03"], "ISO27701": ["A.1.2.9"]},
     "TP-DAD-02": {"CSACCM": ["DSP-19"], "ISO27036": ["27036-4"]},
     "TP-DAD-03": {"ISO27036": ["27036-4"]},
     "TP-CRI-01": {"NIST800161": ["SC-8"]},
@@ -403,13 +403,13 @@ EXTRA_MAPPINGS = {
     "TP-INC-02": {"CSACCM": ["SEF-07"], "NIST800161": ["SR-8", "IR-6"]},
     "TP-BCP-01": {"CSACCM": ["BCR-08"], "NIST800161": ["CP-9"]},
     "TP-BCP-02": {"CSACCM": ["BCR-09"]},
-    "TP-TER-01": {"CSACCM": ["STA-14"], "ISO27036": ["27036-2", "27036-3"], "NIST800161": ["SR-2", "SR-6"], "ISO27701": ["B.8.5.6"]},
-    "TP-TER-02": {"CSACCM": ["STA-09"], "ISO27036": ["27036-2"], "NIST800161": ["SA-4", "SA-9"], "ISO27701": ["A.7.2.6", "B.8.2.1"]},
+    "TP-TER-01": {"CSACCM": ["STA-14"], "ISO27036": ["27036-2", "27036-3"], "NIST800161": ["SR-2", "SR-6"], "ISO27701": ["A.2.5.7"]},
+    "TP-TER-02": {"CSACCM": ["STA-09"], "ISO27036": ["27036-2"], "NIST800161": ["SA-4", "SA-9"], "ISO27701": ["A.1.2.7", "A.2.2.2"]},
     "TP-TER-03": {"CSACCM": ["STA-12"], "NIST800161": ["SA-9"]},
-    "TP-PRI-01": {"ISO27701": ["A.7.3.6"]},
-    "TP-PRI-02": {"CSACCM": ["DSP-12"], "ISO27701": ["A.7.2.1", "B.8.2.2"]},
-    "TP-PRI-03": {"ISO27701": ["A.7.5.1", "B.8.5.1"], "CSACCM": ["DSP-13"]},
-    "TP-SAI-01": {"CSACCM": ["DSP-16"], "ISO27701": ["A.7.4.5", "B.8.4.2"], "ISO27036": ["27036-2"], "NIST800161": ["SR-12"]},
+    "TP-PRI-01": {"ISO27701": ["A.1.3.7"]},
+    "TP-PRI-02": {"CSACCM": ["DSP-12"], "ISO27701": ["A.1.2.2", "A.2.2.3"]},
+    "TP-PRI-03": {"ISO27701": ["A.1.5.2", "A.2.5.2"], "CSACCM": ["DSP-13"]},
+    "TP-SAI-01": {"CSACCM": ["DSP-16"], "ISO27701": ["A.1.4.6", "A.2.4.3"], "ISO27036": ["27036-2"], "NIST800161": ["SR-12"]},
     "TP-IA-01": {"ISO42001": ["A.7.3", "A.10.3"]},
     "TP-IA-02": {"ISO42001": ["A.7.5"]},
     "TP-IA-03": {"ISO42001": ["A.10.2", "A.10.3", "A.6.2.6"]},
@@ -606,3 +606,74 @@ VERIFIED |= {"BCB85", "CFM1821"}
 # Date the IDs were last checked at the source (shown in the app).
 CHECKED_ON = {code: "2026-12-05" for code in
               ["NISTCSF", "LGPD", "CMN4893", "BCB85", "PCIDSS", "ANEEL964", "ONSCIBER", "SUSEP638", "ANATEL740", "CFM1821", "HIPAA"]}
+
+
+# ---------------------------------------------------------------------------
+# NIST Privacy Framework 1.1 (CSWP 40, final 2026-12-08). Analysis in
+# docs/propostas/modulo-privacidade-nist-pf11.md. NIST text is public domain,
+# but we still use short titles in our own words, like every framework here.
+# Only Subcategories that an existing questionnaire control answers are loaded:
+# the full Core goes into the compliance matrix, not into the questionnaire.
+# IDs checked one by one against the official PDF on 2026-12-09.
+# Protect-P items mirror CSF 2.0 outcomes; Govern/Control/Communicate are the
+# privacy-specific part.
+# ISO/IEC 27701 moved to the 2025 edition on 2026-12-09 (Tanilo's decision):
+# 2019 refs were renumbered (A.7.x -> A.1.x controller, B.8.x -> A.2.x processor)
+# from a third-party correspondence, so the mapping stays "not verified".
+# Migration 034 renames the existing rows so custom-control mappings survive.
+# ---------------------------------------------------------------------------
+FRAMEWORKS += [
+    ("NISTPF", "NIST Privacy Framework", "1.1", "boa_pratica", "Internacional", None, False, "https://www.nist.gov/privacy-framework"),
+]
+
+REQUIREMENTS += [
+    ("NISTPF", "ID.IM-P6", "Elementos de dados inventariados"),
+    ("NISTPF", "GV.PO-P5", "Requisitos legais e contratuais de privacidade geridos"),
+    ("NISTPF", "GV.DE-P2", "Contratos com terceiros que tratam dados"),
+    ("NISTPF", "GV.DE-P4", "Terceiros avaliados periodicamente"),
+    ("NISTPF", "GV.MT-P7", "Reclamações e dúvidas dos titulares tratadas"),
+    ("NISTPF", "CT.PO-P3", "Pedidos e preferências dos titulares atendidos"),
+    ("NISTPF", "CT.DM-P5", "Dados eliminados conforme a política"),
+    ("NISTPF", "CT.DM-P9", "Registros de log definidos e revisados"),
+    ("NISTPF", "CM.AW-P7", "Afetados avisados de violação de privacidade"),
+    ("NISTPF", "PR.AA-P1", "Identidades e credenciais geridas"),
+    ("NISTPF", "PR.AA-P3", "Autenticação proporcional ao risco"),
+    ("NISTPF", "PR.AA-P5", "Permissões definidas, aplicadas e revisadas"),
+    ("NISTPF", "PR.DS-P1", "Dados em repouso protegidos"),
+    ("NISTPF", "PR.DS-P2", "Dados em trânsito protegidos"),
+    ("NISTPF", "PR.DS-P10", "Backups criados e testados"),
+    ("NISTPF", "PR.PO-P7", "Planos de resposta e recuperação"),
+    ("NISTPF", "PR.PS-P1", "Gestão de configuração"),
+    ("NISTPF", "PR.IR-P1", "Redes protegidas contra acesso indevido"),
+]
+
+_PF_MAP = {
+    "TP-IAM-01": ["PR.AA-P3"],
+    "TP-IAM-02": ["PR.AA-P3"],
+    "TP-IAM-03": ["PR.AA-P1", "PR.AA-P5"],
+    "TP-IAM-04": ["PR.AA-P5"],
+    "TP-IAM-05": ["PR.AA-P1"],
+    "TP-DAD-01": ["ID.IM-P6"],
+    "TP-CRI-01": ["PR.DS-P2"],
+    "TP-CRI-02": ["PR.DS-P1"],
+    "TP-OPS-01": ["CT.DM-P9"],
+    "TP-OPS-04": ["PR.PS-P1"],
+    "TP-OPS-05": ["PR.IR-P1"],
+    "TP-INC-01": ["PR.PO-P7"],
+    "TP-INC-02": ["CM.AW-P7"],
+    "TP-BCP-01": ["PR.DS-P10"],
+    "TP-TER-01": ["GV.DE-P4"],
+    "TP-TER-02": ["GV.DE-P2"],
+    "TP-TER-03": ["GV.DE-P4"],
+    "TP-PRI-01": ["GV.MT-P7", "CT.PO-P3"],
+    "TP-PRI-02": ["GV.PO-P5"],
+    "TP-PRI-03": ["GV.PO-P5"],
+    "TP-SAI-01": ["CT.DM-P5"],
+    "TP-IA-02": ["CT.DM-P5"],
+}
+_idx = {c[0]: c for c in CONTROLS}
+for _code, _refs in _PF_MAP.items():
+    _idx[_code][8].setdefault("NISTPF", []).extend(_refs)
+
+VERIFIED |= {"NISTPF"}
+CHECKED_ON["NISTPF"] = "2026-12-09"

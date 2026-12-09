@@ -174,6 +174,7 @@ export const ROLE_LABEL: Record<string, string> = {
   risk_owner: "Dono de risco",
   ciso: "CISO",
   committee: "Comitê / diretoria",
+  dpo: "Encarregado (DPO)",
   visitante: "Visitante (só leitura)",
 };
 
