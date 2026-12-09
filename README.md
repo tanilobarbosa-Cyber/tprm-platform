@@ -215,10 +215,12 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 ## Dados de demonstração
 
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
-- `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, Encarregado/DPO depois da migração 034, admin), para mostrar a segregação de funções na prática.
+- `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, Encarregado/DPO depois da migração 034, admin), para mostrar a segregação de funções na prática. Cinco gestores fictícios dividem as 8 áreas, no máximo 2 cada, para a demo não mostrar acesso concentrado (migração 042).
 - `supabase/seed/demo_integracao_obrigatorios.sql` (depois das migrações 030 a 033): integração entre sistemas em 5 fornecedores (sim, não, em aberto e divergente), um controle próprio de SSO com o IdP corporativo, controles obrigatórios propostos pelo CISO e aprovados pelo comitê, uma aprovação recusada pela trava e liberada com aceite formal, um eliminatório não atendido e uma lacuna depois de mudar a lista. Roteiro em [`docs/demo/roteiro-integracao-obrigatorios.md`](docs/demo/roteiro-integracao-obrigatorios.md).
 - `supabase/seed/demo_ciclo_completo.sql`: o ciclo completo de um fornecedor fictício pelas mesmas funções da tela, com o papel de cada pessoa: questionário, respostas com 4 PDFs sintéticos (`docs/demo/evidencias`), evidência classificada (comprova, só declara, insuficiente, contradiz), nota externa com fatos sintéticos, achados com SLA, correção validada por outra pessoa, scorecard com exceção aprovada pelo comitê e aceite de risco com carta congelada.
 - `supabase/seed/demo_ropa.sql` (depois da migração 036, de `demo_seed.sql` e `demo_areas.sql`): 5 operações de tratamento fictícias no inventário (ROPA), com dado sensível, criança, transferência internacional e uma em revisão, ligadas a fornecedores com papel no tratamento classificado.
+- `supabase/seed/demo_ajuste_gestores.sql` (depois da migração 042, numa demo já carregada): no máximo 2 áreas por gestor, nenhuma área sem gestor e nenhum fornecedor sem dono, com o motivo gravado na trilha.
+- `supabase/seed/demo_conferencia.sql`: conferência só de leitura antes de publicar (migrações, responsáveis e só dado sintético), com o esperado e o encontrado em cada linha. Roteiro da promoção do módulo de Privacidade em [`docs/demo/promocao-i2b.md`](docs/demo/promocao-i2b.md).
 - Botão de limpeza dos dados de demonstração, só para admin.
 
 ## Rodar localmente
