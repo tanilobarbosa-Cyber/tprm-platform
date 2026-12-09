@@ -39,7 +39,14 @@ export async function createArea(fd: FormData) {
 export async function setAreaManager(areaId: string, fd: FormData) {
   if (!UUID.test(areaId)) redirect(PATH);
   const { supabase } = await requireAdmin();
-  const { error } = await supabase.from("business_areas").update({ manager_id: uuidOrNull(fd, "manager_id") }).eq("id", areaId);
+  // 042: the manager grants visibility over the area, so the change goes through a function
+  // (admin only, reason required); the reason is kept on the area and in the audit trail.
+  const reason = String(fd.get("reason") ?? "").trim().slice(0, 500);
+  const { error } = await supabase.rpc("set_area_manager", {
+    p_area: areaId,
+    p_manager: uuidOrNull(fd, "manager_id"),
+    p_reason: reason,
+  });
   if (error) {
     console.error("[areas] manager", error.message);
     fail(friendlyDbError(error.message));

@@ -121,6 +121,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Somente analista ou Encarregado",
     // 037
     "RIPD:",
+    // 042
+    "Troca de gestor da área",
     // 041
     "Encerramento do fornecedor",
     "Fornecedor com risco aberto",

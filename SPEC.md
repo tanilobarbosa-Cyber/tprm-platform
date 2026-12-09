@@ -276,6 +276,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | `audit_log` copia a linha inteira (inclusive nome e e-mail de contatos) e não tem prazo de retenção | **Risco aceito RA-04 só para dados sintéticos**, ficha na seção 7.4. **Bloqueia** qualquer uso com dado real até a correção |
 | Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
 | Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
+| Não existe papel "membro da área, só leitura": quem só precisa ler os fornecedores de uma área recebe `risk_owner`, que também assina aceite e pode ser dono de risco | **Risco aceito RA-05**, ficha na seção 7.5 |
 
 ### 7.1 Ficha de risco aceito RA-01: sessão sem logout por inatividade
 
@@ -358,6 +359,27 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Gatilhos de revisão | (1) qualquer plano de uso com dado real; (2) entrega da correção; (3) a trilha passar de 100 MB |
 | Status | Aceito com condição (só dados sintéticos) |
 
+### 7.5 Ficha de risco aceito RA-05: falta o papel "membro da área, só leitura"
+
+| Campo | Registro |
+|---|---|
+| ID | RA-05 |
+| Descrição | O RBAC define o que a pessoa faz; a área define onde ela atua. Hoje o único papel com visão por área é `risk_owner`, que também assina aceite de risco no nível dono e pode ser dono de fornecedor e de risco. Quem só precisa ler os fornecedores de uma área acaba recebendo um papel maior do que precisa |
+| Ativos | Fornecedores, riscos, ROPA e triagens de RIPD visíveis por área (migrações 036, 037, 040 e 042) |
+| Ameaça | Privilégio excessivo (fere o mínimo privilégio, ISO/IEC 27001:2022 A.5.15 e A.8.2): a pessoa pode ser escolhida como dona e assinar aceite sem ter essa função |
+| Impacto | **Médio.** Assinar aceite exige ser dono **daquele** risco, escolhido por analista ou admin, e tudo fica na trilha |
+| Probabilidade | **Baixa.** Hoje só há usuários sintéticos e os papéis são dados pelo SQL Editor, pelo dono do projeto |
+| Risco residual | **Baixo** |
+| Justificativa | O papel novo exige uma migração e o reteste das cerca de 15 políticas de leitura por fornecedor (040), do ROPA, do RIPD e de várias telas. Decisão de Tanilo em 09/12/2026: deixar no ROADMAP |
+| Controles compensatórios | Papel dado só pelo SQL Editor; só analista ou admin escolhe o dono de um risco; revisão periódica de acessos (`docs/rbac.md`, seção 8) confere quem tem `risk_owner` sem ser dono de nada |
+| Condição do aceite | Não dar `risk_owner` a quem só precisa ler; usar o próprio papel da função (CISO, comitê, Encarregado) quando ela existir |
+| Correção planejada | ROADMAP, RBAC → "Papel membro da área, só leitura" |
+| Referência | ISO/IEC 27001:2022 Anexo A **A.5.15 Controle de acesso**, **A.5.18 Direitos de acesso**, **A.8.2 Direitos de acesso privilegiado** |
+| Dono do risco | Tanilo Barbosa |
+| Data do aceite | 2026-12-09 |
+| Gatilhos de revisão | (1) a primeira pessoa que precise só ler uma área; (2) uso com dado real; (3) entrega do papel |
+| Status | Aceito |
+
 ## 8. Critérios de aceite do MVP
 
 1. Fluxo completo para 3 fornecedores sintéticos (um de cada tier), do cadastro ao plano de ação.
@@ -380,6 +402,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.47 | 2026-12-09 | Gestor com várias áreas (migração 042): o dono de risco vê a área em que está lotado e todas as que gere (fornecedores, ROPA e triagem de RIPD); a responsabilidade continua com um único dono por fornecedor e por risco; troca de gestor só pelo admin, com motivo na trilha; revisão periódica de acessos inclui o gestor de cada área (`docs/rbac.md`, seção 8); risco aceito RA-05 (falta papel só leitura por área, seção 7.5) |
 | 1.46 | 2026-12-09 | Offboarding (migração 041): fornecedor só é encerrado sem risco aberto ou em tratamento, e ativo passa por "Em offboarding"; nova ação "Encerrar risco" (analista e admin) com motivo e, em offboarding, evidência, registrados no risco e na trilha |
 | 1.45 | 2026-12-09 | Menu: grupo sem itens para o papel some com o título (CONFIGURAÇÃO vazio para o dono de risco) |
 | 1.44 | 2026-12-09 | Necessidade de conhecer (migração 040): o dono de risco lê só os fornecedores da área dele, de que é dono do negócio ou dono de risco, e o que vem junto (avaliações, achados, riscos, aceites); os demais papéis não mudam |
