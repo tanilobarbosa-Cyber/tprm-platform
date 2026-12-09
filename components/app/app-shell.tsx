@@ -82,41 +82,46 @@ const groups: NavGroup[] = [
 function NavList({ active, isAdmin, roleKey }: { active: string; isAdmin: boolean; roleKey: string | undefined }) {
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-      {groups.map((g, i) => (
-        <div key={g.title ?? i} className="space-y-1">
-          {g.title && (
-            <p className="flex items-baseline gap-2 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {g.title}
-              {g.hint && <span className="font-normal normal-case tracking-normal">· {g.hint}</span>}
-            </p>
-          )}
-          {g.items.filter((i) => (isAdmin || !i.adminOnly) && (!i.roles || (!!roleKey && i.roles.includes(roleKey)))).map(({ href, label, icon: Icon, ready }) =>
-            ready ? (
-              <Link
-                key={label}
-                href={href}
-                aria-current={href === active ? "page" : undefined}
-                className={
-                  href === active
-                    ? "flex items-center gap-3 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground"
-                    : "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                }
-              >
-                <Icon className="size-4" aria-hidden="true" /> {label}
-              </Link>
-            ) : (
-              <span
-                key={label}
-                aria-disabled="true"
-                className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground/70"
-              >
-                <Icon className="size-4" aria-hidden="true" /> {label}
-                <Badge variant="outline" className="ml-auto text-[10px]">em breve</Badge>
-              </span>
-            ),
-          )}
-        </div>
-      ))}
+      {groups.map((g, i) => {
+        const items = g.items.filter((i) => (isAdmin || !i.adminOnly) && (!i.roles || (!!roleKey && i.roles.includes(roleKey))));
+        // A group whose items are all filtered out for this role disappears with its title.
+        if (items.length === 0) return null;
+        return (
+          <div key={g.title ?? i} className="space-y-1">
+            {g.title && (
+              <p className="flex items-baseline gap-2 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {g.title}
+                {g.hint && <span className="font-normal normal-case tracking-normal">· {g.hint}</span>}
+              </p>
+            )}
+            {items.map(({ href, label, icon: Icon, ready }) =>
+              ready ? (
+                <Link
+                  key={label}
+                  href={href}
+                  aria-current={href === active ? "page" : undefined}
+                  className={
+                    href === active
+                      ? "flex items-center gap-3 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground"
+                      : "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                  }
+                >
+                  <Icon className="size-4" aria-hidden="true" /> {label}
+                </Link>
+              ) : (
+                <span
+                  key={label}
+                  aria-disabled="true"
+                  className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground/70"
+                >
+                  <Icon className="size-4" aria-hidden="true" /> {label}
+                  <Badge variant="outline" className="ml-auto text-[10px]">em breve</Badge>
+                </span>
+              ),
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }

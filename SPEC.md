@@ -380,6 +380,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.45 | 2026-12-09 | Menu: grupo sem itens para o papel some com o título (CONFIGURAÇÃO vazio para o dono de risco) |
 | 1.44 | 2026-12-09 | Necessidade de conhecer (migração 040): o dono de risco lê só os fornecedores da área dele, de que é dono do negócio ou dono de risco, e o que vem junto (avaliações, achados, riscos, aceites); os demais papéis não mudam |
 | 1.43 | 2026-12-09 | Revisão de papéis: Biblioteca, Modelos de questionário e Áreas e pessoas saem do menu do dono de risco, com aviso de somente leitura para quem chega por link |
 | 1.42 | 2026-12-09 | Regra de RBAC: coluna nova em `vendors` ou `assessments` exige decisão explícita de leitura, com checklist (`docs/rbac.md`, seção 7); modelo de PR no repositório |
