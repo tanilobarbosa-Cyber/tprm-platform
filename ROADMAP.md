@@ -66,7 +66,8 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 |---|---|---|
 | ISO/IEC 27001:2022 Anexo A e 27002:2022 | Norma | Base de SGSI mais pedida em TPRM |
 | ISO/IEC 27036 (segurança em relação com fornecedores) | Norma | Específica de terceiros |
-| ISO/IEC 27701 (gestão da informação de privacidade) | Norma | Controles de privacidade: Anexo A (controlador) e Anexo B (operador) |
+| ISO/IEC 27701:2025 (gestão da informação de privacidade) | Norma | Controles de privacidade: Anexo A, tabela A.1 (controlador) e A.2 (operador) |
+| NIST Privacy Framework 1.1 | Boa prática | Espinha do módulo de Privacidade e da matriz de conformidade; no questionário, só as Subcategorias que um controle responde |
 | NIST CSF 2.0 (incluindo GV.SC, gestão de risco da cadeia de suprimentos) | Boa prática | Referência global, linguagem de governança |
 | CIS Controls v8.1 (Controle 15, provedores de serviço) | Boa prática | Controles práticos e priorizados |
 | LGPD (Lei 13.709/2018) + guias e regulamentos da ANPD (incidentes, transferência internacional, agentes de tratamento) | Regulação (BR) | Obrigatória para dados pessoais |
@@ -153,6 +154,8 @@ Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
 
 ### I2b — Módulo de privacidade (LGPD): ROPA, triagem de RIPD e incidentes · *Due diligence e contratação*
 > Ajuste de 2026-12-06: o I2b deixa de ser só "privacidade que toca o fornecedor" e vira a porta de entrada do módulo de privacidade, que alimenta o núcleo de riscos. A triagem de RIPD passa a usar os critérios do **art. 4º da Resolução CD/ANPD 2/2022**, não os do GDPR/WP248.
+> Entregue em 2026-12-09 (migração 034 + carga da biblioteca): papel `dpo` (Encarregado), ISO/IEC 27701 na edição **2025**, NIST PF 1.1 na biblioteca (18 Subcategorias com controle) e a trilha de auditoria documentada em [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md). Próximo no I2b: matriz de conformidade v0, papel do fornecedor no cadastro, ROPA e triagem de RIPD. Antes de qualquer dado real: corrigir o risco aceito RA-04 (trilha sem minimização nem retenção).
+> Análise de 2026-12-09: o **NIST Privacy Framework 1.1** (CSWP 40, final em 08/12/2026) é a espinha proposta para o módulo e para a matriz de conformidade (LGPD, ANPD, GDPR, ISO/IEC 27701, contratos), com ROPA = `ID.IM-P`, triagem de RIPD = `ID.RA-P`, TPRM = `GV.DE-P`, incidente = `CM.AW-P7` e direitos do titular = `CT.PO-P3`. Os crosswalks do NIST para LGPD, GDPR e 27701 são do PF 1.0 e de terceiros: entram como "do autor, sujeito a revisão". Detalhes, primeiro rascunho da matriz e sequência em [`docs/propostas/modulo-privacidade-nist-pf11.md`](docs/propostas/modulo-privacidade-nist-pf11.md). Nada implementado.
 
 Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
 
@@ -173,7 +176,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 **d) Controles de privacidade by design e by default**
 - Minimização, pseudonimização, criptografia, retenção e eliminação, **direitos do titular** (art. 18) com SLA, encarregado (art. 41), treinamento, **suboperadores só com autorização por escrito**.
-- Mapeados também para a **ISO/IEC 27701** (Anexo A para controlador, Anexo B para operador), que entra na biblioteca do I2.
+- Mapeados também para a **ISO/IEC 27701** (Anexo A para controlador, Anexo B para operador), que entra na biblioteca do I2. Desde 09/12/2026 a biblioteca usa a **27701:2025** (Anexo A: A.1 controlador, A.2 operador); a correspondência com a 2019 veio de fonte de terceiro e o mapeamento fica "não conferido".
 
 - **Nota de privacidade separada da nota de segurança** no scorecard (I3).
 - **Aceite:** fornecedor com 2+ critérios de RIPD e sem RIPD concluído aparece no KRI; a base legal é obrigatória para fechar a avaliação; atividade do ROPA sem operador cadastrado gera alerta.
@@ -299,6 +302,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Cancelar convite de visitante:** botão "Cancelar convite" na tela Visitantes da demo para convites com status "Convite enviado". Hoje o convite só some quando vence (7 dias). Uma função `revoke_visitor_invite(email)`, só admin, marca o convite como cancelado (sem apagar), e o cancelamento vai para a trilha de auditoria. Fecha o ciclo conceder, renovar e revogar.
   - **Aceite:** convite cancelado não deixa criar a conta no primeiro código; aparece como "Convite cancelado" na lista; analista e visitante não conseguem cancelar; o registro fica no `audit_log` com quem cancelou e quando.
 
+- **Minimizar dado pessoal na trilha e definir retenção** (corrige o risco aceito RA-04, SPEC 7.4; **obrigatório antes de qualquer uso com dado real**): (1) no gatilho `audit_row_change`, trocar e-mail e nome de contato por hash SHA-256 com sal do projeto (guardado em `org_settings`, só o admin lê) em `vendor_contacts`, `vendors`, `assessments`, `visitor_invites` e `signup_allowlist`; (2) prazo por tipo de registro (proposta: decisões, aceites e cartas 5 anos; demais 2 anos; `access_log` 12 meses), aprovado pelo comitê; (3) expurgo só por função `security definer` chamada por migração ou pg_cron, que grava antes um resumo (quantas linhas, de que período) numa tabela também append-only; (4) conferir o resíduo dos PDFs reais removidos em 06/12/2026 e registrar a decisão.
+  - **Aceite:** novo contato aparece na trilha só com hash; o id continua rastreável; expurgo de teste numa base descartável apaga só o que venceu e deixa o resumo; ninguém apaga fora da função; RA-04 encerrado no SPEC.
+
 - **Registrar tentativas negadas pela trava** (limitação da trilha, SPEC seção 7): hoje uma aprovação recusada por controle obrigatório não deixa rastro, porque a transação é desfeita. Uma tabela `denied_attempts` (quem, quando, ação, motivo), gravada pelo servidor do app depois do erro, mostraria quem tentou passar por cima da regra.
   - **Aceite:** tentar aprovar a Rô Marketing com o eliminatório aberto grava uma linha com usuário, papel e motivo; ninguém altera nem apaga; aparece num filtro da trilha.
 
@@ -324,4 +330,5 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 | Portal externo aumenta a superfície de ataque | Link mágico com token em hash, expiração, revogação, limite de tentativas, só o questionário daquele fornecedor; upload com as mesmas regras do SPEC S8 |
 | Direitos autorais de normas (ISO, AICPA) | Só texto próprio + IDs de referência; teste automatizado contra cópia de texto protegido |
 | Mapeamentos entre frameworks imprecisos | Cada mapeamento tem fonte (crosswalk oficial quando existir, como NIST ↔ ISO) ou marca "mapeamento próprio"; revisão por admin |
+| Crosswalks do NIST (LGPD, GDPR, ISO 27701) feitos para o PF 1.0 e por terceiros | Traduzir pelo mapeamento oficial PF 1.0 → 1.1, marcar "do autor, sujeito a revisão" e guardar data de conferência por linha (ver `docs/propostas/modulo-privacidade-nist-pf11.md`) |
 | Cláusulas contratuais parecerem aconselhamento jurídico | Checklist apresentado como modelo de referência, não como parecer jurídico |

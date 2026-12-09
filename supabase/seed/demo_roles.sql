@@ -1,5 +1,5 @@
 -- =====================================================================
--- TPRM Platform - DEMO ROLES (after migration 003). FICTITIOUS USERS ONLY.
+-- TPRM Platform - DEMO ROLES (after migration 003; the dpo row needs 034). FICTITIOUS USERS ONLY.
 --
 -- 1) Create these users first in Supabase > Authentication > Users >
 --    Add user > Create new user, with "Auto Confirm User" checked:
@@ -7,6 +7,7 @@
 --      dono.compras@example.com     (risk owner)
 --      ciso@example.com             (CISO)
 --      comite@example.com           (committee / board)
+--      encarregado@example.com      (Encarregado / DPO, migration 034)
 --    example.com is a reserved domain: no e-mail is ever delivered.
 --    Use strong, unique passwords and keep them in your password manager.
 --    Each user enrolls MFA on first login (required for any access).
@@ -22,7 +23,8 @@ join (values
   ('dono.rh@example.com', 'risk_owner', 'Gerente de RH (fictício)'),
   ('dono.compras@example.com', 'risk_owner', 'Gerente de Compras (fictício)'),
   ('ciso@example.com', 'ciso', 'CISO (fictício)'),
-  ('comite@example.com', 'committee', 'Comitê de riscos (fictício)')
+  ('comite@example.com', 'committee', 'Comitê de riscos (fictício)'),
+  ('encarregado@example.com', 'dpo', 'Encarregado de dados (fictício)')
 ) as x(email, role, display_name) on lower(u.email) = x.email
 on conflict (user_id) do update set role = excluded.role, display_name = excluded.display_name;
 
