@@ -18,6 +18,7 @@ import { cookies } from "next/headers";
 import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
 import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
+import { canSeeRopa } from "@/lib/privacy/ropa";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
@@ -216,6 +217,19 @@ export default async function FornecedorPage({
     : null;
   const suboperators = refs.filter((r) => r.privacy_role_parent_id === id);
   const operators = refs.filter((r) => r.id !== id && (r.privacy_role === "operador" || r.privacy_role === "suboperador"));
+  // ROPA operations this vendor takes part in (036). Only for roles that read the ROPA; RLS filters
+  // again (risk owner sees only own area). null = the card shows nothing about the ROPA.
+  let ropaOps: { id: string; code: string; name: string; status: string }[] | null = null;
+  if (canSeeRopa(role)) {
+    const { data: ops } = await supabase
+      .from("processing_activity_vendors")
+      .select("processing_activities(id, code, name, status)")
+      .eq("vendor_id", id);
+    ropaOps = ((ops ?? []) as unknown as { processing_activities: { id: string; code: string; name: string; status: string } | null }[])
+      .map((o) => o.processing_activities)
+      .filter((o): o is { id: string; code: string; name: string; status: string } => !!o)
+      .sort((a, b) => a.code.localeCompare(b.code));
+  }
 
   // audit_log is readable only by admin (RLS). Analysts see a note instead.
   let audit: AuditRow[] = [];
@@ -777,6 +791,7 @@ export default async function FornecedorPage({
             suboperators={suboperators.map((r) => ({ id: r.id, name: r.name }))}
             operators={operators.map((r) => ({ id: r.id, name: r.name }))}
             canEdit={canEditPrivacy}
+            ropaOps={ropaOps}
             error={sp.sec === "tratamento" ? sp.erro : undefined}
             saved={sp.ok === "papel_tratamento"}
           />
