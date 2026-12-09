@@ -2,7 +2,7 @@
 
 **Status:** rascunho para aprovação (09/12/2026). É o passo 1 da sequência do módulo de Privacidade (ROADMAP, I2b): a matriz vem antes do ROPA e do RIPD, para que eles já nasçam com acesso fechado por padrão.
 
-**Como foi feito:** o "hoje" foi lido das políticas RLS (`pg_policies`), das funções `security definer` e das telas (`app/painel`), numa base local com as migrações 001 a 034. Nada aqui foi inventado a partir da interface: quando tela e banco divergem, vale o banco e a divergência está na seção 5.
+**Como foi feito:** o "hoje" foi lido das políticas RLS (`pg_policies`), das funções `security definer` e das telas (`app/painel`), numa base local com as migrações 001 a 034. Nada aqui foi inventado a partir da interface: quando tela e banco divergem, vale o banco.
 
 ## 1. Princípios
 
@@ -35,7 +35,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor | Onde |
 |---|---|---|---|---|---|---|---|---|---|
 | Fornecedores, avaliações, achados, riscos, aceites, decisões, biblioteca, questionários | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | RLS `is_member()`; portal por funções `vendor_*` |
-| Contatos do fornecedor (nome e e-mail) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | — | RLS `is_member()` (ver lacuna L2) |
+| Contatos do fornecedor (nome e e-mail) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | — | RLS `is_member()` |
 | Solicitações de contratação | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | D | — | RLS: equipe vê todas; os demais, só as próprias |
 | Evidências (arquivos) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | `can_read_evidence()` |
 | Lista de pessoas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👤 | — | `list_members()`; visitantes só o admin vê |
@@ -67,7 +67,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Biblioteca, setor, SLA, pesos e faixas da nota | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 | Áreas e pessoas, desligar pessoa | ✅ | — | — | — | — | — | — | — | `set_member_area`, `deactivate_member` |
 | Convidar e renovar visitante | ✅ | — | — | — | — | — | — | — | `invite_visitor`, `extend_visitor` |
-| Mudar o papel de alguém | SQL | — | — | — | — | — | — | — | Só pelo SQL Editor (ver lacuna L5) |
+| Mudar o papel de alguém | SQL | — | — | — | — | — | — | — | Só pelo SQL Editor |
 
 ## 4. Matriz proposta para Privacidade (ROPA e RIPD)
 
@@ -90,16 +90,9 @@ Decisões que preciso de você:
 - **CISO lê o ROPA completo?** Proposta: não; vê o RIPD e os riscos, que é o que ele decide.
 - **Visitante na demo:** lê tudo, porque o dado é sintético. Na homologação o papel não tem uso.
 
-## 5. Lacunas encontradas
+## 5. Pontos a corrigir
 
-| # | Lacuna | Risco | Correção proposta |
-|---|---|---|---|
-| L1 | Telas de equipe aparecem para papéis só leitura (ex.: "Montar questionário" e "Ver prévia" em Modelos de questionário) | Baixo: o banco recusa salvar | Esconder pela matriz, com o helper `can()` |
-| L2 | Todo membro, inclusive visitante, lê nome e e-mail de contatos do fornecedor | Médio com dado real (mínimo privilégio, LGPD art. 6º III) | Leitura de `vendor_contacts` só para equipe e Encarregado; os demais veem "contato cadastrado" |
-| L3 | Checagens `role === "admin" \|\| role === "analyst"` repetidas em cerca de 10 telas | Divergência entre telas ao mudar uma regra | `lib/rbac.ts` com `can(role, ação)` gerado desta matriz |
-| L4 | O Encarregado não tem nenhuma ação própria | Papel sem função até o I2b | Seção 4 |
-| L5 | Troca de papel só pelo SQL Editor: fica na trilha, mas sem autor (`actor_id` nulo) | Trilha incompleta para quem deu o privilégio | Função `set_member_role` só para admin, com motivo obrigatório; ninguém muda o próprio papel |
-| L6 | Não há revisão periódica de acesso | Acesso acumulado ou esquecido | Tela "Revisão de acessos" trimestral: o admin confirma ou remove cada papel, com registro na trilha |
+As diferenças entre esta matriz e o comportamento atual estão numa lista interna de pendências, fora do repositório, até serem corrigidas no passo 5 do I2b. Cada correção entra aqui como mudança na matriz, com o teste correspondente.
 
 ## 6. Como vai ser testado
 
