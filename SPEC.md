@@ -377,6 +377,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.32 | 2026-12-09 | Ficha do fornecedor: etiqueta "LGPD: papel" no topo (ou "Papel LGPD não classificado" quando o tiering diz que há dado pessoal) e aba Privacidade levando ao card do papel no tratamento |
 | 1.31 | 2026-12-09 | Papel do fornecedor no tratamento (migração 035): operador, suboperador (ligado ao operador), controlador independente ou conjunto, "não trata"; coerência com o tiering, motivo obrigatório ao mudar, Encarregado define pela função sem UPDATE na tabela |
 | 1.30 | 2026-12-09 | Matriz de RBAC em rascunho (`docs/rbac.md`): estado atual por papel e ação, proposta de acesso fechado para ROPA e RIPD |
 | 1.29 | 2026-12-09 | Encarregado (`dpo`) não vê mais links de ação de analista (questionário, contatos do portal); banco já recusava, agora com teste B4. Revisão de RBAC registrada como pendência |
