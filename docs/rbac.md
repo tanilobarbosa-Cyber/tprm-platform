@@ -61,6 +61,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Revisar respostas, abrir achado, risco e plano de ação | ✅ | ✅ | — | — | — | — | — | — | `review_*`, RLS `is_staff()` |
 | Atualizar ação de correção | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | — | 👤 | RLS: equipe ou dono da ação; fornecedor pelo portal |
 | Pedir aceite de risco | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
+| Encerrar risco (motivo; em offboarding, também evidência) | ✅ | ✅ | — | — | — | — | — | — | `close_vendor_risk` (migração 041); `UPDATE` direto para "encerrado" é recusado |
+| Encerrar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` + gatilho 041: ativo passa por "Em offboarding" e não pode haver risco aberto ou em tratamento |
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
 | Registrar decisão do fornecedor | ✅ | ✅ | — | — | — | — | — | — | `decide_vendor` |
@@ -111,6 +113,8 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 **Revisão de papéis, menu (09/12/2026):** no teste como dono de risco, o menu mostrava Biblioteca de controles, Modelos de questionário e Áreas e pessoas. O banco já recusava gravar (só admin ou analista), mas essas telas não fazem parte do trabalho dele. Agora saem do menu do dono de risco (`CONFIG_MENU_ROLES` em `lib/rbac.ts`); quem chega por link vê o aviso "Somente leitura". Um grupo do menu que fica sem itens para o papel some junto com o título (antes o dono de risco via o título CONFIGURAÇÃO vazio). CISO e comitê continuam com a Biblioteca, porque decidem controles obrigatórios. ROPA e Triagem de RIPD já mostram ao dono de risco só a própria área (036 e 037).
 
 **Necessidade de conhecer do dono de risco (migração 040, decisão de Tanilo em 09/12/2026):** antes ele lia a carteira inteira (`is_member()` em 15 tabelas). Agora lê só os fornecedores da área dele (`vendors.area_id = my_area()`), aqueles de que é dono do negócio e aqueles em que é dono de algum risco, mais o que vem junto (avaliações, respostas, revisões, evidências, nota externa, achados, ações, decisões). Riscos: os que ele é dono e os dos fornecedores que ele vê; aceites, assinaturas e cartas seguem o risco. Os outros papéis não mudam: admin, analista, CISO, comitê e Encarregado decidem sobre a carteira inteira, e o visitante lê tudo na demo. O Registro de riscos (view `security_invoker`) segue sozinho. Mudar a pessoa de área muda o que ela vê na hora. Teste: `supabase/tests/040_escopo_dono_risco_test.sql`.
+
+**Offboarding com risco aberto (migração 041, decisão de Tanilo em 09/12/2026, "bloquear até tratar"):** no teste da 040 um fornecedor estava encerrado com risco 16 em tratamento e vencido. Agora o banco recusa "Encerrado" enquanto houver risco aberto ou em tratamento; risco aceito com assinatura não bloqueia. Fornecedor ativo passa antes por "Em offboarding". Encerrar risco é ação nova, só de analista e admin, por função, com motivo e, em offboarding, a evidência (por exemplo, certificado de destruição dos dados); quem, quando, motivo e evidência ficam no risco e na trilha. Base: NIST CSF 2.0 GV.SC-10, ISO/IEC 27001:2022 A.5.19 a A.5.22, ISO/IEC 27036, LGPD art. 16. Teste: `supabase/tests/041_offboarding_bloqueio_test.sql`.
 
 ## 6. Como vai ser testado
 
