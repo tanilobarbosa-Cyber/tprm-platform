@@ -55,6 +55,7 @@ select origin, severity, due_date - current_date as dias from public.findings wh
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000c',false);
 update public.findings set status='em_tratamento' returning id;
 select count(*) as c_sees from public.findings;
+\echo 'expected: 0 desde a 040 (dono de risco só vê fornecedores da área dele, de que é dono do negócio ou dono de risco; antes era 3)'
 \echo '--- anon: no access'
 reset role; set role anon;
 select count(*) from public.findings;
