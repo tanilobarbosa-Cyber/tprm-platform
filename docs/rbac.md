@@ -98,6 +98,16 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Ver o RIPD | ✅ leitura | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
 | Aceitar risco de privacidade | mesma alçada dos riscos de hoje (dono → CISO → comitê); o Encarregado dá parecer, não assina | | | | | | | |
 
+**Indicadores de Privacidade (migração 043, decisão de Tanilo em 09/12/2026):**
+
+| Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
+|---|---|---|---|---|---|---|---|---|
+| Ver os números (`privacy_indicators()`) | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
+| Ver a lista de itens (`privacy_indicator_detail()`) | ✅ | ✅ | 👤 | — | — | ✅ | D | — |
+| Mudar meta (`set_indicator_target()`, com motivo) | ✅ | — | — | — | — | — | — | — |
+
+CISO e comitê veem só números agregados: a lista revela onde estão os dados sensíveis, e eles não leem o ROPA. O dono de risco vê números e lista só das áreas que vê (`in_my_areas`, `can_see_vendor`, `can_see_risk`). Teste: `supabase/tests/043_indicadores_privacidade_test.sql`.
+
 Decisões de Tanilo (09/12/2026):
 - **admin lê o ROPA completo, só leitura**, para dar suporte. Não cria nem edita operação de tratamento.
 - **CISO não lê o ROPA completo:** vê o RIPD e os riscos de privacidade, que é o que ele decide.
@@ -118,6 +128,8 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 **Offboarding com risco aberto (migração 041, decisão de Tanilo em 09/12/2026, "bloquear até tratar"):** no teste da 040 um fornecedor estava encerrado com risco 16 em tratamento e vencido. Agora o banco recusa "Encerrado" enquanto houver risco aberto ou em tratamento; risco aceito com assinatura não bloqueia. Fornecedor ativo passa antes por "Em offboarding". Encerrar risco é ação nova, só de analista e admin, por função, com motivo e, em offboarding, a evidência (por exemplo, certificado de destruição dos dados); quem, quando, motivo e evidência ficam no risco e na trilha. Base: NIST CSF 2.0 GV.SC-10, ISO/IEC 27001:2022 A.5.19 a A.5.22, ISO/IEC 27036, LGPD art. 16. Teste: `supabase/tests/041_offboarding_bloqueio_test.sql`.
 
 **Gestor com várias áreas (migração 042, decisão de Tanilo em 09/12/2026):** a visão do dono de risco é por área (grupo): vê a área em que está lotado e todas as áreas que gere (`business_areas.manager_id`), com ROPA e triagem de RIPD no mesmo escopo, e preenche triagem de RIPD nessas áreas. Dois gestores da mesma área: os dois ficam lotados nela e os dois veem. A responsabilidade continua única (Accountable, no RACI): um dono do negócio por fornecedor e um dono por risco; visão não muda quem assina aceite. Trocar o gestor muda o acesso na hora; quem continua dono do negócio de um fornecedor continua vendo esse fornecedor. Como o gestor passa a dar acesso, a troca ficou mais controlada: só admin, só pela função `set_area_manager`, com motivo obrigatório, guardado na área (`manager_change_reason`, `manager_changed_at`) e na trilha; desligar o gestor limpa a área com motivo automático. Delegação temporária com prazo fica no ROADMAP. Teste: `supabase/tests/042_gestor_multiarea_test.sql`.
+
+**Pessoa desligada passava nas checagens de papel (migração 044, achado de 09/12/2026):** `app_role()` é nulo para quem está desligado, para visitante com acesso vencido e para quem não tem perfil. Em PL/pgSQL, `if not (has_mfa() and app_role() = 'x') then raise` com papel nulo vira `if not NULL`, e o IF não barra; o mesmo com `if not is_admin()`, `is_staff()` e `is_member()`, que também devolviam nulo. Uma pessoa desligada com a sessão MFA ainda válida chamava funções de escrita (prova: ex-comitê aprovou apetite; ex-admin chamou `purge_demo_data`). A RLS não era afetada, porque nulo nega. Correção: as funções auxiliares de papel devolvem false em vez de nulo, e as 9 funções que testam o papel direto no IF usam `coalesce(..., false)`. **Regra daqui para frente:** checagem de papel em PL/pgSQL usa `coalesce(..., false)` ou uma função auxiliar; nunca `if not (... app_role() ...)` cru. Teste: `supabase/tests/044_papel_nulo_nao_passa_test.sql`, que também prova que o comitê ativo continua aprovando.
 
 ## 6. Como vai ser testado
 

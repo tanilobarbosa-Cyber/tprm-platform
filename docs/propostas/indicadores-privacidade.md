@@ -1,6 +1,6 @@
 # Proposta: indicadores de Privacidade, TPRM e Riscos (passo 7 do I2b)
 
-Status: **proposta para aprovação, versão 3** (09/12/2026). Nada implementado: sem código e sem migração.
+Status: **aprovada por Tanilo em 09/12/2026 (versão 3).** Parte 1 feita: os 10 de Privacidade na migração 043 (funções, metas e foto diária), com teste em `supabase/tests/043_indicadores_privacidade_test.sql`. Faltam a tela, TPRM e Riscos (núcleo).
 Base: esquema do repositório até a migração 042, lido em 09/12/2026. Só dados sintéticos.
 
 > **O que mudou da versão 1 para a 2 (pedido do Tanilo, 09/12/2026):** cada indicador virou uma ficha no formato da ISO/IEC 27004 e da NIST SP 800-55 (objetivo, tipo, fórmula, meta, frequência, responsáveis, fonte e formato); cada um foi mapeado para as normas de indicadores, risco, privacidade e terceiros da seção 3; os indicadores foram separados em **Privacidade**, **TPRM** e **Governança comum**; entraram indicadores de TPRM e de governança que dá para calcular com as tabelas de hoje. A numeração mudou (equivalência na seção 8).
@@ -36,7 +36,7 @@ A ficha junta os campos da ISO/IEC 27004:2016 (construção da medida) e da NIST
 **Regras comuns:**
 
 - **Só medidas quantitativas.** A SP 800-55 Vol. 1 só trata como medida o que é quantitativo. Nível de maturidade (ex.: os Tiers do NIST PF) é semiquantitativo e fica como avaliação separada, fora do painel.
-- **Coleta:** foto diária gravada pelo cron que já existe (`app/api/cron`), em tabela append-only. **Relato:** mensal ao comitê; o painel mostra o valor de hoje.
+- **Coleta:** foto diária em tabela append-only, gravada na primeira leitura do dia de alguém da equipe (decisão da implementação, 043: sem cron e sem chave nova; dia sem leitura fica sem foto). **Relato:** mensal ao comitê; o painel mostra o valor de hoje.
 - **Coletor:** a função SQL do indicador, automática, em todos. Ninguém digita número.
 - **Data de referência:** hoje em `America/Sao_Paulo`. **Universo:** operação viva = `processing_activities.status in ('ativa', 'em_revisao')`; fornecedor vivo = `vendors.status <> 'encerrado'`; vínculo ativo = `processing_activity_vendors.ended_at is null`; risco aberto = `vendor_risks.status in ('aberto', 'em_tratamento')`; achado aberto = `findings.status in ('aberto', 'em_tratamento')`.
 - **Demo × real:** filtro `is_demo` coerente com o ambiente em toda consulta.
@@ -69,6 +69,8 @@ ISO entra **só por número de cláusula ou controle**, sem texto (regra do ROAD
 - **Amarelo:** fora da meta há menos de 30 dias, ou só em itens de baixa criticidade.
 - **Vermelho:** fora da meta em item crítico (dado sensível, criança, Tier 1, fornecedor crítico, severidade crítica) ou há 30 dias ou mais.
 - **Sentinela:** meta 0; qualquer valor acima é vermelho e abre investigação na trilha.
+
+Na 043 (v1), a faixa usa só meta e recorte crítico; a regra de "30 dias fora da meta" entra quando houver série de fotos.
 
 Metas e prazos ficam em tabela editável só por admin, com trilha; mudança de meta de KRI vermelho passa pelo comitê (seção 7).
 
@@ -449,7 +451,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 
 ## 9. Sequência sugerida depois da aprovação (um passo por vez)
 
-1. Migração com as funções de valor e detalhe, a tabela de metas e a de fotos diárias, mais os testes SQL por papel. Começar pelos 10 de Privacidade.
+1. ~~Migração com as funções de valor e detalhe, a tabela de metas e a de fotos diárias, mais os testes SQL por papel. Começar pelos 10 de Privacidade.~~ Feito na 043.
 2. Seção "Privacidade" no painel (`/painel/indicadores`), com exportação CSV.
 3. TPRM e Riscos (núcleo) no mesmo painel (alimentam o I4); RISK-07 só depois das tabelas de vínculo risco × controle e de teste de controle.
 4. Carga sintética na demo que acende cada faixa e roteiro de teste.
