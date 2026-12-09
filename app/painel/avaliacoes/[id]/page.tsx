@@ -1,3 +1,4 @@
+import { loadAssessmentContacts } from "@/lib/vendors/assessment-contacts";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
@@ -44,10 +45,12 @@ export default async function AvaliacaoPage({
 
   const { data: a } = await supabase
     .from("assessments")
-    .select("id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, token_expires_at, link_version, sent_at, first_opened_at, last_activity_at, submitted_at, closed_at, status_reason, is_demo")
+    .select("id, questionnaire_id, vendor_id, due_date, status, token_expires_at, link_version, sent_at, first_opened_at, last_activity_at, submitted_at, closed_at, status_reason, is_demo")
     .eq("id", id)
     .maybeSingle();
   if (!a) notFound();
+  // Contato da avaliação (039): lido só pela função, e só por analista, admin e Encarregado.
+  const contact = (await loadAssessmentContacts(supabase, role, [id])).get(id) ?? null;
   const [{ data: v }, { data: q }, { data: it }, { data: an }, { data: rv }] = await Promise.all([
     supabase.from("vendors").select("id, name, integration_effective, integration_divergent, integration_answer_analyst, integration_answer_vendor, tier_provisional").eq("id", a.vendor_id).maybeSingle(),
     supabase.from("questionnaires").select("id, name").eq("id", a.questionnaire_id).maybeSingle(),
@@ -61,7 +64,7 @@ export default async function AvaliacaoPage({
   // Who the database notifies on "enviado" (migration 012): the vendor's ACTIVE portal contacts.
   const { data: ct } = await supabase.from("vendor_contacts").select("name, email").eq("vendor_id", a.vendor_id).eq("active", true).order("name");
   const contacts = (ct ?? []) as { name: string; email: string }[];
-  const contactHasPortal = contacts.some((c) => c.email.toLowerCase() === a.contact_email.toLowerCase());
+  const contactHasPortal = !contact || contacts.some((c) => c.email.toLowerCase() === contact.contact_email.toLowerCase());
   // Delivery status per portal contact (migration 022). Missing function = older database: just hide the card.
   const { data: dl } = a.status === "rascunho" ? { data: [] } : await supabase.rpc("assessment_delivery", { p_assessment: id });
   const delivery = (dl ?? []) as { contact_name: string; contact_email: string; notified_at: string; email_status: string; emailed_at: string | null; read_at: string | null }[];
@@ -78,7 +81,7 @@ export default async function AvaliacaoPage({
   const link = (await cookies()).get("portal_link")?.value;
   const counts = Object.fromEntries(Object.keys(ANSWER_LABEL).map((k) => [k, answers.filter((x) => x.answer === k).length]));
   const invite = link
-    ? `Olá, ${a.contact_name}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink direto (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
+    ? `Olá, ${contact?.contact_name ?? ""}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink direto (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
     : "";
 
   return (
@@ -92,7 +95,7 @@ export default async function AvaliacaoPage({
             <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", ASSESSMENT_STATUS_CLASS[eff])}>{ASSESSMENT_STATUS[eff]}</span>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            <Link href={`/painel/questionarios/${a.questionnaire_id}`} className="hover:underline">{q?.name}</Link> · contato {a.contact_name} ({a.contact_email}) · prazo {fmt(a.due_date)}
+            <Link href={`/painel/questionarios/${a.questionnaire_id}`} className="hover:underline">{q?.name}</Link> {contact && <> · contato {contact.contact_name} ({contact.contact_email})</>} · prazo {fmt(a.due_date)}
           </p>
         </div>
 
@@ -115,7 +118,7 @@ export default async function AvaliacaoPage({
             )}
             {contacts.length > 0 && !contactHasPortal && (
               <p className="text-sm text-warning">
-                O contato desta avaliação ({a.contact_email}) não tem acesso ao portal e não recebeu aviso. Cadastre-o como contato ou envie o link abaixo.
+                O contato desta avaliação ({contact?.contact_email}) não tem acesso ao portal e não recebeu aviso. Cadastre-o como contato ou envie o link abaixo.
               </p>
             )}
             <h3 className="pt-2 text-sm font-medium">Link direto (alternativa, aparece só agora)</h3>

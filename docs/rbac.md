@@ -36,6 +36,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 |---|---|---|---|---|---|---|---|---|---|
 | Fornecedores, avaliações, achados, riscos, aceites, decisões, biblioteca, questionários | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | RLS `is_member()`; portal por funções `vendor_*` |
 | Contatos do portal do fornecedor (nome e e-mail) | ✅ | ✅ | — | — | — | ✅ | — | — | RLS `can_read_vendor_contacts()` (migração 038; antes era `is_member()`) |
+| Contato da avaliação e e-mail de contato do cadastro | ✅ | ✅ | — | — | — | ✅ | — | — | Privilégio de coluna + `assessment_contacts()` e `vendor_contact_email()` (migração 039) |
 | Solicitações de contratação | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | D | — | RLS: equipe vê todas; os demais, só as próprias |
 | Evidências (arquivos) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | `can_read_evidence()` |
 | Lista de pessoas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👤 | — | `list_members()`; visitantes só o admin vê |
@@ -100,6 +101,7 @@ Decisões de Tanilo (09/12/2026):
 
 **Corrigido no passo 5:**
 - **Contatos do portal (migração 038, 09/12/2026):** antes qualquer membro lia nome e e-mail. Agora só analista e admin (dão acesso ao portal) e Encarregado (canal com o operador em incidente e pedido de titular). O visitante fica de fora também na demo, porque um contato do portal pode ser o e-mail real de quem testa o login. Teste: `supabase/tests/038_rbac_contatos_test.sql`; a tela usa `lib/rbac.ts`, e `tests/rbac.test.mjs` falha se a lista da tela divergir da função do banco.
+- **Contato da avaliação e e-mail do cadastro (migração 039, 09/12/2026):** `assessments.contact_name`, `assessments.contact_email` e `vendors.contact_email` eram lidos por qualquer membro. RLS filtra linha, não coluna, então a correção usa **privilégio de coluna**: `authenticated` lê `vendors` e `assessments` coluna a coluna, sem essas colunas (nem `assessments.token_hash`, que a tela não usa). Quem pode ler contato usa `assessment_contacts()` e `vendor_contact_email()`, que seguem `can_read_vendor_contacts()`. Efeito colateral a lembrar: `select("*")` nessas tabelas passa a falhar, e **coluna nova nasce sem leitura** até ganhar `grant select` (a lista da tela fica em `lib/vendors/columns.ts`). Teste: `supabase/tests/039_rbac_contato_avaliacao_test.sql`.
 
 As diferenças entre esta matriz e o comportamento atual estão numa lista interna de pendências, fora do repositório, até serem corrigidas no passo 5 do I2b. Cada correção entra aqui como mudança na matriz, com o teste correspondente.
 

@@ -1,3 +1,4 @@
+import { loadAssessmentContacts } from "@/lib/vendors/assessment-contacts";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
@@ -45,7 +46,9 @@ export default async function QuestionarioPage({
   const domains = Object.keys(DOMAIN).filter((d) => items.some((i) => i.domain === d));
   const staff = role === "admin" || role === "analyst";
   const { data: vendorList } = q.vendor_id ? { data: null } : await supabase.from("vendors").select("id, name").order("name");
-  const { data: sent } = await supabase.from("assessments").select("id, status, due_date, contact_name").eq("questionnaire_id", id);
+  const { data: sent } = await supabase.from("assessments").select("id, status, due_date").eq("questionnaire_id", id);
+  // Contato (039): só analista, admin e Encarregado; os demais veem "Avaliação N".
+  const sentContacts = await loadAssessmentContacts(supabase, role, ((sent ?? []) as { id: string }[]).map((s) => s.id));
   const minDue = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
 
   return (
@@ -104,10 +107,10 @@ export default async function QuestionarioPage({
             {(sent ?? []).length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
                 Já enviado:{" "}
-                {((sent ?? []) as { id: string; status: string; contact_name: string }[]).map((s, n) => (
+                {((sent ?? []) as { id: string; status: string }[]).map((s, n) => (
                   <span key={s.id}>
                     {n > 0 && " · "}
-                    <Link href={`/painel/avaliacoes/${s.id}`} className="text-primary hover:underline">{s.contact_name} ({s.status})</Link>
+                    <Link href={`/painel/avaliacoes/${s.id}`} className="text-primary hover:underline">{sentContacts.get(s.id)?.contact_name ?? `Avaliação ${n + 1}`} ({s.status})</Link>
                   </span>
                 ))}
               </p>

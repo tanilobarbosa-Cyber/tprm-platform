@@ -1,3 +1,4 @@
+import { VENDOR_COLUMNS } from "@/lib/vendors/columns";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
@@ -23,8 +24,11 @@ export default async function EditarFornecedorPage({
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
-  const { data } = await supabase.from("vendors").select("*").eq("id", id).maybeSingle();
-  if (!data) notFound();
+  const { data: row } = await supabase.from("vendors").select(VENDOR_COLUMNS as "*").eq("id", id).maybeSingle();
+  if (!row) notFound();
+  // E-mail de contato do cadastro (039): fora da leitura direta; só a função devolve, a quem pode.
+  const { data: contactEmail } = await supabase.rpc("vendor_contact_email", { p_vendor: id });
+  const data = { ...row, contact_email: (contactEmail as string | null) ?? null };
   const { data: areas } = await supabase.from("business_areas").select("id, name").order("name");
 
   return (

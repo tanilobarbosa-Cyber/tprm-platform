@@ -20,3 +20,19 @@ test("contatos do portal: só analista, admin e Encarregado", () => {
   for (const r of ["admin", "analyst", "dpo"]) assert.equal(canReadVendorContacts(r), true, r);
   for (const r of ["risk_owner", "ciso", "committee", "visitante", null, undefined, ""]) assert.equal(canReadVendorContacts(r), false, String(r));
 });
+
+test("vendors: a lista de colunas da tela não inclui o e-mail de contato (039)", async () => {
+  const { VENDOR_COLUMNS, PROTECTED_CONTACT_COLUMNS } = await import("../lib/vendors/columns.ts");
+  const cols = VENDOR_COLUMNS.split(", ");
+  assert.ok(!cols.includes("contact_email"));
+  assert.ok(!cols.includes("*"));
+  assert.equal(new Set(cols).size, cols.length, "coluna repetida");
+  assert.ok(PROTECTED_CONTACT_COLUMNS.includes("vendors.contact_email"));
+});
+
+test("039: a migração tira da leitura direta as colunas de contato", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261209000039_rbac_contato_avaliacao.sql", import.meta.url), "utf8");
+  assert.match(sql, /table_name = 'vendors'\s+and column_name not in \('contact_email'\)/);
+  assert.match(sql, /table_name = 'assessments'\s+and column_name not in \('contact_name', 'contact_email', 'token_hash'\)/);
+  assert.match(sql, /public\.can_read_vendor_contacts\(\) and a\.id = any\(p_ids\)/);
+});

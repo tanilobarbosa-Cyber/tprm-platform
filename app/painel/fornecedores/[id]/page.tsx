@@ -18,6 +18,7 @@ import { cookies } from "next/headers";
 import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
 import { canReadVendorContacts } from "@/lib/rbac";
+import { VENDOR_COLUMNS } from "@/lib/vendors/columns";
 import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { canSeeRopa } from "@/lib/privacy/ropa";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
@@ -108,7 +109,7 @@ export default async function FornecedorPage({
   const sp = await searchParams;
   const { supabase, userId, name, role } = await requireStaff();
 
-  const { data: vendor } = await supabase.from("vendors").select("*").eq("id", id).maybeSingle();
+  const { data: vendor } = await supabase.from("vendors").select(VENDOR_COLUMNS as "*").eq("id", id).maybeSingle();
   if (!vendor) notFound();
   const { data: lastScan } = await supabase
     .from("external_scans")
