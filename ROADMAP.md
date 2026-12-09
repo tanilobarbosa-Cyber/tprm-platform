@@ -153,6 +153,7 @@ Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
 
 ### I2b — Módulo de privacidade (LGPD): ROPA, triagem de RIPD e incidentes · *Due diligence e contratação*
 > Ajuste de 2026-12-06: o I2b deixa de ser só "privacidade que toca o fornecedor" e vira a porta de entrada do módulo de privacidade, que alimenta o núcleo de riscos. A triagem de RIPD passa a usar os critérios do **art. 4º da Resolução CD/ANPD 2/2022**, não os do GDPR/WP248.
+> Análise de 2026-12-09: o **NIST Privacy Framework 1.1** (CSWP 40, final em 08/12/2026) é a espinha proposta para o módulo e para a matriz de conformidade (LGPD, ANPD, GDPR, ISO/IEC 27701, contratos), com ROPA = `ID.IM-P`, triagem de RIPD = `ID.RA-P`, TPRM = `GV.DE-P`, incidente = `CM.AW-P7` e direitos do titular = `CT.PO-P3`. Os crosswalks do NIST para LGPD, GDPR e 27701 são do PF 1.0 e de terceiros: entram como "do autor, sujeito a revisão". Detalhes, primeiro rascunho da matriz e sequência em [`docs/propostas/modulo-privacidade-nist-pf11.md`](docs/propostas/modulo-privacidade-nist-pf11.md). Nada implementado.
 
 Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
 
@@ -173,7 +174,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 **d) Controles de privacidade by design e by default**
 - Minimização, pseudonimização, criptografia, retenção e eliminação, **direitos do titular** (art. 18) com SLA, encarregado (art. 41), treinamento, **suboperadores só com autorização por escrito**.
-- Mapeados também para a **ISO/IEC 27701** (Anexo A para controlador, Anexo B para operador), que entra na biblioteca do I2.
+- Mapeados também para a **ISO/IEC 27701** (Anexo A para controlador, Anexo B para operador), que entra na biblioteca do I2. **Atenção:** essa divisão de anexos é da edição 2019; a 27701:2025 virou norma independente e mudou a estrutura. Escolher a edição e conferir os IDs antes de carregar.
 
 - **Nota de privacidade separada da nota de segurança** no scorecard (I3).
 - **Aceite:** fornecedor com 2+ critérios de RIPD e sem RIPD concluído aparece no KRI; a base legal é obrigatória para fechar a avaliação; atividade do ROPA sem operador cadastrado gera alerta.
@@ -324,4 +325,5 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 | Portal externo aumenta a superfície de ataque | Link mágico com token em hash, expiração, revogação, limite de tentativas, só o questionário daquele fornecedor; upload com as mesmas regras do SPEC S8 |
 | Direitos autorais de normas (ISO, AICPA) | Só texto próprio + IDs de referência; teste automatizado contra cópia de texto protegido |
 | Mapeamentos entre frameworks imprecisos | Cada mapeamento tem fonte (crosswalk oficial quando existir, como NIST ↔ ISO) ou marca "mapeamento próprio"; revisão por admin |
+| Crosswalks do NIST (LGPD, GDPR, ISO 27701) feitos para o PF 1.0 e por terceiros | Traduzir pelo mapeamento oficial PF 1.0 → 1.1, marcar "do autor, sujeito a revisão" e guardar data de conferência por linha (ver `docs/propostas/modulo-privacidade-nist-pf11.md`) |
 | Cláusulas contratuais parecerem aconselhamento jurídico | Checklist apresentado como modelo de referência, não como parecer jurídico |
