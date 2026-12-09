@@ -195,7 +195,7 @@ A demo fica publicada, mas só entra quem o admin convida (recrutadores e colega
 
 Fluxo de uma mudança:
 
-1. **Branch e PR** para a `main`, com descrição, testes SQL em `supabase/tests` e build da Vercel verde.
+1. **Branch e PR** para a `main`, com descrição, testes SQL em `supabase/tests` e build da Vercel verde. O modelo do PR (`.github/pull_request_template.md`) traz o checklist de testes, acesso e documentação.
 2. **Homologação:** merge na `main`; a migração roda primeiro no Supabase de homologação e a mudança é testada lá.
 3. **Banco de produção primeiro:** a mesma migração roda no Supabase da demo. As migrações são aditivas, então o código antigo continua funcionando com o banco novo.
 4. **Promoção:** PR de `main` para `release`. O merge publica a demo; o PR é o registro de **o que** foi para produção, **quando** e **por quem**.
