@@ -164,6 +164,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 **a) ROPA ligado ao fornecedor (art. 37 LGPD; art. 30 GDPR)**
 - Tabela de **atividades de tratamento** da empresa (finalidade, base legal, categorias de dados e de titulares, retenção, transferência internacional) e, em cada uma, **quais fornecedores atuam como operador ou suboperador**.
 - Na ficha do fornecedor: "participa de N atividades do ROPA" (**feito em 09/12/2026**: lista com link no card do papel no tratamento). Novo fornecedor, mudança de escopo ou offboarding geram a tarefa **"atualizar ROPA"**.
+- **Mapa de dados (próximo, ideia de 09/12/2026):** hoje a operação se liga só a fornecedores. Prática comum em data mapping: ligar também a **sistemas e ativos** (onde o dado fica: ERP, CRM, banco, planilha, com hospedagem e país) e ao **processo de negócio** (dono, área). Isso pede uma entidade nova de sistemas/ativos, que também serve à arquitetura do fornecedor (integrações) e ao SGSI. A lista do ROPA passaria a mostrar fornecedores, sistemas e transferência internacional lado a lado.
 - Regra do curso respeitada: o controlador registra **finalidades**; para o operador, registram-se as **categorias de tratamento por controlador**.
 
 **b) Papel do fornecedor e due diligence de operador (art. 39 LGPD; art. 28(1) GDPR)**

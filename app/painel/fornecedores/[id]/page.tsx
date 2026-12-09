@@ -320,6 +320,13 @@ export default async function FornecedorPage({
                     <Badge variant="warning">Papel LGPD não classificado</Badge>
                   </a>
                 ) : null}
+                {ropaOps && ropaOps.length > 0 && (
+                  <a href="#tratamento" title={ropaOps.map((o) => `${o.code} ${o.name}`).join("\n")}>
+                    <Badge variant="outline">
+                      ROPA: {ropaOps.length} {ropaOps.length === 1 ? "operação" : "operações"} ({ropaOps.map((o) => o.code).join(", ")})
+                    </Badge>
+                  </a>
+                )}
                 {vendor.integration_effective === "sim" && (
                   <Badge variant="outline" title={((vendor.integration_scenarios ?? []) as string[]).map((k) => INTEGRATION_SCENARIOS[k as keyof typeof INTEGRATION_SCENARIOS] ?? k).join(", ")}>
                     Integra com sistemas internos{vendor.integration_essential ? " (essencial)" : ""}
