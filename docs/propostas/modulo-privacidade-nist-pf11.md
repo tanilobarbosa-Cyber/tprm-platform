@@ -110,6 +110,8 @@ Os IDs abaixo foram lidos no PDF do CSWP 40. Antes de carregar na biblioteca, co
 
 ## 6. Matriz de conformidade com o PF 1.1 como espinha
 
+**Escopo (decidido em 09/12/2026):** a plataforma como **ferramenta** do programa de privacidade de uma empresa, e não a plataforma como sistema que trata dados.
+
 **Formato proposto:** uma linha por Subcategoria do PF 1.1 (ou por requisito sem par no PF, como o art. 33 da LGPD), com:
 
 `PF 1.1` · `LGPD` · `ANPD` · `GDPR` · `ISO/IEC 27701:2025` · `SP 800-53 (informativo)` · `Contrato (cláusula do I7)` · `Onde a plataforma atende` · `Status (atende / parcial / lacuna / não se aplica)` · `Evidência` · `Perfil atual` · `Perfil alvo` · `Conferido em` · `Origem do mapeamento (oficial / autor)`
@@ -152,7 +154,7 @@ Leitura rápida: **5 atende, 11 parcial, 5 lacuna**. As lacunas estão todas em 
 | IDs da 27701 de edição errada | Mapeamento para a 2019 com numeração que não existe mais na 2025 | Escolher a edição antes de carregar; registrar a edição no framework |
 | ROPA com dado real "anonimizado" | Regra inegociável do projeto | ROPA só com atividades e titulares sintéticos; nenhum nome de sistema ou empresa real |
 | ROPA e RIPD acessíveis a todos os usuários | Revela onde estão os dados sensíveis da empresa (mapa para atacante) | RLS por área e papel; leitura completa só para Encarregado, GRC e admin |
-| Escopo confuso: plataforma como ferramenta x plataforma como sistema que trata dado | Uma matriz que mistura os dois não serve para auditoria | Decidir o escopo (pergunta no fim) |
+| Escopo confuso: plataforma como ferramenta x plataforma como sistema que trata dado | Uma matriz que mistura os dois não serve para auditoria | **Decidido em 09/12/2026 (Tanilo): plataforma como ferramenta.** A matriz mede o quanto a plataforma ajuda uma empresa a cumprir LGPD, ANPD, GDPR, 27701 e contratos. A SoA da própria plataforma vem depois, separada, com a mesma espinha |
 
 ## 8. Proposta de sequência (um passo por vez)
 
