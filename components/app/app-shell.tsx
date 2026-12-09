@@ -1,4 +1,5 @@
 import { ROLE_LABEL } from "@/lib/vendors/labels";
+import { ROPA_READERS } from "@/lib/privacy/ropa";
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/bell";
 import {
@@ -24,7 +25,7 @@ import {
 import { Brand } from "@/components/brand";
 import { Badge } from "@/components/ui/badge";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean; adminOnly?: boolean };
+type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean; adminOnly?: boolean; roles?: readonly string[] };
 type NavGroup = { title?: string; hint?: string; items: NavItem[] };
 
 /**
@@ -51,7 +52,7 @@ const groups: NavGroup[] = [
   {
     title: "Privacidade",
     items: [
-      { href: "#ropa", label: "Inventário (ROPA)", icon: UserLock, ready: false },
+      { href: "/painel/privacidade/ropa", label: "Inventário (ROPA)", icon: UserLock, ready: true, roles: ROPA_READERS },
       { href: "#ripd", label: "RIPD", icon: FileText, ready: false },
     ],
   },
@@ -76,7 +77,7 @@ const groups: NavGroup[] = [
   },
 ];
 
-function NavList({ active, isAdmin }: { active: string; isAdmin: boolean }) {
+function NavList({ active, isAdmin, roleKey }: { active: string; isAdmin: boolean; roleKey: string | undefined }) {
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto p-3">
       {groups.map((g, i) => (
@@ -87,7 +88,7 @@ function NavList({ active, isAdmin }: { active: string; isAdmin: boolean }) {
               {g.hint && <span className="font-normal normal-case tracking-normal">· {g.hint}</span>}
             </p>
           )}
-          {g.items.filter((i) => isAdmin || !i.adminOnly).map(({ href, label, icon: Icon, ready }) =>
+          {g.items.filter((i) => (isAdmin || !i.adminOnly) && (!i.roles || (!!roleKey && i.roles.includes(roleKey)))).map(({ href, label, icon: Icon, ready }) =>
             ready ? (
               <Link
                 key={label}
@@ -131,6 +132,8 @@ export function AppShell({
 }) {
   // Menu only: the page and list_visitors() refuse anyone but the admin anyway.
   const isAdmin = user.role === ROLE_LABEL.admin;
+  // Items with "roles" (ROPA) are hidden from the other roles; the page and RLS refuse them anyway.
+  const roleKey = Object.keys(ROLE_LABEL).find((k) => ROLE_LABEL[k] === user.role);
   return (
     <div className="flex min-h-dvh">
       <aside className="hidden w-72 shrink-0 flex-col border-r bg-card md:flex" aria-label="Navegação principal">
@@ -139,7 +142,7 @@ export function AppShell({
             <Brand className="text-sm" />
           </Link>
         </div>
-        <NavList active={active} isAdmin={isAdmin} />
+        <NavList active={active} isAdmin={isAdmin} roleKey={roleKey} />
         <div className="border-t p-4 text-xs text-muted-foreground">Ambiente com dados sintéticos</div>
       </aside>
 
@@ -150,7 +153,7 @@ export function AppShell({
               <Menu className="size-5" aria-hidden="true" /> Menu
             </summary>
             <div className="absolute left-0 top-11 z-50 flex max-h-[80dvh] w-72 flex-col rounded-md border bg-card shadow-lg">
-              <NavList active={active} isAdmin={isAdmin} />
+              <NavList active={active} isAdmin={isAdmin} roleKey={roleKey} />
             </div>
           </details>
           <Link href="/painel" className="rounded-md md:hidden">

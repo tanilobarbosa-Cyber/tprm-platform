@@ -86,9 +86,10 @@ const privacyNow: Item[] = [
   { text: "Bloqueios na decisão: transferência internacional sem mecanismo do art. 33 e dado sensível sem criptografia" },
   { text: "Controles da LGPD e da ANPD na biblioteca; obrigatórios que valem só para quem trata dado pessoal", href: "/painel/biblioteca" },
   { text: "Riscos da categoria privacidade, vindos do TPRM, no mesmo registro", href: "/painel/riscos" },
+  { text: "Papel do fornecedor no tratamento: operador, suboperador, controlador", href: "/painel/fornecedores" },
+  { text: "Inventário de tratamento (ROPA), fechado por padrão, com fornecedores ligados", href: "/painel/privacidade/ropa" },
 ];
 const privacyNext = [
-  "Inventário de tratamento (ROPA)",
   "Triagem de RIPD",
   "Incidente no fornecedor com régua de comunicação à ANPD",
   "Privacidade como origem própria no registro de riscos",

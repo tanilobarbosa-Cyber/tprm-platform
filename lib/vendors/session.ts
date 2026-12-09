@@ -116,6 +116,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Só controle obrigatório",
     "Não há questionário aberto",
     "Resposta inválida",
+    // 036
+    "ROPA:",
+    "Somente analista ou Encarregado",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
