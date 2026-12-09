@@ -17,6 +17,7 @@ import { FindingsSection, type Finding, type FindingLink } from "@/components/ve
 import { cookies } from "next/headers";
 import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
+import { canReadVendorContacts } from "@/lib/rbac";
 import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { canSeeRopa } from "@/lib/privacy/ropa";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
@@ -182,6 +183,9 @@ export default async function FornecedorPage({
     .maybeSingle();
   const actionLink = (linkRow ?? null) as ActionLink;
   const freshPlanLink = (await cookies()).get("plano_link")?.value;
+  // Contatos do portal (038): só analista, admin e Encarregado leem. Para os demais o banco
+  // devolve lista vazia; a tela esconde o bloco para não dizer "nenhum contato" sem ser verdade.
+  const showContacts = canReadVendorContacts(role);
   const { data: contactData } = await supabase
     .from("vendor_contacts")
     .select("id, name, email, active, user_id, last_login_at, deactivated_at")
@@ -273,6 +277,7 @@ export default async function FornecedorPage({
                   .filter(Boolean)
                   .join(" · ")}
               </p>
+              {showContacts && (
               <p className="mt-1 text-sm">
                 <span className="text-muted-foreground">Acesso ao portal: </span>
                 {activeContacts.length ? (
@@ -298,6 +303,7 @@ export default async function FornecedorPage({
                   )
                 )}
               </p>
+              )}
               <div className="mt-3 flex flex-wrap gap-2">
                 {vendor.tier ? (
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", TIER_CLASS[vendor.tier])}>
@@ -635,7 +641,7 @@ export default async function FornecedorPage({
           freshLink={freshPlanLink}
         />
 
-        <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />
+        {showContacts && <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />}
 
         {pending.length > 0 && (
           <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">
