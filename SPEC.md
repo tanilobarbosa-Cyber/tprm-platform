@@ -267,7 +267,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Caminho sem usuário (SQL Editor) passa por cima das regras de aceite | Usado só para carga de demonstração; tudo fica no `audit_log` com o papel do banco |
 | No `audit_log`, ação feita pelo SQL Editor aparece como `postgres`, sem a pessoa; as cargas de demo assumem usuários sintéticos (`act_as`) e aparecem com o papel deles (ex.: `ciso`, `committee`) | **Risco aceito RA-03**, ficha na seção 7.3. SQL Editor só para o dono do projeto Supabase (com MFA na conta), usado para migração e carga sintética; nunca para decisão real. Na versão da empresa: migração por pipeline com identidade própria e proibição de DML manual em produção |
 | Tentativa recusada pela trava (ex.: aprovar com controle obrigatório não atendido) não fica no `audit_log`, porque a transação é desfeita | **Risco aceito RA-03**, ficha na seção 7.3: a trilha mostra o que mudou, não o que foi tentado. Registro de tentativas negadas fica no roadmap |
-| `audit_log` copia a linha inteira, inclusive nome e e-mail de contatos, e não tem prazo de retenção | Aceitável **só** com dados sintéticos. Inventário, lacunas e proposta (hash do e-mail no gatilho, prazo por tipo de registro, expurgo auditado) em [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md); entra no I2b antes de qualquer uso com dado real |
+| `audit_log` copia a linha inteira (inclusive nome e e-mail de contatos) e não tem prazo de retenção | **Risco aceito RA-04 só para dados sintéticos**, ficha na seção 7.4. **Bloqueia** qualquer uso com dado real até a correção |
 | Sessão sem logout por inatividade (Supabase Free) | **Risco aceito RA-01**, ficha completa na seção 7.1 |
 | Sem proteção de senha vazada no login com senha (Supabase Free) | **Risco aceito RA-02**, ficha completa na seção 7.2 |
 
@@ -331,6 +331,27 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Gatilhos de revisão | (1) uso com dado real ou em ambiente corporativo; (2) mais de uma pessoa com acesso ao SQL Editor; (3) entrega do registro de tentativas negadas |
 | Status | Aceito |
 
+### 7.4 Ficha de risco aceito RA-04: dado pessoal na trilha de auditoria sem minimização nem retenção
+
+| Campo | Registro |
+|---|---|
+| ID | RA-04 |
+| Descrição | O gatilho `audit_row_change` copia a linha inteira para `before`/`after`. Com isso, nome e e-mail de `vendor_contacts`, `contact_email` de `vendors` e `assessments`, e o e-mail de `visitor_invites` e `signup_allowlist` ficam na trilha. A trilha é append-only e não tem prazo de retenção nem expurgo. O `access_log` também não tem prazo. Inventário completo em [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md) |
+| Ativos | `audit_log` e `access_log` da homologação e da demo |
+| Ameaça | Dado pessoal guardado além da finalidade (LGPD art. 6º III e art. 15–16); pedido de eliminação do titular (art. 18 VI) que a trilha não consegue atender; a trilha vira um repositório de e-mails para quem obtiver acesso de admin |
+| Impacto | **Alto com dado real, desprezível hoje.** Todos os dados são sintéticos (`@example.com`). Exceção conhecida: os registros removidos em 06/12/2026 por serem dado real (dois PDFs de certificado do próprio Tanilo) podem ter deixado nome de arquivo e caminho em `before` no `audit_log` da homologação |
+| Probabilidade | **Baixa.** Só o admin com MFA lê a trilha (RLS), e o cadastro é fechado |
+| Risco residual | **Baixo** enquanto só houver dado sintético. **Fora do apetite** com dado real |
+| Justificativa | A trilha imutável foi uma escolha consciente de integridade (S5). Minimizar o conteúdo e definir retenção exige uma migração própria, planejada para o I2b |
+| Controles compensatórios | Só dados sintéticos (regra do projeto); RLS com leitura só pelo admin com MFA; cadastro fechado por hook (S13); a trilha não guarda IP (`ip_hash` vazio) |
+| Condição do aceite | **Proibido usar a plataforma com dado pessoal real** enquanto o RA-04 estiver aberto. O guia de reprodução (I10) deve exigir a correção antes de qualquer uso corporativo |
+| Correção planejada | ROADMAP, "Melhorias de segurança sem custo" → "Minimizar dado pessoal na trilha e definir retenção": hash com sal do e-mail no gatilho, prazo por tipo de registro e expurgo auditado só por migração. Conferir e documentar o resíduo dos PDFs removidos em 06/12 |
+| Referência | LGPD art. 6º III, 15, 16 e 18 VI; NIST Privacy Framework 1.1 `CT.DM-P9`; ISO/IEC 27001:2022 Anexo A **A.8.15 Registro de eventos** e **A.5.34 Privacidade e proteção de dados pessoais** |
+| Dono do risco | Tanilo Barbosa |
+| Data do aceite | 2026-12-09 |
+| Gatilhos de revisão | (1) qualquer plano de uso com dado real; (2) entrega da correção; (3) a trilha passar de 100 MB |
+| Status | Aceito com condição (só dados sintéticos) |
+
 ## 8. Critérios de aceite do MVP
 
 1. Fluxo completo para 3 fornecedores sintéticos (um de cada tier), do cadastro ao plano de ação.
@@ -353,6 +374,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.28 | 2026-12-09 | Risco aceito RA-04 (dado pessoal na trilha sem minimização nem retenção), com ficha na seção 7.4 e condição: proibido uso com dado real até a correção |
 | 1.27 | 2026-12-09 | Base do módulo de Privacidade (migração 034): papel `dpo` (Encarregado), ISO/IEC 27701 migrada para a edição 2025 (refs renomeados no lugar, mapeamento "não conferido"), NIST Privacy Framework 1.1 na biblioteca (18 Subcategorias ligadas a controles do questionário, IDs conferidos no PDF oficial); trilha de auditoria documentada em `docs/trilha-de-auditoria.md` com o risco de dado pessoal sem prazo de retenção |
 | 1.26 | 2026-12-08 | Integração entre sistemas e controles obrigatórios (migrações 030 a 033) promovidos para a demo depois do teste na homologação; carga `demo_integracao_obrigatorios.sql` aplicada; teste como visitante (só leitura) aprovado; limitações da trilha formalizadas como risco aceito RA-03 (ficha na seção 7.3); referências a produtos de mercado retiradas dos textos públicos |
 | 1.25 | 2026-12-08 | Teste na homologação: migrações 032 (UPDATE sem WHERE recusado pelo Supabase) e 033 (mensagem da trava em linguagem de usuário); veredito calculado mostra o bloqueio por controle obrigatório; limitações da trilha registradas na seção 7 (SQL Editor como `postgres`, cargas com `act_as`, tentativas recusadas não ficam na trilha) |

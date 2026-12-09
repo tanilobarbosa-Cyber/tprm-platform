@@ -43,7 +43,9 @@ Hoje isso não é problema, porque **todos os dados são sintéticos** (`@exampl
 - **Hoje não há prazo.** A trilha é append-only e nada a apaga, nem por rotina. No Supabase Free, o limite prático é o espaço do banco (500 MB).
 - O `access_log` também não tem prazo.
 
-## 5. O que falta (registrado no ROADMAP, I2b)
+## 5. O que falta (risco aceito RA-04, SPEC 7.4; correção no ROADMAP)
+
+> **Enquanto o RA-04 estiver aberto, é proibido usar a plataforma com dado pessoal real.**
 
 | Lacuna | Por que importa | Proposta |
 |---|---|---|
