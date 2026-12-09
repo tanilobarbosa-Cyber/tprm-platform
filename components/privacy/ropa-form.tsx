@@ -1,26 +1,29 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { CircleAlert } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
-import { DATA_CATEGORIES, DATA_SUBJECTS, LEGAL_BASES, ROPA_STATUS } from "@/lib/privacy/ropa";
+import {
+  CHILDREN_HINT,
+  DATA_CATEGORIES,
+  DATA_SUBJECTS,
+  LEGAL_BASES,
+  LEGAL_BASIS_HINTS,
+  ROPA_STATUS,
+  type RopaFormState,
+  type RopaValues,
+} from "@/lib/privacy/ropa";
 
-export type RopaValues = {
-  name: string;
-  purpose: string;
-  legal_basis: string;
-  area_id: string;
-  data_subjects: string[];
-  data_categories: string[];
-  retention: string;
-  international_transfer: boolean;
-  transfer_countries: string | null;
-  security_measures: string | null;
-  status: string;
-};
+const SENSITIVE = ["saude", "biometria", "outros_sensiveis"];
 
 /**
- * One form for create and edit (analyst and Encarregado only). Plain HTML, no client JS:
- * the LGPD rules (sensitive data, transfer, lists) are checked again by the database guard.
+ * One form for create and edit (analyst and Encarregado only). When the database refuses, the
+ * action returns the typed values and the error, so the form comes back filled in. The hints are
+ * guidance; the LGPD rules that can be checked objectively are enforced by the database guard.
  */
 export function RopaForm({
   action,
@@ -28,14 +31,41 @@ export function RopaForm({
   values,
   submitLabel,
 }: {
-  action: (fd: FormData) => Promise<void>;
+  action: (state: RopaFormState, fd: FormData) => Promise<RopaFormState>;
   areas: { id: string; name: string }[];
   values?: RopaValues;
   submitLabel: string;
 }) {
-  const v = values;
+  const [state, formAction, pending] = useActionState(action, {});
+  const v = state.values ?? values;
+  const editing = !!values;
+  // key forces the uncontrolled fields to take the returned values after a refusal.
+  const key = state.values ? JSON.stringify(state.values) : "initial";
   return (
-    <form action={action} className="space-y-5">
+    <form action={formAction} className="space-y-5" key={key}>
+      {state.error && (
+        <Alert variant="destructive" role="alert">
+          <CircleAlert aria-hidden="true" />
+          <span>Não salvo: {state.error.slice(0, 300)}</span>
+        </Alert>
+      )}
+      <Fields v={v} areas={areas} editing={editing} />
+      <Button type="submit" disabled={pending}>{pending ? "Salvando..." : submitLabel}</Button>
+    </form>
+  );
+}
+
+function Fields({ v, areas, editing }: { v?: RopaValues; areas: { id: string; name: string }[]; editing: boolean }) {
+  const [basis, setBasis] = useState(v?.legal_basis ?? "");
+  const [categories, setCategories] = useState<string[]>(v?.data_categories ?? []);
+  const [subjects, setSubjects] = useState<string[]>(v?.data_subjects ?? []);
+  const sensitive = categories.some((c) => SENSITIVE.includes(c));
+  const children = subjects.includes("criancas");
+  const toggle = (list: string[], k: string, on: boolean) => (on ? [...list, k] : list.filter((x) => x !== k));
+  const hint = basis in LEGAL_BASIS_HINTS ? LEGAL_BASIS_HINTS[basis as keyof typeof LEGAL_BASES] : null;
+
+  return (
+    <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="name">Nome da operação</Label>
@@ -44,16 +74,18 @@ export function RopaForm({
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="purpose">Finalidade</Label>
           <Textarea id="purpose" name="purpose" required minLength={10} maxLength={2000} defaultValue={v?.purpose}
-            placeholder="Para que o dado é usado, de forma específica e explícita." />
+            placeholder="Para que o dado é usado, de forma específica e explícita. Se a base for obrigação legal, cite a norma." />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="legal_basis">Base legal</Label>
-          <Select id="legal_basis" name="legal_basis" required defaultValue={v?.legal_basis ?? ""}>
+          <Select id="legal_basis" name="legal_basis" required value={basis} onChange={(e) => setBasis(e.target.value)}
+            aria-describedby="legal_basis_hint">
             <option value="" disabled>Escolha</option>
             {Object.entries(LEGAL_BASES).map(([k, label]) => (
               <option key={k} value={k}>{label}</option>
             ))}
           </Select>
+          {hint && <p id="legal_basis_hint" className="text-xs text-muted-foreground">{hint}</p>}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="area_id">Área responsável</Label>
@@ -71,11 +103,13 @@ export function RopaForm({
         <div className="grid gap-1.5 sm:grid-cols-2">
           {Object.entries(DATA_SUBJECTS).map(([k, label]) => (
             <label key={k} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="data_subjects" value={k} defaultChecked={v?.data_subjects.includes(k)} className="size-4" />
+              <input type="checkbox" name="data_subjects" value={k} checked={subjects.includes(k)}
+                onChange={(e) => setSubjects(toggle(subjects, k, e.target.checked))} className="size-4" />
               {label}
             </label>
           ))}
         </div>
+        {children && <p className="text-xs text-muted-foreground">{CHILDREN_HINT}</p>}
       </fieldset>
 
       <fieldset className="space-y-2">
@@ -86,11 +120,17 @@ export function RopaForm({
         <div className="grid gap-1.5 sm:grid-cols-2">
           {Object.entries(DATA_CATEGORIES).map(([k, label]) => (
             <label key={k} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="data_categories" value={k} defaultChecked={v?.data_categories.includes(k)} className="size-4" />
+              <input type="checkbox" name="data_categories" value={k} checked={categories.includes(k)}
+                onChange={(e) => setCategories(toggle(categories, k, e.target.checked))} className="size-4" />
               {label}
             </label>
           ))}
         </div>
+        {sensitive && (
+          <p className="text-xs text-muted-foreground">
+            Dado sensível (art. 11): não aceita execução de contrato, legítimo interesse nem proteção do crédito.
+          </p>
+        )}
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -113,10 +153,10 @@ export function RopaForm({
           <Textarea id="security_measures" name="security_measures" maxLength={2000} defaultValue={v?.security_measures ?? ""}
             placeholder="Ex.: acesso por perfil com MFA, criptografia em repouso, trilha de auditoria." />
         </div>
-        {v && (
+        {editing && (
           <div className="space-y-1.5">
             <Label htmlFor="status">Status</Label>
-            <Select id="status" name="status" defaultValue={v.status}>
+            <Select id="status" name="status" defaultValue={v?.status ?? "ativa"}>
               {Object.entries(ROPA_STATUS).map(([k, label]) => (
                 <option key={k} value={k}>{label}</option>
               ))}
@@ -124,8 +164,6 @@ export function RopaForm({
           </div>
         )}
       </div>
-
-      <Button type="submit">{submitLabel}</Button>
-    </form>
+    </>
   );
 }

@@ -72,6 +72,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 
 ## 4. Matriz de Privacidade (ROPA e RIPD)
 
+As bases legais aceitas e o porquê de cada regra estão em [`lgpd-bases-legais.md`](lgpd-bases-legais.md).
+
 **Aplicado:** as linhas do ROPA valem no banco desde a migração 036 (RLS de `processing_activities` e `processing_activity_vendors`, funções `can_edit_ropa()` e `can_read_ropa_all()`), com o teste `supabase/tests/036_ropa_minimo_test.sql`. As linhas do RIPD continuam proposta até o passo 4.
 
 O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce **fechado**: só quem cuida da privacidade lê o inventário completo.

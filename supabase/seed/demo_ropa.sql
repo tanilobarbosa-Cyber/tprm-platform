@@ -47,7 +47,7 @@ from (values
    'Até a retirada do consentimento ou 2 anos sem interação (prazo fictício)', true, 'Estados Unidos (ferramenta de envio fictícia)',
    'Descadastro em um clique; registro do aceite com data e origem.', 'ativa'),
   ('Controle de acesso físico (fictício)',
-   'Identificar quem entra no prédio com digital, para segurança das pessoas e prevenção de fraude na identificação.',
+   'Autenticar, no sistema eletrônico de controle de acesso, quem entra no prédio com digital, para evitar fraude na identificação e proteger as pessoas.',
    'prevencao_fraude', 'Facilities', '{colaboradores,visitantes}', '{identificacao,biometria}',
    '6 meses para registros de entrada; digital apagada no desligamento (prazo fictício)', false, null,
    'Template biométrico, não a imagem; servidor isolado com acesso restrito.', 'ativa'),

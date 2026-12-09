@@ -239,6 +239,7 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 - [`SPEC.md`](SPEC.md): escopo, papéis, critérios de risco, controles de segurança e riscos aceitos.
 - [`ROADMAP.md`](ROADMAP.md): incrementos entregues e próximos (privacidade, KPIs e KRIs, IA de apoio, contratação, offboarding).
 - [`docs/rbac.md`](docs/rbac.md): papéis e matriz papel × ação (o que cada papel lê e grava, e onde o banco aplica).
+- [`docs/lgpd-bases-legais.md`](docs/lgpd-bases-legais.md): bases legais do ROPA (arts. 7º e 11), o que o banco barra e casos revisados (plano de saúde, folha, biometria, crianças).
 - [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md): o que a trilha de auditoria guarda, quem lê, dados pessoais copiados e o que falta (retenção e minimização).
 - [`docs/propostas/`](docs/propostas/): análises e propostas antes de implementar, como o [NIST Privacy Framework 1.1 como espinha do módulo de Privacidade](docs/propostas/modulo-privacidade-nist-pf11.md).
 
