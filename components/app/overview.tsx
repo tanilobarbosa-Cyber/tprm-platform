@@ -78,7 +78,7 @@ const riskNow: Item[] = [
   { text: "Apetite por categoria, proposto pelo CISO e aprovado pelo comitê", href: "/painel/riscos/apetite" },
   { text: "Carta de aceite congelada com hash SHA-256", href: "/painel/riscos/aceites" },
 ];
-const riskNext = ["Fila de candidatos a risco (aceitar, fundir ou descartar)", "Risco sem fornecedor, com dono", "Indicadores (KPIs e KRIs)"];
+const riskNext = ["Fila de candidatos a risco (aceitar, fundir ou descartar)", "Risco sem fornecedor, com dono", "Indicadores de TPRM e do núcleo de riscos (KPIs e KRIs)"];
 
 const privacyNow: Item[] = [
   { text: "Tiering pelo tipo de dado: nenhum, pessoal comum ou sensível e de crianças", href: "/painel/fornecedores" },
@@ -88,7 +88,7 @@ const privacyNow: Item[] = [
   { text: "Riscos da categoria privacidade, vindos do TPRM, no mesmo registro", href: "/painel/riscos" },
   { text: "Papel do fornecedor no tratamento: operador, suboperador, controlador", href: "/painel/fornecedores" },
   { text: "Inventário de tratamento (ROPA), fechado por padrão, com fornecedores ligados", href: "/painel/privacidade/ropa" },
-  { text: "Triagem de RIPD com parecer do Encarregado; alto risco vira risco no registro", href: "/painel/privacidade/ripd" },
+  { text: "Triagem de RIPD com parecer do Encarregado; alto risco vira risco no registro", href: "/painel/privacidade/ripd" },  { text: "10 indicadores de Privacidade com meta, faixa e CSV dos números", href: "/painel/indicadores" },
 ];
 const privacyNext = [
   "RIPD completo (medidas, plano e revisão)",

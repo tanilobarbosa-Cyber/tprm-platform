@@ -108,6 +108,8 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 
 CISO e comitê veem só números agregados: a lista revela onde estão os dados sensíveis, e eles não leem o ROPA. O dono de risco vê números e lista só das áreas que vê (`in_my_areas`, `can_see_vendor`, `can_see_risk`). Teste: `supabase/tests/043_indicadores_privacidade_test.sql`.
 
+Na tela (`/painel/indicadores`), o link "Ver itens" e a lista em `/painel/indicadores/[code]` só aparecem para os papéis de `INDICATOR_DETAIL_READERS` (`lib/indicators/privacy.ts`); o teste `tests/rbac.test.mjs` compara essa lista com a da função SQL. A tela só esconde: quem barra é o banco. O CSV (`/painel/indicadores/csv`) exporta só os números, nunca a lista, e exige sessão com MFA.
+
 Decisões de Tanilo (09/12/2026):
 - **admin lê o ROPA completo, só leitura**, para dar suporte. Não cria nem edita operação de tratamento.
 - **CISO não lê o ROPA completo:** vê o RIPD e os riscos de privacidade, que é o que ele decide.

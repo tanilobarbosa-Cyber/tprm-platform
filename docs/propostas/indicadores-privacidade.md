@@ -1,6 +1,6 @@
 # Proposta: indicadores de Privacidade, TPRM e Riscos (passo 7 do I2b)
 
-Status: **aprovada por Tanilo em 09/12/2026 (versão 3).** Parte 1 feita: os 10 de Privacidade na migração 043 (funções, metas e foto diária), com teste em `supabase/tests/043_indicadores_privacidade_test.sql`. Faltam a tela, TPRM e Riscos (núcleo).
+Status: **aprovada por Tanilo em 09/12/2026 (versão 3).** Parte 1 feita: os 10 de Privacidade na migração 043 (funções, metas e foto diária), com teste em `supabase/tests/043_indicadores_privacidade_test.sql`. Parte 2 feita: a tela `/painel/indicadores`, com detalhe e CSV. Faltam TPRM e Riscos (núcleo).
 Base: esquema do repositório até a migração 042, lido em 09/12/2026. Só dados sintéticos.
 
 > **O que mudou da versão 1 para a 2 (pedido do Tanilo, 09/12/2026):** cada indicador virou uma ficha no formato da ISO/IEC 27004 e da NIST SP 800-55 (objetivo, tipo, fórmula, meta, frequência, responsáveis, fonte e formato); cada um foi mapeado para as normas de indicadores, risco, privacidade e terceiros da seção 3; os indicadores foram separados em **Privacidade**, **TPRM** e **Governança comum**; entraram indicadores de TPRM e de governança que dá para calcular com as tabelas de hoje. A numeração mudou (equivalência na seção 8).
@@ -452,7 +452,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 ## 9. Sequência sugerida depois da aprovação (um passo por vez)
 
 1. ~~Migração com as funções de valor e detalhe, a tabela de metas e a de fotos diárias, mais os testes SQL por papel. Começar pelos 10 de Privacidade.~~ Feito na 043.
-2. Seção "Privacidade" no painel (`/painel/indicadores`), com exportação CSV.
+2. ~~Seção "Privacidade" no painel (`/painel/indicadores`), com exportação CSV.~~ Feito em 09/12/2026 (tela, detalhe e CSV dos números).
 3. TPRM e Riscos (núcleo) no mesmo painel (alimentam o I4); RISK-07 só depois das tabelas de vínculo risco × controle e de teste de controle.
 4. Carga sintética na demo que acende cada faixa e roteiro de teste.
 5. Fase 2 do PRIV-01, retenção estruturada e RIPD completo.

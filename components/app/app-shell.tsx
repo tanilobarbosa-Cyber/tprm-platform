@@ -39,7 +39,7 @@ const groups: NavGroup[] = [
   {
     items: [
       { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
-      { href: "#indicadores", label: "Indicadores", icon: BarChart3, ready: false },
+      { href: "/painel/indicadores", label: "Indicadores", icon: BarChart3, ready: true },
     ],
   },
   {

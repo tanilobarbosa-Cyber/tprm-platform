@@ -239,6 +239,7 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 - [`SPEC.md`](SPEC.md): escopo, papéis, critérios de risco, controles de segurança e riscos aceitos.
 - [`ROADMAP.md`](ROADMAP.md): incrementos entregues e próximos (privacidade, KPIs e KRIs, IA de apoio, contratação, offboarding).
 - [`docs/rbac.md`](docs/rbac.md): papéis e matriz papel × ação (o que cada papel lê e grava, e onde o banco aplica).
+- [`docs/ux-iso-9241.md`](docs/ux-iso-9241.md): princípios de usabilidade da série ISO 9241 que cada tela segue (citados só pelo número).
 - [`docs/lgpd-bases-legais.md`](docs/lgpd-bases-legais.md): bases legais do ROPA (arts. 7º e 11), o que o banco barra e casos revisados (plano de saúde, folha, biometria, crianças).
 - [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md): o que a trilha de auditoria guarda, quem lê, dados pessoais copiados e o que falta (retenção e minimização).
 - [`docs/publicacao-segura.md`](docs/publicacao-segura.md): checklist antes de cada commit, PR, print, vídeo ou post no LinkedIn (dados sintéticos, segredos, URLs de homologação, empregador).
