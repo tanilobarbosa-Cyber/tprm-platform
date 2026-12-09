@@ -32,6 +32,8 @@ export function friendlyDbError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
   const ours = [
     "Justificativa obrigatória",
+    "Papel no tratamento",
+    "Somente analista, admin ou Encarregado",
     "Validação exige",
     "Escreva o parecer",
     "Segregação de funções",

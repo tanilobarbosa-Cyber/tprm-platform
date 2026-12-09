@@ -50,6 +50,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Triar solicitação | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
 | Cadastrar, editar e classificar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
 | Excluir fornecedor | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
+| Definir o papel do fornecedor no tratamento | ✅ | ✅ | — | — | — | ✅ | — | — | `set_vendor_privacy_role` (migração 035); o Encarregado não ganha UPDATE em `vendors` |
 | Dar acesso ao portal (contatos) | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
 | Montar questionário e enviar avaliação | ✅ | ✅ | — | — | — | — | — | — | `create_questionnaire`, `send_assessment` |
 | Responder questionário e enviar evidência | — | — | — | — | — | — | — | 👤 | `vendor_assessment_*`, `can_upload_evidence()` |

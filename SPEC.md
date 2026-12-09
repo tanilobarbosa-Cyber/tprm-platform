@@ -22,7 +22,7 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 | `risk_owner` | Pessoa fictícia de negócio | Dono de fornecedor e de risco; assina sempre o aceite dos próprios riscos. Nunca é analista nem admin |
 | `ciso` | CISO fictício | Assina aceite de risco alto; propõe o apetite de risco |
 | `committee` | Comitê ou diretoria fictícios | Assina aceite crítico, de fornecedor crítico ou acima do apetite; aprova o apetite |
-| `dpo` (migração 034) | Encarregado fictício (art. 41 LGPD) | Por enquanto só lê o programa, como o dono de risco (MFA obrigatório); não decide aceite nem apetite. Vai ser quem escreve e lê o ROPA e a triagem de RIPD (I2b), com RLS própria |
+| `dpo` (migração 034) | Encarregado fictício (art. 41 LGPD) | Lê o programa como o dono de risco (MFA obrigatório) e define o papel do fornecedor no tratamento (migração 035); não decide aceite nem apetite. Vai ser quem escreve e lê o ROPA e a triagem de RIPD (I2b), com RLS própria |
 | `visitante` (demo por convite, migração 027) | Pessoa convidada pelo admin | Só leitura de tudo que um membro lê, no **projeto de demo separado** (só seeds sintéticos). Convite de uso único, acesso de no máximo 30 dias, MFA obrigatório, cada sessão registrada em `access_log`. Não escreve em nenhuma tabela (trigger em todas) e não vê o nome de outros visitantes. Sem acesso anônimo |
 
 > **Em revisão (09/12/2026):** a matriz papel × ação está em [`docs/rbac.md`](docs/rbac.md), em rascunho para aprovação, com o estado de hoje lido do banco e a proposta para ROPA e RIPD. Até a aprovação, a regra continua a das políticas RLS e funções descritas lá.
@@ -52,6 +52,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 |---|---|
 | `profiles` | `user_id`, `role` (`admin`/`analyst`), `display_name` |
 | `vendors` | `name`, `synthetic_tax_id`, `service_category`, `tier`, `status` (`draft`/`in_assessment`/`in_review`/`approved`), `next_review_at`, `is_critical`, `critical_confirmed_by`, `critical_justification`, `exit_plan` (jsonb), `executive_owner`, `is_demo` |
+| `vendors` (papel no tratamento, migração 035) | `privacy_role` (`nao_trata`/`operador`/`suboperador`/`controlador`/`controlador_conjunto`, nulo = não classificado), `privacy_role_parent_id` (operador que contratou o suboperador), `privacy_role_note` (motivo, obrigatório ao mudar um papel já definido), `privacy_role_by`, `privacy_role_at`. Regras no banco: coerência com o tipo de dado do tiering; suboperador aponta para outro fornecedor operador; operador com suboperadores ligados não deixa de ser operador. Analista, admin e Encarregado definem pela função `set_vendor_privacy_role` |
 | `tiering_answers` | `vendor_id`, `data_type`, `access_level`, `criticality`, `volume`, `computed_tier` |
 | `frameworks` | `name`, `version`, `kind` (`norma`/`regulacao`/`boa_pratica`), `jurisdiction`, `sector`, `is_active` |
 | `framework_requirements` | `framework_id`, `ref_id` (ex.: `A.5.19`, `GV.SC-05`, `Art. 46`), `short_title` (texto próprio) |
@@ -376,6 +377,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.31 | 2026-12-09 | Papel do fornecedor no tratamento (migração 035): operador, suboperador (ligado ao operador), controlador independente ou conjunto, "não trata"; coerência com o tiering, motivo obrigatório ao mudar, Encarregado define pela função sem UPDATE na tabela |
 | 1.30 | 2026-12-09 | Matriz de RBAC em rascunho (`docs/rbac.md`): estado atual por papel e ação, proposta de acesso fechado para ROPA e RIPD |
 | 1.29 | 2026-12-09 | Encarregado (`dpo`) não vê mais links de ação de analista (questionário, contatos do portal); banco já recusava, agora com teste B4. Revisão de RBAC registrada como pendência |
 | 1.28 | 2026-12-09 | Risco aceito RA-04 (dado pessoal na trilha sem minimização nem retenção), com ficha na seção 7.4 e condição: proibido uso com dado real até a correção |

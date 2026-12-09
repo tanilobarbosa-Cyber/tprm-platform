@@ -280,6 +280,15 @@ export const REG_FLAGS = {
   nuvem_relevante: "Serviço relevante de processamento, armazenamento ou nuvem",
 } as const;
 
+/** Papel do fornecedor no tratamento de dados pessoais (LGPD art. 5º; migração 035). */
+export const PRIVACY_ROLES = {
+  nao_trata: { label: "Não trata dado pessoal", hint: "O fornecedor não recebe nem acessa dado pessoal da empresa." },
+  operador: { label: "Operador", hint: "Trata em nome da empresa, que decide a finalidade (LGPD art. 5º VII)." },
+  suboperador: { label: "Suboperador", hint: "Contratado por um operador da empresa para fazer parte do tratamento." },
+  controlador: { label: "Controlador independente", hint: "Recebe o dado e decide a finalidade por conta própria." },
+  controlador_conjunto: { label: "Controlador conjunto", hint: "Decide a finalidade junto com a empresa." },
+} as const;
+
 export const REG_FLAG_SHORT: Record<string, string> = {
   cartao: "dados de cartão",
   ot: "rede de operação (OT)",

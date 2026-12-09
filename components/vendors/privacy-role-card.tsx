@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select, Textarea } from "@/components/ui/field";
+import { PRIVACY_ROLES } from "@/lib/vendors/labels";
+
+type Ref = { id: string; name: string };
+
+/**
+ * Papel do fornecedor no tratamento (migração 035). Every member reads it; analyst, admin and
+ * Encarregado edit it (docs/rbac.md). The database repeats every rule, so hiding the form is only UX.
+ */
+export function PrivacyRoleCard({
+  action,
+  role,
+  parent,
+  note,
+  setAt,
+  dataType,
+  suboperators,
+  operators,
+  canEdit,
+}: {
+  action: (fd: FormData) => Promise<void>;
+  role: keyof typeof PRIVACY_ROLES | null;
+  parent: Ref | null;
+  note: string | null;
+  setAt: string | null;
+  dataType: string | null;
+  suboperators: Ref[];
+  operators: Ref[];
+  canEdit: boolean;
+}) {
+  const current = role ? PRIVACY_ROLES[role] : null;
+  return (
+    <Card id="tratamento" className="scroll-mt-6 p-5">
+      <h2 className="font-semibold">Papel no tratamento de dados pessoais</h2>
+      {current ? (
+        <div className="mt-3 space-y-1 text-sm">
+          <p>
+            <strong>{current.label}</strong>
+            {parent && (
+              <>
+                {" "}de{" "}
+                <Link href={`/painel/fornecedores/${parent.id}#tratamento`} className="font-medium text-primary hover:underline">
+                  {parent.name}
+                </Link>
+              </>
+            )}
+          </p>
+          <p className="text-muted-foreground">{current.hint}</p>
+          {setAt && <p className="text-xs text-muted-foreground">Definido em {new Date(setAt).toLocaleDateString("pt-BR")}{note ? ` · motivo: ${note}` : ""}</p>}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-muted-foreground">
+          Ainda não classificado. {dataType && dataType !== "nenhum" ? "O tiering diz que o fornecedor trata dado pessoal." : ""}
+        </p>
+      )}
+      {suboperators.length > 0 && (
+        <div className="mt-3 text-sm">
+          <p className="font-medium">Suboperadores cadastrados</p>
+          <ul className="mt-1 list-inside list-disc text-muted-foreground">
+            {suboperators.map((s) => (
+              <li key={s.id}>
+                <Link href={`/painel/fornecedores/${s.id}#tratamento`} className="text-primary hover:underline">{s.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {canEdit && (
+        <form action={action} className="mt-4 space-y-3 border-t pt-4">
+          <div className="space-y-2">
+            <Label htmlFor="privacy_role">Papel</Label>
+            <Select id="privacy_role" name="privacy_role" defaultValue={role ?? ""}>
+              <option value="">Não classificado</option>
+              {Object.entries(PRIVACY_ROLES).map(([k, v]) => (
+                <option key={k} value={k}>{v.label}</option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="privacy_role_parent_id">Operador que contratou (só para suboperador)</Label>
+            <Select id="privacy_role_parent_id" name="privacy_role_parent_id" defaultValue={parent?.id ?? ""}>
+              <option value="">Nenhum</option>
+              {operators.map((o) => (
+                <option key={o.id} value={o.id}>{o.name}</option>
+              ))}
+            </Select>
+            {operators.length === 0 && (
+              <p className="text-xs text-muted-foreground">Nenhum outro fornecedor está cadastrado como operador ainda.</p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="privacy_role_note">Motivo (obrigatório ao mudar um papel já definido)</Label>
+            <Textarea id="privacy_role_note" name="privacy_role_note" maxLength={1000} placeholder="Ex.: cláusula 4 do contrato sintético define o fornecedor como operador" />
+          </div>
+          <Button type="submit" variant="outline">Salvar papel</Button>
+        </form>
+      )}
+    </Card>
+  );
+}

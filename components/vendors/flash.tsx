@@ -5,6 +5,7 @@ const OK: Record<string, string> = {
   criado: "Fornecedor cadastrado. O tier foi calculado pelo banco.",
   salvo: "Alterações salvas e registradas na trilha de auditoria.",
   criticidade: "Criticidade atualizada e registrada na auditoria.",
+  papel_tratamento: "Papel no tratamento salvo e registrado na trilha de auditoria.",
   risco: "Risco registrado.",
   apetite_proposto: "Proposta de apetite enviada ao comitê. Ela só vale depois da aprovação.",
   apetite_decidido: "Decisão do comitê registrada na trilha de auditoria.",
