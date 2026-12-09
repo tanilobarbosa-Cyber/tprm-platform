@@ -13,3 +13,11 @@ export const VENDOR_CONTACT_READERS = ["admin", "analyst", "dpo"] as const;
 
 export const canReadVendorContacts = (role: string | null | undefined) =>
   !!role && (VENDOR_CONTACT_READERS as readonly string[]).includes(role);
+
+/**
+ * Menu de Configuração (Biblioteca, Modelos de questionário, Áreas e pessoas). Revisão de papéis
+ * de 09/12/2026: o dono de risco só lia essas telas (o banco já recusa gravar) e elas não fazem
+ * parte do trabalho dele, então saem do menu. CISO e comitê ficam: decidem controles obrigatórios
+ * na Biblioteca. Só menu: a página continua aberta para leitura e o RLS decide o resto.
+ */
+export const CONFIG_MENU_ROLES = ["admin", "analyst", "ciso", "committee", "dpo", "visitante"] as const;

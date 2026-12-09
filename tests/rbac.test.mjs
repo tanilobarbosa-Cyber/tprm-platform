@@ -36,3 +36,9 @@ test("039: a migração tira da leitura direta as colunas de contato", () => {
   assert.match(sql, /table_name = 'assessments'\s+and column_name not in \('contact_name', 'contact_email', 'token_hash'\)/);
   assert.match(sql, /public\.can_read_vendor_contacts\(\) and a\.id = any\(p_ids\)/);
 });
+
+test("menu de Configuração: o dono de risco não vê; CISO e comitê veem (controles obrigatórios)", async () => {
+  const { CONFIG_MENU_ROLES } = await import("../lib/rbac.ts");
+  assert.ok(!CONFIG_MENU_ROLES.includes("risk_owner"));
+  for (const r of ["admin", "analyst", "ciso", "committee", "dpo"]) assert.ok(CONFIG_MENU_ROLES.includes(r), r);
+});

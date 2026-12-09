@@ -380,6 +380,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.43 | 2026-12-09 | Revisão de papéis: Biblioteca, Modelos de questionário e Áreas e pessoas saem do menu do dono de risco, com aviso de somente leitura para quem chega por link |
 | 1.42 | 2026-12-09 | Regra de RBAC: coluna nova em `vendors` ou `assessments` exige decisão explícita de leitura, com checklist (`docs/rbac.md`, seção 7); modelo de PR no repositório |
 | 1.41 | 2026-12-09 | RBAC, passo 5 (migração 039): contato da avaliação e e-mail de contato do cadastro saem da leitura direta (privilégio de coluna) e só são lidos por funções, por analista, admin e Encarregado |
 | 1.40 | 2026-12-09 | RBAC, passo 5 (migração 038): contatos do portal do fornecedor lidos só por analista, admin e Encarregado; início de `lib/rbac.ts` com teste que compara a lista da tela com a função do banco |

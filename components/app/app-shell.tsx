@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
+import { CONFIG_MENU_ROLES } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean; adminOnly?: boolean; roles?: readonly string[] };
@@ -70,9 +71,9 @@ const groups: NavGroup[] = [
   {
     title: "Configuração",
     items: [
-      { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true },
-      { href: "/painel/questionarios", label: "Modelos de questionário", icon: ListChecks, ready: true },
-      { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true },
+      { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true, roles: CONFIG_MENU_ROLES },
+      { href: "/painel/questionarios", label: "Modelos de questionário", icon: ListChecks, ready: true, roles: CONFIG_MENU_ROLES },
+      { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true, roles: CONFIG_MENU_ROLES },
       { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true, adminOnly: true },
     ],
   },
@@ -133,7 +134,7 @@ export function AppShell({
 }) {
   // Menu only: the page and list_visitors() refuse anyone but the admin anyway.
   // Pages pass the label ("Encarregado (DPO)"); accept the raw key ("dpo") too, so a page that
-  // forgets the label does not hide menu items. Items with "roles" (ROPA) are menu only:
+  // forgets the label does not hide menu items. Items with "roles" (ROPA, RIPD, Configuração) are menu only:
   // the page and RLS refuse the other roles anyway.
   const roleKey = user.role in ROLE_LABEL ? user.role : Object.keys(ROLE_LABEL).find((k) => ROLE_LABEL[k] === user.role);
   const isAdmin = roleKey === "admin";

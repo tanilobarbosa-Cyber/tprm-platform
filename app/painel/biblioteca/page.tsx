@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/app/read-only-notice";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -110,6 +111,7 @@ export default async function BibliotecaPage({
           </Link>
         </div>
 
+        <ReadOnlyNotice role={role} />
         {sp.sec !== "obrigatorios" && <FlashMessage erro={sp.erro} ok={sp.ok} />}
 
         <Card id="setor" className="grid gap-4 p-5 lg:grid-cols-[1fr_22rem]">

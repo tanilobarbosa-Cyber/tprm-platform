@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/app/read-only-notice";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -90,6 +91,7 @@ export default async function QuestionariosPage({
           </p>
         </div>
 
+        <ReadOnlyNotice role={role} />
         <FlashMessage erro={one("erro")} ok={one("ok")} />
 
         <Card className="p-5">
