@@ -263,7 +263,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Supabase Free sem backup e pausa após 7 dias sem uso | Script de seed recria tudo; export semanal manual do banco; demo não depende de banco ativo (dados estáticos de fallback) |
 | Região Supabase `us-east-1` | Ok para dados sintéticos; para dado real seria `sa-east-1` e análise de transferência internacional (LGPD art. 33) |
 | Sem proteção de branch no repositório privado (GitHub Free) | Trabalho em branch + PR; ativar ruleset quando o repositório ficar público |
-| Senha do banco e códigos de recuperação em .txt no OneDrive | Mover para gerenciador de senhas antes de publicar o repositório |
+| Segredos de administração (senha do banco, códigos de recuperação) fora de cofre | **Fechado em 09/12/2026:** guardados só em gerenciador de senhas; arquivo antigo apagado e senha do `postgres` trocada nos dois projetos Supabase (homologação e demo) em 09/12/2026. Nada no app, no CI ou nos scripts usa essa senha (o app fala com o banco só pela chave pública + RLS). Regra de publicação: documentação pública não diz onde ficam segredos pessoais ([`docs/publicacao-segura.md`](docs/publicacao-segura.md)) |
 | Vercel Hobby é para uso não comercial | Uso como portfólio pessoal, sem cobrança |
 | Resposta do "enviar código" revela se o e-mail é contato cadastrado (403 x 200) | Risco residual aceito: impacto baixo, rate limit do Supabase; tentativas recusadas ficam no log do Auth |
 | Arquivo enviado mas não registrado (ex.: tipo inválido) fica no bucket, inacessível pelo app | Risco aceito; limpeza manual pelo admin no Storage |
@@ -402,6 +402,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.48 | 2026-12-09 | Varredura de exposição do repositório público: risco de segredos fora de cofre fechado, CNPJ sintético do seed com dígito inválido e checklist de publicação segura em [`docs/publicacao-segura.md`](docs/publicacao-segura.md) |
 | 1.47 | 2026-12-09 | Gestor com várias áreas (migração 042): o dono de risco vê a área em que está lotado e todas as que gere (fornecedores, ROPA e triagem de RIPD); a responsabilidade continua com um único dono por fornecedor e por risco; troca de gestor só pelo admin, com motivo na trilha; revisão periódica de acessos inclui o gestor de cada área (`docs/rbac.md`, seção 8); risco aceito RA-05 (falta papel só leitura por área, seção 7.5) |
 | 1.46 | 2026-12-09 | Offboarding (migração 041): fornecedor só é encerrado sem risco aberto ou em tratamento, e ativo passa por "Em offboarding"; nova ação "Encerrar risco" (analista e admin) com motivo e, em offboarding, evidência, registrados no risco e na trilha |
 | 1.45 | 2026-12-09 | Menu: grupo sem itens para o papel some com o título (CONFIGURAÇÃO vazio para o dono de risco) |

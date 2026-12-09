@@ -1,6 +1,7 @@
 -- =====================================================================
 -- TPRM Platform - DEMO SEED (I1). 100% FICTITIOUS DATA.
--- Company names are invented; CNPJs are fictitious; e-mails use the
+-- Company names are invented; CNPJs are fictitious with an INVALID check
+-- digit on purpose (so they can never match a real company); e-mails use the
 -- reserved example.com domain. Run in Supabase > SQL Editor after
 -- migration 002. To remove: Fornecedores > 'Limpar dados de demo' (admin),
 -- or: select public.purge_demo_data(); as admin.
@@ -34,7 +35,7 @@ insert into public.vendors (name, synthetic_tax_id, service_category, solution_t
   ('Rô Marketing S.A.', '00.016.000/0001-12', 'Software on-premise', 'on_premise', 'Gerência de RH (fictícia)', 'contato.17@example.com', 'em_offboarding', 'sensivel', 'logico', 'baixa', 'baixo', false, false, false, false, false, false, false, null, null, null, true, now() - interval '11 months' - interval '27 days'),
   ('Sigma Call Center Ltda', '00.017.000/0001-19', 'SaaS', 'saas', 'Marketing (fictícia)', 'contato.18@example.com', 'em_offboarding', 'sensivel', 'nenhum', 'baixa', 'alto', false, false, false, false, true, false, false, null, null, null, true, now() - interval '4 months' - interval '10 days'),
   ('Tau Transportes S.A.', '00.018.000/0001-26', 'SaaS', 'saas', 'Gerência de RH (fictícia)', 'contato.19@example.com', 'planejado', 'pessoal', 'dados', 'alta', 'baixo', true, false, false, false, false, false, false, null, null, null, true, now() - interval '3 months' - interval '19 days'),
-  ('Ípsilon Treinamentos Ltda', '00.019.000/0001-33', 'Software on-premise', 'on_premise', 'Marketing (fictícia)', 'contato.20@example.com', 'em_due_diligence', 'pessoal', 'nenhum', 'baixa', 'medio', false, true, true, false, false, false, false, null, null, null, true, now() - interval '10 months' - interval '12 days'),
+  ('Ípsilon Treinamentos Ltda', '00.019.000/0001-30', 'Software on-premise', 'on_premise', 'Marketing (fictícia)', 'contato.20@example.com', 'em_due_diligence', 'pessoal', 'nenhum', 'baixa', 'medio', false, true, true, false, false, false, false, null, null, null, true, now() - interval '10 months' - interval '12 days'),
   ('Fi Cobrança Ltda', '00.020.000/0001-40', 'Troca de arquivos', 'arquivo', 'Marketing (fictícia)', 'contato.21@example.com', 'em_contratacao', 'pessoal', 'dados', 'baixa', 'medio', false, false, true, false, false, false, false, null, null, null, true, now() - interval '9 months' - interval '10 days'),
   ('Qui Saúde Ocupacional S.A.', '00.021.000/0001-47', 'Solução de IA', 'ia', 'Compras (fictícia)', 'contato.22@example.com', 'ativo', 'pessoal', 'dados', 'media', 'baixo', false, true, true, false, false, false, false, null, null, null, true, now() - interval '9 months' - interval '17 days'),
   ('Psi Impressão Ltda', '00.022.000/0001-54', 'Add-on', 'addon', 'Facilities (fictícia)', 'contato.23@example.com', 'ativo', 'nenhum', 'dados', 'alta', 'medio', true, false, false, false, false, false, false, null, null, null, true, now() - interval '7 months' - interval '25 days'),
