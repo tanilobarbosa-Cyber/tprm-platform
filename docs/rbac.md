@@ -85,9 +85,9 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Ver o RIPD | ✅ leitura | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
 | Aceitar risco de privacidade | mesma alçada dos riscos de hoje (dono → CISO → comitê); o Encarregado dá parecer, não assina | | | | | | | |
 
-Decisões que preciso de você:
-- **admin lê o ROPA?** Proposta: sim, só leitura, para suporte. Alternativa mais fechada: não lê, e o suporte é feito pelo Encarregado.
-- **CISO lê o ROPA completo?** Proposta: não; vê o RIPD e os riscos, que é o que ele decide.
+Decisões de Tanilo (09/12/2026):
+- **admin lê o ROPA completo, só leitura**, para dar suporte. Não cria nem edita operação de tratamento.
+- **CISO não lê o ROPA completo:** vê o RIPD e os riscos de privacidade, que é o que ele decide.
 - **Visitante na demo:** lê tudo, porque o dado é sintético. Na homologação o papel não tem uso.
 
 ## 5. Pontos a corrigir
