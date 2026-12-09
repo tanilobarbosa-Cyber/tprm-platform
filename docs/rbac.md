@@ -73,6 +73,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Decidir ou desativar controle obrigatório | — | — | — | ✅ | ✅ | — | — | — | `decide_mandatory_control` |
 | Biblioteca, setor, SLA, pesos e faixas da nota | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 | Áreas e pessoas, desligar pessoa | ✅ | — | — | — | — | — | — | — | `set_member_area`, `deactivate_member` |
+| Trocar o gestor de uma área (dá visão da área) | ✅ | — | — | — | — | — | — | — | `set_area_manager` (migração 042), com motivo obrigatório; `UPDATE` direto é recusado e o RLS já era só admin |
 | Convidar e renovar visitante | ✅ | — | — | — | — | — | — | — | `invite_visitor`, `extend_visitor` |
 | Mudar o papel de alguém | SQL | — | — | — | — | — | — | — | Só pelo SQL Editor |
 
@@ -116,6 +117,8 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 
 **Offboarding com risco aberto (migração 041, decisão de Tanilo em 09/12/2026, "bloquear até tratar"):** no teste da 040 um fornecedor estava encerrado com risco 16 em tratamento e vencido. Agora o banco recusa "Encerrado" enquanto houver risco aberto ou em tratamento; risco aceito com assinatura não bloqueia. Fornecedor ativo passa antes por "Em offboarding". Encerrar risco é ação nova, só de analista e admin, por função, com motivo e, em offboarding, a evidência (por exemplo, certificado de destruição dos dados); quem, quando, motivo e evidência ficam no risco e na trilha. Base: NIST CSF 2.0 GV.SC-10, ISO/IEC 27001:2022 A.5.19 a A.5.22, ISO/IEC 27036, LGPD art. 16. Teste: `supabase/tests/041_offboarding_bloqueio_test.sql`.
 
+**Gestor com várias áreas (migração 042, decisão de Tanilo em 09/12/2026):** a visão do dono de risco é por área (grupo): vê a área em que está lotado e todas as áreas que gere (`business_areas.manager_id`), com ROPA e triagem de RIPD no mesmo escopo, e preenche triagem de RIPD nessas áreas. Dois gestores da mesma área: os dois ficam lotados nela e os dois veem. A responsabilidade continua única (Accountable, no RACI): um dono do negócio por fornecedor e um dono por risco; visão não muda quem assina aceite. Trocar o gestor muda o acesso na hora; quem continua dono do negócio de um fornecedor continua vendo esse fornecedor. Como o gestor passa a dar acesso, a troca ficou mais controlada: só admin, só pela função `set_area_manager`, com motivo obrigatório, guardado na área (`manager_change_reason`, `manager_changed_at`) e na trilha; desligar o gestor limpa a área com motivo automático. Delegação temporária com prazo fica no ROADMAP. Teste: `supabase/tests/042_gestor_multiarea_test.sql`.
+
 ## 6. Como vai ser testado
 
 Um script SQL roda, para cada papel, cada ação da seção 3.2. Ação permitida tem de passar. Ação negada tem de falhar sem deixar resíduo nem linha na trilha. O teste B4 de `supabase/tests/034_privacy_pf11_dpo_test.sql` já faz isso para o Encarregado e serve de modelo.
@@ -141,4 +144,30 @@ Um script SQL roda, para cada papel, cada ação da seção 3.2. Ação permitid
 - [ ] Coluna protegida: está fora do `grant`, a leitura passa por função que segue o papel certo, e o teste SQL da migração prova a recusa para um papel sem acesso.
 - [ ] A matriz da seção 3 (e a seção 4, se for privacidade) foi atualizada quando a coluna muda quem vê o quê.
 - [ ] `docs/trilha-de-auditoria.md` foi atualizado se a coluna tem dado pessoal (a trilha copia a linha inteira).
+
+## 8. Revisão periódica de acessos
+
+**Frequência:** trimestral, e também a cada reorganização de áreas. **Quem faz:** o admin levanta a lista; cada gestor de área confirma as pessoas da área dele; o CISO aprova o resultado. A revisão e as correções ficam registradas (as mudanças já caem na trilha de auditoria). Base: ISO/IEC 27001:2022 A.5.18 (direitos de acesso) e A.5.15 (controle de acesso).
+
+**O que se revisa:**
+1. Pessoas ativas e o papel de cada uma (`profiles.role`, `is_active`).
+2. **Gestor de cada área** (`business_areas.manager_id`), com o motivo e a data da última troca. Gestor dá visão de todos os fornecedores, do ROPA e das triagens de RIPD da área (migração 042).
+3. **Quem está lotado em cada área** (`profiles.area_id`), porque a lotação também dá visão da área.
+4. Donos do negócio e donos de risco transferidos e ainda não confirmados (`owner_transferred_at`).
+5. Visitantes da demo e a validade de cada um (`access_expires_at`).
+6. Contatos do portal ativos por fornecedor (`vendor_contacts.active`), em especial de fornecedor em offboarding ou encerrado.
+
+**Consulta de apoio (SQL Editor, só leitura), item 2 e 3:**
+
+```sql
+select a.name as area,
+       pm.display_name as gestor, a.manager_changed_at as gestor_desde, a.manager_change_reason as motivo,
+       (select string_agg(p.display_name || ' (' || p.role || ')', ', ' order by p.display_name)
+          from public.profiles p where p.area_id = a.id and p.is_active) as lotados
+  from public.business_areas a
+  left join public.profiles pm on pm.user_id = a.manager_id
+ order by a.name;
+```
+
+Uma tela de recertificação, com o "confirmo" de cada gestor registrado, está no ROADMAP.
 

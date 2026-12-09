@@ -17,7 +17,7 @@ import { createArea, deactivateMember, setAreaManager, setMemberArea } from "./a
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Áreas e pessoas" };
 
-type Area = { id: string; name: string; manager_id: string | null };
+type Area = { id: string; name: string; manager_id: string | null; manager_change_reason: string | null; manager_changed_at: string | null };
 type Member = { user_id: string; display_name: string; role: string; area_id: string | null; is_active: boolean };
 
 export default async function AreasPage({
@@ -30,7 +30,7 @@ export default async function AreasPage({
   const admin = role === "admin";
 
   const [{ data: areaData }, { data: memberData }, { data: vendorData }] = await Promise.all([
-    supabase.from("business_areas").select("id, name, manager_id").order("name"),
+    supabase.from("business_areas").select("id, name, manager_id, manager_change_reason, manager_changed_at").order("name"),
     supabase.rpc("list_members"),
     supabase.from("vendors").select("area_id, business_owner_id"),
   ]);
@@ -84,10 +84,16 @@ export default async function AreasPage({
                               <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
                             ))}
                           </Select>
+                          <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo da troca" aria-label={`Motivo da troca de gestor de ${a.name}`} className="h-8 w-44 text-sm" />
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
                         </form>
                       ) : (
                         memberName(a.manager_id) ?? <span className="text-destructive">Sem gestor</span>
+                      )}
+                      {a.manager_changed_at && a.manager_change_reason && (
+                        <span className="mt-1 block max-w-80 text-xs text-muted-foreground">
+                          {new Date(a.manager_changed_at).toLocaleDateString("pt-BR")}: {a.manager_change_reason}
+                        </span>
                       )}
                     </td>
                     <td className="py-2.5 pr-3 tabular-nums">{inArea.length}</td>
@@ -128,7 +134,8 @@ export default async function AreasPage({
           <h2 className="font-semibold">Pessoas</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Papéis são definidos no SQL Editor (nunca pela tela). Desativar uma pessoa tira o acesso na hora e transfere os
-            fornecedores e riscos abertos dela para o gestor da área, com alerta para confirmação.
+            fornecedores e riscos abertos dela para o gestor da área, com alerta para confirmação. O dono de risco vê os
+            fornecedores da área em que está lotado e das áreas que gere; trocar a área ou o gestor muda o acesso na hora.
           </p>
           <table className="mt-3 w-full text-sm">
             <caption className="sr-only">Pessoas, papéis e áreas</caption>

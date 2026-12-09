@@ -380,6 +380,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.47 | 2026-12-09 | Gestor com várias áreas (migração 042): o dono de risco vê a área em que está lotado e todas as que gere (fornecedores, ROPA e triagem de RIPD); a responsabilidade continua com um único dono por fornecedor e por risco; troca de gestor só pelo admin, com motivo na trilha; revisão periódica de acessos inclui o gestor de cada área (`docs/rbac.md`, seção 8) |
 | 1.46 | 2026-12-09 | Offboarding (migração 041): fornecedor só é encerrado sem risco aberto ou em tratamento, e ativo passa por "Em offboarding"; nova ação "Encerrar risco" (analista e admin) com motivo e, em offboarding, evidência, registrados no risco e na trilha |
 | 1.45 | 2026-12-09 | Menu: grupo sem itens para o papel some com o título (CONFIGURAÇÃO vazio para o dono de risco) |
 | 1.44 | 2026-12-09 | Necessidade de conhecer (migração 040): o dono de risco lê só os fornecedores da área dele, de que é dono do negócio ou dono de risco, e o que vem junto (avaliações, achados, riscos, aceites); os demais papéis não mudam |

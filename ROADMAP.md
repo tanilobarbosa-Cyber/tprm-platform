@@ -315,6 +315,9 @@ Pedido de Tanilo: revisar todos os papéis e definir o controle de acesso (RBAC)
   4. **Revisar o que cada papel enxerga** (menus, botões, abas), não só o que grava. Ex.: o Encarregado deve ver "Modelos de questionário"? E o dono de risco?
   5. Decidir o que o `dpo` ganha quando o ROPA e o RIPD existirem (I2b).
 - **Aceite:** matriz aprovada por Tanilo; teste da matriz passando na homologação; nenhum botão visível para quem o banco recusa; SPEC seção 2 aponta para a matriz.
+- **Feito em 09/12/2026:** gestor com várias áreas vê todas as que gere (migração 042); troca de gestor só pelo admin, com motivo na trilha; revisão periódica de acessos inclui o gestor de cada área (`docs/rbac.md`, seção 8).
+- **Próximo: tela de recertificação de acessos** com o "confirmo" de cada gestor de área (pessoas lotadas, gestor, donos transferidos, contatos do portal), registrada e aprovada pelo CISO.
+- **Próximo: delegação temporária com prazo** (férias, ausência). O gestor ou o admin delega a visão de uma área a outra pessoa por um período, com motivo, data de fim obrigatória e expiração automática; a delegação aparece na recertificação de acessos e fica na trilha. Não transfere responsabilidade: aceite e dono continuam com o titular.
 
 ### Melhorias de segurança sem custo (opcionais)
 
