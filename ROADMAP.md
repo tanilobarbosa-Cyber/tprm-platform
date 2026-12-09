@@ -285,6 +285,8 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Aceite:** login de usuário sintético pelo provedor com MFA do próprio provedor; desativar no provedor corta o acesso e transfere fornecedores e riscos; MFA local continua obrigatório para contas que não vêm do SSO; tudo na trilha de auditoria.
 
 ### Melhorias de usabilidade e visual (pedido de 08/12/2026, não iniciado)
+
+- **Entregue em 09/12/2026:** na Biblioteca, clicar num framework filtra a lista e leva a tela até o resultado, com a faixa "N controles mapeados para X" e o link "Limpar filtro". Antes, a página recarregava no topo e o filtro parecia não fazer nada.
 - **Objetivo:** deixar a plataforma mais prática de usar e mais bonita, sem trocar a stack.
 - **A levantar antes de mexer:** os 5 fluxos mais usados (cadastrar fornecedor, tiering, enviar questionário, revisar respostas, decidir) contados em cliques e telas; pontos onde o usuário não sabe o próximo passo; consistência de tabelas, formulários, estados vazios e mensagens de erro; leitura no celular; contraste e acessibilidade (WCAG 2.2 AA).
 - **Possíveis entregas:** "próximo passo" destacado na ficha do fornecedor, assistente passo a passo para o tiering (encaixa com a pergunta de integração do I2d), filtros salvos nas listas, componentes padronizados e prints novos para o README.
