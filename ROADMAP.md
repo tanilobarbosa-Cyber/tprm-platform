@@ -285,10 +285,27 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Aceite:** login de usuário sintético pelo provedor com MFA do próprio provedor; desativar no provedor corta o acesso e transfere fornecedores e riscos; MFA local continua obrigatório para contas que não vêm do SSO; tudo na trilha de auditoria.
 
 ### Melhorias de usabilidade e visual (pedido de 08/12/2026, não iniciado)
+
+- **Paliativo de 09/12/2026 (PR 74):** na Biblioteca, clicar num framework filtra a lista e leva a tela até o resultado, com a faixa "N controles mapeados para X" e o link "Limpar filtro". Antes, a página recarregava no topo e o filtro parecia não fazer nada.
+- **Biblioteca por framework (proposta de 09/12/2026, depois):** Tanilo achou a lista de controles confusa: não dá para entender o que cada controle cobre no framework escolhido. Proposta: clicar no card abre uma página do framework (`/painel/biblioteca/[framework]`) com os **requisitos do framework** (código e título curto) e, embaixo de cada um, os controles internos que o atendem; busca por texto; requisito sem controle aparece em destaque como lacuna; versão e data de conferência no topo. Alternativa mais leve: gaveta lateral com o mesmo conteúdo. Recomendação: a página, porque tem link próprio, funciona no celular e serve de matriz de conformidade por framework.
+  - **Aceite:** escolher ISO27701 mostra os 11 requisitos A.1/A.2 com seus controles; nenhum requisito sem controle passa despercebido; o filtro atual da lista pode sair.
 - **Objetivo:** deixar a plataforma mais prática de usar e mais bonita, sem trocar a stack.
 - **A levantar antes de mexer:** os 5 fluxos mais usados (cadastrar fornecedor, tiering, enviar questionário, revisar respostas, decidir) contados em cliques e telas; pontos onde o usuário não sabe o próximo passo; consistência de tabelas, formulários, estados vazios e mensagens de erro; leitura no celular; contraste e acessibilidade (WCAG 2.2 AA).
 - **Possíveis entregas:** "próximo passo" destacado na ficha do fornecedor, assistente passo a passo para o tiering (encaixa com a pergunta de integração do I2d), filtros salvos nas listas, componentes padronizados e prints novos para o README.
 - **Aceite:** antes e depois com prints e contagem de cliques nos 5 fluxos; nenhuma regressão nos testes E2E.
+
+### RBAC: revisão dos papéis e matriz papel × ação (pedido de 09/12/2026, não iniciado)
+
+Pedido de Tanilo: revisar todos os papéis e definir o controle de acesso (RBAC) da aplicação de forma explícita, na interface e no banco.
+
+- **Achados de 09/12/2026:** papéis só leitura (ex.: Encarregado) viam botões e telas de equipe, como enviar questionário, dar acesso ao portal e montar questionário. O banco recusa essas ações, sem resíduo nem linha na trilha (teste B4 em `supabase/tests/034_privacy_pf11_dpo_test.sql`). Parte dos botões já foi escondida; o restante entra na matriz. "Nova solicitação" continua visível a todo membro **por desenho** (SPEC 5.1).
+- **Entrega:**
+  1. **Matriz papel × ação** em `docs/rbac.md`: linhas = ações (ver, cadastrar fornecedor, pedir contratação, montar e enviar questionário, revisar resposta, decidir, aceitar risco por nível, apetite, controles obrigatórios, biblioteca, portal do fornecedor, áreas e pessoas, visitantes, trilha); colunas = `admin`, `analyst`, `risk_owner`, `ciso`, `committee`, `dpo`, `visitante`, contato do fornecedor; cada célula diz **permitido / negado / só os próprios** e **onde é aplicado** (política RLS ou função).
+  2. **Uma fonte da verdade na interface:** trocar os `role === "admin" || role === "analyst"` espalhados por um helper `can(role, ação)` em `lib/`, gerado da mesma matriz.
+  3. **Teste automático da matriz no banco:** um script SQL que, para cada papel, tenta cada ação e compara com a matriz (permitido passa, negado falha sem deixar resíduo nem linha na trilha).
+  4. **Revisar o que cada papel enxerga** (menus, botões, abas), não só o que grava. Ex.: o Encarregado deve ver "Modelos de questionário"? E o dono de risco?
+  5. Decidir o que o `dpo` ganha quando o ROPA e o RIPD existirem (I2b).
+- **Aceite:** matriz aprovada por Tanilo; teste da matriz passando na homologação; nenhum botão visível para quem o banco recusa; SPEC seção 2 aponta para a matriz.
 
 ### Melhorias de segurança sem custo (opcionais)
 
@@ -302,7 +319,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Cancelar convite de visitante:** botão "Cancelar convite" na tela Visitantes da demo para convites com status "Convite enviado". Hoje o convite só some quando vence (7 dias). Uma função `revoke_visitor_invite(email)`, só admin, marca o convite como cancelado (sem apagar), e o cancelamento vai para a trilha de auditoria. Fecha o ciclo conceder, renovar e revogar.
   - **Aceite:** convite cancelado não deixa criar a conta no primeiro código; aparece como "Convite cancelado" na lista; analista e visitante não conseguem cancelar; o registro fica no `audit_log` com quem cancelou e quando.
 
-- **Minimizar dado pessoal na trilha e definir retenção** (corrige o risco aceito RA-04, SPEC 7.4; **obrigatório antes de qualquer uso com dado real**): (1) no gatilho `audit_row_change`, trocar e-mail e nome de contato por hash SHA-256 com sal do projeto (guardado em `org_settings`, só o admin lê) em `vendor_contacts`, `vendors`, `assessments`, `visitor_invites` e `signup_allowlist`; (2) prazo por tipo de registro (proposta: decisões, aceites e cartas 5 anos; demais 2 anos; `access_log` 12 meses), aprovado pelo comitê; (3) expurgo só por função `security definer` chamada por migração ou pg_cron, que grava antes um resumo (quantas linhas, de que período) numa tabela também append-only; (4) conferir o resíduo dos PDFs reais removidos em 06/12/2026 e registrar a decisão.
+- **Minimizar dado pessoal na trilha e definir retenção** (corrige o risco aceito RA-04, SPEC 7.4; **obrigatório antes de qualquer uso com dado real**): (1) no gatilho `audit_row_change`, trocar e-mail e nome de contato por hash SHA-256 com sal do projeto (guardado em `org_settings`, só o admin lê) em `vendor_contacts`, `vendors`, `assessments`, `visitor_invites` e `signup_allowlist`; (2) prazo por tipo de registro (proposta: decisões, aceites e cartas 5 anos; demais 2 anos; `access_log` 12 meses), aprovado pelo comitê; (3) expurgo só por função `security definer` chamada por migração ou pg_cron, que grava antes um resumo (quantas linhas, de que período) numa tabela também append-only;
   - **Aceite:** novo contato aparece na trilha só com hash; o id continua rastreável; expurgo de teste numa base descartável apaga só o que venceu e deixa o resumo; ninguém apaga fora da função; RA-04 encerrado no SPEC.
 
 - **Registrar tentativas negadas pela trava** (limitação da trilha, SPEC seção 7): hoje uma aprovação recusada por controle obrigatório não deixa rastro, porque a transação é desfeita. Uma tabela `denied_attempts` (quem, quando, ação, motivo), gravada pelo servidor do app depois do erro, mostraria quem tentou passar por cima da regra.

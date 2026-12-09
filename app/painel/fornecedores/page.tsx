@@ -183,7 +183,11 @@ export default async function FornecedoresPage({
                         {portal.length ? (
                           <span className="font-mono">{portal[0].email}{portal.length > 1 && ` +${portal.length - 1}`}</span>
                         ) : (
-                          <Link href={`/painel/fornecedores/${r.id}#contatos`} className="text-primary hover:underline">sem contato · dar acesso</Link>
+                          role === "admin" || role === "analyst" ? (
+                            <Link href={`/painel/fornecedores/${r.id}#contatos`} className="text-primary hover:underline">sem contato · dar acesso</Link>
+                          ) : (
+                            <span>sem contato</span>
+                          )
                         )}
                       </div>
                     </td>

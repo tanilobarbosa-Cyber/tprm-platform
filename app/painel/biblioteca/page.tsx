@@ -198,7 +198,7 @@ export default async function BibliotecaPage({
             return (
               <Link
                 key={f.id}
-                href={active ? "/painel/biblioteca" : `/painel/biblioteca?fw=${f.code}`}
+                href={active ? "/painel/biblioteca#controles" : `/painel/biblioteca?fw=${f.code}#controles`}
                 aria-current={active ? "true" : undefined}
                 className={cn("rounded-xl border bg-card p-4 transition-colors hover:border-primary", active && "border-primary ring-1 ring-primary")}
               >
@@ -230,7 +230,7 @@ export default async function BibliotecaPage({
           })}
         </div>
 
-        <form className="flex flex-wrap items-end gap-3" role="search">
+        <form action="/painel/biblioteca#controles" className="flex flex-wrap items-end gap-3" role="search">
           {selected && <input type="hidden" name="fw" value={selected.code} />}
           <div className="min-w-48 flex-1">
             <label htmlFor="q" className="sr-only">Buscar controle</label>
@@ -248,9 +248,26 @@ export default async function BibliotecaPage({
           <Button type="submit" variant="outline">Filtrar</Button>
         </form>
 
-        <p className="text-sm text-muted-foreground">
-          {controls.length} controle(s){selected && ` mapeados para ${selected.name}`}.
-        </p>
+        {/* Anchor target: clicking a framework card filters the list below and jumps here,
+            so the result is visible instead of the page reloading at the top. */}
+        <div id="controles" className="scroll-mt-20">
+          {selected ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2 text-sm">
+              <span>
+                <span className="font-medium">{controls.length} controle(s)</span> mapeados para{" "}
+                <span className="font-medium">{selected.name}</span>
+                {selected.version && ` ${selected.version}`}. Os IDs dele aparecem destacados em cada controle.
+              </span>
+              <Link href="/painel/biblioteca#controles" className="font-medium text-primary hover:underline">
+                Limpar filtro
+              </Link>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {controls.length} controle(s). Clique num framework acima para ver só os controles dele.
+            </p>
+          )}
+        </div>
 
         {domains.map((d) => (
           <section key={d} aria-labelledby={`d-${d}`} className="space-y-3">
