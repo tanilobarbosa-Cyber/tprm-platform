@@ -54,7 +54,7 @@ test("040: as 15 tabelas ligadas ao fornecedor trocam is_member() pela leitura c
 });
 
 test("indicadores: quem vê o detalhe na tela é igual à privacy_indicator_detail() da 043", async () => {
-  const { INDICATOR_DETAIL_READERS } = await import("../lib/indicators/privacy.ts");
+  const { INDICATOR_DETAIL_READERS } = await import("../lib/indicators/catalog.ts");
   const sql = readFileSync(new URL("../supabase/migrations/20261209000043_indicadores_privacidade.sql", import.meta.url), "utf8");
   const body = sql.slice(sql.indexOf("function public.privacy_indicator_detail("));
   const list = body.match(/v_role in \(([^)]*)\)/)[1].split(",").map((r) => r.trim().replace(/'/g, "")).sort();
@@ -62,15 +62,44 @@ test("indicadores: quem vê o detalhe na tela é igual à privacy_indicator_deta
 });
 
 test("indicadores: CISO e comitê veem só os números (decisão de 09/12)", async () => {
-  const { canSeeIndicatorDetail } = await import("../lib/indicators/privacy.ts");
+  const { canSeeIndicatorDetail } = await import("../lib/indicators/catalog.ts");
   for (const r of ["ciso", "committee", null, undefined, ""]) assert.equal(canSeeIndicatorDetail(r), false, String(r));
   for (const r of ["admin", "analyst", "dpo", "risk_owner"]) assert.equal(canSeeIndicatorDetail(r), true, r);
 });
 
 test("indicadores: o CSV neutraliza fórmula e usa vírgula decimal", async () => {
-  const { indicatorsCsv } = await import("../lib/indicators/privacy.ts");
+  const { indicatorsCsv } = await import("../lib/indicators/catalog.ts");
   const csv = indicatorsCsv([{ code: "PRIV-02", name: "=HYPERLINK(\"x\")", unit: "percentual", direction: "min", value: 12.5, denominator: 8, critical_value: 1, target: 10, target_critical: 0, status: "vermelho", formula_version: 1, ref_date: "2026-12-09", scope: "tudo" }]);
   assert.ok(!/;=HYPERLINK/.test(csv), "fórmula não neutralizada");
   assert.match(csv, /'=HYPERLINK/);
   assert.match(csv, /12,5/);
+});
+
+test("indicadores de TPRM e Riscos: CISO e comitê veem o detalhe; a 045 só exige is_member()", async () => {
+  const { canSeeDetail } = await import("../lib/indicators/catalog.ts");
+  for (const r of ["admin", "analyst", "dpo", "risk_owner", "ciso", "committee", "visitante"]) {
+    assert.equal(canSeeDetail("TPRM-01", r), true, r);
+    assert.equal(canSeeDetail("RISK-05", r), true, r);
+  }
+  for (const r of [null, undefined, ""]) assert.equal(canSeeDetail("RISK-05", r), false, String(r));
+  assert.equal(canSeeDetail("PRIV-02", "ciso"), false);
+  const sql = readFileSync(new URL("../supabase/migrations/20261209000045_indicadores_tprm_riscos.sql", import.meta.url), "utf8");
+  const body = sql.slice(sql.indexOf("function public.tprm_risk_indicator_detail("));
+  assert.match(body, /if v_role is null or not coalesce\(public\.is_member\(\), false\) then/);
+  assert.doesNotMatch(body.slice(0, 800), /v_role in \(/);
+});
+
+test("indicadores: catálogo com 30 códigos únicos, todos com objetivo e semeados nas migrações", async () => {
+  const { INDICATOR_GROUPS, INDICATOR_OBJECTIVE, INDICATOR_CODE } = await import("../lib/indicators/catalog.ts");
+  const codes = INDICATOR_GROUPS.flatMap((g) => g.blocks.flatMap((b) => [...b.codes]));
+  assert.equal(codes.length, 30);
+  assert.equal(new Set(codes).size, 30);
+  const seeded = ["20261209000043_indicadores_privacidade.sql", "20261209000045_indicadores_tprm_riscos.sql"]
+    .map((f) => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8"))
+    .join("\n");
+  for (const c of codes) {
+    assert.ok(INDICATOR_OBJECTIVE[c], `sem objetivo: ${c}`);
+    assert.ok(INDICATOR_CODE.test(c), `código fora do padrão: ${c}`);
+    assert.match(seeded, new RegExp(`\\('${c}', '`), `não semeado: ${c}`);
+  }
 });

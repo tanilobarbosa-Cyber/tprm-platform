@@ -12,6 +12,7 @@ Este documento registra quais princípios de usabilidade cada tela segue. As nor
 | ISO 9241-110 | Conformidade com expectativas | Mesmo layout, cabeçalho e menu das outras telas do painel; o item "Indicadores" fica no mesmo grupo do menu. |
 | ISO 9241-161 | Elementos de interface consistentes | Faixa usa o Badge existente (variantes success, warning, outline); exportar usa o estilo de botão existente (`buttonVariants`); cards usam o Card existente. Nenhum componente de base novo. |
 | ISO 9241-171 | Acessibilidade | Faixa nunca só por cor: ícone e texto em todos os estados. Links com foco visível (`focus-visible`) e texto para leitor de tela ("Ver itens de PRIV-02, nome do indicador"). Ícones decorativos com `aria-hidden`. Tabela do detalhe com `caption` e `th scope`. Meta e recorte em lista de definição (`dl`). |
+| ISO 9241-110 | Adequação à tarefa (página longa) | Com 30 indicadores, a página abre com atalhos para os grupos (Privacidade, TPRM, Riscos) e usa títulos em níveis (grupo h2, bloco h3, indicador h4), para navegar por teclado e por leitor de tela. Um grupo que falha mostra o aviso só nele; os outros continuam visíveis. RISK-07, sem fonte, mostra "Sem dados" e explica o porquê em vez de um zero enganoso. |
 | ISO 9241-210 | Projeto centrado no usuário | Os papéis e o que cada um vê vieram da decisão de Tanilo (CISO e comitê só números); a tela será revisada com o uso na homologação antes da demo. |
 
 Critério verificável usado junto: WCAG 2.2 nível AA (1.4.1 uso de cor, 2.4.7 foco visível, 1.3.1 informação e relações).

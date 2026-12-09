@@ -98,6 +98,16 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Ver o RIPD | ✅ leitura | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
 | Aceitar risco de privacidade | mesma alçada dos riscos de hoje (dono → CISO → comitê); o Encarregado dá parecer, não assina | | | | | | | |
 
+**Indicadores de TPRM e do núcleo de Riscos (migração 045, seção 6 da proposta):**
+
+| Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
+|---|---|---|---|---|---|---|---|---|
+| Ver os números (`tprm_risk_indicators()`) | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
+| Ver a lista de itens (`tprm_risk_indicator_detail()`) | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
+| Mudar meta (`set_indicator_target()`, com motivo) | ✅ | — | — | — | — | — | — | — |
+
+Diferente da Privacidade, CISO e comitê leem a lista, porque já leem fornecedores e riscos. O dono de risco vê só os fornecedores e riscos que já vê (`can_see_vendor`, `can_see_risk`) e as áreas que gere (`in_my_areas`, no RISK-10). A lista mostra nome de fornecedor, título de risco e área; o dono aparece só como "sem dono" ou "inativo", nunca pelo nome. Teste: `supabase/tests/045_indicadores_tprm_riscos_test.sql`.
+
 **Indicadores de Privacidade (migração 043, decisão de Tanilo em 09/12/2026):**
 
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
@@ -108,7 +118,7 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 
 CISO e comitê veem só números agregados: a lista revela onde estão os dados sensíveis, e eles não leem o ROPA. O dono de risco vê números e lista só das áreas que vê (`in_my_areas`, `can_see_vendor`, `can_see_risk`). Teste: `supabase/tests/043_indicadores_privacidade_test.sql`.
 
-Na tela (`/painel/indicadores`), o link "Ver itens" e a lista em `/painel/indicadores/[code]` só aparecem para os papéis de `INDICATOR_DETAIL_READERS` (`lib/indicators/privacy.ts`); o teste `tests/rbac.test.mjs` compara essa lista com a da função SQL. A tela só esconde: quem barra é o banco. O CSV (`/painel/indicadores/csv`) exporta só os números, nunca a lista, e exige sessão com MFA.
+Na tela (`/painel/indicadores`), o link "Ver itens" e a lista em `/painel/indicadores/[code]` só aparecem para os papéis de `INDICATOR_DETAIL_READERS` (`lib/indicators/catalog.ts`); o teste `tests/rbac.test.mjs` compara essa lista com a da função SQL. A tela só esconde: quem barra é o banco. O CSV (`/painel/indicadores/csv`) exporta só os números, nunca a lista, e exige sessão com MFA.
 
 Decisões de Tanilo (09/12/2026):
 - **admin lê o ROPA completo, só leitura**, para dar suporte. Não cria nem edita operação de tratamento.
