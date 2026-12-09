@@ -163,7 +163,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 **a) ROPA ligado ao fornecedor (art. 37 LGPD; art. 30 GDPR)**
 - Tabela de **atividades de tratamento** da empresa (finalidade, base legal, categorias de dados e de titulares, retenção, transferência internacional) e, em cada uma, **quais fornecedores atuam como operador ou suboperador**.
-- Na ficha do fornecedor: "participa de N atividades do ROPA". Novo fornecedor, mudança de escopo ou offboarding geram a tarefa **"atualizar ROPA"**.
+- Na ficha do fornecedor: "participa de N atividades do ROPA" (**feito em 09/12/2026**: lista com link no card do papel no tratamento). Novo fornecedor, mudança de escopo ou offboarding geram a tarefa **"atualizar ROPA"**.
 - Regra do curso respeitada: o controlador registra **finalidades**; para o operador, registram-se as **categorias de tratamento por controlador**.
 
 **b) Papel do fornecedor e due diligence de operador (art. 39 LGPD; art. 28(1) GDPR)**

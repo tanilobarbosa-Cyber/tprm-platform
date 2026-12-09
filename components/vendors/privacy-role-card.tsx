@@ -23,6 +23,7 @@ export function PrivacyRoleCard({
   suboperators,
   operators,
   canEdit,
+  ropaOps = null,
   error,
   saved,
 }: {
@@ -35,6 +36,8 @@ export function PrivacyRoleCard({
   suboperators: Ref[];
   operators: Ref[];
   canEdit: boolean;
+  /** ROPA operations with this vendor (036); null when the role does not read the ROPA. */
+  ropaOps?: { id: string; code: string; name: string; status: string }[] | null;
   /** Database refusal for this card; shown here so it is not missed at the top of the page. */
   error?: string;
   saved?: boolean;
@@ -86,6 +89,29 @@ export function PrivacyRoleCard({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {ropaOps && (
+        <div className="mt-3 text-sm">
+          <p className="font-medium">Operações do inventário (ROPA) com este fornecedor</p>
+          {ropaOps.length === 0 ? (
+            <p className="mt-1 text-muted-foreground">
+              Nenhuma.{" "}
+              <Link href="/painel/privacidade/ropa" className="text-primary hover:underline">Ligar pelo inventário</Link>
+              {" "}(na tela da operação, em &quot;Fornecedores que participam&quot;).
+            </p>
+          ) : (
+            <ul className="mt-1 list-inside list-disc text-muted-foreground">
+              {ropaOps.map((o) => (
+                <li key={o.id}>
+                  <Link href={`/painel/privacidade/ropa/${o.id}#fornecedores`} className="text-primary hover:underline">
+                    {o.code} {o.name}
+                  </Link>
+                  {o.status === "encerrada" && " (encerrada)"}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       {canEdit && (
