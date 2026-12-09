@@ -74,7 +74,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 
 As bases legais aceitas e o porquê de cada regra estão em [`lgpd-bases-legais.md`](lgpd-bases-legais.md).
 
-**Aplicado:** as linhas do ROPA valem no banco desde a migração 036 (RLS de `processing_activities` e `processing_activity_vendors`, funções `can_edit_ropa()` e `can_read_ropa_all()`), com o teste `supabase/tests/036_ropa_minimo_test.sql`. As linhas do RIPD continuam proposta até o passo 4.
+**Aplicado:** as linhas do ROPA valem no banco desde a migração 036 (RLS de `processing_activities` e `processing_activity_vendors`, funções `can_edit_ropa()` e `can_read_ropa_all()`), com o teste `supabase/tests/036_ropa_minimo_test.sql`. As linhas da triagem de RIPD valem no banco desde a migração 037 (RLS de `ripd_screenings`, funções `can_fill_ripd()`, `can_read_ripd_all()` e `conclude_ripd_screening()`), com o teste `supabase/tests/037_ripd_triagem_test.sql`, que prova a recusa para admin, CISO, comitê e dono de risco de outra área. A triagem guarda código, nome e área da operação, então CISO e comitê leem a triagem sem ler o ROPA.
 
 O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce **fechado**: só quem cuida da privacidade lê o inventário completo.
 
@@ -84,9 +84,10 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Ver as operações da própria área | ✅ | ✅ | 👤 | — | — | ✅ | D | — |
 | Criar e editar operação de tratamento | — | ✅ | — | — | — | ✅ | — | — |
 | Ligar operação a fornecedor (papel: operador, suboperador, controlador) | — | ✅ | — | — | — | ✅ | — | — |
+| Retirar fornecedor da operação (encerramento com motivo, sem apagar; 037) | — | ✅ | — | — | — | ✅ | — | — |
 | Preencher a triagem de RIPD | — | ✅ | 👤 | — | — | ✅ | — | — |
 | Concluir a triagem (parecer do Encarregado) | — | — | — | — | — | ✅ | — | — |
-| Abrir risco de privacidade no registro de riscos | — | ✅ | — | — | — | ✅ | — | — |
+| Abrir risco de privacidade no registro de riscos | — | ✅ | — | — | — | ✅ (automático ao concluir triagem de alto risco) | — | — |
 | Ver o RIPD | ✅ leitura | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
 | Aceitar risco de privacidade | mesma alçada dos riscos de hoje (dono → CISO → comitê); o Encarregado dá parecer, não assina | | | | | | | |
 

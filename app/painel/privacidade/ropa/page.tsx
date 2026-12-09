@@ -25,7 +25,7 @@ type Row = {
   international_transfer: boolean;
   status: keyof typeof ROPA_STATUS;
   business_areas: { name: string } | null;
-  processing_activity_vendors: { vendor_id: string; vendors: { name: string } | null }[];
+  processing_activity_vendors: { vendor_id: string; ended_at: string | null; vendors: { name: string } | null }[];
 };
 
 export default async function RopaPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -37,10 +37,14 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
   const { data } = canSeeRopa(role)
     ? await supabase
         .from("processing_activities")
-        .select("id, code, name, legal_basis, has_sensitive, has_children, international_transfer, status, business_areas(name), processing_activity_vendors(vendor_id, vendors(name))")
+        .select("id, code, name, legal_basis, has_sensitive, has_children, international_transfer, status, business_areas(name), processing_activity_vendors(vendor_id, ended_at, vendors(name))")
         .order("code")
     : { data: [] };
-  const rows = (data ?? []) as unknown as Row[];
+  // Ended links (037) stay in the operation's history, not in the list.
+  const rows = ((data ?? []) as unknown as Row[]).map((r) => ({
+    ...r,
+    processing_activity_vendors: r.processing_activity_vendors.filter((l) => !l.ended_at),
+  }));
 
   return (
     <AppShell active="/painel/privacidade/ropa" user={shell} logout={<LogoutButton />}>

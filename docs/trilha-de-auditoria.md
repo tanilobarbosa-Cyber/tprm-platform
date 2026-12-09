@@ -11,9 +11,9 @@ Status: documentado em 09/12/2026 (NIST Privacy Framework 1.1 `CT.DM-P9`: regist
 
 A coluna `audit_log.ip_hash` existe desde a 001, mas **nenhuma rotina a preenche**: a trilha não guarda IP, nem em hash.
 
-## 2. Tabelas auditadas (31 depois da migração 036; 29 conferidas no banco em 09/12/2026)
+## 2. Tabelas auditadas (32 depois da migração 037; 29 conferidas no banco em 09/12/2026)
 
-`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `processing_activities` (036), `processing_activity_vendors` (036), `profiles`, `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
+`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `processing_activities` (036), `processing_activity_vendors` (036), `profiles`, `ripd_screenings` (037), `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
 
 Consulta usada (rode no SQL Editor para conferir de novo):
 

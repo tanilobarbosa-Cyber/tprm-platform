@@ -1,5 +1,6 @@
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { ROPA_READERS } from "@/lib/privacy/ropa";
+import { RIPD_READERS } from "@/lib/privacy/ripd";
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/bell";
 import {
@@ -53,7 +54,7 @@ const groups: NavGroup[] = [
     title: "Privacidade",
     items: [
       { href: "/painel/privacidade/ropa", label: "Inventário (ROPA)", icon: UserLock, ready: true, roles: ROPA_READERS },
-      { href: "#ripd", label: "RIPD", icon: FileText, ready: false },
+      { href: "/painel/privacidade/ripd", label: "Triagem de RIPD", icon: FileText, ready: true, roles: RIPD_READERS },
     ],
   },
   {

@@ -72,7 +72,7 @@ from (values
 join public.processing_activities p on p.is_demo and p.name = x.activity
 join public.vendors v on v.is_demo and v.name = x.vendor
 where v.privacy_role is not null and v.privacy_role <> 'nao_trata'
-on conflict (activity_id, vendor_id) do nothing;
+on conflict (activity_id, vendor_id) where ended_at is null do nothing;
 
 commit;
 

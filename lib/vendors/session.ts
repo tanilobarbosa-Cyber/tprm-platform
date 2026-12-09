@@ -119,6 +119,8 @@ export function friendlyDbError(message: string | undefined): string {
     // 036
     "ROPA:",
     "Somente analista ou Encarregado",
+    // 037
+    "RIPD:",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

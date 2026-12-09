@@ -21,7 +21,7 @@ const features: { icon: typeof Radar; ready: boolean | "parcial"; title: string;
   { icon: ClipboardCheck, ready: true, title: "Due diligence", text: "Questionário por tier, portal do fornecedor, evidências e controles obrigatórios da empresa." },
   { icon: Bot, ready: false, title: "IA com revisão humana", text: "A IA diz se a evidência comprova ou só declara o controle. A pessoa decide." },
   { icon: Gauge, ready: true, title: "Perfil de risco do fornecedor", text: "Avaliação do questionário, qualidade da evidência e rating externo passivo, lado a lado, com decisão auditada." },
-  { icon: ShieldCheck, ready: "parcial", title: "Privacidade (LGPD)", text: "Já no tiering, na nota de privacidade, nos bloqueios da decisão (ex.: art. 33), no papel do fornecedor no tratamento e no inventário (ROPA). Em breve: triagem de RIPD e incidentes com a ANPD." },
+  { icon: ShieldCheck, ready: "parcial", title: "Privacidade (LGPD)", text: "Já no tiering, na nota de privacidade, nos bloqueios da decisão (ex.: art. 33), no papel do fornecedor no tratamento, no inventário (ROPA) e na triagem de RIPD. Em breve: RIPD completo e incidentes com a ANPD." },
   { icon: FileSignature, ready: false, title: "Contratação e offboarding", text: "Cláusulas mínimas, plano de saída e eliminação de dados com evidência." },
   { icon: BarChart3, ready: false, title: "KPIs e KRIs", text: "Cobertura, reavaliações em dia, achados vencidos, críticos sem plano." },
   { icon: ScrollText, ready: true, title: "Trilha de auditoria", text: "Cada decisão gravada com antes e depois, sem edição nem exclusão." },
