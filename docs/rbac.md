@@ -11,6 +11,7 @@
 3. **MFA em tudo.** `is_member()`, `is_staff()` e `is_admin()` exigem sessão `aal2`.
 4. **Segregação de funções.** Quem registra um risco ou pede o aceite não assina o aceite. O admin é papel **técnico**: configura a plataforma, mas não propõe apetite nem decide risco de negócio.
 5. **Tudo o que grava deixa trilha** (`audit_log`, append-only).
+6. **Coluna nova é decisão de acesso.** Em tabela com leitura coluna a coluna (hoje `vendors` e `assessments`, desde a 039), coluna nova nasce **sem leitura** e só abre com decisão registrada. Regra e checklist na seção 7.
 
 ## 2. Papéis
 
@@ -108,3 +109,26 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 ## 6. Como vai ser testado
 
 Um script SQL roda, para cada papel, cada ação da seção 3.2. Ação permitida tem de passar. Ação negada tem de falhar sem deixar resíduo nem linha na trilha. O teste B4 de `supabase/tests/034_privacy_pf11_dpo_test.sql` já faz isso para o Encarregado e serve de modelo.
+
+## 7. Regra: coluna nova em tabela com leitura por coluna
+
+**Tabelas sob a regra:** `vendors` e `assessments` (migração 039). Nelas o papel `authenticated` não tem `SELECT` da tabela inteira, só de uma lista de colunas. Toda tabela que entrar nesse modelo é acrescentada aqui.
+
+**Por quê:** RLS filtra linha, não coluna. Para esconder dado pessoal de contato de quem não precisa dele, a 039 tirou essas colunas da leitura direta. A consequência é que uma coluna nova também fica fora da leitura até alguém decidir. Isso é bom (negado por padrão), desde que a decisão seja feita de propósito e não descoberta pelo erro "permission denied" na tela.
+
+**A decisão, para cada coluna nova:**
+
+| A coluna tem… | Decisão | Como aplicar na migração |
+|---|---|---|
+| Dado de negócio sem dado pessoal (status, data, nota, flag) | Leitura para todo membro | `grant select (coluna) on public.<tabela> to authenticated;` e incluir a coluna em `lib/vendors/columns.ts` quando for de `vendors` |
+| Dado pessoal ou sigiloso (nome, e-mail, telefone, documento, token, segredo) | Fora da leitura direta | Sem `grant select`; ler por função `security definer` que confere o papel (modelo: `assessment_contacts()`, `vendor_contact_email()`), e registrar a linha na matriz da seção 3 |
+| Só uso interno do banco (hash, controle de gatilho) | Fora da leitura | Sem `grant select` e sem função |
+
+**Checklist do PR que cria coluna em `vendors` ou `assessments`:**
+- [ ] A migração diz, em comentário, qual das três decisões acima vale para cada coluna nova, e por quê.
+- [ ] Coluna liberada: tem `grant select (coluna) to authenticated` na mesma migração.
+- [ ] Coluna de `vendors` liberada: está em `VENDOR_COLUMNS` (`lib/vendors/columns.ts`). O teste `tests/rbac.test.mjs` não confere isso sozinho: conferir na base local com `information_schema.columns`.
+- [ ] Coluna protegida: está fora do `grant`, a leitura passa por função que segue o papel certo, e o teste SQL da migração prova a recusa para um papel sem acesso.
+- [ ] A matriz da seção 3 (e a seção 4, se for privacidade) foi atualizada quando a coluna muda quem vê o quê.
+- [ ] `docs/trilha-de-auditoria.md` foi atualizado se a coluna tem dado pessoal (a trilha copia a linha inteira).
+

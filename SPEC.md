@@ -380,6 +380,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.42 | 2026-12-09 | Regra de RBAC: coluna nova em `vendors` ou `assessments` exige decisão explícita de leitura, com checklist (`docs/rbac.md`, seção 7); modelo de PR no repositório |
 | 1.41 | 2026-12-09 | RBAC, passo 5 (migração 039): contato da avaliação e e-mail de contato do cadastro saem da leitura direta (privilégio de coluna) e só são lidos por funções, por analista, admin e Encarregado |
 | 1.40 | 2026-12-09 | RBAC, passo 5 (migração 038): contatos do portal do fornecedor lidos só por analista, admin e Encarregado; início de `lib/rbac.ts` com teste que compara a lista da tela com a função do banco |
 | 1.39 | 2026-12-09 | Triagem de RIPD (migração 037): critérios da Resolução CD/ANPD nº 2/2022, resultado calculado pelo banco, parecer do Encarregado e risco de privacidade aberto automaticamente no registro quando há alto risco; retirar fornecedor de uma operação do ROPA passa a ser encerramento com motivo, sem apagar |
