@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
-import { RopaForm, type RopaValues } from "@/components/privacy/ropa-form";
+import { RopaForm } from "@/components/privacy/ropa-form";
+import type { RopaValues } from "@/lib/privacy/ropa";
 import { RopaNoAccess } from "@/components/privacy/ropa-no-access";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,21 @@ type Activity = RopaValues & {
 };
 type Vendor = { id: string; name: string; privacy_role: keyof typeof PRIVACY_ROLES };
 type AuditRow = { id: string; at: string; action: string; entity: string };
+
+/** Only the editable fields go to the client form. */
+const formValues = (a: RopaValues): RopaValues => ({
+  name: a.name,
+  purpose: a.purpose,
+  legal_basis: a.legal_basis,
+  area_id: a.area_id,
+  data_subjects: a.data_subjects,
+  data_categories: a.data_categories,
+  retention: a.retention,
+  international_transfer: a.international_transfer,
+  transfer_countries: a.transfer_countries,
+  security_measures: a.security_measures,
+  status: a.status,
+});
 
 const ENTITY = { processing_activities: "Operação", processing_activity_vendors: "Fornecedor da operação" } as Record<string, string>;
 
@@ -194,7 +210,7 @@ export default async function OperacaoPage({
             <p className="mb-4 text-sm text-muted-foreground">
               Salvar marca a data de revisão de hoje. Para tirar de uso, mude o status para &quot;Encerrada&quot;: o registro não é apagado.
             </p>
-            <RopaForm action={updateActivity.bind(null, a.id)} areas={areas} values={a} submitLabel="Salvar revisão" />
+            <RopaForm action={updateActivity.bind(null, a.id)} areas={areas} values={formValues(a)} submitLabel="Salvar revisão" />
           </Card>
         )}
 

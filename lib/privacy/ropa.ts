@@ -6,16 +6,45 @@
 export const LEGAL_BASES = {
   consentimento: "Consentimento (art. 7º I; art. 11 I)",
   obrigacao_legal: "Obrigação legal ou regulatória (art. 7º II; art. 11 II a)",
-  politicas_publicas: "Políticas públicas (art. 7º III; art. 11 II b)",
+  politicas_publicas: "Políticas públicas, só administração pública (art. 7º III; art. 11 II b)",
   estudos_pesquisa: "Estudos por órgão de pesquisa (art. 7º IV; art. 11 II c)",
-  execucao_contrato: "Execução de contrato (art. 7º V), não vale para dado sensível",
-  exercicio_direitos: "Exercício regular de direitos, inclusive em contrato (art. 7º VI; art. 11 II d)",
-  protecao_vida: "Proteção da vida (art. 7º VII; art. 11 II e)",
-  tutela_saude: "Tutela da saúde (art. 7º VIII; art. 11 II f)",
+  execucao_contrato: "Execução de contrato com o titular (art. 7º V), não vale para dado sensível",
+  exercicio_direitos: "Exercício regular de direitos (art. 7º VI; art. 11 II d)",
+  protecao_vida: "Proteção da vida ou da incolumidade física (art. 7º VII; art. 11 II e)",
+  tutela_saude: "Tutela da saúde, só por profissional ou serviço de saúde (art. 7º VIII; art. 11 II f)",
   legitimo_interesse: "Legítimo interesse (art. 7º IX), não vale para dado sensível",
   protecao_credito: "Proteção do crédito (art. 7º X), não vale para dado sensível",
-  prevencao_fraude: "Prevenção à fraude (art. 11 II g), só para dado sensível",
+  prevencao_fraude: "Prevenção à fraude na identificação em sistemas eletrônicos (art. 11 II g), só para dado sensível",
 } as const;
+
+/**
+ * Quando usar cada base, em texto próprio a partir da LGPD (revisão de 09/12/2026).
+ * Mostrado no formulário; o banco só barra as combinações que a lei proíbe de forma objetiva.
+ */
+export const LEGAL_BASIS_HINTS: Record<keyof typeof LEGAL_BASES, string> = {
+  consentimento:
+    "Manifestação livre, informada e inequívoca (art. 5º XII), que pode ser revogada (art. 8º §5º). Para dado sensível, específica e destacada. Evite em relação de emprego, onde a liberdade de recusar é discutível.",
+  obrigacao_legal:
+    "Uma lei ou norma obriga a empresa a tratar o dado (ex.: folha, eSocial, exames ocupacionais). Registre qual norma no campo de finalidade.",
+  politicas_publicas: "Só para a administração pública executar política pública. Empresa privada, em regra, não usa.",
+  estudos_pesquisa: "Só para órgão de pesquisa (art. 5º XVIII), com anonimização sempre que possível.",
+  execucao_contrato:
+    "Necessário para cumprir contrato do qual o titular é parte, ou etapas antes dele a pedido do titular. Para dado sensível a lei não prevê esta base: use exercício regular de direitos (art. 11 II d).",
+  exercicio_direitos:
+    "Art. 7º VI: defesa em processo judicial, administrativo ou arbitral. Art. 11 II d (dado sensível): também inclui contrato, por exemplo o contrato de trabalho e a convenção coletiva.",
+  protecao_vida: "Emergência: proteger a vida ou a integridade física do titular ou de outra pessoa.",
+  tutela_saude:
+    "Só quando o tratamento é feito por profissional de saúde, serviço de saúde ou autoridade sanitária. Um RH que administra benefício não usa esta base.",
+  legitimo_interesse:
+    "Exige finalidade legítima, situação concreta, só o dado necessário e transparência (art. 10), com teste de balanceamento registrado. Não vale para dado sensível.",
+  protecao_credito: "Análise e proteção de crédito, conforme a legislação do setor. Não vale para dado sensível.",
+  prevencao_fraude:
+    "Só para dado sensível, na identificação e autenticação de cadastro em sistemas eletrônicos (ex.: biometria no login), respeitando os direitos do titular.",
+};
+
+/** Art. 14: melhor interesse; o Enunciado CD/ANPD nº 1/2023 admite as bases dos arts. 7º e 11 também para crianças e adolescentes. */
+export const CHILDREN_HINT =
+  "Dado de criança ou adolescente: o tratamento deve ser no melhor interesse deles (art. 14). A ANPD admite as bases dos arts. 7º e 11 (Enunciado CD/ANPD nº 1/2023), mas o consentimento, quando usado para criança, vem de um dos pais ou do responsável (art. 14 §1º).";
 
 export const DATA_SUBJECTS = {
   colaboradores: "Colaboradores",
@@ -36,7 +65,7 @@ export const DATA_CATEGORIES = {
   localizacao: "Localização",
   saude: "Saúde (sensível)",
   biometria: "Biometria (sensível)",
-  outros_sensiveis: "Outros sensíveis (origem racial, religião, opinião política, vida sexual, genético)",
+  outros_sensiveis: "Outros sensíveis (origem racial ou étnica, religião, opinião política, filiação a sindicato ou a organização religiosa, filosófica ou política, vida sexual, genético)",
 } as const;
 
 export const ROPA_STATUS = {
@@ -50,3 +79,19 @@ export const ROPA_READERS = ["admin", "analyst", "dpo", "risk_owner", "visitante
 export const ROPA_EDITORS = ["analyst", "dpo"] as const;
 export const canEditRopa = (role: string | null) => !!role && (ROPA_EDITORS as readonly string[]).includes(role);
 export const canSeeRopa = (role: string | null) => !!role && (ROPA_READERS as readonly string[]).includes(role);
+
+/** What the ROPA form sends and gets back (useActionState): values return on error so nothing is lost. */
+export type RopaValues = {
+  name: string;
+  purpose: string;
+  legal_basis: string;
+  area_id: string;
+  data_subjects: string[];
+  data_categories: string[];
+  retention: string;
+  international_transfer: boolean;
+  transfer_countries: string | null;
+  security_measures: string | null;
+  status: string;
+};
+export type RopaFormState = { error?: string; values?: RopaValues };
