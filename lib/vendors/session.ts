@@ -121,6 +121,13 @@ export function friendlyDbError(message: string | undefined): string {
     "Somente analista ou Encarregado",
     // 037
     "RIPD:",
+    // 041
+    "Encerramento do fornecedor",
+    "Fornecedor com risco aberto",
+    "Para encerrar o risco",
+    "Informe o motivo do encerramento",
+    "Informe a evidência",
+    "Somente analista ou admin encerra",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

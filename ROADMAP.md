@@ -271,6 +271,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Antecipado (migração 008):** achados gerados pelas respostas com SLA por severidade e ligação achado ↔ risco. **Migração 009:** plano de ação com validação por outra pessoa, risco alvo e revisão periódica do risco. **Migração 010:** plano de ação no portal do fornecedor. **Falta no I8:** Jira, eventos de gatilho, incidente no fornecedor e novo ciclo de avaliação.
 
 ### I9 — Offboarding · *Offboarding*
+- **Feito em 09/12/2026 (migração 041, primeira parte):** o banco recusa encerrar fornecedor com risco aberto ou em tratamento, e fornecedor ativo passa por "Em offboarding"; risco encerrado guarda motivo e evidência (ex.: certificado de destruição). O checklist completo abaixo continua por fazer.
 - **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução **ou** eliminação de dados, conforme escolha da empresa, com certificado (evidência); atualização do ROPA, encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
 - **Aceite:** fornecedor encerrado sai dos KPIs de ativos e entra no KRI de acesso não revogado até a evidência ser anexada.
 

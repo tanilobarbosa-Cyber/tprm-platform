@@ -44,7 +44,7 @@ import {
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval } from "../actions";
-import { reviewRisk } from "../findings-actions";
+import { closeRisk, reviewRisk } from "../findings-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -76,6 +76,10 @@ type Risk = {
   next_review_at: string | null;
   last_reviewed_at: string | null;
   last_review_note: string | null;
+  // 041: closing record, written only by close_vendor_risk().
+  closed_at: string | null;
+  closure_reason: string | null;
+  closure_evidence: string | null;
 };
 
 type Acceptance = {
@@ -253,6 +257,9 @@ export default async function FornecedorPage({
   const high = open.filter((r) => r.residual_score >= 10 && r.residual_score < 20).length;
   const crit = open.filter((r) => r.residual_score >= 20).length;
   const today = new Date().toISOString().slice(0, 10);
+  // 041: em offboarding o banco só aceita "Encerrado" sem risco aberto ou em tratamento.
+  const offboarding = vendor.status === "em_offboarding" || vendor.status === "encerrado";
+  const blocking = open.filter((r) => r.status === "aberto" || r.status === "em_tratamento").length;
   const overdueRisks = open.filter((r) => r.status !== "aceito" && r.due_date && r.due_date < today).length;
   // A request past its validity cannot be signed (the database refuses it); the daily job marks it "vencido".
   const pending = acceptances.filter((a) => a.status === "pendente" && a.valid_until >= today);
@@ -455,6 +462,15 @@ export default async function FornecedorPage({
           ))}
         </nav>
 
+        {offboarding && blocking > 0 && (
+          <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+            {vendor.status === "encerrado"
+              ? `Fornecedor encerrado com ${blocking} risco(s) ainda aberto(s), anterior à regra de offboarding. Encerre cada um com motivo e evidência.`
+              : `Offboarding: para encerrar o fornecedor, trate ${blocking} risco(s) aberto(s). Mitigue, peça aceite formal ou use "Encerrar risco" com motivo e evidência (ex.: certificado de destruição dos dados).`}{" "}
+            <a href="#riscos" className="underline">Ver riscos</a>
+          </p>
+        )}
+
         <VendorAssessmentsCard data={assessments} vendorId={id} canSend={canEdit} />
 
         <section id="riscos" aria-labelledby="riscos-title" className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
@@ -491,6 +507,12 @@ export default async function FornecedorPage({
                         <span className="block text-xs text-muted-foreground">
                           {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}
                         </span>
+                        {r.status === "encerrado" && r.closure_reason && (
+                          <span className="block max-w-64 text-xs text-muted-foreground">
+                            encerrado em {fmt(r.closed_at)}: {r.closure_reason}
+                            {r.closure_evidence ? ` · evidência: ${r.closure_evidence}` : ""}
+                          </span>
+                        )}
                         {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && (() => {
                           const rule = approvalRule(r.residual_score, vendor.is_critical);
                           return r.risk_owner_id ? (
@@ -556,6 +578,17 @@ export default async function FornecedorPage({
                               <Input name="target_date" type="date" defaultValue={r.target_date ?? ""} aria-label="Data alvo" className="h-8 text-xs" />
                               <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
                               <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
+                            </form>
+                          </details>
+                        )}
+                        {canEdit && r.status !== "encerrado" && (
+                          <details className="mt-1 text-xs">
+                            <summary className="cursor-pointer text-primary">Encerrar risco</summary>
+                            {/* 041: o banco exige motivo e, em offboarding, a evidência (ex.: certificado de destruição). */}
+                            <form action={closeRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
+                              <Input name="reason" required minLength={10} maxLength={1000} placeholder="Por que o risco deixou de existir" aria-label="Motivo do encerramento" className="h-8 text-xs" />
+                              <Input name="evidence" required={offboarding} maxLength={500} placeholder={offboarding ? "Evidência (ex.: certificado de destruição)" : "Evidência (opcional)"} aria-label="Evidência do encerramento" className="h-8 text-xs" />
+                              <Button type="submit" size="sm" variant="outline">Encerrar risco</Button>
                             </form>
                           </details>
                         )}

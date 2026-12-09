@@ -380,6 +380,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.46 | 2026-12-09 | Offboarding (migração 041): fornecedor só é encerrado sem risco aberto ou em tratamento, e ativo passa por "Em offboarding"; nova ação "Encerrar risco" (analista e admin) com motivo e, em offboarding, evidência, registrados no risco e na trilha |
 | 1.45 | 2026-12-09 | Menu: grupo sem itens para o papel some com o título (CONFIGURAÇÃO vazio para o dono de risco) |
 | 1.44 | 2026-12-09 | Necessidade de conhecer (migração 040): o dono de risco lê só os fornecedores da área dele, de que é dono do negócio ou dono de risco, e o que vem junto (avaliações, achados, riscos, aceites); os demais papéis não mudam |
 | 1.43 | 2026-12-09 | Revisão de papéis: Biblioteca, Modelos de questionário e Áreas e pessoas saem do menu do dono de risco, com aviso de somente leitura para quem chega por link |

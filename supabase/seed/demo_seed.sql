@@ -32,7 +32,7 @@ insert into public.vendors (name, synthetic_tax_id, service_category, solution_t
   ('Ômicron ERP Conectores Ltda', '00.014.000/0001-98', 'Troca de arquivos', 'arquivo', 'Jurídico (fictícia)', 'contato.15@example.com', 'ativo', 'pessoal', 'nenhum', 'baixa', 'alto', false, true, false, false, false, false, false, null, null, null, true, now() - interval '0 months' - interval '15 days'),
   ('Pi Benefícios Ltda', '00.015.000/0001-05', 'Integração via API', 'api', 'Facilities (fictícia)', 'contato.16@example.com', 'ativo', 'sensivel', 'dados', 'media', 'alto', false, false, false, false, true, false, false, null, null, null, true, now() - interval '12 months' - interval '19 days'),
   ('Rô Marketing S.A.', '00.016.000/0001-12', 'Software on-premise', 'on_premise', 'Gerência de RH (fictícia)', 'contato.17@example.com', 'em_offboarding', 'sensivel', 'logico', 'baixa', 'baixo', false, false, false, false, false, false, false, null, null, null, true, now() - interval '11 months' - interval '27 days'),
-  ('Sigma Call Center Ltda', '00.017.000/0001-19', 'SaaS', 'saas', 'Marketing (fictícia)', 'contato.18@example.com', 'encerrado', 'sensivel', 'nenhum', 'baixa', 'alto', false, false, false, false, true, false, false, null, null, null, true, now() - interval '4 months' - interval '10 days'),
+  ('Sigma Call Center Ltda', '00.017.000/0001-19', 'SaaS', 'saas', 'Marketing (fictícia)', 'contato.18@example.com', 'em_offboarding', 'sensivel', 'nenhum', 'baixa', 'alto', false, false, false, false, true, false, false, null, null, null, true, now() - interval '4 months' - interval '10 days'),
   ('Tau Transportes S.A.', '00.018.000/0001-26', 'SaaS', 'saas', 'Gerência de RH (fictícia)', 'contato.19@example.com', 'planejado', 'pessoal', 'dados', 'alta', 'baixo', true, false, false, false, false, false, false, null, null, null, true, now() - interval '3 months' - interval '19 days'),
   ('Ípsilon Treinamentos Ltda', '00.019.000/0001-33', 'Software on-premise', 'on_premise', 'Marketing (fictícia)', 'contato.20@example.com', 'em_due_diligence', 'pessoal', 'nenhum', 'baixa', 'medio', false, true, true, false, false, false, false, null, null, null, true, now() - interval '10 months' - interval '12 days'),
   ('Fi Cobrança Ltda', '00.020.000/0001-40', 'Troca de arquivos', 'arquivo', 'Marketing (fictícia)', 'contato.21@example.com', 'em_contratacao', 'pessoal', 'dados', 'baixa', 'medio', false, false, true, false, false, false, false, null, null, null, true, now() - interval '9 months' - interval '10 days'),
@@ -59,7 +59,7 @@ from (values
   ('Teta Segurança Ltda', 'Chave de API estática sem rotação', 'seguranca', 3, 3, 'Controles fictícios informados pelo fornecedor.', 2, 3, 'transferir', 'Seg. TI', current_date + 82, 'aberto', now() - interval '2 months' - interval '12 days'),
   ('Teta Segurança Ltda', 'Dependência sem plano de saída', 'concentracao', 2, 5, 'Controles fictícios informados pelo fornecedor.', 2, 5, 'tratar', 'DPO', current_date + 104, 'encerrado', now() - interval '3 months' - interval '9 days'),
   ('Teta Segurança Ltda', 'Add-on envia dados para fora sem contrato', 'privacidade', 3, 2, 'Controles fictícios informados pelo fornecedor.', 3, 1, 'tratar', 'RH', current_date + -8, 'aberto', now() - interval '7 months' - interval '16 days'),
-  ('Iota CRM S.A.', 'Dependência sem plano de saída', 'concentracao', 2, 5, 'Controles fictícios informados pelo fornecedor.', 2, 5, 'tratar', 'Compras', current_date + 41, 'em_tratamento', now() - interval '6 months' - interval '4 days'),
+  ('Iota CRM S.A.', 'Dependência sem plano de saída', 'concentracao', 2, 5, 'Controles fictícios informados pelo fornecedor.', 2, 5, 'tratar', 'Compras', current_date + 41, 'encerrado', now() - interval '6 months' - interval '4 days'),
   ('Iota CRM S.A.', 'Sem RIPD para dado sensível', 'privacidade', 4, 5, 'Controles fictícios informados pelo fornecedor.', 3, 4, 'tratar', 'Seg. TI', current_date + 5, 'encerrado', now() - interval '8 months' - interval '6 days'),
   ('Kapa Limpeza Ltda', 'Chave de API estática sem rotação', 'seguranca', 4, 2, 'Controles fictícios informados pelo fornecedor.', 2, 2, 'tratar', 'Compras', current_date + 19, 'aberto', now() - interval '4 months' - interval '19 days'),
   ('Kapa Limpeza Ltda', 'Certificação ISO vencida', 'regulatorio', 3, 4, 'Controles fictícios informados pelo fornecedor.', 1, 4, 'evitar', 'Seg. TI', current_date + 44, 'encerrado', now() - interval '1 months' - interval '20 days'),
@@ -90,6 +90,24 @@ from (values
   ('Aurora Facilities Ltda', 'Único fornecedor do processo de folha', 'concentracao', 2, 3, 'Controles fictícios informados pelo fornecedor.', 1, 3, 'evitar', 'Jurídico', current_date + 113, 'aberto', now() - interval '7 months' - interval '14 days')
 ) as r(vname, title, category, l, i, ctrl, rl, ri, resp, owner, due, status, created_at)
 join public.vendors v on v.name = r.vname and v.is_demo;
+
+-- Offboarding (migração 041): fornecedor encerrado não tem risco aberto (Iota), e a Sigma
+-- fica em offboarding com um risco em tratamento, para a demo mostrar o bloqueio.
+-- Riscos encerrados ganham motivo e evidência fictícios. Só roda se a 041 já foi aplicada.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'vendor_risks' and column_name = 'closure_reason') then
+    update public.vendor_risks r
+       set closed_at = r.created_at + interval '30 days',
+           closure_reason = case when v.status = 'encerrado'
+                                 then 'Contrato encerrado; acessos revogados e dados devolvidos (fictício)'
+                                 else 'Controle implantado e validado pelo analista (fictício)' end,
+           closure_evidence = case when v.status = 'encerrado' then 'Certificado de destruição de dados DEMO-001 (fictício)' end
+      from public.vendors v
+     where v.id = r.vendor_id and r.is_demo and r.status = 'encerrado' and r.closure_reason is null;
+  end if;
+end $$;
 
 -- A few more critical vendors (highest tier score), some without exit plan,
 -- so the "críticos sem plano de saída" indicator has data.

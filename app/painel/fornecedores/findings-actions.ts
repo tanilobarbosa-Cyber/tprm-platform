@@ -257,3 +257,22 @@ export async function setActionVisibility(vendorId: string, actionId: string, vi
   if (error) back(vendorId, "erro", friendlyDbError(error.message), "plano");
   done(vendorId, "acao_status");
 }
+
+// 041: closes a risk with reason and (in offboarding) evidence. Only the database function
+// writes status "encerrado" and the closing record, so the trail always has who, when and why.
+export async function closeRisk(vendorId: string, riskId: string, fd: FormData) {
+  check(vendorId, riskId);
+  const { supabase } = await requireStaff();
+  const evidence = text(fd, "evidence", 500);
+  const { error } = await supabase.rpc("close_vendor_risk", {
+    p_risk: riskId,
+    p_reason: text(fd, "reason", 1000),
+    p_evidence: evidence || null,
+  });
+  if (error) {
+    console.error("[risks] close", error.message);
+    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#riscos`);
+  }
+  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  redirect(`/painel/fornecedores/${vendorId}?ok=risco_encerrado#riscos`);
+}
