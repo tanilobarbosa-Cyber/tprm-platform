@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CircleAlert, CircleCheck } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -21,6 +23,8 @@ export function PrivacyRoleCard({
   suboperators,
   operators,
   canEdit,
+  error,
+  saved,
 }: {
   action: (fd: FormData) => Promise<void>;
   role: keyof typeof PRIVACY_ROLES | null;
@@ -31,11 +35,26 @@ export function PrivacyRoleCard({
   suboperators: Ref[];
   operators: Ref[];
   canEdit: boolean;
+  /** Database refusal for this card; shown here so it is not missed at the top of the page. */
+  error?: string;
+  saved?: boolean;
 }) {
   const current = role ? PRIVACY_ROLES[role] : null;
   return (
     <Card id="tratamento" className="scroll-mt-6 p-5">
       <h2 className="font-semibold">Papel no tratamento de dados pessoais</h2>
+      {error && (
+        <Alert variant="destructive" role="alert" className="mt-3">
+          <CircleAlert aria-hidden="true" />
+          <span>Não salvo: {error.slice(0, 300)}</span>
+        </Alert>
+      )}
+      {!error && saved && (
+        <Alert variant="info" role="status" className="mt-3">
+          <CircleCheck aria-hidden="true" />
+          <span>Papel salvo e registrado na trilha de auditoria.</span>
+        </Alert>
+      )}
       {current ? (
         <div className="mt-3 space-y-1 text-sm">
           <p>
@@ -93,8 +112,15 @@ export function PrivacyRoleCard({
             )}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="privacy_role_note">Motivo (obrigatório ao mudar um papel já definido)</Label>
-            <Textarea id="privacy_role_note" name="privacy_role_note" maxLength={1000} placeholder="Ex.: cláusula 4 do contrato sintético define o fornecedor como operador" />
+            <Label htmlFor="privacy_role_note">
+              Motivo{role ? " (obrigatório, mínimo 10 caracteres)" : " (opcional na primeira classificação)"}
+            </Label>
+            <Textarea
+              id="privacy_role_note"
+              name="privacy_role_note"
+              maxLength={1000}
+              required={!!role}
+              minLength={role ? 10 : undefined} placeholder="Ex.: cláusula 4 do contrato sintético define o fornecedor como operador" />
           </div>
           <Button type="submit" variant="outline">Salvar papel</Button>
         </form>

@@ -118,7 +118,8 @@ export async function setPrivacyRole(id: string, fd: FormData) {
   });
   if (error) {
     console.error("[vendors] privacy role", error.message);
-    fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+    // Error shown inside the card (sec=tratamento) and the page lands on it, not on the top banner.
+    redirect(`/painel/fornecedores/${id}?sec=tratamento&erro=${encodeURIComponent(friendlyDbError(error.message))}#tratamento`);
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   redirect(`/painel/fornecedores/${id}?ok=papel_tratamento#tratamento`);

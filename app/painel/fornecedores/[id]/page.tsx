@@ -338,7 +338,7 @@ export default async function FornecedorPage({
           </div>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage erro={sp.sec === "tratamento" ? undefined : sp.erro} ok={sp.ok} />
 
         <OpenAssessmentBanner data={assessments} />
 
@@ -777,6 +777,8 @@ export default async function FornecedorPage({
             suboperators={suboperators.map((r) => ({ id: r.id, name: r.name }))}
             operators={operators.map((r) => ({ id: r.id, name: r.name }))}
             canEdit={canEditPrivacy}
+            error={sp.sec === "tratamento" ? sp.erro : undefined}
+            saved={sp.ok === "papel_tratamento"}
           />
 
           <Card id="historico" className="scroll-mt-6 p-5">
