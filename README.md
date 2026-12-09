@@ -169,7 +169,7 @@ A lista completa está na seção 7 do [`SPEC.md`](SPEC.md).
 A biblioteca tem **41 controles com texto próprio** mapeados para **237 requisitos** de 20 frameworks e regulações:
 
 - **Segurança e terceiros:** ISO/IEC 27001:2022, 27036, NIST CSF 2.0, NIST SP 800-161, CIS Controls 8.1, CSA CCM/CAIQ v4, SOC 2
-- **Privacidade:** LGPD, ISO/IEC 27701
+- **Privacidade:** LGPD, ISO/IEC 27701:2025, NIST Privacy Framework 1.1
 - **IA:** ISO/IEC 42001, NIST AI RMF
 - **Setoriais (Brasil):** Resolução CMN 4.893 (com a 5.274/2025), BCB 85/2021, PCI DSS 4.0.1, ANEEL REN 964/2021, ONS RO-CB.BR.01, SUSEP 638/2021, ANATEL 740/2020, CFM 1.821/2007; HIPAA como referência
 
@@ -215,7 +215,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 ## Dados de demonstração
 
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
-- `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, admin), para mostrar a segregação de funções na prática.
+- `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, Encarregado/DPO depois da migração 034, admin), para mostrar a segregação de funções na prática.
 - `supabase/seed/demo_integracao_obrigatorios.sql` (depois das migrações 030 a 033): integração entre sistemas em 5 fornecedores (sim, não, em aberto e divergente), um controle próprio de SSO com o IdP corporativo, controles obrigatórios propostos pelo CISO e aprovados pelo comitê, uma aprovação recusada pela trava e liberada com aceite formal, um eliminatório não atendido e uma lacuna depois de mudar a lista. Roteiro em [`docs/demo/roteiro-integracao-obrigatorios.md`](docs/demo/roteiro-integracao-obrigatorios.md).
 - `supabase/seed/demo_ciclo_completo.sql`: o ciclo completo de um fornecedor fictício pelas mesmas funções da tela, com o papel de cada pessoa: questionário, respostas com 4 PDFs sintéticos (`docs/demo/evidencias`), evidência classificada (comprova, só declara, insuficiente, contradiz), nota externa com fatos sintéticos, achados com SLA, correção validada por outra pessoa, scorecard com exceção aprovada pelo comitê e aceite de risco com carta congelada.
 - Botão de limpeza dos dados de demonstração, só para admin.
@@ -237,6 +237,7 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 
 - [`SPEC.md`](SPEC.md): escopo, papéis, critérios de risco, controles de segurança e riscos aceitos.
 - [`ROADMAP.md`](ROADMAP.md): incrementos entregues e próximos (privacidade, KPIs e KRIs, IA de apoio, contratação, offboarding).
+- [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md): o que a trilha de auditoria guarda, quem lê, dados pessoais copiados e o que falta (retenção e minimização).
 - [`docs/propostas/`](docs/propostas/): análises e propostas antes de implementar, como o [NIST Privacy Framework 1.1 como espinha do módulo de Privacidade](docs/propostas/modulo-privacidade-nist-pf11.md).
 
 ## Status

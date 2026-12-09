@@ -3,6 +3,8 @@
 Status: **análise**, registrada no ROADMAP (I2b) em 09/12/2026. Nada implementado: sem código e sem migração.
 Fontes conferidas em 09/12/2026 (links no fim). Só dados sintéticos.
 
+> **Atualização 09/12/2026:** entregues a ISO/IEC 27701 na edição 2025, o NIST PF 1.1 na biblioteca (só as 18 Subcategorias que um controle do questionário responde; o Core completo fica para a matriz), o papel `dpo` (fecha a lacuna de Encarregado em `GV.RR-P`) e a documentação da trilha ([`docs/trilha-de-auditoria.md`](../trilha-de-auditoria.md)). Migração 034.
+
 ## 1. Resumo (o que muda para o projeto)
 
 1. **O PF 1.1 é final.** Publicado pelo NIST em **08/12/2026** como **CSWP 40**, depois do rascunho público de 14/04/2025. A estrutura segue a do CSF 2.0, que a biblioteca já usa.

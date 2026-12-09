@@ -1,0 +1,55 @@
+# Trilha de auditoria: o que guarda, por quanto tempo e com que minimização
+
+Status: documentado em 09/12/2026 (NIST Privacy Framework 1.1 `CT.DM-P9`: registros de log definidos, documentados, implementados e revisados conforme a política, aplicando minimização). Este documento descreve a trilha **como ela é hoje** e aponta o que falta. Nada aqui muda o banco.
+
+## 1. Os dois registros
+
+| Registro | Criado em | O que guarda | Quem lê | Pode mudar? |
+|---|---|---|---|---|
+| `audit_log` | migração 001 | Uma linha por `INSERT`, `UPDATE` ou `DELETE` nas tabelas auditadas: quem (`actor_id`), papel (`actor_role`), ação, tabela, id do registro, **linha inteira antes e depois** (`before` e `after`, em JSON) e a hora | Só `admin` com MFA (RLS) | Não. Trigger recusa `UPDATE`, `DELETE` e `TRUNCATE`, até para o admin |
+| `access_log` | migração 027 | Uma linha por sessão de **visitante** da demo (no máximo uma a cada 30 min): usuário, papel, hora | Só `admin` | Não. Trigger recusa `UPDATE` e `DELETE` |
+
+A coluna `audit_log.ip_hash` existe desde a 001, mas **nenhuma rotina a preenche**: a trilha não guarda IP, nem em hash.
+
+## 2. Tabelas auditadas (29, conferido no banco em 09/12/2026)
+
+`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `profiles`, `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
+
+Consulta usada (rode no SQL Editor para conferir de novo):
+
+```sql
+select c.relname from pg_trigger t
+join pg_class c on c.oid = t.tgrelid join pg_proc p on p.oid = t.tgfoid
+where p.proname = 'audit_row_change' order by 1;
+```
+
+## 3. Dados pessoais que entram na trilha
+
+Como a trilha copia a linha inteira, ela também copia os dados pessoais que estão nessas tabelas:
+
+| Tabela | Dado pessoal copiado para `before`/`after` | Necessário para auditar? |
+|---|---|---|
+| `profiles` | nome de exibição, papel, área | Sim: quem tinha qual papel e quando |
+| `vendor_contacts` | **nome e e-mail** do contato do fornecedor | Em parte: basta saber que o contato X foi ativado ou desativado |
+| `vendors`, `assessments` | **e-mail de contato** (`contact_email`) | Em parte |
+| `visitor_invites` | **e-mail** do convidado | Em parte |
+| `signup_allowlist` | **e-mail** liberado para cadastro | Em parte |
+| `vendor_requests`, `vendor_risks`, `findings` etc. | nomes de donos só por id (`uuid`), textos livres escritos pelos usuários | Sim |
+
+Hoje isso não é problema, porque **todos os dados são sintéticos** (`@example.com`). Com dado real, seria.
+
+## 4. Retenção
+
+- **Hoje não há prazo.** A trilha é append-only e nada a apaga, nem por rotina. No Supabase Free, o limite prático é o espaço do banco (500 MB).
+- O `access_log` também não tem prazo.
+
+## 5. O que falta (registrado no ROADMAP, I2b)
+
+| Lacuna | Por que importa | Proposta |
+|---|---|---|
+| Sem prazo de retenção | A LGPD manda eliminar o dado pessoal quando acaba a finalidade (art. 15 e 16); o art. 16, I permite guardar para cumprir obrigação legal ou regulatória, mas o prazo precisa estar definido | Definir prazo por tipo de registro (ex.: 5 anos para decisões e aceites; 12 meses para `access_log`) e uma rotina de expurgo **auditada**, que só a migração pode rodar |
+| E-mail de contato copiado inteiro | Minimização (art. 6º, III; `CT.DM-P9`) | No gatilho, gravar o e-mail como hash (SHA-256 com sal do projeto) nas tabelas `vendor_contacts`, `vendors`, `assessments`, `visitor_invites` e `signup_allowlist`; o id do registro já basta para rastrear |
+| Trilha sem expurgo não atende pedido de eliminação | O titular pode pedir eliminação (art. 18, VI); a trilha append-only não deixa | Documentar a exceção do art. 16, I e, com o hash acima, a trilha deixa de guardar o dado em claro |
+| `ip_hash` vazio | Sem IP não dá para investigar acesso indevido | Decidir se vale guardar (é dado pessoal); se sim, hash com sal e o mesmo prazo de retenção |
+
+Limitações já aceitas e fora deste documento: ação pelo SQL Editor aparece como `postgres` e tentativa recusada não fica na trilha (risco aceito RA-03, `SPEC.md` seção 7.3).
