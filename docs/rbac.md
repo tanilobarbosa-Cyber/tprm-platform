@@ -35,7 +35,9 @@ Coluna "Onde" diz o que aplica a regra no banco.
 
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor | Onde |
 |---|---|---|---|---|---|---|---|---|---|
-| Fornecedores, avaliações, achados, riscos, aceites, decisões, biblioteca, questionários | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | 👤 | RLS `is_member()`; portal por funções `vendor_*` |
+| Fornecedores e o que vem com eles: avaliações, respostas, evidências, nota externa, achados, ações, decisões | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | 👤 | RLS `can_see_vendor()` (migração 040); portal por funções `vendor_*` |
+| Riscos, aceites, assinaturas e cartas de aceite | ✅ | ✅ | 👤 dono ou área | ✅ | ✅ | ✅ | D | — | RLS `can_see_risk()` e `can_see_acceptance()` (migração 040) |
+| Biblioteca, questionários, apetite, áreas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | — | RLS `is_member()` |
 | Contatos do portal do fornecedor (nome e e-mail) | ✅ | ✅ | — | — | — | ✅ | — | — | RLS `can_read_vendor_contacts()` (migração 038; antes era `is_member()`) |
 | Contato da avaliação e e-mail de contato do cadastro | ✅ | ✅ | — | — | — | ✅ | — | — | Privilégio de coluna + `assessment_contacts()` e `vendor_contact_email()` (migração 039) |
 | Solicitações de contratação | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | D | — | RLS: equipe vê todas; os demais, só as próprias |
@@ -108,7 +110,7 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 
 **Revisão de papéis, menu (09/12/2026):** no teste como dono de risco, o menu mostrava Biblioteca de controles, Modelos de questionário e Áreas e pessoas. O banco já recusava gravar (só admin ou analista), mas essas telas não fazem parte do trabalho dele. Agora saem do menu do dono de risco (`CONFIG_MENU_ROLES` em `lib/rbac.ts`); quem chega por link vê o aviso "Somente leitura". CISO e comitê continuam com a Biblioteca, porque decidem controles obrigatórios. ROPA e Triagem de RIPD já mostram ao dono de risco só a própria área (036 e 037).
 
-**Em decisão:** escopo de leitura do dono de risco pela necessidade de conhecer (só fornecedores da área dele ou de que é dono do negócio, e o que vem junto: avaliações, achados, riscos e aceites). Hoje ele lê a carteira inteira (`is_member()`).
+**Necessidade de conhecer do dono de risco (migração 040, decisão de Tanilo em 09/12/2026):** antes ele lia a carteira inteira (`is_member()` em 15 tabelas). Agora lê só os fornecedores da área dele (`vendors.area_id = my_area()`), aqueles de que é dono do negócio e aqueles em que é dono de algum risco, mais o que vem junto (avaliações, respostas, revisões, evidências, nota externa, achados, ações, decisões). Riscos: os que ele é dono e os dos fornecedores que ele vê; aceites, assinaturas e cartas seguem o risco. Os outros papéis não mudam: admin, analista, CISO, comitê e Encarregado decidem sobre a carteira inteira, e o visitante lê tudo na demo. O Registro de riscos (view `security_invoker`) segue sozinho. Mudar a pessoa de área muda o que ela vê na hora. Teste: `supabase/tests/040_escopo_dono_risco_test.sql`.
 
 ## 6. Como vai ser testado
 

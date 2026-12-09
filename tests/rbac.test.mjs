@@ -42,3 +42,13 @@ test("menu de Configuração: o dono de risco não vê; CISO e comitê veem (con
   assert.ok(!CONFIG_MENU_ROLES.includes("risk_owner"));
   for (const r of ["admin", "analyst", "ciso", "committee", "dpo"]) assert.ok(CONFIG_MENU_ROLES.includes(r), r);
 });
+
+test("040: as 15 tabelas ligadas ao fornecedor trocam is_member() pela leitura com escopo", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261209000040_escopo_dono_risco.sql", import.meta.url), "utf8");
+  const tables = ["vendors", "assessments", "answer_evidence_files", "evidence_files", "external_scans", "findings",
+    "vendor_decisions", "remediation_actions", "assessment_answers", "answer_reviews", "vendor_risks", "finding_risks",
+    "risk_acceptances", "acceptance_approvals", "risk_acceptance_letters"];
+  for (const t of tables) assert.match(sql, new RegExp(`\\('${t}',\\s+'\\(select public\\.sees_all_vendors\\(\\)\\) or `), t);
+  // O dono de risco é o único papel com escopo: os demais continuam vendo tudo.
+  assert.match(sql, /public\.is_member\(\) and public\.app_role\(\) <> 'risk_owner'/);
+});
