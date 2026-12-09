@@ -106,6 +106,10 @@ Decisões de Tanilo (09/12/2026):
 
 As diferenças entre esta matriz e o comportamento atual estão numa lista interna de pendências, fora do repositório, até serem corrigidas no passo 5 do I2b. Cada correção entra aqui como mudança na matriz, com o teste correspondente.
 
+**Revisão de papéis, menu (09/12/2026):** no teste como dono de risco, o menu mostrava Biblioteca de controles, Modelos de questionário e Áreas e pessoas. O banco já recusava gravar (só admin ou analista), mas essas telas não fazem parte do trabalho dele. Agora saem do menu do dono de risco (`CONFIG_MENU_ROLES` em `lib/rbac.ts`); quem chega por link vê o aviso "Somente leitura". CISO e comitê continuam com a Biblioteca, porque decidem controles obrigatórios. ROPA e Triagem de RIPD já mostram ao dono de risco só a própria área (036 e 037).
+
+**Em decisão:** escopo de leitura do dono de risco pela necessidade de conhecer (só fornecedores da área dele ou de que é dono do negócio, e o que vem junto: avaliações, achados, riscos e aceites). Hoje ele lê a carteira inteira (`is_member()`).
+
 ## 6. Como vai ser testado
 
 Um script SQL roda, para cada papel, cada ação da seção 3.2. Ação permitida tem de passar. Ação negada tem de falhar sem deixar resíduo nem linha na trilha. O teste B4 de `supabase/tests/034_privacy_pf11_dpo_test.sql` já faz isso para o Encarregado e serve de modelo.

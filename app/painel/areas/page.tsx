@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/app/read-only-notice";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/app-shell";
@@ -51,6 +52,7 @@ export default async function AreasPage({
           </p>
         </div>
 
+        <ReadOnlyNotice role={role} />
         <FlashMessage erro={sp.erro} ok={sp.ok} />
 
         <Card className="overflow-x-auto p-5">
