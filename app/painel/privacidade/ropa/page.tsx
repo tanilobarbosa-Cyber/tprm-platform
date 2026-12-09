@@ -25,7 +25,7 @@ type Row = {
   international_transfer: boolean;
   status: keyof typeof ROPA_STATUS;
   business_areas: { name: string } | null;
-  processing_activity_vendors: { vendor_id: string }[];
+  processing_activity_vendors: { vendor_id: string; vendors: { name: string } | null }[];
 };
 
 export default async function RopaPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -37,7 +37,7 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
   const { data } = canSeeRopa(role)
     ? await supabase
         .from("processing_activities")
-        .select("id, code, name, legal_basis, has_sensitive, has_children, international_transfer, status, business_areas(name), processing_activity_vendors(vendor_id)")
+        .select("id, code, name, legal_basis, has_sensitive, has_children, international_transfer, status, business_areas(name), processing_activity_vendors(vendor_id, vendors(name))")
         .order("code")
     : { data: [] };
   const rows = (data ?? []) as unknown as Row[];
@@ -103,7 +103,21 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
                           {r.international_transfer && <Badge variant="outline">Transferência</Badge>}
                         </div>
                       </td>
-                      <td className="py-2.5 pr-3">{r.processing_activity_vendors.length}</td>
+                      <td className="py-2.5 pr-3">
+                        {r.processing_activity_vendors.length === 0 ? (
+                          <span className="text-muted-foreground">nenhum</span>
+                        ) : (
+                          <ul>
+                            {r.processing_activity_vendors.map((l) => (
+                              <li key={l.vendor_id}>
+                                <Link href={`/painel/fornecedores/${l.vendor_id}#tratamento`} className="hover:underline">
+                                  {l.vendors?.name ?? "Fornecedor"}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </td>
                       <td className="py-2.5">
                         <Badge variant={r.status === "ativa" ? "success" : "outline"}>{ROPA_STATUS[r.status] ?? r.status}</Badge>
                       </td>
