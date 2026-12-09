@@ -379,6 +379,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.36 | 2026-12-09 | Menu lateral: a Visão geral passava o papel cru (ex.: "dpo") e o menu escondia itens filtrados por papel (Inventário ROPA, e Visitantes para o admin) nessa tela; agora a tela usa o rótulo e o menu aceita tanto o papel quanto o rótulo |
 | 1.35 | 2026-12-09 | Revisão jurídica das bases legais do ROPA ([`docs/lgpd-bases-legais.md`](docs/lgpd-bases-legais.md)): rótulo do exercício regular de direitos corrigido (no art. 7º VI não inclui contrato; no art. 11 II d inclui), orientação na tela para cada base, aviso de criança e adolescente (art. 14; Enunciado CD/ANPD nº 1/2023), lista completa de sensíveis (art. 5º II, incluindo filiação sindical) e formulário que não perde o que foi digitado quando o banco recusa |
 | 1.34 | 2026-12-09 | ROPA mínimo (migração 036): operações de tratamento com base legal, titulares, categorias, retenção, transferência e fornecedores ligados; acesso fechado por padrão conforme `docs/rbac.md`; telas em Privacidade > Inventário (ROPA); carga fictícia `supabase/seed/demo_ropa.sql` |
 | 1.33 | 2026-12-09 | Card do papel no tratamento: recusa do banco aparece dentro do card (antes ficava no topo da página, fora da vista) e o motivo é obrigatório no formulário quando o papel já existe |

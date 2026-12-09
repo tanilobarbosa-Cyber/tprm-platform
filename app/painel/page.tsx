@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/app/app-shell";
 import { Overview } from "@/components/app/overview";
+import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "./LogoutButton";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +27,8 @@ export default async function PainelPage() {
   const role = profile?.role ?? null;
 
   return (
-    <AppShell user={{ name, role: role ?? "sem papel" }} logout={<LogoutButton />}>
-      <Overview name={name.split(" ")[0]} role={role} />
+    <AppShell user={{ name, role: role ? (ROLE_LABEL[role] ?? role) : "sem papel" }} logout={<LogoutButton />}>
+      <Overview name={name.split(" ")[0]} role={role ? (ROLE_LABEL[role] ?? role) : null} />
     </AppShell>
   );
 }
