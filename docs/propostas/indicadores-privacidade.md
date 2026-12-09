@@ -1,13 +1,15 @@
-# Proposta: indicadores de Privacidade e TPRM (passo 7 do I2b)
+# Proposta: indicadores de Privacidade, TPRM e Riscos (passo 7 do I2b)
 
-Status: **proposta para aprovação, versão 2** (09/12/2026). Nada implementado: sem código e sem migração.
+Status: **proposta para aprovação, versão 3** (09/12/2026). Nada implementado: sem código e sem migração.
 Base: esquema do repositório até a migração 042, lido em 09/12/2026. Só dados sintéticos.
 
 > **O que mudou da versão 1 para a 2 (pedido do Tanilo, 09/12/2026):** cada indicador virou uma ficha no formato da ISO/IEC 27004 e da NIST SP 800-55 (objetivo, tipo, fórmula, meta, frequência, responsáveis, fonte e formato); cada um foi mapeado para as normas de indicadores, risco, privacidade e terceiros da seção 3; os indicadores foram separados em **Privacidade**, **TPRM** e **Governança comum**; entraram indicadores de TPRM e de governança que dá para calcular com as tabelas de hoje. A numeração mudou (equivalência na seção 8).
+>
+> **Versão 3 (pedido do Tanilo, 09/12/2026):** novo grupo **Riscos (núcleo)** com 10 indicadores do registro único de riscos (migração 020), mapeados para ISO 31000, 27005 e NIST RMF, cada um marcado como calculável hoje, por aproximação ou com tabela nova. O grupo Governança comum deixou de existir: os 4 itens foram para o núcleo.
 
 ## 1. Resumo
 
-1. **24 indicadores:** 10 de Privacidade, 10 de TPRM e 4 de Governança comum. Todos calculáveis com tabelas que **já existem**; só a fase 2 do PRIV-01 pede campo novo.
+1. **30 indicadores:** 10 de Privacidade, 10 de TPRM e 10 de Riscos (núcleo). 27 calculáveis hoje com tabelas que **já existem**; 2 do núcleo por aproximação (RISK-04 e RISK-08) e 1 precisa de tabela nova (RISK-07, teste de controle interno). A fase 2 do PRIV-01 pede campo novo.
 2. **Cada indicador tem ficha completa** no formato da ISO/IEC 27004:2016 e da NIST SP 800-55 Vol. 1 (2024), com o tipo de medida (implementação, eficácia, eficiência, impacto), se é antecedente ou consequente, e quem é dono, quem coleta e quem recebe.
 3. **"ROPA sem base legal" mede zero por construção** (NOT NULL + CHECK, migração 036). Virou "base que exige registro complementar".
 4. **Área sem gestor trava o módulo:** `conclude_ripd_screening` recusa concluir triagem de alto risco sem gestor na área.
@@ -20,7 +22,7 @@ A ficha junta os campos da ISO/IEC 27004:2016 (construção da medida) e da NIST
 
 | Campo | O que guarda | Origem |
 |---|---|---|
-| ID e nome | Código estável (`PRIV-NN`, `TPRM-NN`, `GOV-NN`) | 27004 e 800-55 |
+| ID e nome | Código estável (`PRIV-NN`, `TPRM-NN`, `RISK-NN`) | 27004 e 800-55 |
 | Objetivo | A necessidade de informação: que pergunta de gestão o número responde | 27004 ("necessidade de informação"); 800-55 ("goal") |
 | Tipo | **Implementação** (o controle existe?), **eficácia** (funciona?), **eficiência** (quanto tempo custa?) ou **impacto** (efeito no negócio ou no titular); e se é **antecedente** (prevê problema) ou **consequente** (mostra o resultado) | 800-55 Vol. 1, seção 3.3 e Apêndice A |
 | Fórmula | Cálculo exato sobre as tabelas | 27004 e 800-55 |
@@ -202,7 +204,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### TPRM-03 · Fornecedores acima do apetite
 - **Objetivo:** algum terceiro carrega risco além do aceito pelo comitê?
 - **Tipo:** impacto · consequente.
-- **Fórmula:** fornecedores vivos com pelo menos um risco aberto cujo `residual_score` > `max_residual` do apetite vigente da categoria, sem aceite aprovado e válido. O PRIV-08 é o recorte de privacidade.
+- **Fórmula:** fornecedores vivos com pelo menos um risco aberto cujo `residual_score` > `max_residual` do apetite vigente da categoria, sem aceite aprovado e válido. Recorte por fornecedor do RISK-03; o PRIV-08 é o recorte de privacidade.
 - **Meta:** **0**.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono GRC · cliente CISO e Com.
@@ -279,30 +281,101 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 - **Fonte:** `vendor_decisions`, `assessments`.
 - **Normas:** CSF `GV.SC-06` · 800-55 (eficiência) · 27036-2.
 
-### 5.3 Governança comum
+### 5.3 Riscos (núcleo)
 
-#### GOV-01 · Risco sem dono válido
+O núcleo (migração 020) é o registro único de riscos de TI: cada módulo é uma origem (`source`: `tprm`, `privacidade`, `manual` e, depois, `ia`, `vulnerabilidades`, `acessos`), com o mesmo método P×I, a mesma alçada (003), a mesma validade de aceite (021) e o mesmo apetite (025). Estes indicadores olham o registro inteiro, com filtro por origem e categoria; PRIV-08 e TPRM-03 são recortes do RISK-03.
+
+Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (proxy) ou de **campo ou tabela nova**.
+
+#### RISK-01 · Riscos materiais avaliados no ciclo (%)
+- **Objetivo:** os riscos que importam foram reavaliados dentro do prazo?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** riscos abertos com `inherent_score >= 10` (alto ou crítico) e `next_review_at >= hoje` (revisão em dia pelo `review_risk`) ÷ riscos abertos com `inherent_score >= 10`.
+- **Meta:** **100%** nos críticos; ≥ 95% nos altos.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO e Com.
+- **Fonte:** `vendor_risks` (`inherent_score`, `status`, `next_review_at`, `last_reviewed_at`).
+- **Calcula hoje?** Sim.
+- **Normas:** 31000 6.4, 6.6 · 27005 (monitoramento e análise crítica) · RMF Monitorar · CSF `GV.RM`, `ID.RA` · 27001 6.1.2, 8.2.
+
+#### RISK-02 · Tratamentos entregues no prazo (%) (KPI)
+- **Objetivo:** o que se planeja para tratar risco e achado é entregue no prazo?
+- **Tipo:** eficácia · consequente.
+- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ ações concluídas no período; corte por origem do risco.
+- **Meta:** ≥ 85%.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Gestor · cliente CISO e Com.
+- **Fonte:** `remediation_actions` (`status`, `due_date`, `validated_at`, `risk_id`, `finding_id`).
+- **Calcula hoje?** Sim.
+- **Normas:** 31000 6.5 · 27005 (tratamento) · RMF Monitorar · 27001 6.1.3, 10.1.
+
+#### RISK-03 · Riscos residuais acima do apetite
+- **Objetivo:** quanto risco está além do que o comitê aceitou?
+- **Tipo:** impacto · consequente.
+- **Fórmula:** riscos abertos com `residual_score` > `max_residual` do apetite vigente da categoria, sem `risk_acceptances` aprovado e dentro de `valid_until`; por categoria e origem.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente CISO e Com.
+- **Fonte:** `vendor_risks`, `risk_appetite` (`status = 'vigente'`), `risk_acceptances`.
+- **Calcula hoje?** Sim. Categorias sem apetite (financeiro, reputação) ficam fora, como na migração 025.
+- **Normas:** 31000 6.5 · 27005 (critérios de aceitação) · CSF `GV.RM-02` · 27001 6.1.3.
+
+#### RISK-04 · Riscos novos sem avaliação
+- **Objetivo:** há risco registrado e esquecido, sem análise nem plano?
+- **Tipo:** implementação · antecedente.
+- **Fórmula (aproximação, hoje):** riscos abertos registrados há mais de 30 dias, sem nenhuma revisão (`last_reviewed_at is null`), sem alvo (`target_score is null`) e com residual igual ao inerente.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono GRC · cliente Gestor e CISO.
+- **Fonte:** `vendor_risks` (`created_at`, `last_reviewed_at`, `target_score`, `inherent_score`, `residual_score`).
+- **Calcula hoje?** Com aproximação. Risco **emergente** no sentido estrito (sinal externo ainda não registrado) pede uma **fila de candidatos** (tabela nova, já prevista na 020) com data de entrada e de triagem.
+- **Normas:** 31000 6.4 · 27005 (identificação) · RMF Monitorar · CSF `ID.RA`.
+
+#### RISK-05 · Riscos sem dono válido
 - **Objetivo:** todo risco aberto tem alguém respondendo?
 - **Tipo:** implementação · antecedente.
-- **Fórmula:** riscos abertos com `risk_owner_id is null` ou `not is_eligible_owner(risk_owner_id)`, por categoria.
+- **Fórmula:** riscos abertos com `risk_owner_id is null` ou `not is_eligible_owner(risk_owner_id)`, por categoria e origem.
 - **Meta:** **0**.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono GRC · cliente CISO e Com.
 - **Fonte:** `vendor_risks.risk_owner_id`, `profiles`.
-- **Normas:** 31000 6.5 · 27005 · 27001 5.3, 6.1.3 · CSF `GV.RR` · PF `GV.RR-P`.
+- **Calcula hoje?** Sim.
+- **Normas:** 31000 5.4.3 (papéis e responsabilidades), 6.5 · 27005 (dono do risco) · 27001 5.3, 6.1.2 · CSF `GV.RR` · PF `GV.RR-P`.
 
-#### GOV-02 · Área sem gestor
-- **Objetivo:** alguma área com operação ou fornecedor está sem gestor para responder pelo risco?
-- **Tipo:** implementação · antecedente.
-- **Fórmula:** `business_areas` com `manager_id is null` ou gestor inativo, e com pelo menos uma operação viva ou um fornecedor vivo. Peso = operações vivas + fornecedores vivos + triagens em rascunho.
-- **Meta:** **0** em área com operação sensível ou triagem em rascunho; demais em até 30 dias.
+#### RISK-06 · Sentinela: aceite fora da alçada
+- **Objetivo:** algum aceite foi aprovado sem todas as assinaturas que a alçada exige?
+- **Tipo:** eficácia (do controle da migração 003) · consequente.
+- **Fórmula:** `risk_acceptances` com `status = 'aprovado'` em que algum nível de `required_levels` não tem linha `acceptance_approvals` com `decision = 'aprovado'`; ou em que quem pediu também aprovou.
+- **Meta:** **0 sempre** (o banco barra; só o SQL Editor passa).
+- **Frequência:** coleta diária · alerta imediato.
+- **Responsáveis:** dono GRC · cliente CISO e Com.
+- **Fonte:** `risk_acceptances` (`required_levels`, `status`, `requested_by`), `acceptance_approvals` (`level`, `decision`, `approver_id`), `audit_log`.
+- **Calcula hoje?** Sim.
+- **Normas:** 31000 6.7 · 27005 (aceite do risco) · CSF `GV.RR`, `GV.OV` · 27001 A.5.3 (segregação de funções), A.8.15.
+
+#### RISK-07 · Controles críticos com falha
+- **Objetivo:** algum controle que sustenta um risco aceito ou tratado falhou no teste?
+- **Tipo:** eficácia · consequente.
+- **Fórmula (proposta):** controles internos marcados como críticos cujo último teste deu "falhou" ou "parcial", com os riscos ligados.
+- **Meta:** **0** sem plano de ação.
 - **Frequência:** coleta diária · relato mensal.
-- **Responsáveis:** dono admin · cliente Enc e GRC.
-- **Fonte:** `business_areas`, `profiles`, `processing_activities.area_id`, `vendors.area_id`, `ripd_screenings.area_id`.
-- **Por que importa:** sem gestor, o Encarregado não conclui triagem de alto risco e o risco de privacidade não nasce.
-- **Normas:** 27001 5.3, A.5.2 · PF `GV.RR-P` · CSF `GV.RR` · LGPD art. 50 §2º I.
+- **Responsáveis:** dono do controle · cliente CISO e Com.
+- **Fonte:** **não existe hoje.** Pede duas tabelas novas: vínculo risco × controle e testes de controle (controle, data, resultado, evidência, quem testou). Hoje só há teste de controle **do fornecedor** (questionário e controles obrigatórios, migração 031), que já aparece no TPRM.
+- **Calcula hoje?** Não. Precisa de tabela nova.
+- **Normas:** 27001 9.1, A.5.35, A.5.36 · RMF Avaliar e Monitorar · 31000 6.6 · 800-55 (eficácia).
 
-#### GOV-03 · Aceites de risco vencidos
+#### RISK-08 · Exposição sem controle registrado
+- **Objetivo:** há risco alto ou crítico sem nenhum controle conhecido?
+- **Tipo:** impacto · antecedente.
+- **Fórmula (aproximação, hoje):** riscos abertos com `inherent_score >= 10`, `existing_controls` vazio e `residual_score = inherent_score`.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** dono Gestor · cliente CISO.
+- **Fonte:** `vendor_risks` (`existing_controls`, `inherent_score`, `residual_score`).
+- **Calcula hoje?** Com aproximação (`existing_controls` é texto livre). Fica exato com o vínculo risco × controle do RISK-07.
+- **Normas:** 31000 6.5 · 27005 (tratamento) · 27001 6.1.3 (comparação com o Anexo A) · RMF Selecionar.
+
+#### RISK-09 · Aceites de risco vencidos
 - **Objetivo:** algum risco segue aceito depois do fim do aceite?
 - **Tipo:** eficácia · consequente.
 - **Fórmula:** `risk_acceptances` aprovados com `valid_until < hoje` cujo risco segue aberto ou `aceito`, sem aceite novo; por categoria.
@@ -310,17 +383,20 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Gestor · cliente Com.
 - **Fonte:** `risk_acceptances`, `vendor_risks`.
+- **Calcula hoje?** Sim.
 - **Normas:** 31000 6.6 · 27005 · CSF `GV.RM` · 27001 6.1.3.
 
-#### GOV-04 · Ações de tratamento no prazo (%)
-- **Objetivo:** o que se planeja para tratar risco e achado é entregue no prazo?
-- **Tipo:** eficácia · consequente.
-- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ ações concluídas no período.
-- **Meta:** ≥ 85%.
+#### RISK-10 · Área sem gestor
+- **Objetivo:** alguma área com risco, operação ou fornecedor está sem gestor para responder?
+- **Tipo:** implementação · antecedente.
+- **Fórmula:** `business_areas` com `manager_id is null` ou gestor inativo, e com pelo menos uma operação viva, um fornecedor vivo ou um risco aberto. Peso = operações vivas + fornecedores vivos + triagens em rascunho.
+- **Meta:** **0** em área com operação sensível ou triagem em rascunho; demais em até 30 dias.
 - **Frequência:** coleta diária · relato mensal.
-- **Responsáveis:** dono Gestor · cliente CISO e Com.
-- **Fonte:** `remediation_actions` (`status`, `due_date`, `validated_at`).
-- **Normas:** 31000 6.5 · 27005 · RMF Monitorar · 27001 10.1.
+- **Responsáveis:** dono admin · cliente Enc e GRC.
+- **Fonte:** `business_areas`, `profiles`, `processing_activities.area_id`, `vendors.area_id`, `ripd_screenings.area_id`.
+- **Calcula hoje?** Sim.
+- **Por que importa:** o gestor da área vira dono dos riscos que nascem dela; sem ele, o Encarregado não conclui triagem de alto risco.
+- **Normas:** 27001 5.3, A.5.2 · 31000 5.4.3 · CSF `GV.RR` · PF `GV.RR-P` · LGPD art. 50 §2º I.
 
 ### 5.4 Ficam para depois (a fonte ainda não existe)
 
@@ -331,12 +407,11 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 | Incidente comunicado à ANPD no prazo | Módulo de incidentes | Res. CD/ANPD nº 15/2024 · PF `CM.AW-P7` |
 | Contratos com cláusulas mínimas | Checklist de cláusulas (I7) | CSF `GV.SC-05` · 27002 5.20 |
 | Suboperador sem autorização por escrito | Registro da autorização | 27701 A.2.5.7 |
-| Decisão fora da alçada (sentinela) | Consulta da matriz de alçada sobre o histórico de aceites | 31000 6.7 · CSF `GV.RR` |
 | Serviços críticos com recuperação testada | Dados de continuidade do fornecedor | CSF `GV.SC-08` · 27002 5.30 |
 
 ## 6. Quem vê o quê (decidido em 09/12/2026)
 
-| Papel | Indicadores de Privacidade | Indicadores de TPRM e Governança |
+| Papel | Indicadores de Privacidade | Indicadores de TPRM e Riscos |
 |---|---|---|
 | Encarregado, analista, admin | Valor e detalhe | Valor e detalhe |
 | Dono de risco | Valor e detalhe das próprias áreas (`in_my_areas`) | Valor e detalhe das próprias áreas e dos fornecedores que vê (`can_see_vendor`) |
@@ -354,7 +429,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 | Meta afrouxada para "ficar verde" | Metas em tabela editável só por admin; quem, quando e motivo na `audit_log`; meta de KRI vermelho muda só com o comitê, como o apetite (025) |
 | Tendência reescrita | Foto diária append-only com valor, denominador, **versão da fórmula** e data de referência; sem UPDATE nem DELETE |
 | Fórmula muda e a série fica incomparável | Versão da fórmula na foto e registro da mudança na ficha (a 27004 pede revisar as medidas periodicamente) |
-| Desvio pelo SQL Editor | Sentinela TPRM-08 e investigação pela linha da `audit_log` |
+| Desvio pelo SQL Editor | Sentinelas TPRM-08 e RISK-06 e investigação pela linha da `audit_log` |
 | Dado pessoal no painel | Só contagens e códigos; nada de titular no detalhe nem no CSV |
 | Demo misturada com real | Filtro `is_demo` em toda consulta e teste que falha se a demo contar registro real |
 
@@ -364,17 +439,19 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 |---|---|
 | PRIV-01, 02, 03 | PRIV-01, 02, 03 |
 | PRIV-04 Fornecedor crítico sem dono | TPRM-04 |
-| PRIV-05 Área sem gestor | GOV-02 |
+| PRIV-05 Área sem gestor | RISK-10 (na v2, GOV-02) |
 | PRIV-06 Offboarding com risco aberto (A e B) | TPRM-07 e TPRM-08 |
 | PRIV-07 a PRIV-12 | PRIV-04 a PRIV-09 |
 | KPI-P1 | PRIV-10 |
-| — | Novos: TPRM-01, 02, 03, 05, 06, 09, 10 e GOV-01, 03, 04 |
+| — | Novos na v2: TPRM-01, 02, 03, 05, 06, 09, 10 |
+| GOV-01, 03, 04 (v2) | RISK-05, RISK-09, RISK-02 |
+| — | Novos na v3: RISK-01, 03, 04, 06, 07, 08 |
 
 ## 9. Sequência sugerida depois da aprovação (um passo por vez)
 
 1. Migração com as funções de valor e detalhe, a tabela de metas e a de fotos diárias, mais os testes SQL por papel. Começar pelos 10 de Privacidade.
 2. Seção "Privacidade" no painel (`/painel/indicadores`), com exportação CSV.
-3. TPRM e Governança no mesmo painel (alimentam o I4).
+3. TPRM e Riscos (núcleo) no mesmo painel (alimentam o I4); RISK-07 só depois das tabelas de vínculo risco × controle e de teste de controle.
 4. Carga sintética na demo que acende cada faixa e roteiro de teste.
 5. Fase 2 do PRIV-01, retenção estruturada e RIPD completo.
 
