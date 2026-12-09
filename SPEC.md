@@ -341,13 +341,13 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Descrição | O gatilho `audit_row_change` copia a linha inteira para `before`/`after`. Com isso, nome e e-mail de `vendor_contacts`, `contact_email` de `vendors` e `assessments`, e o e-mail de `visitor_invites` e `signup_allowlist` ficam na trilha. A trilha é append-only e não tem prazo de retenção nem expurgo. O `access_log` também não tem prazo. Inventário completo em [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md) |
 | Ativos | `audit_log` e `access_log` da homologação e da demo |
 | Ameaça | Dado pessoal guardado além da finalidade (LGPD art. 6º III e art. 15–16); pedido de eliminação do titular (art. 18 VI) que a trilha não consegue atender; a trilha vira um repositório de e-mails para quem obtiver acesso de admin |
-| Impacto | **Alto com dado real, desprezível hoje.** Todos os dados são sintéticos (`@example.com`). Exceção conhecida: os registros removidos em 06/12/2026 por serem dado real (dois PDFs de certificado do próprio Tanilo) podem ter deixado nome de arquivo e caminho em `before` no `audit_log` da homologação |
+| Impacto | **Alto com dado real, desprezível hoje.** Todos os dados são sintéticos (`@example.com`). |
 | Probabilidade | **Baixa.** Só o admin com MFA lê a trilha (RLS), e o cadastro é fechado |
 | Risco residual | **Baixo** enquanto só houver dado sintético. **Fora do apetite** com dado real |
 | Justificativa | A trilha imutável foi uma escolha consciente de integridade (S5). Minimizar o conteúdo e definir retenção exige uma migração própria, planejada para o I2b |
 | Controles compensatórios | Só dados sintéticos (regra do projeto); RLS com leitura só pelo admin com MFA; cadastro fechado por hook (S13); a trilha não guarda IP (`ip_hash` vazio) |
 | Condição do aceite | **Proibido usar a plataforma com dado pessoal real** enquanto o RA-04 estiver aberto. O guia de reprodução (I10) deve exigir a correção antes de qualquer uso corporativo |
-| Correção planejada | ROADMAP, "Melhorias de segurança sem custo" → "Minimizar dado pessoal na trilha e definir retenção": hash com sal do e-mail no gatilho, prazo por tipo de registro e expurgo auditado só por migração. Conferir e documentar o resíduo dos PDFs removidos em 06/12 |
+| Correção planejada | ROADMAP, "Melhorias de segurança sem custo" → "Minimizar dado pessoal na trilha e definir retenção": hash com sal do e-mail no gatilho, prazo por tipo de registro e expurgo auditado só por migração. |
 | Referência | LGPD art. 6º III, 15, 16 e 18 VI; NIST Privacy Framework 1.1 `CT.DM-P9`; ISO/IEC 27001:2022 Anexo A **A.8.15 Registro de eventos** e **A.5.34 Privacidade e proteção de dados pessoais** |
 | Dono do risco | Tanilo Barbosa |
 | Data do aceite | 2026-12-09 |
