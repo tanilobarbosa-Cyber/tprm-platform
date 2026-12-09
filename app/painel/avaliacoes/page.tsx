@@ -1,3 +1,5 @@
+import { canReadVendorContacts } from "@/lib/rbac";
+import { loadAssessmentContacts } from "@/lib/vendors/assessment-contacts";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,8 +20,6 @@ type Row = {
   id: string;
   questionnaire_id: string;
   vendor_id: string;
-  contact_name: string;
-  contact_email: string;
   due_date: string;
   status: string;
   sent_at: string | null;
@@ -41,12 +41,15 @@ export default async function AcompanhamentoPage({
 
   const { data } = await supabase
     .from("assessments")
-    .select("id, questionnaire_id, vendor_id, contact_name, contact_email, due_date, status, sent_at, first_opened_at, submitted_at, is_demo")
+    .select("id, questionnaire_id, vendor_id, due_date, status, sent_at, first_opened_at, submitted_at, is_demo")
     .order("due_date");
   const all = (data ?? []) as Row[];
   const ids = all.map((a) => a.id);
   const qids = [...new Set(all.map((a) => a.questionnaire_id))];
   const vids = [...new Set(all.map((a) => a.vendor_id))];
+  // Contato da avaliação (039): só analista, admin e Encarregado; para os demais a coluna some.
+  const showContact = canReadVendorContacts(role);
+  const contacts = await loadAssessmentContacts(supabase, role, ids);
 
   const [{ data: ans }, { data: items }, { data: vendors }] = ids.length
     ? await Promise.all([
@@ -128,7 +131,7 @@ export default async function AcompanhamentoPage({
             <thead className="border-b text-left text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Fornecedor</th>
-                <th scope="col" className="px-4 py-3 font-medium">Contato</th>
+                {showContact && <th scope="col" className="px-4 py-3 font-medium">Contato</th>}
                 <th scope="col" className="px-4 py-3 font-medium">Enviado</th>
                 <th scope="col" className="px-4 py-3 font-medium">Prazo</th>
                 <th scope="col" className="px-4 py-3 font-medium">Respondido</th>
@@ -151,10 +154,12 @@ export default async function AcompanhamentoPage({
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      {a.contact_name}
-                      <span className="block text-xs text-muted-foreground">{a.contact_email}</span>
-                    </td>
+                    {showContact && (
+                      <td className="px-4 py-3">
+                        {contacts.get(a.id)?.contact_name ?? "–"}
+                        <span className="block text-xs text-muted-foreground">{contacts.get(a.id)?.contact_email}</span>
+                      </td>
+                    )}
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">
                       {fmt(a.sent_at)}
                       <span className="block text-xs text-muted-foreground">{a.first_opened_at ? `aberto ${fmt(a.first_opened_at)}` : a.sent_at ? "não aberto" : ""}</span>
@@ -181,7 +186,7 @@ export default async function AcompanhamentoPage({
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={showContact ? 6 : 5} className="px-4 py-10 text-center text-muted-foreground">
                     Nenhum questionário enviado. Abra um questionário salvo e use &quot;Enviar ao fornecedor&quot;.
                   </td>
                 </tr>

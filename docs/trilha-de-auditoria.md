@@ -31,7 +31,7 @@ Como a trilha copia a linha inteira, ela também copia os dados pessoais que est
 |---|---|---|
 | `profiles` | nome de exibição, papel, área | Sim: quem tinha qual papel e quando |
 | `vendor_contacts` | **nome e e-mail** do contato do fornecedor | Em parte: basta saber que o contato X foi ativado ou desativado |
-| `vendors`, `assessments` | **e-mail de contato** (`contact_email`) | Em parte |
+| `vendors`, `assessments` | **e-mail de contato** (`contact_email`; na avaliação também o nome). Desde a 039 a tela só mostra a analista, admin e Encarregado; a trilha continua só para o admin | Em parte |
 | `visitor_invites` | **e-mail** do convidado | Em parte |
 | `processing_activities`, `processing_activity_vendors` (036) | Nenhum: descrevem a operação (categorias, finalidade), não o titular. Mas o conjunto é um mapa de onde estão os dados, então a trilha herda o sigilo do ROPA | Sim |
 | `signup_allowlist` | **e-mail** liberado para cadastro | Em parte |
