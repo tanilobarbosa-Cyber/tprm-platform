@@ -322,6 +322,9 @@ Pedido de Tanilo: revisar todos os papéis e definir o controle de acesso (RBAC)
 
 ### Melhorias de segurança sem custo (opcionais)
 
+- **Checagem de publicação no CI:** um workflow (permissão só leitura) que roda o gitleaks em cada PR e recusa CNPJ ou CPF com dígito verificador **válido** nos seeds e docs, para garantir que nenhum dado sintético coincide com um real. Base: [`docs/publicacao-segura.md`](docs/publicacao-segura.md).
+  - **Aceite:** PR com uma chave de teste ou um CNPJ válido falha no check; o check fica obrigatório no ruleset da `main`.
+
 - **Logout por inatividade no próprio app** (trata o risco aceito RA-01, SPEC 7.1, sem o plano Pro): um componente no layout do painel e do portal do fornecedor conta o tempo sem interação (teclado, mouse, toque, rolagem, volta para a aba), sincronizado entre abas. Depois de **X minutos** (padrão 30, em `org_settings`, só o admin altera, auditado) mostra um aviso de 60 segundos com "Continuar conectado"; sem resposta, chama `signOut({ scope: "local" })`, que revoga o refresh token daquela sessão no servidor, e volta para o login com a mensagem "Sessão encerrada por inatividade".
   - **Limite:** o controle roda no navegador. Um refresh token já roubado continua valendo até ser revogado; só o inactivity timeout do Supabase Pro fecha isso no servidor. Por isso o RA-01 continua registrado, com impacto menor.
   - **Aceite:** teste E2E com relógio simulado (aviso aos X−1 minutos, logout aos X, outra aba também sai); depois do logout o refresh token antigo é recusado; nenhuma chave nova nem permissão nova.
