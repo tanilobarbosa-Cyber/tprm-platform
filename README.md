@@ -31,7 +31,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 
 | Etapa do ciclo | Funcionalidade |
 |---|---|
-| Planejamento e inventário | Solicitação de contratação, dono automático, cadastro de fornecedores, tier calculado no banco, fornecedor crítico confirmado por pessoa |
+| Planejamento e inventário | Solicitação de contratação, dono automático, cadastro de fornecedores, tier calculado no banco, fornecedor crítico confirmado por pessoa, papel do fornecedor no tratamento de dados pessoais (operador, suboperador, controlador) |
 | Due diligence | Biblioteca de controles multi-framework, questionário por tier e setor, portal do fornecedor (link mágico e login por código), evidências em arquivo |
 | Avaliação e decisão | Revisão com checklist, nota externa (de fora para dentro), scorecard quantitativo e qualitativo com exceção governada |
 | Tratamento | Achados com SLA, plano de ação com validação independente, risco alvo e revisão periódica |

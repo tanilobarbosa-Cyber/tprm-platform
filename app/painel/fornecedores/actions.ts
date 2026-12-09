@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
-import { CRITICALITY, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
+import { CRITICALITY, INTEGRATION_ANSWERS, PRIVACY_ROLES, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -103,6 +103,25 @@ export async function setCritical(id: string, fd: FormData) {
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   redirect(`/painel/fornecedores/${id}?ok=criticidade`);
+}
+
+/** Papel no tratamento (035). Goes through set_vendor_privacy_role, the only path for the Encarregado. */
+export async function setPrivacyRole(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect("/painel/fornecedores");
+  const { supabase } = await requireStaff();
+  const parent = String(fd.get("privacy_role_parent_id") ?? "");
+  const { error } = await supabase.rpc("set_vendor_privacy_role", {
+    p_vendor: id,
+    p_role: oneOf(fd, "privacy_role", PRIVACY_ROLES),
+    p_parent: UUID.test(parent) ? parent : null,
+    p_note: text(fd, "privacy_role_note", 1000),
+  });
+  if (error) {
+    console.error("[vendors] privacy role", error.message);
+    fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${id}`);
+  redirect(`/painel/fornecedores/${id}?ok=papel_tratamento#tratamento`);
 }
 
 export async function addRisk(vendorId: string, fd: FormData) {

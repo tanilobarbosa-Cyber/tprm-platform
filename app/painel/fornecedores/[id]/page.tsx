@@ -17,6 +17,7 @@ import { FindingsSection, type Finding, type FindingLink } from "@/components/ve
 import { cookies } from "next/headers";
 import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
+import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
@@ -39,7 +40,7 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setRiskOwner, signApproval } from "../actions";
+import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval } from "../actions";
 import { reviewRisk } from "../findings-actions";
 
 export const dynamic = "force-dynamic";
@@ -202,6 +203,19 @@ export default async function FornecedorPage({
     : { data: null };
   const businessOwner = memberName(vendor.business_owner_id);
   const canEdit = role === "admin" || role === "analyst";
+  // Papel no tratamento (035): the Encarregado also edits it, through set_vendor_privacy_role.
+  const canEditPrivacy = canEdit || role === "dpo";
+  const { data: privacyRefs } = await supabase
+    .from("vendors")
+    .select("id, name, privacy_role, privacy_role_parent_id")
+    .or(`privacy_role.in.(operador,suboperador),privacy_role_parent_id.eq.${id}`)
+    .order("name");
+  const refs = (privacyRefs ?? []) as { id: string; name: string; privacy_role: string | null; privacy_role_parent_id: string | null }[];
+  const privacyParent = vendor.privacy_role_parent_id
+    ? (refs.find((r) => r.id === vendor.privacy_role_parent_id) ?? null)
+    : null;
+  const suboperators = refs.filter((r) => r.privacy_role_parent_id === id);
+  const operators = refs.filter((r) => r.id !== id && (r.privacy_role === "operador" || r.privacy_role === "suboperador"));
 
   // audit_log is readable only by admin (RLS). Analysts see a note instead.
   let audit: AuditRow[] = [];
@@ -742,6 +756,18 @@ export default async function FornecedorPage({
               <Button type="submit" variant="outline">Salvar criticidade</Button>
             </form>
           </Card>
+
+          <PrivacyRoleCard
+            action={setPrivacyRole.bind(null, id)}
+            role={vendor.privacy_role}
+            parent={privacyParent && { id: privacyParent.id, name: privacyParent.name }}
+            note={vendor.privacy_role_note}
+            setAt={vendor.privacy_role_at}
+            dataType={vendor.t_data_type}
+            suboperators={suboperators.map((r) => ({ id: r.id, name: r.name }))}
+            operators={operators.map((r) => ({ id: r.id, name: r.name }))}
+            canEdit={canEditPrivacy}
+          />
 
           <Card id="historico" className="scroll-mt-6 p-5">
             <h2 className="font-semibold">Histórico (trilha de auditoria)</h2>
