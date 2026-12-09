@@ -254,11 +254,19 @@ export default async function FornecedorPage({
                         {c.name} <span className="font-mono text-xs">&lt;{c.email}&gt;</span>
                       </span>
                     ))}
-                    {" · "}
-                    <a href="#contatos" className="text-primary hover:underline">gerenciar</a>
+                    {canEdit && (
+                      <>
+                        {" · "}
+                        <a href="#contatos" className="text-primary hover:underline">gerenciar</a>
+                      </>
+                    )}
                   </>
                 ) : (
-                  <a href="#contatos" className="text-primary hover:underline">nenhum contato · dar acesso</a>
+                  canEdit ? (
+                    <a href="#contatos" className="text-primary hover:underline">nenhum contato · dar acesso</a>
+                  ) : (
+                    <span>nenhum contato</span>
+                  )
                 )}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -394,7 +402,7 @@ export default async function FornecedorPage({
           ))}
         </nav>
 
-        <VendorAssessmentsCard data={assessments} vendorId={id} />
+        <VendorAssessmentsCard data={assessments} vendorId={id} canSend={canEdit} />
 
         <section id="riscos" aria-labelledby="riscos-title" className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
           <Card className="p-5">

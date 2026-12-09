@@ -125,7 +125,8 @@ export function OpenAssessmentBanner({ data }: { data: VendorAssessments }) {
 }
 
 /** "Avaliações" tab: every questionnaire of this vendor. */
-export function VendorAssessmentsCard({ data, vendorId }: { data: VendorAssessments; vendorId: string }) {
+/** `canSend`: only analyst/admin build and send questionnaires (the database enforces it too). */
+export function VendorAssessmentsCard({ data, vendorId, canSend }: { data: VendorAssessments; vendorId: string; canSend: boolean }) {
   const { rows, qName, total, answered, delivery, today } = data;
   return (
     <Card id="avaliacoes" className="scroll-mt-6 overflow-x-auto p-5">
@@ -137,7 +138,9 @@ export function VendorAssessmentsCard({ data, vendorId }: { data: VendorAssessme
           <Link href={`/painel/fornecedores/${vendorId}/perfil-risco`} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
             <Gauge className="size-4" aria-hidden="true" /> Perfil de risco
           </Link>
-          <Link href="/painel/questionarios" className="font-medium text-primary hover:underline">Enviar novo questionário →</Link>
+          {canSend && (
+            <Link href="/painel/questionarios" className="font-medium text-primary hover:underline">Enviar novo questionário →</Link>
+          )}
         </div>
       </div>
       {rows.length === 0 ? (

@@ -25,6 +25,8 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 | `dpo` (migração 034) | Encarregado fictício (art. 41 LGPD) | Por enquanto só lê o programa, como o dono de risco (MFA obrigatório); não decide aceite nem apetite. Vai ser quem escreve e lê o ROPA e a triagem de RIPD (I2b), com RLS própria |
 | `visitante` (demo por convite, migração 027) | Pessoa convidada pelo admin | Só leitura de tudo que um membro lê, no **projeto de demo separado** (só seeds sintéticos). Convite de uso único, acesso de no máximo 30 dias, MFA obrigatório, cada sessão registrada em `access_log`. Não escreve em nenhuma tabela (trigger em todas) e não vê o nome de outros visitantes. Sem acesso anônimo |
 
+> **Pendente (09/12/2026):** revisão de todos os papéis e matriz papel × ação explícita (RBAC), ver ROADMAP "RBAC: revisão dos papéis". Até lá, a regra que vale é a do banco (RLS e funções); a interface só esconde.
+
 Separação de funções (SoD) **aplicada no banco** desde a migração 003: quem registra o risco ou pede o aceite não assina; ninguém assina dois níveis do mesmo aceite; quem propõe o apetite não o aprova; admin é papel técnico e não decide risco de negócio (aceite, apetite ou exceção ao veredito). No portfólio, cada papel é um usuário sintético separado (`@example.com`) com MFA.
 
 ## 3. Fluxo e telas
@@ -374,6 +376,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.29 | 2026-12-09 | Encarregado (`dpo`) não vê mais links de ação de analista (questionário, contatos do portal); banco já recusava, agora com teste B4. Revisão de RBAC registrada como pendência |
 | 1.28 | 2026-12-09 | Risco aceito RA-04 (dado pessoal na trilha sem minimização nem retenção), com ficha na seção 7.4 e condição: proibido uso com dado real até a correção |
 | 1.27 | 2026-12-09 | Base do módulo de Privacidade (migração 034): papel `dpo` (Encarregado), ISO/IEC 27701 migrada para a edição 2025 (refs renomeados no lugar, mapeamento "não conferido"), NIST Privacy Framework 1.1 na biblioteca (18 Subcategorias ligadas a controles do questionário, IDs conferidos no PDF oficial); trilha de auditoria documentada em `docs/trilha-de-auditoria.md` com o risco de dado pessoal sem prazo de retenção |
 | 1.26 | 2026-12-08 | Integração entre sistemas e controles obrigatórios (migrações 030 a 033) promovidos para a demo depois do teste na homologação; carga `demo_integracao_obrigatorios.sql` aplicada; teste como visitante (só leitura) aprovado; limitações da trilha formalizadas como risco aceito RA-03 (ficha na seção 7.3); referências a produtos de mercado retiradas dos textos públicos |

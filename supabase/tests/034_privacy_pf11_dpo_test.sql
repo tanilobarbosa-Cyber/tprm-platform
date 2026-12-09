@@ -54,6 +54,33 @@ select public.is_member() as membro, public.is_staff() as staff, public.is_admin
 \echo 'expected: t | f | f'
 \echo 'expected: ERROR (dpo does not write vendors)'
 insert into public.vendors (name, service_category) values ('Tentativa DPO', 'SaaS');
+\echo '=== B4. dpo cannot do staff actions (found in the UI on 09/12/2026); nothing is left half done'
+reset role;
+insert into public.vendors (id, name, service_category, is_demo) values ('34343434-0000-4000-8000-000000000001','Fornecedor DPO Sintético','SaaS', true) on conflict do nothing;
+create temp table t034 as select count(*) as n from public.audit_log;
+grant select on t034 to authenticated;
+set role authenticated;
+select set_config('request.jwt.claims', '{"aal":"aal2","sub":"00000000-0000-0000-0000-0000000034d1"}', false);
+\echo 'expected: ERROR row-level security (vendor_contacts: "dar acesso")'
+insert into public.vendor_contacts (vendor_id, name, email) values ('34343434-0000-4000-8000-000000000001','Contato Sintético','c034@example.com');
+\echo 'expected: ERROR row-level security (assessments)'
+insert into public.assessments (vendor_id) values ('34343434-0000-4000-8000-000000000001');
+\echo 'expected: ERROR Somente analista ou admin pode montar questionário'
+select public.create_questionnaire('Q dpo', array[]::uuid[], 2, 'saas', '34343434-0000-4000-8000-000000000001', null);
+\echo 'expected: ERROR Somente analista ou admin gera o link do plano de ação'
+select public.send_action_link('34343434-0000-4000-8000-000000000001');
+\echo 'expected: ERROR Somente analista ou admin pode iniciar a avaliação'
+select public.start_vendor_assessment(gen_random_uuid());
+\echo 'expected: ERROR row-level security (vendor_risks)'
+insert into public.vendor_risks (vendor_id, title, category, likelihood, impact) values ('34343434-0000-4000-8000-000000000001','Risco dpo','privacidade',2,2);
+reset role;
+select (select count(*) from public.audit_log) - (select n from t034) as linhas_novas_na_trilha,
+  (select count(*) from public.vendor_contacts where email = 'c034@example.com') as contatos,
+  (select count(*) from public.assessments where vendor_id = '34343434-0000-4000-8000-000000000001') as avaliacoes,
+  (select count(*) from public.vendor_risks where title = 'Risco dpo') as riscos;
+\echo 'expected: 0 | 0 | 0 | 0 (all refused, nothing half done)'
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000034d1', false);
 select set_config('request.jwt.claims', '{"aal":"aal1","sub":"00000000-0000-0000-0000-0000000034d1"}', false);
 select public.is_member() as membro_sem_mfa;
 \echo 'expected: f'

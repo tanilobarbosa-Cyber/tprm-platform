@@ -292,6 +292,19 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Possíveis entregas:** "próximo passo" destacado na ficha do fornecedor, assistente passo a passo para o tiering (encaixa com a pergunta de integração do I2d), filtros salvos nas listas, componentes padronizados e prints novos para o README.
 - **Aceite:** antes e depois com prints e contagem de cliques nos 5 fluxos; nenhuma regressão nos testes E2E.
 
+### RBAC: revisão dos papéis e matriz papel × ação (pedido de 09/12/2026, não iniciado)
+
+Pedido de Tanilo: revisar todos os papéis e definir o controle de acesso (RBAC) da aplicação de forma explícita, na interface e no banco.
+
+- **Primeiro caso (09/12/2026):** logado como Encarregado (`dpo`), a tela mostrava "Enviar novo questionário", "dar acesso" e "gerenciar" contatos do portal. O banco já recusava todas essas ações (RLS e funções com `is_staff()`), sem deixar nada pela metade nem linha na trilha (teste B4 em `supabase/tests/034_privacy_pf11_dpo_test.sql`). A interface foi corrigida para esconder os links. O formulário "Nova solicitação" continua visível para o Encarregado **por desenho**: qualquer membro pode pedir uma contratação (SPEC 5.1).
+- **Entrega:**
+  1. **Matriz papel × ação** em `docs/rbac.md`: linhas = ações (ver, cadastrar fornecedor, pedir contratação, montar e enviar questionário, revisar resposta, decidir, aceitar risco por nível, apetite, controles obrigatórios, biblioteca, portal do fornecedor, áreas e pessoas, visitantes, trilha); colunas = `admin`, `analyst`, `risk_owner`, `ciso`, `committee`, `dpo`, `visitante`, contato do fornecedor; cada célula diz **permitido / negado / só os próprios** e **onde é aplicado** (política RLS ou função).
+  2. **Uma fonte da verdade na interface:** trocar os `role === "admin" || role === "analyst"` espalhados por um helper `can(role, ação)` em `lib/`, gerado da mesma matriz.
+  3. **Teste automático da matriz no banco:** um script SQL que, para cada papel, tenta cada ação e compara com a matriz (permitido passa, negado falha sem deixar resíduo nem linha na trilha).
+  4. **Revisar o que cada papel enxerga** (menus, botões, abas), não só o que grava. Ex.: o Encarregado deve ver "Modelos de questionário"? E o dono de risco?
+  5. Decidir o que o `dpo` ganha quando o ROPA e o RIPD existirem (I2b).
+- **Aceite:** matriz aprovada por Tanilo; teste da matriz passando na homologação; nenhum botão visível para quem o banco recusa; SPEC seção 2 aponta para a matriz.
+
 ### Melhorias de segurança sem custo (opcionais)
 
 - **Logout por inatividade no próprio app** (trata o risco aceito RA-01, SPEC 7.1, sem o plano Pro): um componente no layout do painel e do portal do fornecedor conta o tempo sem interação (teclado, mouse, toque, rolagem, volta para a aba), sincronizado entre abas. Depois de **X minutos** (padrão 30, em `org_settings`, só o admin altera, auditado) mostra um aviso de 60 segundos com "Continuar conectado"; sem resposta, chama `signOut({ scope: "local" })`, que revoga o refresh token daquela sessão no servidor, e volta para o login com a mensagem "Sessão encerrada por inatividade".
