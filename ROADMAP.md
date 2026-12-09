@@ -157,6 +157,8 @@ Texto da revisão 1 (07/12), ainda válido onde as revisões 2 e 3 não mudam:
 > Entregue em 2026-12-09 (migração 034 + carga da biblioteca): papel `dpo` (Encarregado), ISO/IEC 27701 na edição **2025**, NIST PF 1.1 na biblioteca (18 Subcategorias com controle) e a trilha de auditoria documentada em [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md). Próximo no I2b: matriz de conformidade v0, papel do fornecedor no cadastro, ROPA e triagem de RIPD. Antes de qualquer dado real: corrigir o risco aceito RA-04 (trilha sem minimização nem retenção).
 > Análise de 2026-12-09: o **NIST Privacy Framework 1.1** (CSWP 40, final em 08/12/2026) é a espinha proposta para o módulo e para a matriz de conformidade (LGPD, ANPD, GDPR, ISO/IEC 27701, contratos), com ROPA = `ID.IM-P`, triagem de RIPD = `ID.RA-P`, TPRM = `GV.DE-P`, incidente = `CM.AW-P7` e direitos do titular = `CT.PO-P3`. Os crosswalks do NIST para LGPD, GDPR e 27701 são do PF 1.0 e de terceiros: entram como "do autor, sujeito a revisão". Detalhes, primeiro rascunho da matriz e sequência em [`docs/propostas/modulo-privacidade-nist-pf11.md`](docs/propostas/modulo-privacidade-nist-pf11.md). Nada implementado.
 
+> **Sequência aprovada em 09/12/2026, toda na homologação (a demo só muda no passo 6):** 1) matriz de RBAC no papel ([`docs/rbac.md`](docs/rbac.md)); 2) papel do fornecedor no tratamento (operador, suboperador, controlador); 3) ROPA mínimo ligado a fornecedores e à biblioteca, fechado por padrão; 4) triagem de RIPD gerando risco no registro; 5) aplicar a RBAC e revisar os papéis; 6) levar tudo para a demo com roteiro de teste; 7) indicadores.
+
 Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27701, DPIA, violação de dados) e da LGPD para dar à privacidade o mesmo peso da segurança. Escopo: **o que toca o fornecedor**. Ferramentas completas de ROPA, RIPD e SoA ficam como módulos futuros que reaproveitam a mesma base (ver "Suíte GRC" no fim).
 
 **a) ROPA ligado ao fornecedor (art. 37 LGPD; art. 30 GDPR)**
@@ -294,7 +296,9 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Possíveis entregas:** "próximo passo" destacado na ficha do fornecedor, assistente passo a passo para o tiering (encaixa com a pergunta de integração do I2d), filtros salvos nas listas, componentes padronizados e prints novos para o README.
 - **Aceite:** antes e depois com prints e contagem de cliques nos 5 fluxos; nenhuma regressão nos testes E2E.
 
-### RBAC: revisão dos papéis e matriz papel × ação (pedido de 09/12/2026, não iniciado)
+### RBAC: revisão dos papéis e matriz papel × ação (pedido de 09/12/2026, em andamento)
+
+- **09/12/2026:** item 1 em rascunho em [`docs/rbac.md`](docs/rbac.md), aguardando aprovação. Os itens 2 a 5 entram depois do ROPA e do RIPD (passo 5 da sequência do I2b), porque eles mudam a matriz.
 
 Pedido de Tanilo: revisar todos os papéis e definir o controle de acesso (RBAC) da aplicação de forma explícita, na interface e no banco.
 
