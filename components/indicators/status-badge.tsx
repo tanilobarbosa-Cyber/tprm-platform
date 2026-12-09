@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CircleDashed, CircleMinus, TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { STATUS_LABEL, type IndicatorStatus } from "@/lib/indicators/privacy";
+import { STATUS_LABEL, type IndicatorStatus } from "@/lib/indicators/catalog";
 
 const ICON = { verde: CircleCheck, amarelo: TriangleAlert, vermelho: CircleAlert, acompanhar: CircleMinus, sem_dados: CircleDashed } as const;
 

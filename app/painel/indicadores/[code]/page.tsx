@@ -6,7 +6,7 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { IndicatorStatusBadge } from "@/components/indicators/status-badge";
-import { PRIVACY_OBJECTIVE, canSeeIndicatorDetail, formatTarget, formatValue, type IndicatorRow } from "@/lib/indicators/privacy";
+import { INDICATOR_CODE, INDICATOR_OBJECTIVE, canSeeDetail, formatTarget, formatValue, groupOf, type IndicatorRow } from "@/lib/indicators/catalog";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../LogoutButton";
@@ -16,20 +16,23 @@ export const metadata: Metadata = { title: "Itens do indicador" };
 
 type Item = { item_ref: string | null; item_name: string; area_name: string | null; note: string | null; critical: boolean | null };
 
-const CODE = /^PRIV-(0[1-9]|10)$/;
-
 export default async function IndicadorDetalhePage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  if (!CODE.test(code)) notFound();
+  if (!INDICATOR_CODE.test(code)) notFound();
   const { supabase, name, role } = await requireStaff();
-  const allowed = canSeeIndicatorDetail(role);
+  const allowed = canSeeDetail(code, role);
+  const privacy = groupOf(code) === "privacidade";
 
-  // Números: todos os membros. Itens: o banco recusa CISO e comitê (migração 043).
-  const { data: all } = await supabase.rpc("privacy_indicators");
+  // Números: todos os membros. Itens: em Privacidade o banco recusa CISO e comitê (043);
+  // em TPRM e Riscos todo membro lê, no próprio escopo (045).
+  const { data: all } = await supabase.rpc(privacy ? "privacy_indicators" : "tprm_risk_indicators");
   const ind = ((all ?? []) as IndicatorRow[]).find((r) => r.code === code);
-  const { data: items, error } = allowed ? await supabase.rpc("privacy_indicator_detail", { p_code: code }) : { data: [], error: null };
+  const { data: items, error } = allowed
+    ? await supabase.rpc(privacy ? "privacy_indicator_detail" : "tprm_risk_indicator_detail", { p_code: code })
+    : { data: [], error: null };
   const rows = (items ?? []) as Item[];
   const v = ind ? formatValue(ind) : null;
+  const noSource = code === "RISK-07";
 
   return (
     <AppShell active="/painel/indicadores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -42,7 +45,7 @@ export default async function IndicadorDetalhePage({ params }: { params: Promise
             </h1>
             {ind && <IndicatorStatusBadge status={ind.status} />}
           </div>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{PRIVACY_OBJECTIVE[code]}</p>
+          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{INDICATOR_OBJECTIVE[code]}</p>
           {ind && v && (
             <p className="mt-2 text-sm">
               Valor: <strong className="tabular-nums">{v.main}</strong>
@@ -61,13 +64,17 @@ export default async function IndicadorDetalhePage({ params }: { params: Promise
         ) : (
           <Card className="overflow-x-auto p-5">
             {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum item fora da meta no seu escopo.</p>
+              <p className="text-sm text-muted-foreground">
+                {noSource
+                  ? "Este indicador ainda não tem fonte de dados: depende do vínculo risco x controle e do teste de controle, previstos no ROADMAP."
+                  : "Nenhum item fora da meta no seu escopo."}
+              </p>
             ) : (
               <table className="w-full text-sm">
                 <caption className="sr-only">Itens do indicador {code}</caption>
                 <thead className="border-b text-left text-muted-foreground">
                   <tr>
-                    <th scope="col" className="py-2 pr-3 font-medium">Código</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Referência</th>
                     <th scope="col" className="py-2 pr-3 font-medium">Item</th>
                     <th scope="col" className="py-2 pr-3 font-medium">Área</th>
                     <th scope="col" className="py-2 pr-3 font-medium">Situação</th>

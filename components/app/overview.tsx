@@ -77,8 +77,9 @@ const riskNow: Item[] = [
   { text: "Aceite formal pela alçada, com segregação de funções e validade", href: "/painel/riscos/aceites" },
   { text: "Apetite por categoria, proposto pelo CISO e aprovado pelo comitê", href: "/painel/riscos/apetite" },
   { text: "Carta de aceite congelada com hash SHA-256", href: "/painel/riscos/aceites" },
+  { text: "20 indicadores de TPRM e do núcleo de riscos, com sentinelas de desvio", href: "/painel/indicadores#grupo-tprm" },
 ];
-const riskNext = ["Fila de candidatos a risco (aceitar, fundir ou descartar)", "Risco sem fornecedor, com dono", "Indicadores de TPRM e do núcleo de riscos (KPIs e KRIs)"];
+const riskNext = ["Fila de candidatos a risco (aceitar, fundir ou descartar)", "Risco sem fornecedor, com dono", "Controles críticos testados (RISK-07) e faixa por idade nos indicadores"];
 
 const privacyNow: Item[] = [
   { text: "Tiering pelo tipo de dado: nenhum, pessoal comum ou sensível e de crianças", href: "/painel/fornecedores" },

@@ -1,6 +1,6 @@
 # Proposta: indicadores de Privacidade, TPRM e Riscos (passo 7 do I2b)
 
-Status: **aprovada por Tanilo em 09/12/2026 (versão 3).** Parte 1 feita: os 10 de Privacidade na migração 043 (funções, metas e foto diária), com teste em `supabase/tests/043_indicadores_privacidade_test.sql`. Parte 2 feita: a tela `/painel/indicadores`, com detalhe e CSV. Faltam TPRM e Riscos (núcleo).
+Status: **aprovada por Tanilo em 09/12/2026 (versão 3).** Parte 1 feita: os 10 de Privacidade na migração 043 (funções, metas e foto diária), com teste em `supabase/tests/043_indicadores_privacidade_test.sql`. Parte 2 feita: a tela `/painel/indicadores`, com detalhe e CSV. Parte 3 feita: TPRM e Riscos (núcleo) na migração 045, com teste em `supabase/tests/045_indicadores_tprm_riscos_test.sql`; RISK-07 segue sem fonte.
 Base: esquema do repositório até a migração 042, lido em 09/12/2026. Só dados sintéticos.
 
 > **O que mudou da versão 1 para a 2 (pedido do Tanilo, 09/12/2026):** cada indicador virou uma ficha no formato da ISO/IEC 27004 e da NIST SP 800-55 (objetivo, tipo, fórmula, meta, frequência, responsáveis, fonte e formato); cada um foi mapeado para as normas de indicadores, risco, privacidade e terceiros da seção 3; os indicadores foram separados em **Privacidade**, **TPRM** e **Governança comum**; entraram indicadores de TPRM e de governança que dá para calcular com as tabelas de hoje. A numeração mudou (equivalência na seção 8).
@@ -453,7 +453,14 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 
 1. ~~Migração com as funções de valor e detalhe, a tabela de metas e a de fotos diárias, mais os testes SQL por papel. Começar pelos 10 de Privacidade.~~ Feito na 043.
 2. ~~Seção "Privacidade" no painel (`/painel/indicadores`), com exportação CSV.~~ Feito em 09/12/2026 (tela, detalhe e CSV dos números).
-3. TPRM e Riscos (núcleo) no mesmo painel (alimentam o I4); RISK-07 só depois das tabelas de vínculo risco × controle e de teste de controle.
+3. ~~TPRM e Riscos (núcleo) no mesmo painel (alimentam o I4)~~ Feito na 045. RISK-07 só depois das tabelas de vínculo risco × controle e de teste de controle; até lá aparece como "Sem dados".
+   Ajustes de implementação, para a ficha bater com o banco:
+   - **TPRM-01 e RISK-01** são percentuais "em dia" com meta mínima; o recorte crítico conta os que faltam (meta 0), para o vermelho aparecer com um único crítico fora.
+   - **TPRM-06** é percentual: achados críticos e altos vencidos sobre os abertos (meta ≤ 5%); o recorte crítico é a severidade crítica (meta 0).
+   - **TPRM-07** usa a data da mudança para offboarding na `audit_log` (ou a última atualização, se não houver linha).
+   - **RISK-02** olha as ações concluídas nos últimos 90 dias com prazo definido.
+   - **RISK-09** conta o risco que segue "aceito" sem aceite aprovado válido hoje. A rotina diária da 021 vence o aceite e reabre o risco; um valor acima de 0 quer dizer que ela não rodou.
+   - **RISK-10** usa como recorte crítico a área com operação sensível ou triagem em rascunho (meta 0).
 4. Carga sintética na demo que acende cada faixa e roteiro de teste.
 5. Fase 2 do PRIV-01, retenção estruturada e RIPD completo.
 
