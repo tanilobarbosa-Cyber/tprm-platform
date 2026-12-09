@@ -120,18 +120,22 @@ export async function linkVendor(id: string, fd: FormData) {
   redirect(`${back}?ok=ropa_fornecedor`);
 }
 
-export async function unlinkVendor(id: string, vendorId: string) {
+/** Ends the vendor's participation with a reason (migration 037: no DELETE; the trail keeps who, when and why). */
+export async function endVendorLink(id: string, vendorId: string, fd: FormData) {
   if (!UUID.test(id) || !UUID.test(vendorId)) redirect(PATH);
   const back = `${PATH}/${id}`;
   const { supabase } = await requireEditor(back);
+  const reason = text(fd, "end_reason", 500);
+  if (reason.length < 10) fail(back, "Informe o motivo para retirar o fornecedor (mínimo 10 caracteres).");
   const { data, error } = await supabase
     .from("processing_activity_vendors")
-    .delete()
+    .update({ ended_at: new Date().toISOString(), end_reason: reason })
     .eq("activity_id", id)
     .eq("vendor_id", vendorId)
+    .is("ended_at", null)
     .select("id");
   if (error) {
-    console.error("[ropa] unlink", error.message);
+    console.error("[ropa] end link", error.message);
     fail(back, friendlyDbError(error.message));
   }
   if (!data?.length) fail(back, "Você não tem permissão para esta ação.");

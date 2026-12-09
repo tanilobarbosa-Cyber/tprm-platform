@@ -88,9 +88,10 @@ const privacyNow: Item[] = [
   { text: "Riscos da categoria privacidade, vindos do TPRM, no mesmo registro", href: "/painel/riscos" },
   { text: "Papel do fornecedor no tratamento: operador, suboperador, controlador", href: "/painel/fornecedores" },
   { text: "Inventário de tratamento (ROPA), fechado por padrão, com fornecedores ligados", href: "/painel/privacidade/ropa" },
+  { text: "Triagem de RIPD com parecer do Encarregado; alto risco vira risco no registro", href: "/painel/privacidade/ripd" },
 ];
 const privacyNext = [
-  "Triagem de RIPD",
+  "RIPD completo (medidas, plano e revisão)",
   "Incidente no fornecedor com régua de comunicação à ANPD",
   "Privacidade como origem própria no registro de riscos",
 ];

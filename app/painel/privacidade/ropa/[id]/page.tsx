@@ -17,7 +17,10 @@ import { DATA_CATEGORIES, DATA_SUBJECTS, LEGAL_BASES, ROPA_STATUS, canEditRopa, 
 import { PRIVACY_ROLES, ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../../LogoutButton";
-import { linkVendor, unlinkVendor, updateActivity } from "../actions";
+import { endVendorLink, linkVendor, updateActivity } from "../actions";
+import { createScreening } from "../../ripd/actions";
+import { RipdCriteriaFields } from "@/components/privacy/ripd-criteria";
+import { RIPD_RESULT, RIPD_STATUS, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Operação de tratamento" };
@@ -33,11 +36,15 @@ type Activity = RopaValues & {
   reviewed_at: string | null;
   business_areas: { name: string } | null;
   processing_activity_vendors: {
+    id: string;
     vendor_id: string;
     shared_data: string | null;
+    ended_at: string | null;
+    end_reason: string | null;
     vendors: { name: string; privacy_role: keyof typeof PRIVACY_ROLES | null } | null;
   }[];
 };
+type Screening = { id: string; code: string; result: keyof typeof RIPD_RESULT; status: keyof typeof RIPD_STATUS; created_at: string; concluded_at: string | null; risk_id: string | null };
 type Vendor = { id: string; name: string; privacy_role: keyof typeof PRIVACY_ROLES };
 type AuditRow = { id: string; at: string; action: string; entity: string };
 
@@ -84,7 +91,7 @@ export default async function OperacaoPage({
 
   const { data } = await supabase
     .from("processing_activities")
-    .select("*, business_areas(name), processing_activity_vendors(vendor_id, shared_data, vendors(name, privacy_role))")
+    .select("*, business_areas(name), processing_activity_vendors(id, vendor_id, shared_data, ended_at, end_reason, vendors(name, privacy_role))")
     .eq("id", id)
     .maybeSingle();
   // Not visible (other area, or RLS) looks the same as not existing.
@@ -92,7 +99,19 @@ export default async function OperacaoPage({
   const a = data as unknown as Activity;
   const editor = canEditRopa(role);
 
-  const linked = new Set(a.processing_activity_vendors.map((l) => l.vendor_id));
+  const activeLinks = a.processing_activity_vendors.filter((l) => !l.ended_at);
+  const endedLinks = a.processing_activity_vendors.filter((l) => l.ended_at);
+  const linked = new Set(activeLinks.map((l) => l.vendor_id));
+  // RIPD screenings of this operation (037). RLS filters again by role and area.
+  const { data: scr } = canSeeRipd(role)
+    ? await supabase
+        .from("ripd_screenings")
+        .select("id, code, result, status, created_at, concluded_at, risk_id")
+        .eq("activity_id", id)
+        .order("created_at", { ascending: false })
+    : { data: [] };
+  const screenings = (scr ?? []) as Screening[];
+  const openDraft = screenings.find((s) => s.status === "rascunho");
   let candidates: Vendor[] = [];
   let areas: { id: string; name: string }[] = [];
   if (editor) {
@@ -162,12 +181,12 @@ export default async function OperacaoPage({
           <p className="mb-3 text-sm text-muted-foreground">
             Só entra fornecedor com o papel no tratamento já classificado (operador, suboperador, controlador...).
           </p>
-          {a.processing_activity_vendors.length === 0 ? (
+          {activeLinks.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum fornecedor ligado.</p>
           ) : (
             <ul className="divide-y text-sm">
-              {a.processing_activity_vendors.map((l) => (
-                <li key={l.vendor_id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+              {activeLinks.map((l) => (
+                <li key={l.id} className="py-2.5">
                   <div>
                     <Link href={`/painel/fornecedores/${l.vendor_id}#tratamento`} className="font-medium text-primary hover:underline">
                       {l.vendors?.name ?? "Fornecedor"}
@@ -176,13 +195,33 @@ export default async function OperacaoPage({
                     {l.shared_data && <p className="text-muted-foreground">Dados compartilhados: {l.shared_data}</p>}
                   </div>
                   {editor && (
-                    <form action={unlinkVendor.bind(null, a.id, l.vendor_id)}>
-                      <Button type="submit" variant="outline" size="sm">Remover</Button>
-                    </form>
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Retirar da operação</summary>
+                      <form action={endVendorLink.bind(null, a.id, l.vendor_id)} className="mt-2 flex flex-wrap items-end gap-2">
+                        <div className="min-w-64 flex-1 space-y-1">
+                          <Label htmlFor={`end-${l.id}`}>Motivo (fica na trilha)</Label>
+                          <Input id={`end-${l.id}`} name="end_reason" required minLength={10} maxLength={500}
+                            placeholder="Ex.: contrato encerrado em 12/2026" />
+                        </div>
+                        <Button type="submit" variant="outline" size="sm">Retirar</Button>
+                      </form>
+                    </details>
                   )}
                 </li>
               ))}
             </ul>
+          )}
+          {endedLinks.length > 0 && (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-muted-foreground">Retirados da operação ({endedLinks.length})</summary>
+              <ul className="mt-2 space-y-1 text-muted-foreground">
+                {endedLinks.map((l) => (
+                  <li key={l.id}>
+                    {l.vendors?.name ?? "Fornecedor"} · em {new Date(l.ended_at as string).toLocaleDateString("pt-BR")} · motivo: {l.end_reason}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
           {editor && (
             <form action={linkVendor.bind(null, a.id)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -203,6 +242,50 @@ export default async function OperacaoPage({
             </form>
           )}
         </Card>
+
+        {canSeeRipd(role) && (
+          <Card id="ripd" className="scroll-mt-6 p-5">
+            <h2 className="mb-1 font-semibold">Triagem de RIPD</h2>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Diz se esta operação é de alto risco (Resolução CD/ANPD nº 2/2022, art. 4º) e se o relatório de impacto é recomendado.
+              Alto risco vira um risco no registro, com o gestor da área como dono.
+            </p>
+            {screenings.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhuma triagem ainda.</p>
+            ) : (
+              <ul className="divide-y text-sm">
+                {screenings.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
+                    <Link href={`/painel/privacidade/ripd/${s.id}`} className="font-mono text-xs text-primary hover:underline">{s.code}</Link>
+                    <Badge variant={s.status === "concluida" ? RIPD_RESULT[s.result].variant : "outline"}>
+                      {s.status === "concluida" ? RIPD_RESULT[s.result].label : RIPD_STATUS.rascunho}
+                    </Badge>
+                    {s.risk_id && <Link href="/painel/riscos" className="text-xs text-primary hover:underline">risco aberto no registro</Link>}
+                    <span className="text-xs text-muted-foreground">
+                      {s.concluded_at ? `concluída em ${new Date(s.concluded_at).toLocaleDateString("pt-BR")}` : `aberta em ${new Date(s.created_at).toLocaleDateString("pt-BR")}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canFillRipd(role) && a.status !== "encerrada" && (
+              openDraft ? (
+                <p className="mt-3 text-sm">
+                  Há uma triagem em rascunho:{" "}
+                  <Link href={`/painel/privacidade/ripd/${openDraft.id}`} className="text-primary hover:underline">continuar {openDraft.code}</Link>.
+                </p>
+              ) : (
+                <details className="mt-4 border-t pt-4">
+                  <summary className="cursor-pointer text-sm font-medium">Nova triagem</summary>
+                  <form action={createScreening.bind(null, a.id)} className="mt-3 space-y-4">
+                    <RipdCriteriaFields forcedSensitive={a.has_sensitive || a.has_children} />
+                    <Button type="submit">Abrir triagem</Button>
+                  </form>
+                </details>
+              )
+            )}
+          </Card>
+        )}
 
         {editor && (
           <Card id="editar" className="scroll-mt-6 p-5">

@@ -224,7 +224,8 @@ export default async function FornecedorPage({
     const { data: ops } = await supabase
       .from("processing_activity_vendors")
       .select("processing_activities(id, code, name, status)")
-      .eq("vendor_id", id);
+      .eq("vendor_id", id)
+      .is("ended_at", null);
     ropaOps = ((ops ?? []) as unknown as { processing_activities: { id: string; code: string; name: string; status: string } | null }[])
       .map((o) => o.processing_activities)
       .filter((o): o is { id: string; code: string; name: string; status: string } => !!o)
