@@ -44,7 +44,8 @@ import {
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval } from "../actions";
-import { closeRisk, reviewRisk } from "../findings-actions";
+import { reviewRisk } from "../findings-actions";
+import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -141,6 +142,12 @@ export default async function FornecedorPage({
     .order("created_at");
   const risks = (riskData ?? []) as Risk[];
   const numbered = risks.map((r, idx) => ({ ...r, n: idx + 1 }));
+  // 046: files attached when closing a risk (download through /evidencia/<id>, 60-second signed link).
+  const closedIds = risks.filter((r) => r.status === "encerrado").map((r) => r.id);
+  const { data: closureFileData } = closedIds.length
+    ? await supabase.from("risk_closure_files").select("id, risk_id, file_name, sha256").in("risk_id", closedIds).order("created_at")
+    : { data: [] };
+  const closureFiles = (closureFileData ?? []) as { id: string; risk_id: string; file_name: string; sha256: string }[];
 
   const { data: accData } = risks.length
     ? await supabase
@@ -511,6 +518,11 @@ export default async function FornecedorPage({
                           <span className="block max-w-64 text-xs text-muted-foreground">
                             encerrado em {fmt(r.closed_at)}: {r.closure_reason}
                             {r.closure_evidence ? ` · evidência: ${r.closure_evidence}` : ""}
+                            {closureFiles.filter((f) => f.risk_id === r.id).map((f) => (
+                              <a key={f.id} href={`/evidencia/${f.id}`} className="block text-primary underline" title={`SHA-256 ${f.sha256}`}>
+                                {f.file_name}
+                              </a>
+                            ))}
                           </span>
                         )}
                         {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && (() => {
@@ -584,12 +596,8 @@ export default async function FornecedorPage({
                         {canEdit && r.status !== "encerrado" && (
                           <details className="mt-1 text-xs">
                             <summary className="cursor-pointer text-primary">Encerrar risco</summary>
-                            {/* 041: o banco exige motivo e, em offboarding, a evidência (ex.: certificado de destruição). */}
-                            <form action={closeRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
-                              <Input name="reason" required minLength={10} maxLength={1000} placeholder="Por que o risco deixou de existir" aria-label="Motivo do encerramento" className="h-8 text-xs" />
-                              <Input name="evidence" required={offboarding} maxLength={500} placeholder={offboarding ? "Evidência (ex.: certificado de destruição)" : "Evidência (opcional)"} aria-label="Evidência do encerramento" className="h-8 text-xs" />
-                              <Button type="submit" size="sm" variant="outline">Encerrar risco</Button>
-                            </form>
+                            {/* 041 + 046: o banco exige motivo e, em offboarding, o arquivo ou a referência da evidência. */}
+                            <CloseRiskForm vendorId={id} riskId={r.id} offboarding={offboarding} />
                           </details>
                         )}
                       </td>
