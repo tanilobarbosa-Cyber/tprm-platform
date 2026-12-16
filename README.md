@@ -221,6 +221,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 - `supabase/seed/demo_ropa.sql` (depois da migração 036, de `demo_seed.sql` e `demo_areas.sql`): 5 operações de tratamento fictícias no inventário (ROPA), com dado sensível, criança, transferência internacional e uma em revisão, ligadas a fornecedores com papel no tratamento classificado.
 - `supabase/seed/demo_ajuste_gestores.sql` (depois da migração 042, numa demo já carregada): no máximo 2 áreas por gestor, nenhuma área sem gestor e nenhum fornecedor sem dono, com o motivo gravado na trilha.
 - `supabase/seed/demo_conferencia.sql`: conferência só de leitura antes de publicar (migrações, responsáveis e só dado sintético), com o esperado e o encontrado em cada linha. Roteiro da promoção do módulo de Privacidade em [`docs/demo/promocao-i2b.md`](docs/demo/promocao-i2b.md).
+- `supabase/seed/demo_historia.sql`: a história do **tour guiado do visitante** (5 passos: Visão geral, um fornecedor crítico, o risco dele, um risco encerrado com evidência em offboarding e Indicadores). O tour abre sozinho no primeiro acesso do visitante, tem "Pular" e "Rever o tour" e guarda o estado só no navegador, sem nenhuma gravação no banco. Proposta em [`docs/propostas/tour-visitante.md`](docs/propostas/tour-visitante.md).
 - Botão de limpeza dos dados de demonstração, só para admin.
 
 ## Rodar localmente

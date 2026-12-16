@@ -1,6 +1,6 @@
 # Promoção para a demo: Privacidade, RBAC e Indicadores (passo 6 do I2b)
 
-Registro de gestão de mudança. O que já roda e foi testado na homologação vai para a demo (`tprm-demo`): migrações 034 a 048, carga da biblioteca, ajuste dos dados sintéticos e o código dos PRs 74 a 107 (`main` → `release`). Atualizado em 16/12/2026.
+Registro de gestão de mudança. O que já roda e foi testado na homologação vai para a demo (`tprm-demo`): migrações 034 a 048, carga da biblioteca, ajuste dos dados sintéticos e o código dos PRs 74 a 107 e do tour do visitante (`main` → `release`). Atualizado em 16/12/2026.
 
 **Só dados sintéticos.** Nada de dado real, alias pessoal ou fornecedor de teste da homologação entra na demo.
 
@@ -86,6 +86,7 @@ Cada script numa query nova, nesta ordem:
 2. `supabase/seed/demo_ajuste_gestores.sql`: troca os gestores das áreas com motivo gravado, lota os gestores novos e passa os fornecedores e os riscos em aberto para o novo dono. O fornecedor que estava sem dono (Xi Data Center, Tier 1 crítico) vai para o Gerente de TI marcado como "dono transferido: confirme", o mesmo caminho da migração 046. Esperado no resultado: 8 áreas, nenhuma "(SEM GESTOR)", no máximo 2 em "detalhe" e nenhuma linha "SEM DONO".
    Risco aceito, encerrado ou com aceite pendente não muda de dono: quem assinou continua registrado.
 3. `supabase/seed/demo_ropa.sql`: 5 operações fictícias no ROPA e o papel no tratamento de 4 fornecedores.
+4. `supabase/seed/demo_historia.sql`: a história do tour do visitante. Confirma o Gerente de TI como dono do Xi Data Center e cria o risco "Restauração do backup da folha sem teste" em tratamento. Esperado no resultado: as 4 linhas preenchidas, nenhuma "FALTA".
 
 Tudo o que os scripts mudam vai para a trilha de auditoria como "dono do banco (SQL Editor)", com o motivo no próprio registro.
 
@@ -119,13 +120,15 @@ Como **admin**:
 - [ ] **Privacidade** › ROPA: 5 operações fictícias, admin só lê.
 - [ ] Tentar encerrar um fornecedor ativo com risco aberto: o sistema recusa (041).
 - [ ] **Indicadores**: grupos Privacidade, TPRM e Riscos com 10 cards cada; RISK-07 como "Sem dados"; tendência com "Poucos dias" até haver 3 fotos (043, 045, 047 e 048). Abrir a tela como admin grava a primeira foto do dia.
-- [ ] Encerrar um risco de demo com um PDF fictício (`docs/demo/evidencias`) e baixar o arquivo pelo link; motivo "TESTE TESTE" recusado (046).
+- [ ] **Teta Segurança Ltda** (em offboarding) › Riscos › "Chave de API estática sem rotação" › **Encerrar risco**. Motivo: `Chave revogada e cópias destruídas pelo fornecedor no offboarding (fictício)`; arquivo: `docs/demo/evidencias/certificado-destruicao-teta.pdf`. Baixe o arquivo pelo link para conferir. Antes, tente o motivo "TESTE TESTE": deve ser recusado (046). Esse encerramento é o passo 4 do tour do visitante.
+- [ ] Abra **Indicadores** como admin hoje e em mais dois dias: a tendência sai de "Poucos dias" com fotos reais (sem histórico fabricado).
 
 Como **visitante** (uma conta de visitante que já exista; não convide um e-mail pessoal só para este teste):
 
 - [ ] Lê fornecedores, riscos, ROPA e triagens; não consegue gravar nada.
 - [ ] Não vê os contatos do portal do fornecedor nem o e-mail de contato das avaliações (038 e 039).
 - [ ] Abre Indicadores e lê os números; abrir a tela não grava foto (visitante não grava).
+- [ ] **Tour**: numa janela anônima, o tour abre sozinho na Visão geral e passa pelos 5 passos (Visão geral, Xi Data Center, Registro de riscos, Teta com o risco encerrado e o PDF, Indicadores). "Pular tour" e Esc fecham; "Rever o tour" no topo recomeça. Nada é gravado no banco (o estado fica no navegador).
 
 Como **Encarregado** (opcional, pede MFA no primeiro acesso):
 

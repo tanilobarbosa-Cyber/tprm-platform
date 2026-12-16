@@ -283,6 +283,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 ### I11 — Demo e publicação
 - **Status (06/12/2026):** demo **por convite** entregue no lugar da `/demo` anônima (migrações 027 e 028): projeto Supabase e Vercel separados, papel `visitante` só leitura, convite com validade, MFA e `access_log`. Ambientes e promoção `main` → `release` documentados no README.
+- **16/12/2026:** tour guiado do visitante (5 passos, pular e rever, estado só no navegador, sem gravação no banco) e seed da história (`supabase/seed/demo_historia.sql`), aprovados por Tanilo. Proposta em [`docs/propostas/tour-visitante.md`](docs/propostas/tour-visitante.md). Vai para a demo junto com o passo 6 do I2b ([`docs/demo/promocao-i2b.md`](docs/demo/promocao-i2b.md)).
 - **Entrega restante:** **`docs/SGSI.md` da própria plataforma**: escopo, riscos do app, e uma **SoA da plataforma** (controles da ISO 27001 Anexo A aplicados ou não, com justificativa e ligação para o código e as evidências: MFA, RLS, auditoria, gestão de segredos, incidente 2026-12-05-01); README final com arquitetura, prints, decisões de segurança e o incidente 2026-12-05-01 como estudo de caso; repositório público com ruleset na branch main.
 - **Aceite:** varredura de segredos no histórico antes de tornar o repositório público; demo funciona sem login.
 
