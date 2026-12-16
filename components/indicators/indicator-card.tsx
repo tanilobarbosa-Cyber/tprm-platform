@@ -28,7 +28,7 @@ export function IndicatorCard({ row, detail }: { row: IndicatorRow; detail: bool
         <dd className="text-right">{formatTarget(row)}</dd>
         {row.critical_value !== null && (
           <>
-            <dt className="text-muted-foreground">Recorte crítico</dt>
+            <dt className="text-muted-foreground">Críticos fora da meta</dt>
             <dd className="text-right tabular-nums">{row.critical_value}</dd>
           </>
         )}

@@ -109,7 +109,11 @@ export const INDICATOR_OBJECTIVE: Record<string, string> = {
 };
 
 /** O que a amostra conta nos indicadores em dias. */
-const DAYS_SAMPLE: Record<string, string> = { "PRIV-10": "triagens", "TPRM-10": "decisões" };
+const DAYS_SAMPLE: Record<string, [string, string]> = { "PRIV-10": ["triagem", "triagens"], "TPRM-10": ["decisão", "decisões"] };
+const sample = (code: string | undefined, n: number) => {
+  const [one, many] = DAYS_SAMPLE[code ?? ""] ?? ["item", "itens"];
+  return `${num(n)} ${n === 1 ? one : many}`;
+};
 
 export const STATUS_LABEL: Record<IndicatorStatus, { label: string; tone: "success" | "warning" | "danger" | "outline" }> = {
   verde: { label: "Dentro da meta", tone: "success" },
@@ -128,17 +132,20 @@ export function formatValue(r: Pick<IndicatorRow, "unit" | "value" | "denominato
     if (!r.denominator) return { main: "—", sub: "nada a medir" };
     return { main: `${num((100 * r.value) / r.denominator)}%`, sub: `${num(r.value)} de ${num(r.denominator)}` };
   }
-  if (r.unit === "dias") return { main: `${num(r.value)} dias`, sub: r.denominator ? `${num(r.denominator)} ${DAYS_SAMPLE[r.code ?? ""] ?? "itens"}` : undefined };
+  if (r.unit === "dias") return { main: `${num(r.value)} dias`, sub: r.denominator ? sample(r.code, r.denominator) : undefined };
   return { main: num(r.value), sub: r.denominator ? `de ${num(r.denominator)}` : undefined };
 }
 
-/** Texto da meta, como na ficha. */
+/**
+ * Texto da meta, como na ficha. O recorte crítico sempre conta itens críticos fora da meta (043 e
+ * 045), então o limite dele é sempre "≤", mesmo quando o indicador principal é "≥" (ex.: TPRM-01).
+ */
 export function formatTarget(r: Pick<IndicatorRow, "unit" | "direction" | "target" | "target_critical">): string {
   if (r.direction === "info") return "Informativo";
   const unit = r.unit === "percentual" ? "%" : r.unit === "dias" ? " dias" : "";
   const op = r.direction === "max" ? "≤" : "≥";
   const main = `${op} ${num(r.target ?? 0)}${unit}`;
-  return r.target_critical === null || r.target_critical === undefined ? main : `${main}; crítico ${op} ${num(r.target_critical)}`;
+  return r.target_critical === null || r.target_critical === undefined ? main : `${main}; crítico fora ≤ ${num(r.target_critical)}`;
 }
 
 /** CSV dos números (sem itens). Separador ";" e vírgula decimal, para abrir direto no Excel em pt-BR. */

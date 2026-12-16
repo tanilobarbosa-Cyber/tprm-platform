@@ -103,3 +103,11 @@ test("indicadores: catálogo com 30 códigos únicos, todos com objetivo e semea
     assert.match(seeded, new RegExp(`\\('${c}', '`), `não semeado: ${c}`);
   }
 });
+
+test("indicadores: meta do recorte crítico é sempre um teto, mesmo em indicador de mínimo", async () => {
+  const { formatTarget, formatValue } = await import("../lib/indicators/catalog.ts");
+  assert.equal(formatTarget({ unit: "percentual", direction: "min", target: 100, target_critical: 0 }), "≥ 100%; crítico fora ≤ 0");
+  assert.equal(formatTarget({ unit: "contagem", direction: "max", target: 0, target_critical: 0 }), "≤ 0; crítico fora ≤ 0");
+  assert.equal(formatValue({ code: "TPRM-10", unit: "dias", value: 0, denominator: 1 }).sub, "1 decisão");
+  assert.equal(formatValue({ code: "PRIV-10", unit: "dias", value: 3, denominator: 2 }).sub, "2 triagens");
+});
