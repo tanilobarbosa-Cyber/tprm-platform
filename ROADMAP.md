@@ -203,6 +203,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
   - exportação do scorecard em PDF para anexar ao processo de compras.
 - **Aceite:** o cálculo fica em função SQL com testes; pesos e faixas de conceito vêm de tabelas editáveis só por admin; a decisão exige MFA e aparece na auditoria.
 - **Evidência:** 3 fornecedores sintéticos, um de cada tier, com conceitos diferentes e justificados.
+- **Decisão explicável (aprovada por Tanilo em 16/12/2026, não iniciado):** modelo do scorecard configurável e versionado (CISO propõe, comitê aprova, hash da versão em cada decisão, ficha da decisão lida da foto, desconto para "Sim" sem evidência, indicador de revisão do modelo). Fatias 2.1 a 2.7 e 5.1 a 5.2 em "Ordem e dependências". Cortados: contestação pelo fornecedor (**DP-01**) e indicadores de concordância com o veredito (**DP-02**). Base: LGPD art. 20 e art. 6º, ISO/IEC 27036. Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md).
 
 ### I4 — Painel de KPIs e KRIs · *Gestão e reporte*
 - **Andamento (09/12/2026):** a página `/painel/indicadores` já mostra os 10 de Privacidade (PRIV-01 a PRIV-10) em três blocos, com faixa por ícone e texto, meta, recorte crítico, detalhe por indicador (CISO e comitê veem só os números) e CSV dos números. Desde a migração 045, a mesma página traz também TPRM (TPRM-01 a 10) e Riscos do núcleo (RISK-01 a 10), com atalhos por grupo; o CSV traz os 30. Faltam a visão executiva, os filtros e a faixa por idade (30 dias fora da meta). **Redesenho aprovado e feito em 16/12/2026** (resumo no topo, "atenção primeiro", tendência pela foto diária, card mais leve, grade sem buracos; migração 047 fecha a foto ao dono de risco); a migração 048 traz a foto por área e devolve a tendência ao dono de risco, só no escopo dele: [`docs/propostas/indicadores-redesenho.md`](docs/propostas/indicadores-redesenho.md).
@@ -362,6 +363,28 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 ## Ordem e dependências
 
 `I0 → I1 → I2 → I2a → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I2b`, `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
+
+**Próximas etapas (ordem aprovada por Tanilo em 16/12/2026), uma fatia por PR:**
+
+1. **Segurança das evidências**
+   - 1.1 `can_read_evidence()` passa a usar `can_see_vendor()`: dono de risco de outra área não lê evidência pelo caminho do arquivo. Aceite: teste SQL com a recusa por papel e área.
+2. **Decisão explicável (D1)**, detalhes na seção 6 da [proposta](docs/propostas/decisao-explicavel-fornecedor.md)
+   - 2.1 Tela Configurações › Modelo do scorecard, só leitura.
+   - 2.2 Versão (M-2026-01) e hash gravados em cada decisão, com a foto completa.
+   - 2.3 Ficha da decisão lida da foto, com quem decidiu e aprovou.
+   - 2.4 Proposta (CISO) e aprovação (comitê) de nova versão; na demo, M-2026-02 com Vulnerabilidades 10 e Privacidade 14.
+   - 2.5 Trava no banco contra mudança direta nas tabelas do modelo.
+   - 2.6 Desconto para "Sim" sem evidência.
+   - 2.7 Indicador "Modelo do scorecard sem revisão há mais de 12 meses".
+3. **PRIV-01 fase 2**
+   - 3.1 Campos `lia_ref` (teste de balanceamento) e `consent_evidence` (coleta e revogação) na operação do ROPA, sem dado de titular. Aceite: campos na tela da operação e na trilha.
+   - 3.2 PRIV-01 v2 na tela de indicadores (meta 0). Aceite: número bate com consulta SQL de conferência.
+4. **Promoção única para a demo**
+   - 4.1 Rodar na homologação as migrações das etapas 1 a 3 e conferir o checklist de promoção.
+   - 4.2 PR de promoção `main` → `release` listando o que rodou em cada banco; demo conferida com o papel visitante.
+5. **Perfis de peso por tipo de fornecedor**
+   - 5.1 Cadastro do perfil dentro da versão do modelo, pelo mesmo fluxo de aprovação.
+   - 5.2 Cálculo pelo perfil do tipo de solução; a ficha mostra qual perfil valeu.
 
 ## Riscos do roadmap
 

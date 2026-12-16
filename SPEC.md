@@ -194,25 +194,33 @@ Marca em controles da biblioteca, aprovada por pessoa diferente de quem propôs 
 
 > A partir da v1.2, os controles vêm de uma **biblioteca multi-framework** (ISO 27001/27002, ISO 27036, ISO 27701, NIST CSF 2.0, CIS v8.1, LGPD/ANPD, CMN 4.893, ANEEL 964, SOC 2; DORA/NIS2 opcionais), com crosswalk e controles customizados. A tabela abaixo é o agrupamento por domínio usado na avaliação do questionário. Detalhes no [`ROADMAP.md`](ROADMAP.md), incremento I2.
 
-~30 perguntas no MVP. Pesos por domínio somam 100.
+Pesos por domínio somam 100. A tabela do MVP tinha 8 domínios; **o banco usa 14 desde a migração 018** (`score_domains`, conferido em 16/12/2026). Hoje só mudam pelo SQL Editor (não há tela), e a mudança fica no `audit_log` sem autor (papel `postgres`). Cada controle da biblioteca tem ainda um **peso de criticidade de 1 a 5** (`controls.weight`).
 
-| Domínio | Controles de referência | Peso |
-|---|---|---|
-| Governança e políticas | ISO A.5.1, A.5.2, A.5.4 | 10 |
-| Gestão de acessos | ISO A.5.15–A.5.18, A.8.2, A.8.5 | 15 |
-| Proteção de dados e criptografia | ISO A.8.10–A.8.12, A.8.24 | 15 |
-| Segurança na cadeia de fornecimento | ISO A.5.19–A.5.23 | 10 |
-| Gestão de incidentes | ISO A.5.24–A.5.28 + LGPD art. 48 | 15 |
-| Continuidade | ISO A.5.29, A.5.30, A.8.13 | 10 |
-| Vulnerabilidades e logs | ISO A.8.8, A.8.15, A.8.16 | 10 |
-| Privacidade (LGPD) | Base legal (art. 7º/11), direitos do titular (art. 18), encarregado (art. 41), transferência internacional (art. 33), suboperadores, retenção e eliminação (art. 16) | 15 |
+| Domínio (`score_domains`) | Dimensão | Peso hoje (vira a versão M-2026-01) | Primeira revisão proposta (M-2026-02) |
+|---|---|---|---|
+| Acesso | segurança | 12 | 12 |
+| Incidentes | segurança | 12 | 12 |
+| Privacidade | privacidade | 12 | **14** |
+| Governança | segurança | 8 | **5** |
+| Continuidade | segurança | 8 | 8 |
+| Terceiros | segurança | 8 | 8 |
+| Dados | segurança | 7 | 7 |
+| Criptografia | segurança | 7 | 7 |
+| Vulnerabilidades | segurança | 6 | **10** |
+| Pessoas | segurança | 4 | **3** |
+| Operação | segurança | 4 | 4 |
+| Desenvolvimento | segurança | 4 | 4 |
+| Saída | segurança | 4 | **3** |
+| IA | segurança | 4 | **3** |
+
+**Planejado (aprovado em 16/12/2026, não implementado):** modelo do scorecard configurável e versionado na tela Configurações › Modelo do scorecard (CISO propõe, comitê aprova, hash da versão gravado em cada decisão), desconto para "Sim" sem evidência, indicador "modelo sem revisão há mais de 12 meses" e perfis de peso por tipo de fornecedor. Sem canal de contestação pelo fornecedor (DP-01) e sem indicadores de concordância com o modelo (DP-02). Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md).
 
 **Avaliação do questionário e perfil de risco (migrações 018 e 019), lado a lado:**
 
 - **Quantitativa (o que o fornecedor diz):** nota da pergunta pela resposta: Sim = 100 · Parcial = 50 · Não = 0 · N/A sai do cálculo; evidência marcada "contradiz" zera a pergunta. **Nota do domínio** = média das perguntas ponderada pelo peso do controle (1–5). **Nota final** = média dos domínios ponderada por `score_domains.weight` (domínio sem nota sai e os pesos são renormalizados). **Segurança** e **privacidade** separadas (`dimension`).
 - **Qualitativa (qualidade da evidência):** na revisão, o analista dá o parecer de cada Sim/Parcial: comprova · só declara · insuficiente · contradiz (insuficiente e contradiz exigem justificativa). % de evidência = comprova ÷ (Sim + Parcial). Abaixo de `org_settings.evidence_min_pct` (padrão 60%) a **confiança é baixa**; nota A/B com confiança baixa pede diligência adicional. Se o fornecedor mudar a resposta depois, o parecer é descartado.
 - **De fora (rating externo, 5.1e):** a última análise aparece ao lado, e o sistema marca divergências (TP-CRI-01 "Sim" com HTTPS fraco; TP-VUL-01 "Sim" sem cabeçalhos básicos; conceito A/B por dentro e D/E por fora).
-- **Conceito** A ≥ 90 · B ≥ 80 · C ≥ 60 · D ≥ 40 · E < 40. **Veredito por faixa:** aprovado ≥ 86 · condicional B ≥ 71 · condicional A ≥ 51 (plano de remediação obrigatório: todo achado aberto da avaliação com ação) · vetado até 50. Pesos e faixas em tabelas que só o admin altera (auditado, faixas sempre em ordem).
+- **Conceito** A ≥ 90 · B ≥ 80 · C ≥ 60 · D ≥ 40 · E < 40. **Veredito por faixa:** aprovado ≥ 86 · condicional B ≥ 71 · condicional A ≥ 51 (plano de remediação obrigatório: todo achado aberto da avaliação com ação) · vetado até 50. Pesos e faixas em tabelas sem tela de ajuste; hoje mudam só pelo SQL Editor (auditado sem autor, faixas sempre em ordem).
 - **Bloqueio** (força "vetado"): "Não" ou "contradiz" em TP-INC-02 (Tier 1), TP-CRI-02 (dado sensível) ou TP-PRI-03 (`score_blockers`).
 - **Decisão:** analista ou admin com MFA, avaliação concluída, justificativa. O banco calcula e **congela** o perfil de risco (foto com os pesos usados). Veredito mais brando que o calculado é **exceção**: fica pendente até outra pessoa aprovar com justificativa e **validade de até 12 meses** (migração 019): CISO ou comitê; para fornecedor crítico, só o comitê (o admin técnico não aprova decisão de negócio, como na alçada da 003); quem decidiu não aprova. Exceção vencida libera uma nova decisão. Uma decisão vigente por fornecedor (a anterior vira "substituída"). Tudo no `audit_log`.
 
@@ -399,12 +407,15 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | D1 | Escala de tiering e faixas de nota | Usar as tabelas das seções 5.1 e 5.2 como estão | Após avaliar os 3 fornecedores sintéticos |
 | D2 | Google Forms | Fora da V1; questionário só dentro do app. Forms + Apps Script entram na v2 como canal de coleta | Quando o fluxo interno estiver estável |
 | D3 | Domínios e controles | Manter os 8 domínios. "Uso de IA pelo fornecedor" fica como candidato a 9º domínio na v2 | Na revisão da v2 |
+| D4 | Contestação da decisão pelo fornecedor (DP-01, 16/12/2026) | Sem canal de contestação. A decisão é humana (o banco só sugere), o fornecedor é pessoa jurídica e o art. 20 da LGPD vale para titular e decisão unicamente automatizada; não é prática de mercado; a explicação vem da ficha da decisão com o modelo versionado. Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md), seção 4.2 | Se entrar fornecedor pessoa física, autônomo ou MEI; dados pessoais de sócios (PEP, mídia negativa, processos); ou IA definindo nota ou veredito |
+| D5 | Indicadores de concordância com o veredito calculado (DP-02, 16/12/2026) | Não entram. O mercado mede o ciclo da avaliação, e a revisão humana acontece ao longo dela (parecer da evidência, devolução ao fornecedor, achados). Fica só "modelo do scorecard sem revisão há mais de 12 meses". Detalhes na mesma proposta, seção 4.3 | Se a IA passar a sugerir o parecer da evidência (I5) |
 
 ## 10. Histórico de versões
 
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.57 | 2026-12-16 | Seção 5.2 corrigida: tabela de pesos com os 14 domínios reais da migração 018 (o texto ainda mostrava os 8 do MVP), observação de que os pesos só mudam pelo SQL Editor e pesos de fábrica propostos. Planejado: modelo do scorecard configurável e versionado, em fatias, com o indicador de revisão do modelo; contestação pelo fornecedor (DP-01) e indicadores de concordância (DP-02) descartados ([`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md)). Só documentação |
 | 1.56 | 2026-12-16 | Foto diária por área (**migração 048**): tabela `indicator_area_snapshots`, função `_risk_area_id` e as funções de valores de Privacidade e de TPRM/Riscos com filtro opcional de área. O dono de risco volta a ter tendência na tela de indicadores, somando as fotos das áreas dele (numeradores e denominadores somados, nunca média de percentuais). Teste: `supabase/tests/048_indicadores_foto_por_area_test.sql` |
 | 1.55 | 2026-12-16 | Redesenho da tela de indicadores ([`docs/propostas/indicadores-redesenho.md`](docs/propostas/indicadores-redesenho.md)): resumo no topo, lista "Atenção primeiro" por gravidade, tendência de 30 dias pela `indicator_snapshots`, card leve com o nome como link para o detalhe, verdes recolhidos e grade sem buracos. **Migração 047:** a leitura de `indicator_snapshots` passa a exigir membro que não seja dono de risco, porque a foto é da empresa inteira e o dono de risco vê só o próprio escopo. Teste: `supabase/tests/047_foto_indicadores_sem_dono_risco_test.sql` |
 | 1.54 | 2026-12-16 | Tela de indicadores: a meta do recorte crítico aparece sempre como teto ("crítico fora ≤ 0"), inclusive nos indicadores de mínimo como TPRM-01 e RISK-01, e o rótulo passa a "Críticos fora da meta". Para CISO e comitê, uma faixa no grupo Privacidade explica que veem os totais reais e que a lista fica com o Encarregado. Só texto; o cálculo e a faixa não mudam |
