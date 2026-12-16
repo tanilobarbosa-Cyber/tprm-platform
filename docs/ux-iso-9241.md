@@ -17,4 +17,14 @@ Este documento registra quais princípios de usabilidade cada tela segue. As nor
 
 **Ajuste de 16/12/2026 (teste de Tanilo na homologação):** em indicador de mínimo (ex.: TPRM-01, meta ≥ 100%), a meta do recorte crítico aparecia como "crítico ≥ 0", o que contradiz o vermelho. Agora o recorte é rotulado "Críticos fora da meta" e a meta dele aparece sempre como teto ("crítico fora ≤ 0"). Singular e plural da amostra também corrigidos ("1 decisão"). Para CISO e comitê, o grupo Privacidade ganhou uma faixa explicando que os números são reais e que a lista fica com quem precisa agir; antes, a ausência de "Ver itens" parecia erro ou dado zerado.
 
+**Redesenho de 16/12/2026** ([proposta](propostas/indicadores-redesenho.md)):
+
+| Parte | Como a tela aplica |
+|---|---|
+| ISO 9241-11 | O resumo no topo ("N de M medidos fora da meta" e um cartão por grupo) responde "como estamos?" sem rolar |
+| ISO 9241-112 | "Atenção primeiro" ordena os vermelhos por itens críticos fora e por distância da meta; os verdes ficam recolhidos |
+| ISO 9241-110 | Tendência com texto ("Melhorando", "Piorando", "Estável", "Poucos dias") e janela declarada (30 dias) |
+| ISO 9241-161 | Os cards usam Card e Badge; a grade é flex com base de 300 px, então a última linha estica e não sobra buraco |
+| ISO 9241-171 | O nome do indicador é link com foco visível; a linha da tendência é decorativa (`aria-hidden`) e o rótulo é texto; a barra do grupo vem junto com os números escritos |
+
 Critério verificável usado junto: WCAG 2.2 nível AA (1.4.1 uso de cor, 2.4.7 foco visível, 1.3.1 informação e relações).

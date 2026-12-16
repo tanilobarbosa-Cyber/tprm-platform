@@ -108,6 +108,8 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 
 Diferente da Privacidade, CISO e comitê leem a lista, porque já leem fornecedores e riscos. O dono de risco vê só os fornecedores e riscos que já vê (`can_see_vendor`, `can_see_risk`) e as áreas que gere (`in_my_areas`, no RISK-10). A lista mostra nome de fornecedor, título de risco e área; o dono aparece só como "sem dono" ou "inativo", nunca pelo nome. Teste: `supabase/tests/045_indicadores_tprm_riscos_test.sql`.
 
+**Foto diária (`indicator_snapshots`, migração 047):** todos os membros leem, menos o dono de risco. A foto é da empresa inteira, e o dono de risco vê só o próprio escopo. Antes da 047, ele lia os totais da empresa direto pela API. Por isso a tela não mostra a tendência a ele, até existir a foto por área. Teste: `supabase/tests/047_foto_indicadores_sem_dono_risco_test.sql`.
+
 **Indicadores de Privacidade (migração 043, decisão de Tanilo em 09/12/2026):**
 
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |

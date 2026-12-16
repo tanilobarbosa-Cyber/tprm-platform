@@ -1,6 +1,6 @@
 # Proposta: redesenho da tela de Indicadores
 
-Status: **proposta, aguardando aprovação de Tanilo (16/12/2026).** Nada muda no código antes do ok.
+Status: **aprovada por Tanilo em 16/12/2026 e implementada no mesmo dia.** A tendência fica desligada para o dono de risco até existir a foto por área (próximo PR). A migração 047 fecha a leitura direta da foto pelo dono de risco.
 Mockup (dados sintéticos da homologação): [Redesenho da tela de Indicadores](https://claude.ai/artifact/QQCc3v3iQFkvoBDWdJ7QjF).
 
 ## 1. Por que mexer
@@ -62,7 +62,9 @@ No teste de 16/12/2026, Tanilo achou a tela pouco clara. Os problemas que a tela
 - Checagem automática de acessibilidade sem erro grave; foco visível; cor sempre com ícone e texto.
 - Testes de RBAC continuam passando; nenhuma consulta nova sem `security definer` e `search_path` vazio.
 
-## 6. O que preciso de você
+## 6. Decisões
 
-1. Aprovar, cortar ou mudar os itens 1 a 5 da seção 2.
-2. Confirmar a proposta do dono de risco sem tendência na v1 (seção 4).
+1. Itens 1 a 5 da seção 2: aprovados por Tanilo em 16/12/2026.
+2. Dono de risco sem tendência na v1. Tanilo pediu a foto por área já nesta rodada, e ela entra no PR seguinte ao do redesenho.
+3. Achado ao implementar: a RLS da 043 deixava o dono de risco ler pela API a foto da empresa inteira (só totais). A **migração 047** fecha essa leitura.
+4. Os blocos (Inventário, Exposição etc.) saíram da página: os cards de cada grupo aparecem do mais grave ao menos grave. O filtro por bloco fica para depois, se fizer falta.

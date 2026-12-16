@@ -162,3 +162,76 @@ export function indicatorsCsv(rows: IndicatorRow[]): string {
   );
   return [head.join(";"), ...lines].join("\r\n") + "\r\n";
 }
+
+// ---------------------------------------------------------------------------------------------
+// Redesenho aprovado em 16/12/2026 (docs/propostas/indicadores-redesenho.md): resumo, ordem por
+// gravidade e tendência. Tudo aqui só reorganiza o que o banco já devolveu; nada recalcula faixa.
+
+/** Medida comparável com a meta: percentual vira 0 a 100; contagem e dias ficam como estão. */
+export function measure(r: Pick<IndicatorRow, "unit" | "value" | "denominator">): number | null {
+  if (r.value === null || r.value === undefined) return null;
+  if (r.unit === "percentual") return r.denominator ? (100 * r.value) / r.denominator : null;
+  return r.value;
+}
+
+/** Quanto o indicador está além da meta (0 = dentro). Serve só para ordenar. */
+export function distanceFromTarget(r: IndicatorRow): number {
+  const m = measure(r);
+  if (m === null || r.target === null || r.direction === "info") return 0;
+  const gap = r.direction === "max" ? m - r.target : r.target - m;
+  return Math.max(0, gap) / Math.max(Math.abs(r.target), 1);
+}
+
+const STATUS_RANK: Record<IndicatorStatus, number> = { vermelho: 0, amarelo: 1, sem_dados: 2, acompanhar: 3, verde: 4 };
+
+/** Mais grave primeiro: faixa, depois itens críticos fora da meta, depois distância da meta. */
+export function bySeverity(a: IndicatorRow, b: IndicatorRow): number {
+  return (
+    STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
+    (b.critical_value ?? 0) - (a.critical_value ?? 0) ||
+    distanceFromTarget(b) - distanceFromTarget(a) ||
+    a.code.localeCompare(b.code)
+  );
+}
+
+/** Fora da meta = amarelo ou vermelho. Medidos = tudo que não é informativo nem sem dados. */
+export const isOff = (r: IndicatorRow) => r.status === "vermelho" || r.status === "amarelo";
+export const isMeasured = (r: IndicatorRow) => r.status !== "acompanhar" && r.status !== "sem_dados";
+
+export type GroupSummary = { red: number; amber: number; green: number; other: number };
+
+export function summarize(rows: IndicatorRow[]): GroupSummary {
+  return {
+    red: rows.filter((r) => r.status === "vermelho").length,
+    amber: rows.filter((r) => r.status === "amarelo").length,
+    green: rows.filter((r) => r.status === "verde").length,
+    other: rows.filter((r) => !isMeasured(r)).length,
+  };
+}
+
+export type Snapshot = { code: string; ref_date: string; value: number | null; denominator: number | null };
+export type Trend = { label: "Melhorando" | "Piorando" | "Estável" | "Poucos dias"; values: number[] };
+
+/**
+ * Tendência pela foto diária (append-only, 043). Compara a primeira e a última medida da janela;
+ * "melhor" depende da direção da meta. Menos de 3 fotos: "Poucos dias", sem conclusão.
+ */
+export function trendOf(row: Pick<IndicatorRow, "unit" | "direction">, snaps: Snapshot[]): Trend {
+  const values = [...snaps]
+    .sort((a, b) => a.ref_date.localeCompare(b.ref_date))
+    .map((s) => measure({ unit: row.unit, value: s.value, denominator: s.denominator }))
+    .filter((v): v is number => v !== null);
+  if (values.length < 3 || row.direction === "info") return { label: "Poucos dias", values };
+  const delta = values[values.length - 1] - values[0];
+  if (Math.abs(delta) < 1e-9) return { label: "Estável", values };
+  const better = row.direction === "max" ? delta < 0 : delta > 0;
+  return { label: better ? "Melhorando" : "Piorando", values };
+}
+
+/** Linha da meta em uma frase curta, para o card leve. */
+export function metaLine(r: IndicatorRow): string {
+  const base = `Meta ${formatTarget({ ...r, target_critical: null })}`;
+  if (r.critical_value === null || r.critical_value === undefined || r.target_critical === null) return base;
+  const n = r.critical_value;
+  return `${base} · ${n} ${n === 1 ? "crítico fora" : "críticos fora"}`;
+}

@@ -111,3 +111,31 @@ test("indicadores: meta do recorte crítico é sempre um teto, mesmo em indicado
   assert.equal(formatValue({ code: "TPRM-10", unit: "dias", value: 0, denominator: 1 }).sub, "1 decisão");
   assert.equal(formatValue({ code: "PRIV-10", unit: "dias", value: 3, denominator: 2 }).sub, "2 triagens");
 });
+
+test("indicadores (redesenho): ordem por gravidade, tendência e linha da meta", async () => {
+  const { bySeverity, trendOf, metaLine, summarize } = await import("../lib/indicators/catalog.ts");
+  const row = (code, status, critical_value, value, target = 0, extra = {}) => ({
+    code, name: code, unit: "contagem", direction: "max", value, denominator: null, critical_value, target,
+    target_critical: 0, status, formula_version: 1, ref_date: "2026-12-16", scope: "empresa", ...extra,
+  });
+  const rows = [row("A", "verde", 0, 0), row("B", "vermelho", 1, 9), row("C", "vermelho", 7, 7), row("D", "amarelo", 0, 2), row("E", "vermelho", 1, 2)];
+  assert.deepEqual([...rows].sort(bySeverity).map((r) => r.code), ["C", "B", "E", "D", "A"]);
+  assert.deepEqual(summarize(rows), { red: 3, amber: 1, green: 1, other: 0 });
+
+  const s = (d, v) => ({ code: "C", ref_date: `2026-12-${d}`, value: v, denominator: null });
+  assert.equal(trendOf(rows[2], [s(10, 9), s(11, 8), s(12, 7)]).label, "Melhorando");
+  assert.equal(trendOf(rows[2], [s(12, 9), s(10, 7), s(11, 8)]).label, "Piorando");
+  assert.equal(trendOf(rows[2], [s(10, 7), s(11, 7), s(12, 7)]).label, "Estável");
+  assert.equal(trendOf(rows[2], [s(10, 7)]).label, "Poucos dias");
+  const pct = { unit: "percentual", direction: "min" };
+  assert.equal(trendOf(pct, [{ ...s(10, 1), denominator: 4 }, { ...s(11, 2), denominator: 4 }, { ...s(12, 3), denominator: 4 }]).label, "Melhorando");
+
+  assert.equal(metaLine(rows[2]), "Meta ≤ 0 · 7 críticos fora");
+  assert.equal(metaLine(rows[1]), "Meta ≤ 0 · 1 crítico fora");
+  assert.equal(metaLine({ ...rows[0], target_critical: null }), "Meta ≤ 0");
+});
+
+test("047: a foto diária não é lida pelo dono de risco", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261216000047_foto_indicadores_sem_dono_risco.sql", import.meta.url), "utf8");
+  assert.match(sql, /coalesce\(public\.is_member\(\) and public\.app_role\(\) <> 'risk_owner', false\)/);
+});
