@@ -1,6 +1,6 @@
--- Manual test for migration 046. Throwaway database only: migrations up to 046, run the 045 test
+-- Manual test for migration 047. Throwaway database only: migrations up to 047, run the 045 test
 -- first (it creates the people and the photos of the day), then
---   psql -f supabase/tests/046_foto_indicadores_sem_dono_risco_test.sql
+--   psql -f supabase/tests/047_foto_indicadores_sem_dono_risco_test.sql
 \set ON_ERROR_STOP 0
 set role authenticated;
 

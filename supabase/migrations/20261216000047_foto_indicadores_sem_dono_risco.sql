@@ -1,4 +1,4 @@
--- 046: a foto diária dos indicadores deixa de ser lida pelo dono de risco.
+-- 047: a foto diária dos indicadores deixa de ser lida pelo dono de risco.
 --
 -- Achado no redesenho da tela (16/12/2026). A foto em indicator_snapshots é da empresa inteira
 -- (043), mas a RLS deixava todo membro ler. O dono de risco vê os indicadores só do próprio

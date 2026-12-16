@@ -43,7 +43,7 @@ export default async function IndicadoresPage() {
   const privacyNumbersOnly = rows.length > 0 && !canSeeDetail("PRIV-01", role);
 
   // Tendência pela foto diária. A foto é da empresa inteira, então o dono de risco (que vê só o
-  // próprio escopo) não recebe a tendência; o banco também nega a ele a leitura (migração 046).
+  // próprio escopo) não recebe a tendência; o banco também nega a ele a leitura (migração 047).
   const trends = new Map<string, Trend>();
   if (role !== "risk_owner" && refDate) {
     const since = new Date(`${refDate}T12:00:00Z`);

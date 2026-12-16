@@ -135,7 +135,7 @@ test("indicadores (redesenho): ordem por gravidade, tendência e linha da meta",
   assert.equal(metaLine({ ...rows[0], target_critical: null }), "Meta ≤ 0");
 });
 
-test("046: a foto diária não é lida pelo dono de risco", () => {
-  const sql = readFileSync(new URL("../supabase/migrations/20261216000046_foto_indicadores_sem_dono_risco.sql", import.meta.url), "utf8");
+test("047: a foto diária não é lida pelo dono de risco", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261216000047_foto_indicadores_sem_dono_risco.sql", import.meta.url), "utf8");
   assert.match(sql, /coalesce\(public\.is_member\(\) and public\.app_role\(\) <> 'risk_owner', false\)/);
 });
