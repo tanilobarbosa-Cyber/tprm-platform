@@ -61,7 +61,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Revisar respostas, abrir achado, risco e plano de ação | ✅ | ✅ | — | — | — | — | — | — | `review_*`, RLS `is_staff()` |
 | Atualizar ação de correção | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | — | 👤 | RLS: equipe ou dono da ação; fornecedor pelo portal |
 | Pedir aceite de risco | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
-| Encerrar risco (motivo; em offboarding, também evidência) | ✅ | ✅ | — | — | — | — | — | — | `close_vendor_risk` (migração 041); `UPDATE` direto para "encerrado" é recusado |
+| Encerrar risco (motivo; em offboarding, também evidência: arquivo ou referência) | ✅ | ✅ | — | — | — | — | — | — | `close_vendor_risk` (041, arquivo na 046); `UPDATE` direto para "encerrado" é recusado; arquivo só em `r/<risco>/` pela política `evidencias_insert_risk`, lido por quem vê o risco |
 | Encerrar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` + gatilho 041: ativo passa por "Em offboarding" e não pode haver risco aberto ou em tratamento |
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
@@ -98,6 +98,40 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Ver o RIPD | ✅ leitura | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
 | Aceitar risco de privacidade | mesma alçada dos riscos de hoje (dono → CISO → comitê); o Encarregado dá parecer, não assina | | | | | | | |
 
+**Indicadores de TPRM e do núcleo de Riscos (migração 045, seção 6 da proposta):**
+
+| Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
+|---|---|---|---|---|---|---|---|---|
+| Ver os números (`tprm_risk_indicators()`) | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
+| Ver a lista de itens (`tprm_risk_indicator_detail()`) | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
+| Mudar meta (`set_indicator_target()`, com motivo) | ✅ | — | — | — | — | — | — | — |
+
+Diferente da Privacidade, CISO e comitê leem a lista, porque já leem fornecedores e riscos. O dono de risco vê só os fornecedores e riscos que já vê (`can_see_vendor`, `can_see_risk`) e as áreas que gere (`in_my_areas`, no RISK-10). A lista mostra nome de fornecedor, título de risco e área; o dono aparece só como "sem dono" ou "inativo", nunca pelo nome. Teste: `supabase/tests/045_indicadores_tprm_riscos_test.sql`.
+
+**Foto diária (`indicator_snapshots`, migração 047):** todos os membros leem, menos o dono de risco. A foto é da empresa inteira, e o dono de risco vê só o próprio escopo. Antes da 047, ele lia os totais da empresa direto pela API. Para a tendência dele existe a foto por área (048, abaixo). Teste: `supabase/tests/047_foto_indicadores_sem_dono_risco_test.sql`.
+
+**Foto diária por área (`indicator_area_snapshots`, migração 048):**
+
+| Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
+|---|---|---|---|---|---|---|---|---|
+| Ler a foto por área | ✅ | ✅ | 👤 (só as áreas dele) | ✅ | ✅ | ✅ | D | — |
+| Gravar a foto por área | só pelas funções de indicadores, na primeira leitura do dia (visitante não grava) | | | | | | | — |
+| Alterar ou apagar | — | — | — | — | — | — | — | — |
+
+A tela soma as áreas do dono de risco dia a dia para montar a tendência dele. Perfil inativo ou sem MFA lê 0 linhas; `_risk_area_id` não é executável por ninguém da API. Teste: `supabase/tests/048_indicadores_foto_por_area_test.sql`.
+
+**Indicadores de Privacidade (migração 043, decisão de Tanilo em 09/12/2026):**
+
+| Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
+|---|---|---|---|---|---|---|---|---|
+| Ver os números (`privacy_indicators()`) | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
+| Ver a lista de itens (`privacy_indicator_detail()`) | ✅ | ✅ | 👤 | — | — | ✅ | D | — |
+| Mudar meta (`set_indicator_target()`, com motivo) | ✅ | — | — | — | — | — | — | — |
+
+CISO e comitê veem só números agregados: a lista revela onde estão os dados sensíveis, e eles não leem o ROPA. Regra reconfirmada por Tanilo em 16/12/2026; a tela mostra a eles uma faixa no grupo Privacidade explicando isso, em vez de esconder o grupo (o total serve para o reporte à diretoria). O dono de risco vê números e lista só das áreas que vê (`in_my_areas`, `can_see_vendor`, `can_see_risk`). Teste: `supabase/tests/043_indicadores_privacidade_test.sql`.
+
+Na tela (`/painel/indicadores`), o link "Ver itens" e a lista em `/painel/indicadores/[code]` só aparecem para os papéis de `INDICATOR_DETAIL_READERS` (`lib/indicators/catalog.ts`); o teste `tests/rbac.test.mjs` compara essa lista com a da função SQL. A tela só esconde: quem barra é o banco. O CSV (`/painel/indicadores/csv`) exporta só os números, nunca a lista, e exige sessão com MFA.
+
 Decisões de Tanilo (09/12/2026):
 - **admin lê o ROPA completo, só leitura**, para dar suporte. Não cria nem edita operação de tratamento.
 - **CISO não lê o ROPA completo:** vê o RIPD e os riscos de privacidade, que é o que ele decide.
@@ -115,9 +149,11 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 
 **Necessidade de conhecer do dono de risco (migração 040, decisão de Tanilo em 09/12/2026):** antes ele lia a carteira inteira (`is_member()` em 15 tabelas). Agora lê só os fornecedores da área dele (`vendors.area_id = my_area()`), aqueles de que é dono do negócio e aqueles em que é dono de algum risco, mais o que vem junto (avaliações, respostas, revisões, evidências, nota externa, achados, ações, decisões). Riscos: os que ele é dono e os dos fornecedores que ele vê; aceites, assinaturas e cartas seguem o risco. Os outros papéis não mudam: admin, analista, CISO, comitê e Encarregado decidem sobre a carteira inteira, e o visitante lê tudo na demo. O Registro de riscos (view `security_invoker`) segue sozinho. Mudar a pessoa de área muda o que ela vê na hora. Teste: `supabase/tests/040_escopo_dono_risco_test.sql`.
 
-**Offboarding com risco aberto (migração 041, decisão de Tanilo em 09/12/2026, "bloquear até tratar"):** no teste da 040 um fornecedor estava encerrado com risco 16 em tratamento e vencido. Agora o banco recusa "Encerrado" enquanto houver risco aberto ou em tratamento; risco aceito com assinatura não bloqueia. Fornecedor ativo passa antes por "Em offboarding". Encerrar risco é ação nova, só de analista e admin, por função, com motivo e, em offboarding, a evidência (por exemplo, certificado de destruição dos dados); quem, quando, motivo e evidência ficam no risco e na trilha. Base: NIST CSF 2.0 GV.SC-10, ISO/IEC 27001:2022 A.5.19 a A.5.22, ISO/IEC 27036, LGPD art. 16. Teste: `supabase/tests/041_offboarding_bloqueio_test.sql`.
+**Offboarding com risco aberto (migração 041, decisão de Tanilo em 09/12/2026, "bloquear até tratar"):** no teste da 040 um fornecedor estava encerrado com risco 16 em tratamento e vencido. Agora o banco recusa "Encerrado" enquanto houver risco aberto ou em tratamento; risco aceito com assinatura não bloqueia. Fornecedor ativo passa antes por "Em offboarding". Encerrar risco é ação nova, só de analista e admin, por função, com motivo e, em offboarding, a evidência (por exemplo, certificado de destruição dos dados); quem, quando, motivo e evidência ficam no risco e na trilha. Base: NIST CSF 2.0 GV.SC-10, ISO/IEC 27001:2022 A.5.19 a A.5.22, ISO/IEC 27036, LGPD art. 16. Teste: `supabase/tests/041_offboarding_bloqueio_test.sql`. **Migração 046 (testes de 16/12/2026):** a evidência pode ser o próprio arquivo (PDF, PNG ou JPG até 5 MB, com SHA-256, imutável, até 3 por risco), lido só por quem vê o risco; o motivo precisa de duas palavras diferentes ("TESTE TESTE" é recusado); e o gestor novo de uma área assume os fornecedores e riscos abertos sem dono dela, com o alerta "confirme ou troque". Teste: `supabase/tests/046_encerramento_evidencia_test.sql`.
 
 **Gestor com várias áreas (migração 042, decisão de Tanilo em 09/12/2026):** a visão do dono de risco é por área (grupo): vê a área em que está lotado e todas as áreas que gere (`business_areas.manager_id`), com ROPA e triagem de RIPD no mesmo escopo, e preenche triagem de RIPD nessas áreas. Dois gestores da mesma área: os dois ficam lotados nela e os dois veem. A responsabilidade continua única (Accountable, no RACI): um dono do negócio por fornecedor e um dono por risco; visão não muda quem assina aceite. Trocar o gestor muda o acesso na hora; quem continua dono do negócio de um fornecedor continua vendo esse fornecedor. Como o gestor passa a dar acesso, a troca ficou mais controlada: só admin, só pela função `set_area_manager`, com motivo obrigatório, guardado na área (`manager_change_reason`, `manager_changed_at`) e na trilha; desligar o gestor limpa a área com motivo automático. Delegação temporária com prazo fica no ROADMAP. Teste: `supabase/tests/042_gestor_multiarea_test.sql`.
+
+**Pessoa desligada passava nas checagens de papel (migração 044, achado de 09/12/2026):** `app_role()` é nulo para quem está desligado, para visitante com acesso vencido e para quem não tem perfil. Em PL/pgSQL, `if not (has_mfa() and app_role() = 'x') then raise` com papel nulo vira `if not NULL`, e o IF não barra; o mesmo com `if not is_admin()`, `is_staff()` e `is_member()`, que também devolviam nulo. Uma pessoa desligada com a sessão MFA ainda válida chamava funções de escrita (prova: ex-comitê aprovou apetite; ex-admin chamou `purge_demo_data`). A RLS não era afetada, porque nulo nega. Correção: as funções auxiliares de papel devolvem false em vez de nulo, e as 9 funções que testam o papel direto no IF usam `coalesce(..., false)`. **Regra daqui para frente:** checagem de papel em PL/pgSQL usa `coalesce(..., false)` ou uma função auxiliar; nunca `if not (... app_role() ...)` cru. Teste: `supabase/tests/044_papel_nulo_nao_passa_test.sql`, que também prova que o comitê ativo continua aprovando.
 
 ## 6. Como vai ser testado
 
