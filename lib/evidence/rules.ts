@@ -27,3 +27,7 @@ export function sniffType(bytes: Uint8Array): "pdf" | "png" | "jpg" | null {
 export const ANSWER_MAX_FILES = 3;
 export const ANSWER_EVIDENCE_PATH = /^q\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[1-9][0-9]{0,2}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|png|jpg)$/;
 export type AnswerFile = { id: string; position: number; file_name: string; size_bytes: number; sha256: string; created_at: string };
+
+/** Risk closing evidence (migration 046): r/<risk>/<uuid>.<ext>, max 3 per risk. */
+export const RISK_FILE_MAX = 3;
+export const RISK_FILE_PATH = /^r\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(pdf|png|jpg)$/;
