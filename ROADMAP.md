@@ -203,7 +203,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
   - exportação do scorecard em PDF para anexar ao processo de compras.
 - **Aceite:** o cálculo fica em função SQL com testes; pesos e faixas de conceito vêm de tabelas editáveis só por admin; a decisão exige MFA e aparece na auditoria.
 - **Evidência:** 3 fornecedores sintéticos, um de cada tier, com conceitos diferentes e justificados.
-- **Próximo passo proposto em 16/12/2026 (aguardando aprovação): decisão explicável e contestável.** Modelo do scorecard versionado e com dono (CISO propõe, comitê aprova, como o apetite de risco), ficha da decisão lida da foto e não do cálculo de hoje, carta de decisão e pedido de revisão pelo fornecedor no portal, com revisor diferente de quem decidiu. Fatias D1 (explicável), D2 (contestável) e D3 (indicadores de revisão). Base: LGPD art. 20 e art. 6º, ISO/IEC 27036. Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md).
+- **Decisão explicável e contestável (direção aprovada por Tanilo em 16/12/2026, não iniciado).** **D1a:** modelo do scorecard configurável e versionado em Configurações › Modelo do scorecard (pesos por domínio e por controle, faixas, bloqueadores, desconto para "Sim" sem evidência), CISO propõe e comitê aprova, hash da versão gravado em cada decisão, ficha da decisão lida da foto e modelo de fábrica M-2026-01 (Vulnerabilidades 10, Privacidade 14). **D1b:** perfis de peso por tipo de fornecedor. **D2 enxuta:** o fornecedor contesta um achado no plano de ação do portal e outra pessoa decide; o tour não muda. **D3:** indicadores de decisão e contestação no I4. Base: LGPD art. 20 e art. 6º, ISO/IEC 27036. Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md).
 
 ### I4 — Painel de KPIs e KRIs · *Gestão e reporte*
 - **Andamento (09/12/2026):** a página `/painel/indicadores` já mostra os 10 de Privacidade (PRIV-01 a PRIV-10) em três blocos, com faixa por ícone e texto, meta, recorte crítico, detalhe por indicador (CISO e comitê veem só os números) e CSV dos números. Desde a migração 045, a mesma página traz também TPRM (TPRM-01 a 10) e Riscos do núcleo (RISK-01 a 10), com atalhos por grupo; o CSV traz os 30. Faltam a visão executiva, os filtros e a faixa por idade (30 dias fora da meta). **Redesenho aprovado e feito em 16/12/2026** (resumo no topo, "atenção primeiro", tendência pela foto diária, card mais leve, grade sem buracos; migração 047 fecha a foto ao dono de risco); a migração 048 traz a foto por área e devolve a tendência ao dono de risco, só no escopo dele: [`docs/propostas/indicadores-redesenho.md`](docs/propostas/indicadores-redesenho.md).
@@ -363,6 +363,8 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 ## Ordem e dependências
 
 `I0 → I1 → I2 → I2a → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I2b`, `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
+
+**Sequência recomendada a partir de 16/12/2026:** (1) correção de escopo da leitura de evidências (`can_read_evidence()` com `can_see_vendor()`, achado do PR 102), por ser falha de acesso; (2) promoção para a demo das migrações já testadas na homologação; (3) D1a do perfil de risco; (4) D2; (5) D3 junto com a fase 2 do PRIV-01, porque as duas mexem na tela de indicadores; (6) D1b, quando houver demanda por perfis.
 
 ## Riscos do roadmap
 

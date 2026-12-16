@@ -1,6 +1,6 @@
 # Proposta: decisão de fornecedor explicável e contestável
 
-Status: **proposta para aprovação de Tanilo (16/12/2026).** Revisada no mesmo dia: não há tela de pesos, eles só mudam pelo SQL Editor. Só documentação; nenhuma migração ou tela muda antes do ok.
+Status: **direção aprovada por Tanilo em 16/12/2026** ("vamos nessa pegada"): D1 como modelo do scorecard configurável, D2 enxuta (contestação de achado no plano de ação) e D3 indicadores. Ainda não implementado. Revisada no mesmo dia: não há tela de pesos hoje; eles só mudam pelo SQL Editor. Só documentação; nenhuma migração ou tela muda antes do ok.
 Origem: post sobre fornecedores barrados por score automatizado e o art. 20 da LGPD, lido por Tanilo em 16/12/2026. A pergunta do post: "hoje, um fornecedor barrado pelo score da sua empresa teria a quem pedir revisão?"
 Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de papel, não de pessoas).
 
@@ -44,80 +44,100 @@ Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de pap
 
 **Segurança do canal novo.** Contestação aberta no portal é superfície de ataque: texto livre e arquivo do fornecedor. Reaproveitar as regras do portal (link com token em hash, limite de tentativas) e de upload (tipo conferido pelos bytes, SHA-256, bucket privado, migrações 015 e 023), e nunca colocar conteúdo da decisão no e-mail.
 
-## 4. Desenho mínimo
+## 4. Desenho aprovado
 
-Três peças, na ordem em que entregam valor. Todas seguem padrões que a plataforma já usa.
+Três fatias. Todas seguem padrões que a plataforma já usa (apetite de risco 025, plano de ação no portal 010/011, segregação de funções 019).
 
-### 4.1 Modelo de decisão versionado, com dono (fecha L1, L2 e parte de L4)
+### 4.1 D1: modelo do scorecard configurável e versionado (fecha L1 a L4 e L7)
 
-- Tabela `score_model_versions` (uma linha por versão, nada se edita ou apaga), no molde do `risk_appetite` (025):
-  - `version` (ex.: `M-2026-01`), `config` (JSON com pesos dos domínios, faixas de conceito, faixas de veredito, bloqueios ativos e `evidence_min_pct`), `config_sha256`, `rationale` (por que mudou), `model_owner` (o responsável pelo modelo), `proposed_by`, `approved_by`, `effective_from`, `superseded_at`, `review_due` (12 meses).
-  - **Onde:** tela nova **Configurações › Modelo do scorecard** (hoje não existe tela para isso), com a versão vigente, o histórico e o formulário de proposta.
-  - **Quem:** o **CISO propõe** e é o dono do modelo; o **comitê aprova**, nunca quem propôs. O admin do app e o SQL Editor deixam de ser o caminho normal: ninguém altera `score_domains`, `score_grades`, `score_verdicts` e `score_blockers` direto: as tabelas passam a ser escritas só pela função que ativa uma versão aprovada.
-  - **Risco residual:** o dono do projeto no Supabase sempre consegue mexer no banco. A trava é um trigger que recusa mudança fora da função de ativação, e um desvio fica visível porque o `config_sha256` da decisão deixa de bater com o da versão vigente.
-  - A migração cria a versão inicial com os valores atuais, marcada como "carga inicial sintética".
-- `scorecard_compute` passa a gravar `config.model_version` e `config.config_sha256` em vez de `'I3-v1'`, e a incluir os bloqueios vigentes, o `evidence_min_pct`, todas as respostas com parecer e a `rule_version` e a `source` do rating externo.
-- `vendor_decisions` ganha `model_version` (coluna, para filtro e indicador).
+**Onde:** tela nova **Configurações › Modelo do scorecard**. Hoje não existe tela para isso.
 
-### 4.2 Ficha da decisão, lida da foto (fecha L3, L4 na tela e L7)
+**O que se configura (cada empresa a sua):**
+- **peso por domínio**, somando 100;
+- **peso por controle** (criticidade de 1 a 5), hoje só no banco;
+- **faixas** de conceito (A a E) e de veredito;
+- **bloqueadores** (controle que força "vetado", com tier e dado sensível);
+- **desconto para "Sim" sem evidência**: a resposta "Sim" com parecer "só declara" ou "insuficiente" vale menos que 100 (padrão sugerido: 50, configurável). Hoje vale 100 e só baixa a confiança;
+- **perfis de peso por tipo de fornecedor** (segunda etapa da D1): por exemplo, SaaS com dado sensível pesa mais Privacidade, Desenvolvimento e Vulnerabilidades; consultoria sem acesso a dado pesa mais Pessoas e Governança. Sem perfil, vale o modelo geral.
 
-- Na tela de perfil de risco, uma decisão registrada abre a **ficha da decisão**, montada **só a partir de `snapshot`**, nunca do cálculo de hoje:
-  - versão do modelo e dono; pesos e faixas usados; fontes com data (avaliação concluída em, rating externo de tal domínio em tal data, regra tal); bloqueios acionados; controles obrigatórios; veredito calculado × decidido; justificativa; **quem decidiu e quem aprovou, com nome e data**.
-  - Se o modelo mudou depois, um aviso: "esta decisão usou o modelo M-2026-01; o vigente é M-2026-02" com o que mudou.
-- O cálculo de hoje continua na página como **prévia**, com rótulo claro, para quando ainda não há decisão.
+**Quem e como:**
+- o **CISO edita** uma proposta de versão, com motivo obrigatório, e é o **dono do modelo**;
+- o **comitê aprova**, nunca quem propôs; versão aprovada vira vigente com data, e a anterior fica no histórico (nada se edita nem apaga);
+- revisão anual (`review_due`), com alerta quando vencer;
+- o admin técnico e o SQL Editor deixam de ser o caminho normal: um trigger recusa mudança nas tabelas do modelo fora da função de ativação.
 
-### 4.3 Pedido de revisão pelo fornecedor (fecha L5, L6 e L8)
+**Modelo padrão de fábrica:** a plataforma traz a versão `M-2026-01` com os pesos atuais, já com dois ajustes da análise de 16/12/2026: **Vulnerabilidades de 6 para 10** e **Privacidade de 12 para 14**, compensados em Governança (8 → 5), Saída (4 → 3), IA (4 → 3) e Pessoas (4 → 3). Soma 100. A tabela final fica no SPEC 5.2 quando a D1 for implementada.
 
-- **O fornecedor fica sabendo.** Ao entrar em vigor uma decisão que não seja "aprovado", o fornecedor recebe pelo portal (login da migração 011) uma **carta de decisão** em linguagem clara: veredito, data, os domínios e controles que mais pesaram, bloqueios acionados, fontes e datas consultadas, e o prazo para pedir revisão. O e-mail (fila da 013) diz só "há uma atualização no portal", sem conteúdo.
-- **Segredo comercial.** A carta mostra *quais* critérios pesaram e *por quê*, mas não a tabela de pesos e faixas, que é o modelo da empresa. Isso segue a ressalva do art. 20 §1º. (Decisão a confirmar na seção 8.)
-- **Pedido de revisão:** tabela `decision_reviews`, só inclusão, auditada:
-  - quem pode abrir: o contato do fornecedor no portal, ou o dono do negócio internamente; uma revisão aberta por decisão, no máximo duas por decisão;
-  - prazo para abrir: até **30 dias** depois da decisão; motivo obrigatório (mín. 30 caracteres); evidência nova opcional, com as regras de upload existentes;
-  - **quem revisa:** CISO ou comitê com MFA (comitê se o fornecedor for crítico), **nunca quem decidiu nem quem aprovou a exceção**; resposta em até **15 dias** úteis, com indicador de atraso;
-  - **resultado:** `mantida` (com justificativa, mín. 30 caracteres) ou `revista`. Revista gera uma **nova decisão** pelo caminho normal (`decide_vendor`), que aponta para a revisão; a antiga vira "substituída". Nunca se edita a decisão original;
-  - o fornecedor vê o resultado e a justificativa no portal.
-- **Segundo olhar opcional nas decisões rígidas (L6):** parâmetro em `org_settings`, desligado por padrão; ligado, um "vetado" de fornecedor tier 1 ou crítico fica pendente até outra pessoa confirmar.
+**Na decisão:** `scorecard_compute` grava `model_version` e `config_sha256` (em vez do `'I3-v1'` fixo), mais bloqueios vigentes, todas as respostas com parecer e `rule_version` e `source` do rating externo. Um desvio por fora do fluxo aparece porque o hash da decisão deixa de bater com o da versão.
 
-### 4.4 Indicadores (para detectar carimbo)
+**Ficha da decisão:** na tela de perfil de risco, uma decisão registrada abre a ficha montada **só a partir da foto**: versão e dono do modelo, pesos usados, fontes com data, bloqueios, veredito calculado × decidido, **quem decidiu e quem aprovou, com nome**. Se o modelo mudou depois, aparece o aviso "esta decisão usou M-2026-01; a vigente é M-2026-02". O cálculo de hoje continua como **prévia**, com rótulo claro.
 
-Entram no I4, com as mesmas regras dos outros: % de decisões iguais ao calculado, % de exceções, pedidos de revisão abertos e atrasados, % de revisões que mudaram a decisão, tempo médio de resposta. Taxa de 100% igual ao calculado com tempo de decisão muito curto é sinal de revisão humana só de fachada.
+**Risco residual:** o dono do projeto no Supabase sempre consegue mexer no banco. A trava é o trigger mais o hash na decisão.
 
-### 4.5 Fora do escopo agora (pré-requisitos registrados)
+### 4.2 D2 enxuta: contestação de achado no plano de ação (fecha L5)
 
-- **Dados pessoais de sócios, PEP, mídia negativa, processos:** não entram. Se um dia entrarem, antes: base legal definida e registrada (por exemplo, obrigação legal para setores sujeitos à Lei 9.613/1998, ou legítimo interesse com teste de balanceamento), minimização, entrada no ROPA (036), triagem de RIPD (037), retenção, e o canal da seção 4.3 aberto também ao **titular**, não só ao fornecedor.
-- **Fornecedor pessoa física ou autônomo:** a plataforma só aceita CNPJ. Se mudar, a carta e a revisão viram obrigação legal (art. 20), não só boa prática.
+Em vez de carta de decisão e recurso separado, o fornecedor contesta **um achado** dentro do **plano de ação que já existe no portal** (migrações 010 e 011). É ali que ele já vê o que precisa corrigir, e é o achado que puxa a nota para baixo.
+
+- No portal, em cada achado do plano: botão **"Contestar este achado"**, com motivo obrigatório (mín. 30 caracteres) e evidência opcional, pelas regras de upload que já existem (015 e 023: tipo conferido pelos bytes, SHA-256, bucket privado).
+- Uma contestação aberta por achado; prazo para abrir de 30 dias depois de o achado aparecer no portal.
+- **Outra pessoa decide:** membro da equipe com MFA que **não** registrou o achado nem a decisão do fornecedor (segregação de funções). Prazo de resposta de 15 dias úteis, com alerta de atraso.
+- **Resultado:** `mantido` (com justificativa) ou `procede`. Procede encerra ou rebaixa o achado e, se a avaliação já tinha decisão, sinaliza **"decisão a rever"** no perfil de risco; a nova decisão segue o caminho normal (a antiga vira "substituída").
+- O fornecedor vê o resultado e a justificativa no portal; o e-mail diz só "há atualização no portal".
+- Tudo só inclusão e no `audit_log`.
+- **O tour do visitante não muda.**
+
+A carta de decisão completa (L8) e o segundo olhar em "vetado" (L6) ficam como evolução futura, se a demo pedir.
+
+### 4.3 D3: indicadores (detectar revisão de fachada)
+
+Entram no I4 com as regras dos outros indicadores: % de decisões iguais ao calculado, % de exceções, contestações abertas e atrasadas, % de contestações que procederam, tempo médio de resposta e modelo do scorecard com revisão vencida. Taxa de 100% igual ao calculado com decisão muito rápida é sinal de carimbo.
+
+### 4.4 Fora do escopo agora (pré-requisitos registrados)
+
+- **Dados pessoais de sócios, PEP, mídia negativa, processos:** não entram. Se um dia entrarem, antes: base legal definida e registrada (por exemplo, obrigação legal para setores sujeitos à Lei 9.613/1998, ou legítimo interesse com teste de balanceamento), minimização, entrada no ROPA (036), triagem de RIPD (037), retenção, e a contestação da seção 4.2 aberta também ao **titular**, não só ao fornecedor.
+- **Fornecedor pessoa física ou autônomo:** a plataforma só aceita CNPJ. Se mudar, a ficha da decisão e a contestação viram obrigação legal (art. 20), não só boa prática.
 - **IA na decisão (I5, I6):** continua sem nota final por IA. Quando entrar, a ficha da decisão grava modelo e versão do prompt, como já previsto no I5.
-
 ## 5. Critérios de aceite
 
 Cada item vira teste SQL em `supabase/tests/`, como nas migrações anteriores.
 
-1. Admin não altera pesos, faixas ou bloqueios direto; só uma versão aprovada pelo comitê muda o modelo, e quem propôs não aprova.
-2. Toda decisão nova grava `model_version` e `config_sha256`; mudar o modelo depois não altera nenhuma decisão anterior nem a ficha dela.
-3. A ficha da decisão mostra os pesos da foto, não os de hoje (teste: decidir, mudar o modelo, conferir a ficha).
-4. A foto traz bloqueios vigentes, todas as respostas com parecer, e `rule_version` e `source` do rating externo.
-5. O fornecedor vê no portal só as decisões dele e só a carta (sem tabela de pesos); outro fornecedor não vê nada (RLS).
-6. Pedido de revisão: só dentro de 30 dias, um aberto por vez, motivo obrigatório; quem decidiu ou aprovou não revisa; resultado com justificativa; "revista" gera nova decisão ligada à revisão e a antiga vira "substituída".
-7. Nada se edita nem apaga em `score_model_versions` e `decision_reviews`; tudo aparece no `audit_log`.
-8. O e-mail ao fornecedor não traz veredito nem motivo.
-9. Demo só com fornecedores sintéticos: um vetado que pede revisão e tem a decisão mantida, outro que traz evidência nova e tem a decisão revista.
+**D1**
+1. Só o CISO propõe versão do modelo e só o comitê aprova, nunca quem propôs; admin e analista são recusados.
+2. Mudança direta em `score_domains`, `score_grades`, `score_verdicts`, `score_blockers` ou no peso do controle, fora da função de ativação, é recusada.
+3. Pesos por domínio somam 100 em toda versão; faixas sempre em ordem.
+4. Toda decisão nova grava `model_version` e `config_sha256`; ativar outra versão depois não altera decisão anterior nem a ficha dela.
+5. "Sim" com parecer "só declara" ou "insuficiente" vale o desconto configurado (teste com o padrão 50).
+6. Perfil por tipo de fornecedor, quando existir, substitui só os pesos que define; sem perfil, vale o modelo geral.
+7. A ficha da decisão mostra os pesos da foto, não os de hoje (decidir, ativar outra versão, conferir a ficha).
+
+**D2**
+8. O fornecedor contesta só achados do próprio plano (RLS); um aberto por achado; motivo obrigatório; fora do prazo é recusado.
+9. Quem registrou o achado ou a decisão não decide a contestação.
+10. "Procede" sinaliza "decisão a rever"; nada se edita nem apaga em contestações; e-mail sem conteúdo.
+
+**Geral**
+11. Tudo no `audit_log`. Demo só com fornecedores sintéticos: uma contestação mantida e uma que procede.
 
 ## 6. Entrega em fatias (ROADMAP)
 
 | Fatia | O que entra | Depende de |
 |---|---|---|
-| D1 | Modelo versionado com dono (4.1) e ficha da decisão lida da foto (4.2) | nada; fecha a parte "explicável" |
-| D2 | Carta de decisão e pedido de revisão no portal (4.3) | D1, para a carta citar a versão do modelo |
-| D3 | Indicadores de revisão e carimbo (4.4) no I4; segundo olhar opcional (L6) | D2 |
+| D1a | Tela Configurações › Modelo do scorecard, versões com CISO e comitê, trava no banco, hash na decisão, ficha da decisão, modelo de fábrica M-2026-01, desconto para "Sim" sem evidência | nada |
+| D1b | Perfis de peso por tipo de fornecedor | D1a |
+| D2 | Contestação de achado no plano de ação do portal | D1a, para a ficha citar a versão do modelo |
+| D3 | Indicadores de decisão e contestação no I4 | D2 |
 
 ## 7. Exemplo sintético
 
-> Fornecedor fictício **Ômega Nuvem Sintética Ltda.** (tier 1), avaliação concluída em 10/12/2026, nota 64, conceito C. Bloqueio acionado: TP-INC-02 ("Não" para aviso de incidente em prazo definido). Veredito calculado e decidido: vetado, modelo M-2026-01, rating externo de 08/12/2026 (B). Em 12/12 o contato do fornecedor pede revisão e anexa a cláusula contratual de aviso em 24 h. O comitê revisa em 18/12: parecer da evidência muda para "comprova", o bloqueio cai, nova decisão "condicional A" com plano de remediação; a decisão de 10/12 fica como "substituída", com o caminho inteiro na trilha.
+> Fornecedor fictício **Ômega Nuvem Sintética Ltda.** (tier 1), avaliação concluída em 10/12/2026, nota 64, conceito C, modelo M-2026-01. Achado aberto: TP-INC-02 ("Não" para aviso de incidente em prazo definido), que aciona bloqueio e veredito vetado. Em 12/12 o contato do fornecedor, no plano de ação do portal, clica em "Contestar este achado" e anexa a cláusula contratual sintética de aviso em 24 h. Em 18/12 a analista que não registrou o achado decide "procede": o achado é encerrado, o perfil de risco mostra "decisão a rever", e a nova decisão sai "condicional A" com plano de remediação. A decisão de 10/12 fica como "substituída", com o caminho inteiro na trilha.
 
-## 8. Decisões para Tanilo
+## 8. Decisões
 
-1. **O que a carta mostra ao fornecedor:** critérios que pesaram e por quê, sem a tabela de pesos (recomendado), ou a tabela inteira?
-2. **Prazos:** 30 dias para pedir revisão e 15 dias úteis para responder estão bons?
-3. **Quem revisa:** CISO ou comitê (recomendado, porque é decisão de negócio), ou também o analista sênior que não decidiu?
-4. **Segundo olhar em "vetado" de tier 1 ou crítico:** entra desligado por padrão (recomendado) ou já ligado na demo?
-5. **Ordem:** começar pela D1 (explicável) antes da D2 (contestável)?
+Confirmadas por Tanilo em 16/12/2026:
+1. Direção: D1 configurável e versionada, D2 enxuta pelo plano de ação, D3 indicadores.
+2. Ordem: D1 antes de D2.
+3. Tour do visitante não muda.
+
+Valores padrão adotados (ajustáveis na implementação, sem nova aprovação): desconto de 50 para "Sim" sem evidência; 30 dias para contestar; 15 dias úteis para responder; pesos de fábrica da seção 4.1.
+
+Ainda em aberto: quem decide a contestação. Recomendação: qualquer membro da equipe com MFA que não registrou o achado nem a decisão; para fornecedor crítico, CISO ou comitê.
