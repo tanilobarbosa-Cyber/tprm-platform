@@ -26,7 +26,7 @@
 --      Risco "aceito" ou "encerrado" e risco com aceite pendente NÃO mudam:
 --      quem assinou continua registrado como estava.
 --
--- Pré-requisitos: migrações 034 a 042 aplicadas; usuários fictícios
+-- Pré-requisitos: migrações 034 a 048 aplicadas; usuários fictícios
 -- dono.ti, dono.financeiro e dono.juridico (@example.com) criados no Auth e
 -- demo_roles.sql rodado (cria os perfis). Se faltar algum, o script para
 -- sem gravar nada.
@@ -87,11 +87,13 @@ update public.profiles p
  where x.lotar and p.user_id = x.novo and p.area_id is distinct from x.area_id;
 
 -- 3. Dono do negócio dos fornecedores de demo.
+-- Sem dono: mesmo caminho da 046 (gestor assume e fica "dono transferido: confirme").
 update public.vendors v
    set business_owner_id = x.novo,
        owner_change_reason = case when v.business_owner_id is null
-         then 'Demo: fornecedor sem dono recebe o gestor da área (passo 6 do I2b, dado fictício)'
-         else 'Demo: dono acompanha o novo gestor da área (passo 6 do I2b, dado fictício)' end
+         then 'Sem dono: assumido pelo gestor da área (confirme ou troque)'
+         else 'Demo: dono acompanha o novo gestor da área (passo 6 do I2b, dado fictício)' end,
+       owner_transferred_at = case when v.business_owner_id is null then now() else v.owner_transferred_at end
   from tmp_troca x
  where v.is_demo and v.area_id = x.area_id
    and v.business_owner_id is distinct from x.novo

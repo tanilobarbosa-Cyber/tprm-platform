@@ -1,12 +1,12 @@
-# Promoção para a demo: módulo de Privacidade e RBAC (passo 6 do I2b)
+# Promoção para a demo: Privacidade, RBAC e Indicadores (passo 6 do I2b)
 
-Registro de gestão de mudança. O que já roda e foi testado na homologação vai para a demo (`tprm-demo`): migrações 034 a 042, carga da biblioteca, ajuste dos dados sintéticos e o código dos PRs 74 a 96 (`main` → `release`).
+Registro de gestão de mudança. O que já roda e foi testado na homologação vai para a demo (`tprm-demo`): migrações 034 a 048, carga da biblioteca, ajuste dos dados sintéticos e o código dos PRs 74 a 107 (`main` → `release`). Atualizado em 16/12/2026.
 
 **Só dados sintéticos.** Nada de dado real, alias pessoal ou fornecedor de teste da homologação entra na demo.
 
 ## Antes de começar
 
-- **Tudo numa sessão só, de 30 a 45 minutos.** A migração 039 tira das telas a leitura direta das colunas de contato, e o código que está hoje na `release` ainda lê essas colunas (ficha do fornecedor e lista de avaliações). Entre a 039 na demo e o deploy da `release`, essas telas da demo dão erro. Por isso o banco e o merge acontecem na mesma janela, com a Vercel liberada para deploy.
+- **Tudo numa sessão só, de 45 a 60 minutos.** A migração 039 tira das telas a leitura direta das colunas de contato, e o código que está hoje na `release` ainda lê essas colunas (ficha do fornecedor e lista de avaliações). Entre a 039 na demo e o deploy da `release`, essas telas da demo dão erro. Por isso o banco e o merge acontecem na mesma janela, com a Vercel liberada para deploy.
 - **Confira a cota da Vercel antes:** abra o projeto `tprm-demo` no [painel da Vercel](https://vercel.com/dashboard) e veja se um deploy novo é aceito. Sem cota, não comece pelo banco.
 - **Sem backup no plano Free.** As migrações são idempotentes e os dados da demo são todos reconstruíveis pelos seeds em `supabase/seed`. Esse é o plano de volta para os dados. Para o código, use o Instant Rollback da Vercel ou reverta o PR de promoção.
 - **Testes de `supabase/tests` não rodam na demo.** Eles criam registros de teste e são só para base descartável.
@@ -25,7 +25,7 @@ Registro de gestão de mudança. O que já roda e foi testado na homologação v
    Esperado no resultado: 11 refs da ISO 27701 começando por `A.1.` ou `A.2.`, nenhum `A.7.` ou `B.8.`.
 2. Nova query, cole `supabase/library/biblioteca.sql` e clique em **Run**.
 
-## Passo 3. Migrações 035 a 042, uma por vez, na ordem
+## Passo 3. Migrações 035 a 048, uma por vez, na ordem
 
 Para cada arquivo abaixo: **+ New query**, colar, **Run**, conferir que não deu erro. Todas são idempotentes; se uma falhar, corrija e rode de novo a mesma antes de seguir.
 
@@ -39,6 +39,12 @@ Para cada arquivo abaixo: **+ New query**, colar, **Run**, conferir que não deu
 | 6 | `20261209000040_escopo_dono_risco.sql` | Sem erro |
 | 7 | `20261209000041_offboarding_bloqueio.sql` | Lista de fornecedores encerrados com risco aberto: esperado **nenhuma linha** |
 | 8 | `20261209000042_gestor_multiarea.sql` | Lista das áreas e gestores (ainda a distribuição antiga; o passo 5 corrige) |
+| 9 | `20261209000043_indicadores_privacidade.sql` | Sem erro (depende da 036, 037 e 042) |
+| 10 | `20261209000044_papel_nulo_nao_passa.sql` | Sem erro. Correção de segurança: perfil desligado ou visitante vencido deixa de passar nas checagens de papel. Só troca funções, sem dado |
+| 11 | `20261209000045_indicadores_tprm_riscos.sql` | Sem erro (depende da 043 e da 044) |
+| 12 | `20261209000046_encerramento_evidencia.sql` | Consulta final sem linhas. Usa o bucket privado `evidencias`, que já existe desde a 015 |
+| 13 | `20261216000047_foto_indicadores_sem_dono_risco.sql` | Sem erro |
+| 14 | `20261216000048_indicadores_foto_por_area.sql` | Sem erro (depende da 043, 045 e 047) |
 
 Os arquivos ficam em `supabase/migrations/` na branch `main`.
 
@@ -77,7 +83,7 @@ A demo ganha um Encarregado e três gestores fictícios, para que nenhum gestor 
 Cada script numa query nova, nesta ordem:
 
 1. `supabase/seed/demo_roles.sql`: cria os perfis (papel e nome fictício) dos usuários do passo 4.
-2. `supabase/seed/demo_ajuste_gestores.sql`: troca os gestores das áreas com motivo gravado, lota os gestores novos, passa os fornecedores e os riscos em aberto para o novo dono e dá dono ao fornecedor que estava sem (Xi Data Center, Tier 1 crítico). Esperado no resultado: 8 áreas, nenhuma "(SEM GESTOR)", no máximo 2 em "detalhe" e nenhuma linha "SEM DONO".
+2. `supabase/seed/demo_ajuste_gestores.sql`: troca os gestores das áreas com motivo gravado, lota os gestores novos e passa os fornecedores e os riscos em aberto para o novo dono. O fornecedor que estava sem dono (Xi Data Center, Tier 1 crítico) vai para o Gerente de TI marcado como "dono transferido: confirme", o mesmo caminho da migração 046. Esperado no resultado: 8 áreas, nenhuma "(SEM GESTOR)", no máximo 2 em "detalhe" e nenhuma linha "SEM DONO".
    Risco aceito, encerrado ou com aceite pendente não muda de dono: quem assinou continua registrado.
 3. `supabase/seed/demo_ropa.sql`: 5 operações fictícias no ROPA e o papel no tratamento de 4 fornecedores.
 
@@ -89,7 +95,7 @@ Tudo o que os scripts mudam vai para a trilha de auditoria como "dono do banco (
 
 Publique só com **todas as linhas "ok"**. A conferência cobre:
 
-- migrações 034 a 042 e biblioteca (ISO 27701 = 11 refs A.1/A.2, NIST PF = 18 requisitos);
+- migrações 034 a 048 e biblioteca (ISO 27701 = 11 refs A.1/A.2, NIST PF = 18 requisitos, 30 fichas de indicadores);
 - Encarregado ativo, nenhuma área sem gestor, nenhum gestor com mais de 2 áreas;
 - nenhum fornecedor (Tier 1, crítico ou qualquer outro) sem dono, nenhum risco aberto sem dono, nenhum fornecedor encerrado com risco aberto;
 - só dado sintético: nenhum fornecedor ou operação do ROPA fora da demo; nenhum e-mail fora de `@example.com` em contatos do portal, cadastro do fornecedor, avaliações e liberações de cadastro; nenhuma conta fora de `@example.com` além do admin e dos visitantes convidados; nenhum nome de exibição com e-mail.
@@ -99,7 +105,7 @@ Se uma linha de e-mail acusar, descubra qual é numa query à parte, sem print, 
 ## Passo 7. Promover o código (`main` → `release`)
 
 1. Abra a [comparação `release...main`](https://github.com/tanilobarbosa-cyber/tprm-platform/compare/release...main) e clique em **Create pull request**.
-2. Título: `chore(release): promove Privacidade (I2b) e RBAC para a demo`. Na descrição, liste os PRs 74 a 96 e cole a saída do passo 6 (só contagens).
+2. Título: `chore(release): promove Privacidade (I2b), RBAC e Indicadores para a demo`. Na descrição, liste os PRs 74 a 107 e cole a saída do passo 6 (só contagens). Confira antes que o PR 107 já está na `main`.
 3. Espere o check da Vercel ficar verde e clique em **Merge pull request**.
 4. No [painel da Vercel](https://vercel.com/dashboard), projeto `tprm-demo`, confira que o deploy de Production terminou.
 
@@ -112,11 +118,14 @@ Como **admin**:
 - [ ] Ficha de um fornecedor abre sem erro (efeito da 039) e mostra o card "Papel no tratamento de dados pessoais".
 - [ ] **Privacidade** › ROPA: 5 operações fictícias, admin só lê.
 - [ ] Tentar encerrar um fornecedor ativo com risco aberto: o sistema recusa (041).
+- [ ] **Indicadores**: grupos Privacidade, TPRM e Riscos com 10 cards cada; RISK-07 como "Sem dados"; tendência com "Poucos dias" até haver 3 fotos (043, 045, 047 e 048). Abrir a tela como admin grava a primeira foto do dia.
+- [ ] Encerrar um risco de demo com um PDF fictício (`docs/demo/evidencias`) e baixar o arquivo pelo link; motivo "TESTE TESTE" recusado (046).
 
 Como **visitante** (uma conta de visitante que já exista; não convide um e-mail pessoal só para este teste):
 
 - [ ] Lê fornecedores, riscos, ROPA e triagens; não consegue gravar nada.
 - [ ] Não vê os contatos do portal do fornecedor nem o e-mail de contato das avaliações (038 e 039).
+- [ ] Abre Indicadores e lê os números; abrir a tela não grava foto (visitante não grava).
 
 Como **Encarregado** (opcional, pede MFA no primeiro acesso):
 

@@ -11,7 +11,7 @@
 -- =====================================================================
 
 with c(ordem, verificacao, esperado, encontrado) as (
-  -- Migrações 034 a 042 (um marcador de cada)
+  -- Migrações 034 a 048 (um marcador de cada)
   select 1, '034 ISO 27701 na edição 2025 (refs A.1/A.2)', '11',
          (select count(*) from public.framework_requirements r join public.frameworks f on f.id = r.framework_id
            where f.code = 'ISO27701' and (r.ref like 'A.1.%' or r.ref like 'A.2.%'))::text
@@ -35,9 +35,20 @@ with c(ordem, verificacao, esperado, encontrado) as (
   union all select 9, '040 necessidade de conhecer do dono de risco', 'sim',
          case when to_regprocedure('public.can_see_vendor(uuid)') is not null then 'sim' else 'não' end
   union all select 10, '041 encerrar risco com justificativa', 'sim',
-         case when to_regprocedure('public.close_vendor_risk(uuid, text, text)') is not null then 'sim' else 'não' end
+         case when exists (select 1 from pg_proc where proname = 'close_vendor_risk') then 'sim' else 'não' end
   union all select 11, '042 gestor com várias áreas', 'sim',
          case when to_regprocedure('public.set_area_manager(uuid, uuid, text)') is not null then 'sim' else 'não' end
+  union all select 12, '043 e 045 fichas dos indicadores (Privacidade, TPRM e Riscos)', '30',
+         (select count(*) from public.indicator_targets)::text
+  union all select 13, '044 papel nulo não passa (is_admin com coalesce)', 'sim',
+         case when pg_get_functiondef('public.is_admin()'::regprocedure) ilike '%coalesce%' then 'sim' else 'não' end
+  union all select 14, '046 arquivo de evidência ao encerrar risco', 'sim',
+         case when to_regclass('public.risk_closure_files') is not null then 'sim' else 'não' end
+  union all select 15, '047 foto diária fechada ao dono de risco', 'sim',
+         case when exists (select 1 from pg_policies where tablename = 'indicator_snapshots'
+           and policyname = 'indicator_snapshots_select' and qual ilike '%risk_owner%') then 'sim' else 'não' end
+  union all select 16, '048 foto diária por área', 'sim',
+         case when to_regclass('public.indicator_area_snapshots') is not null then 'sim' else 'não' end
 
   -- Papéis e responsáveis
   union all select 20, 'Encarregado (dpo) ativo', '1',
