@@ -1,6 +1,6 @@
-# Proposta: decisão de fornecedor explicável e contestável
+# Proposta: decisão de fornecedor explicável
 
-Status: **direção aprovada por Tanilo em 16/12/2026** ("vamos nessa pegada"): D1 como modelo do scorecard configurável, D2 enxuta (contestação de achado no plano de ação) e D3 indicadores. Ainda não implementado. Revisada no mesmo dia: não há tela de pesos hoje; eles só mudam pelo SQL Editor. Só documentação; nenhuma migração ou tela muda antes do ok.
+Status: **direção aprovada por Tanilo em 16/12/2026**: D1 (modelo do scorecard configurável e versionado, com ficha da decisão) e D3 (indicadores). **A D2 (contestação pelo fornecedor) foi cortada** no mesmo dia; a justificativa está na seção 4.2 (decisão de produto DP-01). Ainda não implementado. Não há tela de pesos hoje; eles só mudam pelo SQL Editor.
 Origem: post sobre fornecedores barrados por score automatizado e o art. 20 da LGPD, lido por Tanilo em 16/12/2026. A pergunta do post: "hoje, um fornecedor barrado pelo score da sua empresa teria a quem pedir revisão?"
 Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de papel, não de pessoas).
 
@@ -24,7 +24,7 @@ Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de pap
 | L2 | `rule_version` fixo em `'I3-v1'`: duas decisões com pesos diferentes aparecem com a mesma versão | Média |
 | L3 | A tela de decisão mostra o cálculo de hoje, não a foto; quem audita uma decisão antiga vê números que não foram os usados | Alta |
 | L4 | Foto incompleta: faltam a lista de bloqueios vigentes, todas as respostas e pareceres, e a versão e a fonte do rating externo | Média |
-| L5 | Sem canal de contestação: o fornecedor não sabe da decisão nem pode pedir revisão registrada | Alta |
+| L5 | Sem canal de contestação: o fornecedor não sabe da decisão nem pode pedir revisão registrada | **Não será tratada** (DP-01, seção 4.2) |
 | L6 | Decisão rígida ("vetado", "condicional A") entra em vigor com uma pessoa só; não há segundo olhar quando a decisão barra o fornecedor | Média |
 | L7 | O cartão de decisão não mostra o nome de quem decidiu e de quem aprovou (está no banco e no `audit_log`, não na tela) | Baixa |
 | L8 | Sem carta de decisão para o fornecedor, com critérios em linguagem clara (existe carta de aceite de risco, migração 026, mas não de decisão) | Média |
@@ -38,15 +38,13 @@ Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de pap
 
 **LGPD art. 6º (princípios).** Mesmo sem titular, os princípios são a régua de boa prática e valem para o dia em que houver: **transparência** (VI) e **livre acesso** (IV) pedem que o critério seja informável; **qualidade dos dados** (V) pede que a decisão use a resposta e a evidência corretas e permita correção; **não discriminação** (IX) pede que o modelo não penalize por critério sem relação com o risco; **responsabilização e prestação de contas** (X) pede demonstrar como se chegou à decisão, que é exatamente o que L1 a L4 enfraquecem.
 
-**ISO/IEC 27036 (segurança na relação com fornecedores).** A norma trata seleção de fornecedor como processo com critérios definidos, documentados, aplicados de forma consistente e revistos periodicamente, com papéis e responsabilidades claros. L1 (modelo sem dono e sem revisão) e L5 (sem retorno ao fornecedor) são os pontos mais fracos diante dela. Na ISO/IEC 27001:2022, o mesmo aparece nos controles A.5.19 e A.5.20 (requisitos de segurança na relação e nos acordos com fornecedores).
+**ISO/IEC 27036 (segurança na relação com fornecedores).** A norma trata seleção de fornecedor como processo com critérios definidos, documentados, aplicados de forma consistente e revistos periodicamente, com papéis e responsabilidades claros. L1 (modelo sem dono e sem revisão) é o ponto mais fraco diante dela; o retorno ao fornecedor acontece no fluxo normal de avaliação e plano de ação (ver DP-01). Na ISO/IEC 27001:2022, o mesmo aparece nos controles A.5.19 e A.5.20 (requisitos de segurança na relação e nos acordos com fornecedores).
 
 **Trilha de auditoria.** O `audit_log` guarda a linha inteira antes e depois de cada mudança em `score_domains`, `score_grades`, `score_verdicts`, `score_blockers` e `vendor_decisions`, e não aceita alteração nem exclusão. É bom, mas como os pesos hoje só mudam pelo SQL Editor, a linha fica sem autor (`actor_id` vazio, papel `postgres`). E mesmo com autor, não responde "por que o peso de Acesso caiu de 12 para 8 em tal data, e quem aprovou". Uma mudança de modelo sem motivo registrado é um achado clássico de auditoria. Os limites já aceitos da trilha (RA-03 e RA-04 no SPEC) continuam valendo.
 
-**Segurança do canal novo.** Contestação aberta no portal é superfície de ataque: texto livre e arquivo do fornecedor. Reaproveitar as regras do portal (link com token em hash, limite de tentativas) e de upload (tipo conferido pelos bytes, SHA-256, bucket privado, migrações 015 e 023), e nunca colocar conteúdo da decisão no e-mail.
-
 ## 4. Desenho aprovado
 
-Três fatias. Todas seguem padrões que a plataforma já usa (apetite de risco 025, plano de ação no portal 010/011, segregação de funções 019).
+Duas fatias (a D2 foi cortada, ver DP-01). Seguem padrões que a plataforma já usa (apetite de risco 025, segregação de funções 019).
 
 ### 4.1 D1: modelo do scorecard configurável e versionado (fecha L1 a L4 e L7)
 
@@ -74,28 +72,32 @@ Três fatias. Todas seguem padrões que a plataforma já usa (apetite de risco 0
 
 **Risco residual:** o dono do projeto no Supabase sempre consegue mexer no banco. A trava é o trigger mais o hash na decisão.
 
-### 4.2 D2 enxuta: contestação de achado no plano de ação (fecha L5)
+### 4.2 Decisão de produto DP-01: sem canal de contestação pelo fornecedor (D2 cortada)
 
-Em vez de carta de decisão e recurso separado, o fornecedor contesta **um achado** dentro do **plano de ação que já existe no portal** (migrações 010 e 011). É ali que ele já vê o que precisa corrigir, e é o achado que puxa a nota para baixo.
+**Data:** 16/12/2026. **Decidido por:** Tanilo Barbosa. **Status:** aceita.
 
-- No portal, em cada achado do plano: botão **"Contestar este achado"**, com motivo obrigatório (mín. 30 caracteres) e evidência opcional, pelas regras de upload que já existem (015 e 023: tipo conferido pelos bytes, SHA-256, bucket privado).
-- Uma contestação aberta por achado; prazo para abrir de 30 dias depois de o achado aparecer no portal.
-- **Outra pessoa decide:** membro da equipe com MFA que **não** registrou o achado nem a decisão do fornecedor (segregação de funções). Prazo de resposta de 15 dias úteis, com alerta de atraso.
-- **Resultado:** `mantido` (com justificativa) ou `procede`. Procede encerra ou rebaixa o achado e, se a avaliação já tinha decisão, sinaliza **"decisão a rever"** no perfil de risco; a nova decisão segue o caminho normal (a antiga vira "substituída").
-- O fornecedor vê o resultado e a justificativa no portal; o e-mail diz só "há atualização no portal".
-- Tudo só inclusão e no `audit_log`.
-- **O tour do visitante não muda.**
+**Contexto.** O post que originou esta proposta pergunta se um fornecedor barrado por um score teria a quem pedir revisão. A primeira versão desta proposta trazia uma D2: o fornecedor contestaria um achado no plano de ação do portal, e outra pessoa decidiria.
 
-A carta de decisão completa (L8) e o segundo olhar em "vetado" (L6) ficam como evolução futura, se a demo pedir.
+**Decisão.** Não haverá canal de contestação do veredito nem do achado pelo fornecedor. A plataforma investe em tornar a decisão **explicável** (D1), não **contestável**.
+
+**Motivos.**
+1. **O art. 20 da LGPD não se aplica ao caso.** O direito de revisão é do **titular** (pessoa natural) e vale para decisão tomada **unicamente** com base em tratamento automatizado. Aqui o fornecedor é pessoa jurídica, o banco só sugere o veredito e uma pessoa com MFA decide, com justificativa obrigatória; a exceção ainda passa por uma segunda pessoa (CISO ou comitê). Não há IA na decisão.
+2. **Não é prática de mercado.** Em geral, ferramentas e programas de TPRM não oferecem ao fornecedor um recurso formal contra o veredito. O diálogo acontece no fluxo normal: o fornecedor já pode corrigir respostas devolvidas, enviar evidência e cumprir o plano de ação, e uma nova avaliação gera nova decisão.
+3. **A D1 já entrega a explicação.** Com o modelo versionado e a ficha da decisão lida da foto, a empresa consegue demonstrar a qualquer momento como chegou ao resultado: versão e dono do modelo, pesos, fontes com data, bloqueios, quem decidiu e quem aprovou. É isso que sustenta a prestação de contas (art. 6º, X) e a auditoria.
+4. **Custo e superfície de ataque.** Um canal novo no portal traria texto livre e arquivo do fornecedor, novos prazos e uma fila a mais, sem ganho proporcional.
+
+**Consequências.**
+- Lacunas L5, L6 e L8 ficam registradas e não serão tratadas.
+- **Gatilhos para rever esta decisão:** (a) a plataforma passar a aceitar fornecedor pessoa física, autônomo ou MEI; (b) entrarem dados pessoais de sócios ou administradores (PEP, mídia negativa, processos); (c) a IA passar a definir a nota ou o veredito. Em qualquer um, há titular afetado e o art. 20 volta a valer: a contestação precisa existir, aberta ao titular.
 
 ### 4.3 D3: indicadores (detectar revisão de fachada)
 
-Entram no I4 com as regras dos outros indicadores: % de decisões iguais ao calculado, % de exceções, contestações abertas e atrasadas, % de contestações que procederam, tempo médio de resposta e modelo do scorecard com revisão vencida. Taxa de 100% igual ao calculado com decisão muito rápida é sinal de carimbo.
+Entram no I4 com as regras dos outros indicadores: % de decisões iguais ao calculado, % de exceções, tempo entre a conclusão da avaliação e a decisão, e modelo do scorecard com revisão vencida. Taxa de 100% igual ao calculado com decisão muito rápida é sinal de carimbo.
 
 ### 4.4 Fora do escopo agora (pré-requisitos registrados)
 
-- **Dados pessoais de sócios, PEP, mídia negativa, processos:** não entram. Se um dia entrarem, antes: base legal definida e registrada (por exemplo, obrigação legal para setores sujeitos à Lei 9.613/1998, ou legítimo interesse com teste de balanceamento), minimização, entrada no ROPA (036), triagem de RIPD (037), retenção, e a contestação da seção 4.2 aberta também ao **titular**, não só ao fornecedor.
-- **Fornecedor pessoa física ou autônomo:** a plataforma só aceita CNPJ. Se mudar, a ficha da decisão e a contestação viram obrigação legal (art. 20), não só boa prática.
+- **Dados pessoais de sócios, PEP, mídia negativa, processos:** não entram. Se um dia entrarem, antes: base legal definida e registrada (por exemplo, obrigação legal para setores sujeitos à Lei 9.613/1998, ou legítimo interesse com teste de balanceamento), minimização, entrada no ROPA (036), triagem de RIPD (037), retenção, e um canal de contestação aberto ao **titular** (gatilho de revisão da DP-01), não só ao fornecedor.
+- **Fornecedor pessoa física ou autônomo:** a plataforma só aceita CNPJ. Se mudar, é gatilho de revisão da DP-01: a explicação e a revisão viram obrigação legal (art. 20).
 - **IA na decisão (I5, I6):** continua sem nota final por IA. Quando entrar, a ficha da decisão grava modelo e versão do prompt, como já previsto no I5.
 ## 5. Critérios de aceite
 
@@ -110,13 +112,8 @@ Cada item vira teste SQL em `supabase/tests/`, como nas migrações anteriores.
 6. Perfil por tipo de fornecedor, quando existir, substitui só os pesos que define; sem perfil, vale o modelo geral.
 7. A ficha da decisão mostra os pesos da foto, não os de hoje (decidir, ativar outra versão, conferir a ficha).
 
-**D2**
-8. O fornecedor contesta só achados do próprio plano (RLS); um aberto por achado; motivo obrigatório; fora do prazo é recusado.
-9. Quem registrou o achado ou a decisão não decide a contestação.
-10. "Procede" sinaliza "decisão a rever"; nada se edita nem apaga em contestações; e-mail sem conteúdo.
-
 **Geral**
-11. Tudo no `audit_log`. Demo só com fornecedores sintéticos: uma contestação mantida e uma que procede.
+8. Tudo no `audit_log`. Demo só com fornecedores sintéticos: duas decisões do mesmo fornecedor em versões diferentes do modelo, cada ficha mostrando os pesos do seu dia.
 
 ## 6. Entrega em fatias (ROADMAP)
 
@@ -124,20 +121,18 @@ Cada item vira teste SQL em `supabase/tests/`, como nas migrações anteriores.
 |---|---|---|
 | D1a | Tela Configurações › Modelo do scorecard, versões com CISO e comitê, trava no banco, hash na decisão, ficha da decisão, modelo de fábrica M-2026-01, desconto para "Sim" sem evidência | nada |
 | D1b | Perfis de peso por tipo de fornecedor | D1a |
-| D2 | Contestação de achado no plano de ação do portal | D1a, para a ficha citar a versão do modelo |
-| D3 | Indicadores de decisão e contestação no I4 | D2 |
+| D3 | Indicadores de decisão no I4 | D1a, para medir por versão do modelo |
 
 ## 7. Exemplo sintético
 
-> Fornecedor fictício **Ômega Nuvem Sintética Ltda.** (tier 1), avaliação concluída em 10/12/2026, nota 64, conceito C, modelo M-2026-01. Achado aberto: TP-INC-02 ("Não" para aviso de incidente em prazo definido), que aciona bloqueio e veredito vetado. Em 12/12 o contato do fornecedor, no plano de ação do portal, clica em "Contestar este achado" e anexa a cláusula contratual sintética de aviso em 24 h. Em 18/12 a analista que não registrou o achado decide "procede": o achado é encerrado, o perfil de risco mostra "decisão a rever", e a nova decisão sai "condicional A" com plano de remediação. A decisão de 10/12 fica como "substituída", com o caminho inteiro na trilha.
+> Fornecedor fictício **Ômega Nuvem Sintética Ltda.** (tier 1), avaliação concluída em 10/12/2026, nota 64, conceito C, modelo M-2026-01. Achado aberto: TP-INC-02 ("Não" para aviso de incidente em prazo definido), que aciona bloqueio e veredito vetado; a analista registra "vetado" com justificativa. Em fevereiro o comitê aprova o modelo M-2027-01 (Incidentes de 12 para 14). Na auditoria de março, a ficha da decisão de 10/12 continua mostrando M-2026-01, os pesos daquele dia, o rating externo de 08/12/2026, o bloqueio acionado e quem decidiu, com o aviso de que o modelo vigente mudou. O fornecedor corrige a cláusula, recebe nova avaliação e a nova decisão sai "condicional A"; a antiga fica como "substituída".
 
 ## 8. Decisões
 
 Confirmadas por Tanilo em 16/12/2026:
-1. Direção: D1 configurável e versionada, D2 enxuta pelo plano de ação, D3 indicadores.
-2. Ordem: D1 antes de D2.
+1. Direção: D1 configurável e versionada e D3 indicadores.
+2. D2 cortada (DP-01, seção 4.2).
 3. Tour do visitante não muda.
 
-Valores padrão adotados (ajustáveis na implementação, sem nova aprovação): desconto de 50 para "Sim" sem evidência; 30 dias para contestar; 15 dias úteis para responder; pesos de fábrica da seção 4.1.
+Valores padrão adotados (ajustáveis na implementação, sem nova aprovação): desconto de 50 para "Sim" sem evidência; pesos de fábrica da seção 4.1.
 
-Ainda em aberto: quem decide a contestação. Recomendação: qualquer membro da equipe com MFA que não registrou o achado nem a decisão; para fornecedor crítico, CISO ou comitê.
