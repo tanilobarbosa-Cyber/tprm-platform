@@ -6,6 +6,8 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, FINDING_STATUS, LEVEL_LABEL } from "@/lib/vendors/labels";
+import { createHash } from "node:crypto";
+import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, RISK_FILE_PATH, sniffType } from "@/lib/evidence/rules";
 
 // Findings (achados): the database computes the due date from the SLA, keeps
 // origin and source fields immutable and writes every change to audit_log.
@@ -258,20 +260,39 @@ export async function setActionVisibility(vendorId: string, actionId: string, vi
   done(vendorId, "acao_status");
 }
 
-// 041: closes a risk with reason and (in offboarding) evidence. Only the database function
-// writes status "encerrado" and the closing record, so the trail always has who, when and why.
-export async function closeRisk(vendorId: string, riskId: string, fd: FormData) {
+// 041 + 046: closes a risk with reason and evidence (text reference and/or one file). Only
+// the database function writes status "encerrado", the closing record and the file row, so
+// the trail always has who, when, why and the file hash. The browser uploads the file to the
+// private bucket with the analyst's own session (Storage policy: staff, open risk, r/<risk>/);
+// here the server reads it back, checks the real type from its first bytes and computes SHA-256.
+export async function closeRisk(
+  vendorId: string,
+  riskId: string,
+  input: { reason: string; evidence: string; filePath: string | null; fileName: string | null },
+): Promise<{ ok: false; error: string } | void> {
   check(vendorId, riskId);
   const { supabase } = await requireStaff();
-  const evidence = text(fd, "evidence", 500);
+  let sha256: string | null = null;
+  if (input.filePath) {
+    if (!RISK_FILE_PATH.test(input.filePath) || input.filePath.split("/")[1] !== riskId) return { ok: false, error: "Arquivo de evidência inválido." };
+    const { data: blob, error } = await supabase.storage.from(EVIDENCE_BUCKET).download(input.filePath);
+    if (error || !blob) return { ok: false, error: "Arquivo não encontrado após o envio. Tente de novo." };
+    if (blob.size < 1 || blob.size > EVIDENCE_MAX_BYTES) return { ok: false, error: "Arquivo acima de 5 MB." };
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    if (sniffType(bytes) !== input.filePath.split(".").pop()) return { ok: false, error: "O arquivo não é um PDF, PNG ou JPG válido." };
+    sha256 = createHash("sha256").update(bytes).digest("hex");
+  }
   const { error } = await supabase.rpc("close_vendor_risk", {
     p_risk: riskId,
-    p_reason: text(fd, "reason", 1000),
-    p_evidence: evidence || null,
+    p_reason: String(input.reason ?? "").trim().slice(0, 1000),
+    p_evidence: String(input.evidence ?? "").trim().slice(0, 500) || null,
+    p_file_path: input.filePath,
+    p_file_name: input.fileName ? String(input.fileName).slice(0, 200) : null,
+    p_sha256: sha256,
   });
   if (error) {
     console.error("[risks] close", error.message);
-    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#riscos`);
+    return { ok: false, error: friendlyDbError(error.message) };
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=risco_encerrado#riscos`);
