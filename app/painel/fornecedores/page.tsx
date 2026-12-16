@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
 
 export const dynamic = "force-dynamic";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const metadata: Metadata = { title: "Fornecedores" };
 
 type Row = {
@@ -32,6 +34,8 @@ type Row = {
   is_demo: boolean;
   business_owner_id: string | null;
   owner_transferred_at: string | null;
+  area_id: string | null;
+  business_areas: { name: string } | null;
   vendor_risks: { residual_score: number; status: string }[];
   vendor_contacts: { email: string; active: boolean }[];
 };
@@ -49,7 +53,7 @@ export default async function FornecedoresPage({
   let query = supabase
     .from("vendors")
     .select(
-      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, business_owner_id, owner_transferred_at, vendor_risks(residual_score, status), vendor_contacts(email, active)",
+      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, business_owner_id, owner_transferred_at, area_id, business_areas(name), vendor_risks(residual_score, status), vendor_contacts(email, active)",
     )
     .order("tier", { ascending: true, nullsFirst: false })
     .order("name");
@@ -59,10 +63,16 @@ export default async function FornecedoresPage({
   if (sp.tier && ["1", "2", "3"].includes(sp.tier)) query = query.eq("tier", Number(sp.tier));
   if (sp.status && sp.status in STATUS) query = query.eq("status", sp.status);
   if (sp.critico === "1") query = query.eq("is_critical", true);
+  if (sp.area && UUID.test(sp.area)) query = query.eq("area_id", sp.area);
+  if (sp.area === "sem") query = query.is("area_id", null);
   if (sp.dono === "pendente") query = query.or("business_owner_id.is.null,owner_transferred_at.not.is.null");
 
-  const { data, error } = await query;
-  const rows = (data ?? []) as Row[];
+  const [{ data, error }, { data: areaData }] = await Promise.all([
+    query,
+    supabase.from("business_areas").select("id, name").order("name"),
+  ]);
+  const rows = (data ?? []) as unknown as Row[];
+  const areas = (areaData ?? []) as { id: string; name: string }[];
   if (error) console.error("[vendors] list", error.message);
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as { user_id: string; display_name: string }[];
@@ -120,6 +130,16 @@ export default async function FornecedoresPage({
             </Select>
           </div>
           <div>
+            <label htmlFor="area" className="sr-only">Área</label>
+            <Select id="area" name="area" defaultValue={sp.area ?? ""}>
+              <option value="">Todas as áreas</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>{a.name}</option>
+              ))}
+              <option value="sem">Sem área</option>
+            </Select>
+          </div>
+          <div>
             <label htmlFor="status" className="sr-only">Status</label>
             <Select id="status" name="status" defaultValue={sp.status ?? ""}>
               <option value="">Todos os status</option>
@@ -145,6 +165,7 @@ export default async function FornecedoresPage({
             <thead className="border-b text-left text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Fornecedor</th>
+                <th scope="col" className="px-4 py-3 font-medium">Área</th>
                 <th scope="col" className="px-4 py-3 font-medium">Tier</th>
                 <th scope="col" className="px-4 py-3 font-medium">Status</th>
                 <th scope="col" className="px-4 py-3 font-medium">Riscos abertos</th>
@@ -196,6 +217,13 @@ export default async function FornecedoresPage({
                       </div>
                       )}
                     </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {r.business_areas?.name ? (
+                        <Link href={`/painel/fornecedores?area=${r.area_id}`} className="hover:underline">{r.business_areas.name}</Link>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">sem área</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       {r.tier ? (
                         <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", TIER_CLASS[r.tier])}>
@@ -224,7 +252,7 @@ export default async function FornecedoresPage({
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                     Nenhum fornecedor encontrado. Cadastre um ou rode o seed de demonstração.
                   </td>
                 </tr>
