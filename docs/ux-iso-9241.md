@@ -24,6 +24,7 @@ Este documento registra quais princípios de usabilidade cada tela segue. As nor
 | ISO 9241-11 | O resumo no topo ("N de M medidos fora da meta" e um cartão por grupo) responde "como estamos?" sem rolar |
 | ISO 9241-112 | "Atenção primeiro" ordena os vermelhos por itens críticos fora e por distância da meta; os verdes ficam recolhidos |
 | ISO 9241-110 | Tendência com texto ("Melhorando", "Piorando", "Estável", "Poucos dias") e janela declarada (30 dias) |
+| ISO 9241-110 | Para o dono de risco, a nota da tendência diz que ela soma as áreas dele e que indicadores em dias ficam sem tendência (autodescrição) |
 | ISO 9241-161 | Os cards usam Card e Badge; a grade é flex com base de 300 px, então a última linha estica e não sobra buraco |
 | ISO 9241-171 | O nome do indicador é link com foco visível; a linha da tendência é decorativa (`aria-hidden`) e o rótulo é texto; a barra do grupo vem junto com os números escritos |
 

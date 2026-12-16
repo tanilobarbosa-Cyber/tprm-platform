@@ -235,3 +235,29 @@ export function metaLine(r: IndicatorRow): string {
   const n = r.critical_value;
   return `${base} · ${n} ${n === 1 ? "crítico fora" : "críticos fora"}`;
 }
+
+/** Linha da foto por área (048): mesma forma da foto da empresa, com a área. */
+export type AreaSnapshot = Snapshot & { area_id: string };
+
+/**
+ * Junta a foto por área (048) numa série por indicador e dia, somando valor e denominador das
+ * áreas que a pessoa enxerga (o RLS já filtra). Percentual vira soma dos numeradores sobre soma
+ * dos denominadores, nunca média de percentuais. Um dia em que todas as áreas vieram sem valor
+ * fica sem valor.
+ */
+export function sumAreaSnapshots(snaps: AreaSnapshot[]): Snapshot[] {
+  const acc = new Map<string, Snapshot>();
+  for (const s of snaps) {
+    const key = `${s.code}|${s.ref_date}`;
+    const cur = acc.get(key) ?? { code: s.code, ref_date: s.ref_date, value: null, denominator: null };
+    if (s.value !== null) cur.value = (cur.value ?? 0) + Number(s.value);
+    if (s.denominator !== null) cur.denominator = (cur.denominator ?? 0) + Number(s.denominator);
+    acc.set(key, cur);
+  }
+  return [...acc.values()].sort((a, b) => a.code.localeCompare(b.code) || a.ref_date.localeCompare(b.ref_date));
+}
+
+/** A foto por área (048) não guarda indicadores em dias nem informativos: não há tendência deles. */
+export function hasAreaTrend(row: Pick<IndicatorRow, "unit" | "direction">): boolean {
+  return row.unit !== "dias" && row.direction !== "info";
+}

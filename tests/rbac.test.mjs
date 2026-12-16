@@ -139,3 +139,31 @@ test("047: a foto diária não é lida pelo dono de risco", () => {
   const sql = readFileSync(new URL("../supabase/migrations/20261216000047_foto_indicadores_sem_dono_risco.sql", import.meta.url), "utf8");
   assert.match(sql, /coalesce\(public\.is_member\(\) and public\.app_role\(\) <> 'risk_owner', false\)/);
 });
+
+test("048: tendência do dono de risco soma as áreas dele, sem média de percentuais", async () => {
+  const { sumAreaSnapshots, hasAreaTrend, trendOf } = await import("../lib/indicators/catalog.ts");
+  const a = (area, d, value, denominator = null, code = "TPRM-02") => ({ code, area_id: area, ref_date: `2026-12-${d}`, value, denominator });
+  const sum = sumAreaSnapshots([a("A", 11, 1, 2), a("B", 10, 0, 1), a("A", 10, 1, 1), a("B", 11, 1, 2), a("A", 10, 5, null, "RISK-03")]);
+  assert.deepEqual(sum, [
+    { code: "RISK-03", ref_date: "2026-12-10", value: 5, denominator: null },
+    { code: "TPRM-02", ref_date: "2026-12-10", value: 1, denominator: 2 },
+    { code: "TPRM-02", ref_date: "2026-12-11", value: 2, denominator: 4 },
+  ]);
+  // Dia em que nenhuma área tem valor continua sem valor (não vira zero).
+  assert.deepEqual(sumAreaSnapshots([a("A", 12, null), a("B", 12, null)]), [{ code: "TPRM-02", ref_date: "2026-12-12", value: null, denominator: null }]);
+  // 1/2 e 1/4 somados dão 2/6 (33%), não a média 37,5%.
+  const pct = { unit: "percentual", direction: "max" };
+  const t = trendOf(pct, sumAreaSnapshots([a("A", 10, 1, 2), a("B", 10, 1, 4), a("A", 11, 1, 2), a("A", 12, 0, 2)]));
+  assert.equal(t.values[0].toFixed(4), (100 * 2 / 6).toFixed(4));
+  assert.equal(hasAreaTrend({ unit: "dias", direction: "max" }), false);
+  assert.equal(hasAreaTrend({ unit: "contagem", direction: "info" }), false);
+  assert.equal(hasAreaTrend({ unit: "percentual", direction: "min" }), true);
+});
+
+test("048: foto por área é lida só nas áreas do dono de risco e não guarda dias nem informativos", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261216000048_indicadores_foto_por_area.sql", import.meta.url), "utf8");
+  assert.match(sql, /app_role\(\) <> 'risk_owner' or public\.in_my_areas\(area_id\)/);
+  assert.match(sql, /unit <> 'dias'/);
+  assert.match(sql, /direction <> 'info'/);
+  assert.match(sql, /indicator_snapshots_append_only/);
+});

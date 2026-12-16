@@ -15,10 +15,13 @@ import {
   canSeeDetail,
   formatValue,
   groupOf,
+  hasAreaTrend,
   isMeasured,
   isOff,
   summarize,
+  sumAreaSnapshots,
   trendOf,
+  type AreaSnapshot,
   type IndicatorRow,
   type Snapshot,
   type Trend,
@@ -42,20 +45,38 @@ export default async function IndicadoresPage() {
   const refDate = rows[0]?.ref_date;
   const privacyNumbersOnly = rows.length > 0 && !canSeeDetail("PRIV-01", role);
 
-  // Tendência pela foto diária. A foto é da empresa inteira, então o dono de risco (que vê só o
-  // próprio escopo) não recebe a tendência; o banco também nega a ele a leitura (migração 047).
+  // Tendência pela foto diária. Quem vê a empresa inteira lê a foto da empresa (043/045). O dono
+  // de risco não pode ler essa foto (047): lê a foto por área (048), que o RLS limita às áreas
+  // dele, e a tela soma as áreas dia a dia. Indicadores em dias e informativos ficam sem tendência.
   const trends = new Map<string, Trend>();
-  if (role !== "risk_owner" && refDate) {
+  const areaTrend = role === "risk_owner";
+  if (refDate) {
     const since = new Date(`${refDate}T12:00:00Z`);
     since.setUTCDate(since.getUTCDate() - TREND_DAYS);
-    const { data: snaps } = await supabase
-      .from("indicator_snapshots")
-      .select("code, ref_date, value, denominator")
-      .gte("ref_date", since.toISOString().slice(0, 10))
-      .order("ref_date");
+    const sinceDay = since.toISOString().slice(0, 10);
+    const snaps: Snapshot[] = areaTrend
+      ? sumAreaSnapshots(
+          ((
+            await supabase
+              .from("indicator_area_snapshots")
+              .select("code, area_id, ref_date, value, denominator")
+              .gte("ref_date", sinceDay)
+              .order("ref_date")
+          ).data ?? []) as AreaSnapshot[],
+        )
+      : (((
+          await supabase
+            .from("indicator_snapshots")
+            .select("code, ref_date, value, denominator")
+            .gte("ref_date", sinceDay)
+            .order("ref_date")
+        ).data ?? []) as Snapshot[]);
     const byCode = new Map<string, Snapshot[]>();
-    for (const s of (snaps ?? []) as Snapshot[]) byCode.set(s.code, [...(byCode.get(s.code) ?? []), s]);
-    for (const r of rows) trends.set(r.code, trendOf(r, byCode.get(r.code) ?? []));
+    for (const s of snaps) byCode.set(s.code, [...(byCode.get(s.code) ?? []), s]);
+    for (const r of rows) {
+      if (areaTrend && !hasAreaTrend(r)) continue;
+      trends.set(r.code, trendOf(r, byCode.get(r.code) ?? []));
+    }
   }
 
   const measured = rows.filter(isMeasured);
@@ -164,7 +185,9 @@ export default async function IndicadoresPage() {
             </Card>
             {trends.size > 0 && (
               <p className="text-xs text-muted-foreground">
-                Tendência dos últimos {TREND_DAYS} dias pela foto diária. Com menos de 3 fotos, aparece &quot;Poucos dias&quot;.
+                Tendência dos últimos {TREND_DAYS} dias pela foto diária
+                {areaTrend && <>, somando as fotos das suas áreas (indicadores em dias ficam sem tendência)</>}. Com menos de 3
+                fotos, aparece &quot;Poucos dias&quot;.
               </p>
             )}
           </section>
