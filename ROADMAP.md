@@ -273,7 +273,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 
 ### I9 — Offboarding · *Offboarding*
 - **Feito em 09/12/2026 (migração 041, primeira parte):** o banco recusa encerrar fornecedor com risco aberto ou em tratamento, e fornecedor ativo passa por "Em offboarding"; risco encerrado guarda motivo e evidência (ex.: certificado de destruição). O checklist completo abaixo continua por fazer.
-- **Feito em 16/12/2026 (migração 046):** o certificado vai como arquivo (PDF, PNG ou JPG, com SHA-256, imutável) ao encerrar o risco; motivo precisa de duas palavras diferentes.
+- **Feito em 16/12/2026 (migração 046):** o certificado vai como arquivo (PDF, PNG ou JPG, com SHA-256, imutável) ao encerrar o risco; motivo precisa de duas palavras diferentes. **Validado na homologação em 16/12/2026:** TI sem fornecedor "Sem dono" (Xi Data Center e Lambda IA adotados pelo gestor com aviso "dono transferido"), motivo "TESTE TESTE" recusado e risco encerrado com PDF fictício anexado.
 - **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução **ou** eliminação de dados, conforme escolha da empresa, com certificado (evidência); atualização do ROPA, encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
 - **Aceite:** fornecedor encerrado sai dos KPIs de ativos e entra no KRI de acesso não revogado até a evidência ser anexada.
 
