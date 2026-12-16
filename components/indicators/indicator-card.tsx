@@ -1,46 +1,35 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { IndicatorStatusBadge } from "@/components/indicators/status-badge";
-import { INDICATOR_OBJECTIVE, formatTarget, formatValue, type IndicatorRow } from "@/lib/indicators/catalog";
+import { Sparkline } from "@/components/indicators/sparkline";
+import { formatValue, metaLine, type IndicatorRow, type Trend } from "@/lib/indicators/catalog";
 
 /**
- * Cartão de um indicador. Reusa Card e Badge (consistência, ISO 9241-161); a faixa tem ícone e
- * texto, nunca só cor (ISO 9241-171); o link tem foco visível e nome completo para leitor de tela.
+ * Cartão leve (redesenho de 16/12/2026): código, faixa, nome, valor e uma linha de meta. O objetivo
+ * da ficha fica no detalhe. Reusa Card e Badge (9241-161); faixa com ícone e texto (9241-171).
  */
-export function IndicatorCard({ row, detail }: { row: IndicatorRow; detail: boolean }) {
+export function IndicatorCard({ row, trend }: { row: IndicatorRow; trend?: Trend }) {
   const v = formatValue(row);
   return (
-    <Card className="flex flex-col gap-3 p-5">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="font-mono text-xs text-muted-foreground">{row.code}</p>
-          <h4 className="font-medium leading-snug">{row.name}</h4>
-        </div>
+    <Card className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 p-5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-xs text-muted-foreground">{row.code}</span>
         <IndicatorStatusBadge status={row.status} />
       </div>
-      <div>
-        <p className="text-3xl font-semibold tabular-nums">{v.main}</p>
-        {v.sub && <p className="text-xs text-muted-foreground">{v.sub}</p>}
-      </div>
-      <p className="text-sm text-muted-foreground">{INDICATOR_OBJECTIVE[row.code]}</p>
-      <dl className="mt-auto grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-3 text-xs">
-        <dt className="text-muted-foreground">Meta</dt>
-        <dd className="text-right">{formatTarget(row)}</dd>
-        {row.critical_value !== null && (
-          <>
-            <dt className="text-muted-foreground">Críticos fora da meta</dt>
-            <dd className="text-right tabular-nums">{row.critical_value}</dd>
-          </>
-        )}
-      </dl>
-      {detail && (
+      <h4 className="text-base font-medium leading-snug">
         <Link
           href={`/painel/indicadores/${row.code}`}
-          className="rounded-sm text-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          Ver itens<span className="sr-only"> de {row.code}, {row.name}</span>
+          {row.name}
         </Link>
-      )}
+      </h4>
+      <p className="text-3xl font-semibold tabular-nums">
+        {v.main}
+        {v.sub && <span className="ml-2 text-sm font-normal text-muted-foreground">{v.sub}</span>}
+      </p>
+      <p className="text-sm text-muted-foreground">{metaLine(row)}</p>
+      {trend && <Sparkline trend={trend} />}
     </Card>
   );
 }
