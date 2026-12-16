@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Download } from "lucide-react";
+import { Download, Info } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { buttonVariants } from "@/components/ui/button";
@@ -35,7 +35,6 @@ export default async function IndicadoresPage() {
               KPIs e KRIs de Privacidade, TPRM e do núcleo de Riscos, calculados pelo banco. Cada indicador segue uma ficha
               (ISO/IEC 27004 e NIST SP 800-55) com fórmula, meta e responsável.
               {scope === "minhas_areas" && " Você vê só as áreas, os fornecedores e os riscos do seu escopo."}
-              {privacyNumbersOnly && " Em Privacidade, seu papel vê os números agregados, sem a lista de itens."}
             </p>
           </div>
           {rows.length > 0 && (
@@ -57,6 +56,18 @@ export default async function IndicadoresPage() {
         {INDICATOR_GROUPS.map((group) => (
           <section key={group.id} id={`grupo-${group.id}`} aria-labelledby={`titulo-${group.id}`} className="scroll-mt-6 space-y-5">
             <h2 id={`titulo-${group.id}`} className="border-b pb-2 text-xl font-semibold tracking-tight">{group.title}</h2>
+            {group.id === "privacidade" && privacyNumbersOnly && !failed.privacidade && (
+              // Autodescrição (ISO 9241-110): explica por que não há "Ver itens" aqui. Os números são reais,
+              // não zerados: o papel vê o total, e a lista fica com quem precisa agir (decisão de 09/12/2026).
+              <p className="flex items-start gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+                <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  Seu papel vê os <strong>totais reais</strong> de Privacidade, sem a lista de operações e fornecedores. A lista
+                  mostra onde estão os dados pessoais e fica com o Encarregado, a equipe de GRC e o dono de risco da área
+                  (necessidade de conhecer e minimização). Para agir num item, fale com o Encarregado.
+                </span>
+              </p>
+            )}
             {failed[group.id] ? (
               // Tolerância a erro (ISO 9241-110): diz o que aconteceu e o que fazer, sem expor o erro do banco.
               <Card role="alert" className="p-5 text-sm">

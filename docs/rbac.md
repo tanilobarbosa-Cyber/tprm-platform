@@ -116,7 +116,7 @@ Diferente da Privacidade, CISO e comitê leem a lista, porque já leem fornecedo
 | Ver a lista de itens (`privacy_indicator_detail()`) | ✅ | ✅ | 👤 | — | — | ✅ | D | — |
 | Mudar meta (`set_indicator_target()`, com motivo) | ✅ | — | — | — | — | — | — | — |
 
-CISO e comitê veem só números agregados: a lista revela onde estão os dados sensíveis, e eles não leem o ROPA. O dono de risco vê números e lista só das áreas que vê (`in_my_areas`, `can_see_vendor`, `can_see_risk`). Teste: `supabase/tests/043_indicadores_privacidade_test.sql`.
+CISO e comitê veem só números agregados: a lista revela onde estão os dados sensíveis, e eles não leem o ROPA. Regra reconfirmada por Tanilo em 16/12/2026; a tela mostra a eles uma faixa no grupo Privacidade explicando isso, em vez de esconder o grupo (o total serve para o reporte à diretoria). O dono de risco vê números e lista só das áreas que vê (`in_my_areas`, `can_see_vendor`, `can_see_risk`). Teste: `supabase/tests/043_indicadores_privacidade_test.sql`.
 
 Na tela (`/painel/indicadores`), o link "Ver itens" e a lista em `/painel/indicadores/[code]` só aparecem para os papéis de `INDICATOR_DETAIL_READERS` (`lib/indicators/catalog.ts`); o teste `tests/rbac.test.mjs` compara essa lista com a da função SQL. A tela só esconde: quem barra é o banco. O CSV (`/painel/indicadores/csv`) exporta só os números, nunca a lista, e exige sessão com MFA.
 
