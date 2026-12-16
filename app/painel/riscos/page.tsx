@@ -160,7 +160,7 @@ export default async function RiscosPage({
           <p className="text-xs text-muted-foreground">{sources} origem(ns) com risco aberto.</p>
         </form>
 
-        <Card className="overflow-x-auto p-0">
+        <Card data-tour="registro" className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="sr-only">Registro de riscos de TI</caption>
             <thead className="border-b text-left text-muted-foreground">

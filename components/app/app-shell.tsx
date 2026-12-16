@@ -3,6 +3,7 @@ import { ROPA_READERS } from "@/lib/privacy/ropa";
 import { RIPD_READERS } from "@/lib/privacy/ripd";
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/bell";
+import { DemoTourLoader } from "@/components/app/demo-tour-loader";
 import {
   BarChart3,
   Building2,
@@ -169,6 +170,8 @@ export function AppShell({
             <Brand className="text-sm" />
           </Link>
           <div className="ml-auto flex items-center gap-3">
+            {/* Tour da demo: abre sozinho para o visitante; o admin só o revê (para conferir). */}
+            {(roleKey === "visitante" || isAdmin) && <DemoTourLoader autoStart={roleKey === "visitante"} />}
             <NotificationBell />
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-sm font-medium">{user.name}</p>

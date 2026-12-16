@@ -123,3 +123,15 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Tour da demo: destaque do elemento do passo atual (components/app/demo-tour.tsx). */
+[data-tour-active] {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  scroll-margin: 6rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tour-active] {
+    transition: outline-color 0.2s ease;
+  }
+}

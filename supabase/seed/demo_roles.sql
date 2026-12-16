@@ -8,7 +8,13 @@
 --      ciso@example.com             (CISO)
 --      comite@example.com           (committee / board)
 --      encarregado@example.com      (Encarregado / DPO, migration 034)
+--      dono.ti@example.com          (risk owner, manager of TI and Operações)
+--      dono.financeiro@example.com  (risk owner, manager of Financeiro)
+--      dono.juridico@example.com    (risk owner, manager of Jurídico)
 --    example.com is a reserved domain: no e-mail is ever delivered.
+--    With the "Before User Created" hook on (migration 014), release each
+--    e-mail first in signup_allowlist (see docs/demo/promocao-i2b.md,
+--    step 3), or Auth refuses the new user.
 --    Use strong, unique passwords and keep them in your password manager.
 --    Each user enrolls MFA on first login (required for any access).
 -- 2) Run this script in SQL Editor. It is safe to run more than once.
@@ -24,7 +30,10 @@ join (values
   ('dono.compras@example.com', 'risk_owner', 'Gerente de Compras (fictício)'),
   ('ciso@example.com', 'ciso', 'CISO (fictício)'),
   ('comite@example.com', 'committee', 'Comitê de riscos (fictício)'),
-  ('encarregado@example.com', 'dpo', 'Encarregado de dados (fictício)')
+  ('encarregado@example.com', 'dpo', 'Encarregado de dados (fictício)'),
+  ('dono.ti@example.com', 'risk_owner', 'Gerente de TI (fictício)'),
+  ('dono.financeiro@example.com', 'risk_owner', 'Gerente Financeiro (fictício)'),
+  ('dono.juridico@example.com', 'risk_owner', 'Coordenador Jurídico (fictício)')
 ) as x(email, role, display_name) on lower(u.email) = x.email
 on conflict (user_id) do update set role = excluded.role, display_name = excluded.display_name;
 

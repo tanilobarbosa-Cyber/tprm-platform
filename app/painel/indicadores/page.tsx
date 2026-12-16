@@ -106,7 +106,7 @@ export default async function IndicadoresPage() {
 
         {/* Resumo: responde "como estamos?" sem rolar (9241-11, 9241-110). */}
         {rows.length > 0 && (
-          <section aria-label="Resumo" className="flex flex-wrap gap-4">
+          <section aria-label="Resumo" data-tour="indicadores" className="flex flex-wrap gap-4">
             <Card className="flex min-w-0 flex-[1_1_220px] flex-col gap-1 p-5">
               <p className="text-sm text-muted-foreground">Fora da meta</p>
               <p className="text-4xl font-semibold tabular-nums">

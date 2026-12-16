@@ -2,10 +2,13 @@
 -- TPRM Platform - DEMO AREAS, OWNERS AND REQUESTS (after migration 004
 -- and demo_roles.sql). FICTITIOUS DATA ONLY.
 --
--- * creates 8 fictitious business areas and their managers
---   (Gerente de RH -> RH, Marketing; Gerente de Compras -> Compras,
---    Financeiro, Facilities, Jurídico, Operações; TI left WITHOUT a
---    manager on purpose, to show the "sem dono" alert)
+-- * creates 8 fictitious business areas and their managers, at most
+--   two areas per manager and no area without one (step 6 of I2b,
+--   09/12/2026): Gerente de RH -> RH, Marketing; Gerente de Compras ->
+--   Compras, Facilities; Gerente de TI -> TI, Operações; Gerente
+--   Financeiro -> Financeiro; Coordenador Jurídico -> Jurídico.
+--   Concentrating many areas in one manager widens what that person
+--   sees (migration 042), so the demo keeps it spread out.
 -- * links each demo vendor to its area: the business owner is filled
 --   automatically with the area manager (rule of migration 004)
 -- * open demo risks follow the vendor's business owner
@@ -28,18 +31,22 @@ join (values
   ('dono.rh@example.com', 'RH'),
   ('dono.rh@example.com', 'Marketing'),
   ('dono.compras@example.com', 'Compras'),
-  ('dono.compras@example.com', 'Financeiro'),
   ('dono.compras@example.com', 'Facilities'),
-  ('dono.compras@example.com', 'Jurídico'),
-  ('dono.compras@example.com', 'Operações')
+  ('dono.ti@example.com', 'TI'),
+  ('dono.ti@example.com', 'Operações'),
+  ('dono.financeiro@example.com', 'Financeiro'),
+  ('dono.juridico@example.com', 'Jurídico')
 ) as x(email, area) on lower(u.email) = x.email
-where a.name = x.area;
+where a.name = x.area
+  and a.manager_id is distinct from u.id;
 
 -- People belong to an area too.
 update public.profiles p
 set area_id = a.id
 from auth.users u
-join (values ('dono.rh@example.com', 'RH'), ('dono.compras@example.com', 'Compras')) as x(email, area)
+join (values ('dono.rh@example.com', 'RH'), ('dono.compras@example.com', 'Compras'),
+             ('dono.ti@example.com', 'TI'), ('dono.financeiro@example.com', 'Financeiro'),
+             ('dono.juridico@example.com', 'Jurídico')) as x(email, area)
   on lower(u.email) = x.email
 join public.business_areas a on a.name = x.area
 where p.user_id = u.id;

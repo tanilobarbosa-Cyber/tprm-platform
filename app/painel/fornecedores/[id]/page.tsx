@@ -385,7 +385,7 @@ export default async function FornecedorPage({
 
         <OpenAssessmentBanner data={assessments} />
 
-        <Card className="flex flex-wrap items-start justify-between gap-4 p-5">
+        <Card data-tour="dono-negocio" className="flex flex-wrap items-start justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
               <UserRoundCheck className="size-4" />
