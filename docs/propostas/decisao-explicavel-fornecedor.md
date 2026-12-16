@@ -1,6 +1,6 @@
 # Proposta: decisão de fornecedor explicável
 
-Status: **direção aprovada por Tanilo em 16/12/2026**: D1 (modelo do scorecard configurável e versionado, com ficha da decisão) e D3 (indicadores). **A D2 (contestação pelo fornecedor) foi cortada** no mesmo dia; a justificativa está na seção 4.2 (decisão de produto DP-01). Ainda não implementado. Não há tela de pesos hoje; eles só mudam pelo SQL Editor.
+Status: **direção aprovada por Tanilo em 16/12/2026**: só a D1 (modelo do scorecard configurável e versionado, com ficha da decisão e o indicador de revisão do modelo). Cortadas no mesmo dia: a D2, contestação pelo fornecedor (DP-01, seção 4.2), e a D3, indicadores de decisão (DP-02, seção 4.3). Entrega em fatias pequenas, uma por PR (seção 6). Ainda não implementado. Não há tela de pesos hoje; eles só mudam pelo SQL Editor.
 Origem: post sobre fornecedores barrados por score automatizado e o art. 20 da LGPD, lido por Tanilo em 16/12/2026. A pergunta do post: "hoje, um fornecedor barrado pelo score da sua empresa teria a quem pedir revisão?"
 Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de papel, não de pessoas).
 
@@ -44,7 +44,7 @@ Dados: todos os exemplos são sintéticos (fornecedores fictícios, nomes de pap
 
 ## 4. Desenho aprovado
 
-Duas fatias (a D2 foi cortada, ver DP-01). Seguem padrões que a plataforma já usa (apetite de risco 025, segregação de funções 019).
+Uma frente, a D1, entregue em fatias (seção 6). D2 e D3 foram cortadas (DP-01 e DP-02). Seguem padrões que a plataforma já usa (apetite de risco 025, segregação de funções 019).
 
 ### 4.1 D1: modelo do scorecard configurável e versionado (fecha L1 a L4 e L7)
 
@@ -64,7 +64,7 @@ Duas fatias (a D2 foi cortada, ver DP-01). Seguem padrões que a plataforma já 
 - revisão anual (`review_due`), com alerta quando vencer;
 - o admin técnico e o SQL Editor deixam de ser o caminho normal: um trigger recusa mudança nas tabelas do modelo fora da função de ativação.
 
-**Modelo padrão de fábrica:** a plataforma traz a versão `M-2026-01` com os pesos atuais, já com dois ajustes da análise de 16/12/2026: **Vulnerabilidades de 6 para 10** e **Privacidade de 12 para 14**, compensados em Governança (8 → 5), Saída (4 → 3), IA (4 → 3) e Pessoas (4 → 3). Soma 100. A tabela final fica no SPEC 5.2 quando a D1 for implementada.
+**Modelo padrão de fábrica:** a versão inicial `M-2026-01` registra os pesos atuais, sem mudança (fatia 2.2). A primeira proposta pelo fluxo novo, `M-2026-02` (fatia 2.4), traz dois ajustes da análise de 16/12/2026: **Vulnerabilidades de 6 para 10** e **Privacidade de 12 para 14**, compensados em Governança (8 → 5), Saída (4 → 3), IA (4 → 3) e Pessoas (4 → 3). Soma 100. A tabela final fica no SPEC 5.2 quando a D1 for implementada.
 
 **Na decisão:** `scorecard_compute` grava `model_version` e `config_sha256` (em vez do `'I3-v1'` fixo), mais bloqueios vigentes, todas as respostas com parecer e `rule_version` e `source` do rating externo. Um desvio por fora do fluxo aparece porque o hash da decisão deixa de bater com o da versão.
 
@@ -90,9 +90,20 @@ Duas fatias (a D2 foi cortada, ver DP-01). Seguem padrões que a plataforma já 
 - Lacunas L5, L6 e L8 ficam registradas e não serão tratadas.
 - **Gatilhos para rever esta decisão:** (a) a plataforma passar a aceitar fornecedor pessoa física, autônomo ou MEI; (b) entrarem dados pessoais de sócios ou administradores (PEP, mídia negativa, processos); (c) a IA passar a definir a nota ou o veredito. Em qualquer um, há titular afetado e o art. 20 volta a valer: a contestação precisa existir, aberta ao titular.
 
-### 4.3 D3: indicadores (detectar revisão de fachada)
+### 4.3 Decisão de produto DP-02: sem indicadores de concordância com o modelo (D3 cortada)
 
-Entram no I4 com as regras dos outros indicadores: % de decisões iguais ao calculado, % de exceções, tempo entre a conclusão da avaliação e a decisão, e modelo do scorecard com revisão vencida. Taxa de 100% igual ao calculado com decisão muito rápida é sinal de carimbo.
+**Data:** 16/12/2026. **Decidido por:** Tanilo Barbosa. **Status:** aceita.
+
+**Contexto.** A D3 propunha medir a taxa de decisões iguais ao veredito calculado, a taxa de exceções e o tempo até decidir, para flagrar revisão humana de fachada (carimbo).
+
+**Decisão.** Esses indicadores não entram. Fica **um só**: **"Modelo do scorecard sem revisão há mais de 12 meses"** (meta 0), entregue junto com a D1.
+
+**Motivos.**
+1. **O mercado mede o ciclo da avaliação**, não a concordância com a máquina. Os indicadores de TPRM da plataforma (TPRM-01 a 10) já cobrem cobertura, prazo e achados.
+2. **A revisão humana acontece ao longo da avaliação**, não só no veredito final: o analista dá parecer em cada evidência, devolve perguntas não atendidas ao fornecedor, pede evidência, comenta e registra achados antes de decidir. Concordar com o veredito calculado no fim é o resultado esperado desse trabalho, não sinal de carimbo.
+3. **O dono do modelo precisa de cobrança periódica**: por isso fica o indicador de revisão do modelo, que fecha o ciclo da D1 (ISO/IEC 27036: critérios revistos periodicamente).
+
+**Consequências.** Se um dia a IA passar a sugerir o parecer da evidência (I5), a concordância entre IA e humano volta a ser medida, como já previsto no aceite do I5.
 
 ### 4.4 Fora do escopo agora (pré-requisitos registrados)
 
@@ -115,13 +126,21 @@ Cada item vira teste SQL em `supabase/tests/`, como nas migrações anteriores.
 **Geral**
 8. Tudo no `audit_log`. Demo só com fornecedores sintéticos: duas decisões do mesmo fornecedor em versões diferentes do modelo, cada ficha mostrando os pesos do seu dia.
 
-## 6. Entrega em fatias (ROADMAP)
+## 6. Entrega em fatias (uma por PR)
 
-| Fatia | O que entra | Depende de |
+Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL quando mexe no banco. Numeração igual à do ROADMAP (etapa 2).
+
+| Fatia | Entrega visível | Critério de aceite |
 |---|---|---|
-| D1a | Tela Configurações › Modelo do scorecard, versões com CISO e comitê, trava no banco, hash na decisão, ficha da decisão, modelo de fábrica M-2026-01, desconto para "Sim" sem evidência | nada |
-| D1b | Perfis de peso por tipo de fornecedor | D1a |
-| D3 | Indicadores de decisão no I4 | D1a, para medir por versão do modelo |
+| 2.1 | Tela **Configurações › Modelo do scorecard**, só leitura: pesos por domínio, peso de cada controle, faixas e bloqueadores de hoje | Todo membro com MFA vê; nada é editável; os números batem com as tabelas `score_*` |
+| 2.2 | **Versão e hash na decisão:** versão inicial M-2026-01 com os pesos atuais; cada decisão nova grava `model_version`, `config_sha256` e a foto completa (bloqueios vigentes, todas as respostas, versão e fonte do rating externo) | Decisão nova sai com versão e hash; decisões antigas ficam como "anterior ao versionamento" |
+| 2.3 | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
+| 2.4 | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
+| 2.5 | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
+| 2.6 | **Desconto para "Sim" sem evidência** como parâmetro do modelo (padrão 50) | "Sim" com parecer "só declara" ou "insuficiente" vale o desconto da versão vigente |
+| 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
+| 5.1 | **Perfis de peso por tipo de fornecedor** (etapa 5 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
+| 5.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
 
 ## 7. Exemplo sintético
 
@@ -130,9 +149,10 @@ Cada item vira teste SQL em `supabase/tests/`, como nas migrações anteriores.
 ## 8. Decisões
 
 Confirmadas por Tanilo em 16/12/2026:
-1. Direção: D1 configurável e versionada e D3 indicadores.
+1. Direção: D1 configurável e versionada, em fatias pequenas (seção 6).
 2. D2 cortada (DP-01, seção 4.2).
-3. Tour do visitante não muda.
+3. D3 cortada; fica só o indicador de revisão do modelo (DP-02, seção 4.3).
+4. Tour do visitante não muda.
 
 Valores padrão adotados (ajustáveis na implementação, sem nova aprovação): desconto de 50 para "Sim" sem evidência; pesos de fábrica da seção 4.1.
 
