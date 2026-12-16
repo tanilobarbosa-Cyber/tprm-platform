@@ -192,7 +192,7 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
         </div>
       </section>
 
-      <Card>
+      <Card data-tour="modulos">
         <CardHeader>
           <CardTitle>Plataforma de riscos em módulos</CardTitle>
           <CardDescription>O registro de riscos é o núcleo. Fornecedores e Privacidade são origens que o alimentam.</CardDescription>
