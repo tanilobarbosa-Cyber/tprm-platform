@@ -84,7 +84,7 @@ export default async function AreasPage({
                               <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
                             ))}
                           </Select>
-                          <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo da troca" aria-label={`Motivo da troca de gestor de ${a.name}`} className="h-8 w-44 text-sm" />
+                          <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo (2 palavras ou mais)" aria-label={`Motivo da troca de gestor de ${a.name}`} className="h-8 w-44 text-sm" />
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
                         </form>
                       ) : (
