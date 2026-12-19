@@ -139,8 +139,8 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.5 | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
 | 2.6 | **Desconto para "Sim" sem evidência** como parâmetro do modelo (padrão 50) | "Sim" com parecer "só declara" ou "insuficiente" vale o desconto da versão vigente |
 | 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
-| 5.1 | **Perfis de peso por tipo de fornecedor** (etapa 5 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
-| 5.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
+| 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
+| 4.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
 
 ## 7. Exemplo sintético
 
