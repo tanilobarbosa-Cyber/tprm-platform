@@ -210,6 +210,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 - Configuração salva no ambiente errado: com várias abas abertas, salvei uma configuração no projeto errado. Restaurei o template, rotacionei a senha SMTP do ambiente de homologação e mudei o processo: conferir o projeto antes de salvar e usar links diretos para cada ambiente.
 - Dado real fora do lugar: um arquivo real anexado por engano no ambiente de teste foi removido, com registro na trilha de auditoria. Desde então, o checklist de publicação segura vale para tudo o que é enviado.
 - Segredo em print: uma senha de app apareceu num print de tela. Revoguei a senha no Google no mesmo dia, troquei por uma nova marcada como Sensitive na Vercel e passei a descrever o estado ("salvo como Sensitive") em vez de mandar print de segredo.
+- Evidência errada anexada: no teste da homologação, um risco foi encerrado com o PDF fictício errado. Como a evidência não se troca nem se apaga, o erro ficou registrado com uma errata no próprio risco, que também foi para a trilha de auditoria. Desde então, o roteiro pede para conferir o título do arquivo antes de anexar.
 - Segredos: guardados num cofre de senhas, com senhas de app separadas por ambiente.
 
 ## Dados de demonstração
