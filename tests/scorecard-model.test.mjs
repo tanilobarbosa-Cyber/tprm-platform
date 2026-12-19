@@ -1,0 +1,65 @@
+// Unit tests for lib/vendors/scorecard-model.ts (run: npm test). Synthetic data only.
+// Confere também que a tela lê os mesmos pesos de fábrica que a migração 018 grava.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { bandRanges, domainRows, lastChange, modelChecks, weightDistribution } from "../lib/vendors/scorecard-model.ts";
+
+const sql = readFileSync(new URL("../supabase/migrations/20261205000018_vendor_scorecard.sql", import.meta.url), "utf8");
+const seedDomains = [...sql.matchAll(/\('([a-z]+)', (\d+), '(seguranca|privacidade)'\)/g)].map((m) => ({ id: m[1], weight: Number(m[2]), dimension: m[3] }));
+const seedGrades = [...sql.matchAll(/\('([A-E])', (\d+)\)/g)].map((m) => ({ id: m[1], min_score: Number(m[2]) }));
+const verdicts = [
+  { id: "aprovado", label: "Aprovado", rank: 1, min_score: 86, requires_plan: false },
+  { id: "condicional_b", label: "Condicional B", rank: 2, min_score: 71, requires_plan: false },
+  { id: "condicional_a", label: "Condicional A", rank: 3, min_score: 51, requires_plan: true },
+  { id: "vetado", label: "Vetado", rank: 4, min_score: 0, requires_plan: false },
+];
+const controls = [
+  { code: "TP-IAM-01", title: "MFA administrativo", domain: "acesso", weight: 5, active: true },
+  { code: "TP-IAM-02", title: "Revisão de acesso", domain: "acesso", weight: 4, active: true },
+  { code: "TP-VUL-01", title: "Gestão de vulnerabilidades", domain: "vulnerabilidades", weight: 4, active: true },
+  { code: "TP-OLD-01", title: "Controle inativo", domain: "acesso", weight: 1, active: false },
+];
+
+test("migração 018: 14 domínios que somam 100 e cinco faixas de conceito", () => {
+  assert.equal(seedDomains.length, 14);
+  assert.equal(seedDomains.reduce((s, d) => s + d.weight, 0), 100);
+  assert.deepEqual(seedGrades.map((g) => g.id), ["A", "B", "C", "D", "E"]);
+});
+
+test("modelo de fábrica passa em todas as conferências", () => {
+  const checks = modelChecks(seedDomains, seedGrades, verdicts, controls);
+  assert.ok(checks.every((c) => c.ok), JSON.stringify(checks));
+});
+
+test("conferência acusa soma diferente de 100, faixa fora de ordem e domínio sem peso", () => {
+  const domains = seedDomains.map((d) => (d.id === "vulnerabilidades" ? { ...d, weight: 0 } : d));
+  const grades = seedGrades.map((g) => (g.id === "B" ? { ...g, min_score: 95 } : g));
+  const v = verdicts.map((x) => (x.id === "vetado" ? { ...x, min_score: 10 } : x));
+  const checks = modelChecks(domains, grades, v, controls);
+  assert.deepEqual(checks.map((c) => c.ok), [false, false, false, false]);
+  assert.match(checks[0].text, /94/);
+  assert.match(checks[3].text, /vulnerabilidades/);
+});
+
+test("linhas por domínio: maior peso primeiro, só controles ativos, fração do total", () => {
+  const rows = domainRows(seedDomains, controls);
+  assert.deepEqual(rows.slice(0, 3).map((r) => r.id), ["acesso", "incidentes", "privacidade"]);
+  const acesso = rows.find((r) => r.id === "acesso");
+  assert.deepEqual(acesso.controls.map((c) => c.code), ["TP-IAM-01", "TP-IAM-02"]);
+  assert.equal(acesso.share, 0.12);
+});
+
+test("distribuição dos pesos de criticidade ignora controle inativo", () => {
+  assert.deepEqual(weightDistribution(controls), { 1: 0, 2: 0, 3: 0, 4: 2, 5: 1 });
+});
+
+test("faixas viram intervalos de nota", () => {
+  const r = bandRanges(verdicts);
+  assert.deepEqual(r.map((x) => [x.id, x.min_score, x.max]), [["aprovado", 86, 100], ["condicional_b", 71, 85], ["condicional_a", 51, 70], ["vetado", 0, 50]]);
+});
+
+test("última mudança é a data mais recente entre as tabelas", () => {
+  assert.equal(lastChange([{ updated_at: "2026-12-05T10:00:00Z" }], [{ updated_at: "2026-12-09T08:00:00Z" }, { updated_at: null }]), "2026-12-09T08:00:00Z");
+  assert.equal(lastChange([], [{}]), null);
+});

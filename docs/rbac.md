@@ -38,6 +38,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Fornecedores e o que vem com eles: avaliações, respostas, evidências, nota externa, achados, ações, decisões | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | 👤 | RLS `can_see_vendor()` (migração 040); portal por funções `vendor_*` |
 | Riscos, aceites, assinaturas e cartas de aceite | ✅ | ✅ | 👤 dono ou área | ✅ | ✅ | ✅ | D | — | RLS `can_see_risk()` e `can_see_acceptance()` (migração 040) |
 | Biblioteca, questionários, apetite, áreas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | — | RLS `is_member()` |
+| Modelo do scorecard (pesos, faixas, bloqueios) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | D | — | RLS `is_member()` (018); tela só de leitura em Configurações › Modelo do scorecard, no menu de `CONFIG_MENU_ROLES` |
 | Contatos do portal do fornecedor (nome e e-mail) | ✅ | ✅ | — | — | — | ✅ | — | — | RLS `can_read_vendor_contacts()` (migração 038; antes era `is_member()`) |
 | Contato da avaliação e e-mail de contato do cadastro | ✅ | ✅ | — | — | — | ✅ | — | — | Privilégio de coluna + `assessment_contacts()` e `vendor_contact_email()` (migração 039) |
 | Solicitações de contratação | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | D | — | RLS: equipe vê todas; os demais, só as próprias |
