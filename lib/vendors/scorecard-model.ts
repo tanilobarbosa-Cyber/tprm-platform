@@ -1,8 +1,8 @@
 /**
- * Modelo do scorecard (fatia 2.1 do ROADMAP): leitura e conferência do modelo vigente.
+ * Metodologia de avaliação (fatias 2.1 e 2.1b do ROADMAP): leitura e conferência do modelo vigente.
  *
  * O cálculo de verdade fica no banco (`scorecard_compute`, migração 018). Aqui só se monta a visão
- * da tela "Configurações › Modelo do scorecard" e se conferem as regras que o modelo precisa
+ * da tela "Configuração › Metodologia de avaliação" e se conferem as regras que o modelo precisa
  * cumprir, para a tela avisar se alguém mexeu nas tabelas por fora (hoje os pesos só mudam pelo
  * SQL Editor, sem versão; versão e hash vêm na fatia 2.2).
  */

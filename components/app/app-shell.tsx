@@ -76,7 +76,7 @@ const groups: NavGroup[] = [
       { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true, roles: CONFIG_MENU_ROLES },
       { href: "/painel/questionarios", label: "Modelos de questionário", icon: ListChecks, ready: true, roles: CONFIG_MENU_ROLES },
       { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true, roles: CONFIG_MENU_ROLES },
-      { href: "/painel/modelo-scorecard", label: "Modelo do scorecard", icon: SlidersHorizontal, ready: true, roles: CONFIG_MENU_ROLES },
+      { href: "/painel/metodologia-avaliacao", label: "Metodologia de avaliação", icon: SlidersHorizontal, ready: true, roles: CONFIG_MENU_ROLES },
       { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true, adminOnly: true },
     ],
   },
