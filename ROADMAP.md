@@ -367,7 +367,7 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 **Próximas etapas (ordem aprovada por Tanilo em 16/12/2026 e revista em 19/12/2026: a promoção para a demo passa a ser a última, para levar o ciclo inteiro, Privacidade inclusive), uma fatia por PR:**
 
 1. **Segurança das evidências**
-   - 1.1 `can_read_evidence()` passa a usar `can_see_vendor()`: dono de risco de outra área não lê evidência pelo caminho do arquivo. Aceite: teste SQL com a recusa por papel e área. **Feita na migração 049 (19/12/2026), em homologação: o 404 na tela passou; falta a consulta de prova no SQL Editor.**
+   - 1.1 `can_read_evidence()` passa a usar `can_see_vendor()`: dono de risco de outra área não lê evidência pelo caminho do arquivo. Aceite: teste SQL com a recusa por papel e área. **Feita na migração 049 e homologada em 19/12/2026** ([evidência](docs/homologacao/2026-12-19-049-evidencia-escopo.md)).
 2. **Decisão explicável (D1)**, detalhes na seção 6 da [proposta](docs/propostas/decisao-explicavel-fornecedor.md)
    - 2.1 Tela Configurações › Modelo do scorecard, só leitura. **Feita em 19/12/2026 (`/painel/modelo-scorecard`, sem migração), aguardando homologação.**
    - 2.2 Versão (M-2026-01) e hash gravados em cada decisão, com a foto completa.
