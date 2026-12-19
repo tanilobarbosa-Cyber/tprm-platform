@@ -71,7 +71,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Nota externa:** análise de fora para dentro (e-mail, TLS, cabeçalhos, superfície, DNSSEC), com rodada semanal automática, comparada com o que o fornecedor declarou.
 - **Controles obrigatórios da empresa** (migrações 031 a 033): a empresa marca controles da biblioteca como obrigatórios (ex.: SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil), por tipo de solução, tier, dado pessoal e integração. Eles vão para o topo do questionário. Efeito **eliminatório** (não aprova) ou **exige aceite** (só aprova com aceite de risco pela alçada). Quem propõe não aprova; a lista pode ser vazia, como decisão registrada. Mudança na lista vira lacuna para quem já foi aprovado, nunca reprovação automática.
   - **Na prática:** um fornecedor com nota 95 e sem MFA administrativo aparece como "Bloqueado: controle obrigatório", e o banco recusa a aprovação.
-- **Scorecard:** nota do questionário com pesos por domínio, divergência entre declarado e externo, e exceção ao veredito que só quem tem alçada aprova.
+- **Scorecard:** nota do questionário com pesos por domínio, divergência entre declarado e externo, e exceção ao veredito que só quem tem alçada aprova. Os pesos, as faixas e os bloqueios em uso ficam visíveis em Configurações › Modelo do scorecard.
 
 ### Achados e plano de ação
 
