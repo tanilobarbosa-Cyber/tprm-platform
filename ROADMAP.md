@@ -1,6 +1,6 @@
 # Roadmap — Plataforma de TPRM
 
-> Versão 1.10 · 2026-12-08 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
+> Versão 1.11 · 2026-12-20 · Complementa o [`SPEC.md`](SPEC.md). **Só dados sintéticos.**
 
 ## Direção do produto
 
@@ -10,7 +10,7 @@
 4. **Perfil de risco do fornecedor como peça central.** Uma página por fornecedor com domínios ponderados, nota final, conceito (A a E) e tendência entre ciclos.
 5. **Indicadores (KPI e KRI) desde o início.** Cada etapa grava eventos com data, para o painel mostrar tendência e não só a foto do momento.
 6. **IA embarcada, com humano no controle.** A IA sugere; a pessoa decide; tudo fica na trilha de auditoria. O provedor é trocável (Gemini no plano gratuito agora; Claude, Azure OpenAI ou modelo local na empresa).
-7. **Plataforma de riscos em módulos.** O registro de riscos é o núcleo; TPRM, com escopo **TPCRM** (risco cibernético e de privacidade de terceiros), é o primeiro módulo; privacidade e governança de IA vêm depois, como novas origens do mesmo registro, com a mesma alçada e o mesmo apetite.
+7. **Plataforma de riscos em módulos, com a marca Centerline · GRC** (só portfólio, sem venda; [proposta](docs/propostas/identidade-centerline.md)). O registro de riscos é o núcleo; TPRM, com escopo **TPCRM** (risco cibernético e de privacidade de terceiros), é o primeiro módulo; privacidade e governança de IA vêm depois, como novas origens do mesmo registro, com a mesma alçada e o mesmo apetite.
 8. **Evolução em incrementos pequenos.** Cada incremento cabe em 1 a 3 PRs, termina com algo testável na tela e atualiza o README.
 
 ## Ciclo de vida de TPRM coberto
@@ -401,6 +401,7 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 5. **Promoção única para a demo** (última etapa do ciclo)
    - 5.1 Rodar na homologação as migrações das etapas 1 a 4 e conferir o checklist de promoção. Antes: U16 (travas por flag de sessão; o caso G02 fechou na C2.1) e U19 (visão de auditor) da etapa 1b.
    - 5.2 PR de promoção `main` → `release` listando o que rodou em cada banco; demo conferida com o papel visitante.
+   - 5.3 Marca **Centerline · GRC** e itens de prioridade 1 da revisão de UX no mesmo PR da promoção, para o lançamento já sair com a identidade nova (aprovado por Tanilo em 20/12/2026). Proposta, logos e mockups em [`docs/propostas/identidade-centerline.md`](docs/propostas/identidade-centerline.md). Aceite: nome, símbolo e cores trocados; visitante não vê "em breve" nem botões que não pode usar; rotas com carregamento, erro e 404; aviso de privacidade da demo no login; prints refeitos.
 
 ## Riscos do roadmap
 
