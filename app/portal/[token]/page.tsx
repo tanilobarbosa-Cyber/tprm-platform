@@ -20,7 +20,7 @@ type Portal = {
   due_date: string;
   status: string;
   is_demo: boolean;
-  items: { position: number; domain: string; question: string; evidence_hint: string | null }[];
+  items: { position: number; domain: string; question: string; evidence_hint: string | null; na_allowed?: boolean }[];
   answers: { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null }[];
 };
 
@@ -133,13 +133,16 @@ function Questionnaire({ token, p, erro, ok }: { token: string; p: Portal; erro?
                         {i.question}
                       </legend>
                       <div className="flex flex-wrap gap-2">
-                        {Object.entries(ANSWER_LABEL).map(([k, l]) => (
+                        {Object.entries(ANSWER_LABEL).filter(([k]) => k !== "na" || i.na_allowed !== false).map(([k, l]) => (
                           <label key={k} className="flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
                             <input type="radio" name={`a-${i.position}`} value={k} defaultChecked={a?.answer === k} className="size-4" />
                             {l}
                           </label>
                         ))}
                       </div>
+                      {i.na_allowed === false && (
+                        <p className="text-xs text-muted-foreground">Controle de bloqueio ou obrigatório: não aceita N/A.</p>
+                      )}
                       <div className="grid gap-2 sm:grid-cols-2">
                         <div>
                           <label htmlFor={`e-${i.position}`} className="text-xs text-muted-foreground">

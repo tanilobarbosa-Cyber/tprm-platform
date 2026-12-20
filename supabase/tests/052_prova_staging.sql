@@ -13,4 +13,4 @@ cross join lateral (select case
     when v.tier is null then null
     when (v.t_data_type = 'sensivel' and v.t_volume in ('medio', 'alto')) or v.effective_access_level = 'logico' then 1
     else v.tier end as tier_esperado) x
-order by ok desc, fornecedor;
+order by (v.tier is not distinct from x.tier_esperado), fornecedor;  -- "MUDA" primeiro

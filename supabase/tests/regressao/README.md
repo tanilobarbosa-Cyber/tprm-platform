@@ -15,9 +15,9 @@ Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
 | `r11_c02_catalogo_funcoes.sql` | C0.2 (feita, migração 050) | catálogo de funções |
 | `r12_c03_contencao_admin.sql` | C0.3 (feita, migração 051) | D06, K01, D03 |
 | `r20_c11_piso_tiering.sql` | C1.1 (feita, migração 052) | T01 a T01f, T05 (desatualizada) |
-| `r21_c12_regra_unica_bloqueio.sql` | C1.2 | S12, S13, S14, S15, D01 |
+| `r21_c12_regra_unica_bloqueio.sql` | C1.2 (feita, migração 053) | S12, S13, S14, D01, N/A com parecer, confiança, portal sem N/A em bloqueio |
 | `r22_c13_questionario_tier.sql` | C1.3 | S03, S07, S08 |
-| `r23_c14_formula_nota.sql` | C1.4 | S17 |
+| `r23_c14_formula_nota.sql` | C1.4 | S17, S15 (veio da C1.2) |
 | `r30_c21_residual.sql` | C2.1 | R02 |
 | `r31_c22_ciclo_decisao.sql` | C2.2 | T02, T03, T04, D05 |
 | `r32_c23_achados.sql` | C2.3 | S10 |
