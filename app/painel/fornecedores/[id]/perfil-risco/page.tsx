@@ -76,7 +76,8 @@ export default async function PerfilRiscoPage({
   if (!UUID.test(id)) notFound();
   const sp = await searchParams;
   const { supabase, userId, name, role } = await requireStaff();
-  const staff = role === "admin" || role === "analyst";
+  // Migração 051: só o analista decide; o admin administra o sistema, não aplica a régua de risco.
+  const canDecide = role === "analyst";
   const approver = role === "ciso" || role === "committee";
 
   const { data: vendor } = await supabase.from("vendors").select("id, name").eq("id", id).maybeSingle();
@@ -361,7 +362,7 @@ export default async function PerfilRiscoPage({
         )}
         {active ? (
           <DecisionCard d={active} vLabel={vLabel} />
-        ) : staff && chosen.status === "concluido" ? (
+        ) : canDecide && chosen.status === "concluido" ? (
           <form action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="verdict" className="text-xs">Veredito</Label>

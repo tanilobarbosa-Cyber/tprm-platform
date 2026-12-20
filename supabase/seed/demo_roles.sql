@@ -3,6 +3,7 @@
 --
 -- 1) Create these users first in Supabase > Authentication > Users >
 --    Add user > Create new user, with "Auto Confirm User" checked:
+--      analista@example.com         (TPRM analyst: decides vendors since migration 051)
 --      dono.rh@example.com          (risk owner)
 --      dono.compras@example.com     (risk owner)
 --      ciso@example.com             (CISO)
@@ -26,6 +27,7 @@ insert into public.profiles (user_id, role, display_name)
 select u.id, x.role, x.display_name
 from auth.users u
 join (values
+  ('analista@example.com', 'analyst', 'Analista de TPRM (fictício)'),
   ('dono.rh@example.com', 'risk_owner', 'Gerente de RH (fictício)'),
   ('dono.compras@example.com', 'risk_owner', 'Gerente de Compras (fictício)'),
   ('ciso@example.com', 'ciso', 'CISO (fictício)'),
