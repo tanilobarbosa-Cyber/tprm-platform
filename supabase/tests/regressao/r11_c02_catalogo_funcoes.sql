@@ -1,4 +1,4 @@
--- pendente: C0.2
+-- Corrigido na C0.2 (migração 050).
 -- Teste de catálogo (auditoria 3.3): função security definer liberada a authenticated, que recebe id de
 -- fornecedor, avaliação, questionário ou risco e só confere is_member(), precisa checar o escopo
 -- (can_see_*, sees_all_vendors) ou exigir equipe/admin. Evita que uma função nova repita o achado A6.

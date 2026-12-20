@@ -11,8 +11,8 @@ Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
 | Arquivo | Fatia | Casos |
 |---|---|---|
 | `r00_fluxo_correto.sql` | sempre | S00, S11, D02, D04, D07, A01, A02 |
-| `r10_c02_escopo_funcoes.sql` | C0.2 | P01, P02, P03 |
-| `r11_c02_catalogo_funcoes.sql` | C0.2 | catálogo de funções |
+| `r10_c02_escopo_funcoes.sql` | C0.2 (feita, migração 050) | P01 a P07 (negativos e positivos) |
+| `r11_c02_catalogo_funcoes.sql` | C0.2 (feita, migração 050) | catálogo de funções |
 | `r12_c03_contencao_admin.sql` | C0.3 | D06, K01, D03 |
 | `r20_c11_piso_tiering.sql` | C1.1 | T01, T01b |
 | `r21_c12_regra_unica_bloqueio.sql` | C1.2 | S12, S13, S14, S15, D01 |
