@@ -1,4 +1,3 @@
--- pendente: pós-D1 (U16)
 -- U16 (revisão M7): travas não podem confiar em flag de sessão. Caso G02 (não explorável pela API hoje).
 \set ON_ERROR_STOP 1
 select t_vendor_t1();

@@ -44,7 +44,7 @@ import {
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval } from "../actions";
-import { reviewRisk } from "../findings-actions";
+import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +81,22 @@ type Risk = {
   closed_at: string | null;
   closure_reason: string | null;
   closure_evidence: string | null;
+};
+
+// 058 (C2.1): big-drop review waiting for CISO or committee.
+type RiskReviewRequest = {
+  id: string;
+  risk_id: string;
+  likelihood: number;
+  impact: number;
+  res_likelihood: number;
+  res_impact: number;
+  category: string;
+  before_inherent: number;
+  before_residual: number;
+  note: string;
+  requested_by: string;
+  requested_at: string;
 };
 
 type Acceptance = {
@@ -157,6 +173,18 @@ export default async function FornecedorPage({
         .order("created_at", { ascending: false })
     : { data: [] };
   const acceptances = (accData ?? []) as Acceptance[];
+
+  const { data: rrData } = risks.length
+    ? await supabase
+        .from("risk_review_requests")
+        .select("id, risk_id, likelihood, impact, res_likelihood, res_impact, category, before_inherent, before_residual, note, requested_by, requested_at")
+        .in("risk_id", risks.map((r) => r.id))
+        .eq("status", "pendente")
+        .order("requested_at")
+    : { data: [] };
+  const riskReviews = (rrData ?? []) as RiskReviewRequest[];
+  // The database decides (role, MFA, scope, not the requester); this only hides the form from who cannot sign.
+  const canApproveDrop = role === "ciso" || role === "committee";
 
   const { data: apprData } = acceptances.length
     ? await supabase
@@ -573,15 +601,35 @@ export default async function FornecedorPage({
                         {r.last_review_note && (
                           <span className="block max-w-56 text-xs text-muted-foreground">última revisão {fmt(r.last_reviewed_at)}: {r.last_review_note}</span>
                         )}
+                        {(() => {
+                          const rr = riskReviews.find((q) => q.risk_id === r.id);
+                          return rr ? (
+                            <a href="#quedas" className="block max-w-56 text-xs font-medium text-warning">
+                              queda pendente: residual {rr.before_residual} → {rr.res_likelihood * rr.res_impact}, aguarda CISO ou comitê
+                            </a>
+                          ) : null;
+                        })()}
                         {canEdit && r.status !== "encerrado" && (
                           <details className="mt-1 text-xs">
                             <summary className="cursor-pointer text-primary">Revisar risco</summary>
                             <form action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
-                              <p className="text-muted-foreground">Residual (P × I, até o inerente {r.likelihood} × {r.impact})</p>
+                              {/* 058 (C2.1): queda de dois níveis ou mais de 8 pontos vira pedido para CISO ou comitê. */}
+                              <p className="text-muted-foreground">Inerente (P × I)</p>
                               <div className="flex gap-1">
-                                <Input name="residual_likelihood" type="number" min={1} max={r.likelihood} required defaultValue={r.residual_likelihood} aria-label="Probabilidade residual" className="h-8 text-xs" />
-                                <Input name="residual_impact" type="number" min={1} max={r.impact} required defaultValue={r.residual_impact} aria-label="Impacto residual" className="h-8 text-xs" />
+                                <Input name="likelihood" type="number" min={1} max={5} required defaultValue={r.likelihood} aria-label="Probabilidade inerente" className="h-8 text-xs" />
+                                <Input name="impact" type="number" min={1} max={5} required defaultValue={r.impact} aria-label="Impacto inerente" className="h-8 text-xs" />
                               </div>
+                              <p className="text-muted-foreground">Residual (P × I, até o inerente)</p>
+                              <div className="flex gap-1">
+                                <Input name="residual_likelihood" type="number" min={1} max={5} required defaultValue={r.residual_likelihood} aria-label="Probabilidade residual" className="h-8 text-xs" />
+                                <Input name="residual_impact" type="number" min={1} max={5} required defaultValue={r.residual_impact} aria-label="Impacto residual" className="h-8 text-xs" />
+                              </div>
+                              <Select name="category" defaultValue={r.category in ACTIVE_RISK_CATEGORIES ? r.category : ""} aria-label="Categoria" className="h-8 text-xs">
+                                {!(r.category in ACTIVE_RISK_CATEGORIES) && <option value="">{RISK_CATEGORIES[r.category]} (manter)</option>}
+                                {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
+                                  <option key={k} value={k}>{l}</option>
+                                ))}
+                              </Select>
                               <p className="text-muted-foreground">Alvo (opcional) e data</p>
                               <div className="flex gap-1">
                                 <Input name="target_likelihood" type="number" min={1} max={r.likelihood} defaultValue={r.target_likelihood ?? ""} aria-label="Probabilidade alvo" className="h-8 text-xs" />
@@ -589,6 +637,7 @@ export default async function FornecedorPage({
                               </div>
                               <Input name="target_date" type="date" defaultValue={r.target_date ?? ""} aria-label="Data alvo" className="h-8 text-xs" />
                               <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
+                              <p className="text-muted-foreground">Queda grande (dois níveis ou mais de 8 pontos) vai para CISO ou comitê aprovar.</p>
                               <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
                             </form>
                           </details>
@@ -684,6 +733,43 @@ export default async function FornecedorPage({
         />
 
         {showContacts && <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />}
+
+        {riskReviews.length > 0 && (
+          <Card id="quedas" className="scroll-mt-6 space-y-3 p-5">
+            <div>
+              <h2 className="font-semibold">Quedas de risco aguardando aprovação</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Queda de dois níveis ou mais de 8 pontos só vale com CISO ou comitê. Até lá o risco não muda. Quem pediu não aprova.
+              </p>
+            </div>
+            {riskReviews.map((q) => {
+              const r = numbered.find((x) => x.id === q.risk_id);
+              const after = q.res_likelihood * q.res_impact;
+              return (
+                <div key={q.id} className="space-y-2 rounded-lg border p-4 text-sm">
+                  <p>
+                    <span className="font-medium">#{r?.n} {r?.title}</span> · inerente {q.before_inherent} → {q.likelihood * q.impact} · residual{" "}
+                    {q.before_residual} ({LEVEL_LABEL[riskLevel(q.before_residual)]}) → {after} ({LEVEL_LABEL[riskLevel(after)]})
+                    {r && q.category !== r.category ? ` · categoria → ${ACTIVE_RISK_CATEGORIES[q.category as keyof typeof ACTIVE_RISK_CATEGORIES] ?? q.category}` : ""}
+                  </p>
+                  <p className="text-muted-foreground">{q.note}</p>
+                  <p className="text-xs text-muted-foreground">Pedido por {memberName(q.requested_by) ?? "–"} em {fmt(q.requested_at)}</p>
+                  {canApproveDrop && q.requested_by !== userId ? (
+                    <form className="space-y-2">
+                      <Input name="note" required minLength={10} maxLength={1000} placeholder="Justificativa (vai para a auditoria)" aria-label="Justificativa" className="h-8" />
+                      <div className="flex gap-2">
+                        <Button type="submit" formAction={approveRiskReview.bind(null, id, q.id, true)} size="sm">Aprovar queda</Button>
+                        <Button type="submit" formAction={approveRiskReview.bind(null, id, q.id, false)} size="sm" variant="outline">Recusar</Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">Aguardando CISO ou comitê.</p>
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+        )}
 
         {pending.length > 0 && (
           <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">

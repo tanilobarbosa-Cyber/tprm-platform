@@ -194,8 +194,12 @@ export async function reviewRisk(vendorId: string, riskId: string, fd: FormData)
   const tl = fd.get("target_likelihood") ? int15(fd, "target_likelihood") : null;
   const ti = fd.get("target_impact") ? int15(fd, "target_impact") : null;
   const tdate = text(fd, "target_date", 10);
+  // 058 (C2.1): inherent and category also change only here. Empty = keep the current value.
+  const il = fd.get("likelihood") ? int15(fd, "likelihood") : null;
+  const ii = fd.get("impact") ? int15(fd, "impact") : null;
+  const cat = text(fd, "category", 40);
   const { supabase } = await requireStaff();
-  const { error } = await supabase.rpc("review_risk", {
+  const { data, error } = await supabase.rpc("review_risk", {
     p_risk: riskId,
     p_res_likelihood: int15(fd, "residual_likelihood"),
     p_res_impact: int15(fd, "residual_impact"),
@@ -203,13 +207,35 @@ export async function reviewRisk(vendorId: string, riskId: string, fd: FormData)
     p_tgt_impact: ti,
     p_tgt_date: DATE.test(tdate) ? tdate : null,
     p_note: text(fd, "note", 1000),
+    p_likelihood: il,
+    p_impact: ii,
+    p_category: Object.hasOwn(ACTIVE_RISK_CATEGORIES, cat) ? cat : null,
   });
   if (error) {
     console.error("[risks] review", error.message);
     redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#riscos`);
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
-  redirect(`/painel/fornecedores/${vendorId}?ok=revisao_risco#riscos`);
+  // null = big drop: the database saved a pending request and changed nothing (CISO or committee decides).
+  redirect(`/painel/fornecedores/${vendorId}?ok=${data == null ? "revisao_risco_pendente" : "revisao_risco"}#riscos`);
+}
+
+/** CISO or committee decides a big-drop review (058). The database checks role, MFA, scope and that the approver is not the requester. */
+export async function approveRiskReview(vendorId: string, requestId: string, approve: boolean, fd: FormData) {
+  check(vendorId, requestId);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("approve_risk_review", {
+    p_request: requestId,
+    p_approve: approve,
+    p_note: text(fd, "note", 1000),
+  });
+  if (error) {
+    console.error("[risks] approve review", error.message);
+    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#quedas`);
+  }
+  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  revalidatePath("/painel/riscos/aceites");
+  redirect(`/painel/fornecedores/${vendorId}?ok=${approve ? "queda_aprovada" : "queda_recusada"}#riscos`);
 }
 
 // ---------------------------------------------------------------------

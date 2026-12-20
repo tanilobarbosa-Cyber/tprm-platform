@@ -59,6 +59,24 @@ export default async function AceitesPage() {
     .limit(200);
   if (allErr) console.error("[acceptances] list", allErr.message);
   const all = (allData ?? []) as unknown as AllRow[];
+
+  // 058 (C2.1): big drops of a risk wait for CISO or committee. RLS limits to risks in scope.
+  const { data: dropData } =
+    role === "ciso" || role === "committee"
+      ? await supabase
+          .from("risk_review_requests")
+          .select("id, before_residual, res_likelihood, res_impact, requested_at, vendor_risks(title, vendor_id)")
+          .eq("status", "pendente")
+          .order("requested_at")
+      : { data: [] };
+  const drops = (dropData ?? []) as unknown as {
+    id: string;
+    before_residual: number;
+    res_likelihood: number;
+    res_impact: number;
+    requested_at: string;
+    vendor_risks: { title: string; vendor_id: string | null } | null;
+  }[];
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -72,6 +90,25 @@ export default async function AceitesPage() {
             congelada com hash, que serve de evidência para auditoria. Abaixo, primeiro o que espera a sua assinatura. Seu papel: {role ? ROLE_LABEL[role] : "sem papel"}.
           </p>
         </div>
+
+        {drops.length > 0 && (
+          <Card className="space-y-2 p-5">
+            <h2 className="font-semibold">Quedas de risco aguardando você</h2>
+            <p className="text-sm text-muted-foreground">Revisões que baixam o risco dois níveis ou mais de 8 pontos. O risco só muda depois da sua aprovação.</p>
+            <ul className="space-y-1 text-sm">
+              {drops.map((d) => (
+                <li key={d.id}>
+                  <Link href={d.vendor_risks?.vendor_id ? `/painel/fornecedores/${d.vendor_risks.vendor_id}#quedas` : "/painel/riscos"} className="font-medium hover:underline">
+                    {d.vendor_risks?.title ?? "Risco"}
+                  </Link>{" "}
+                  <span className="text-muted-foreground">
+                    residual {d.before_residual} → {d.res_likelihood * d.res_impact} · pedido em {new Date(d.requested_at).toLocaleDateString("pt-BR")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">

@@ -139,6 +139,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Avaliação desatualizada",
     "Avaliação inconclusiva", // 056 (C1.4)
     "Revisão da regra", // 057 (C1.5)
+    "Revisão de risco", // 058 (C2.1)
+    "Informe o que mudou na revisão", // review_risk (009), refeita na 058
+    "Informe probabilidade e impacto do risco alvo",
     "N/A recebe parecer",
     "Faltam ",
     "O fornecedor é Tier",

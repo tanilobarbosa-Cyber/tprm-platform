@@ -20,9 +20,9 @@ Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
 | `r22_c13_questionario_tier.sql` | C1.3 (feita, migração 054) | S03, S03b (não avaliado), S07, S07b (genérico), S08 |
 | `r23_c14_formula_nota.sql` | C1.4 | S17, piso entre 25 e 50, S15 (veio da C1.2), inconclusivo, desconto, sem arredondar, decisão de inconclusivo |
 | `r24_c15_versao_regra.sql` | C1.5 | Versão da regra na avaliação e na decisão, lista de decisões afetadas no escopo, revisão por escrito (analista, uma por versão, append-only, na trilha) |
-| `r30_c21_residual.sql` | C2.1 | R02 |
+| `r30_c21_residual.sql` | C2.1 (migração 058) | R02 (sem UPDATE direto), R03 (queda grande pendente, CISO aprova, comitê recusa, analista e CISO sem MFA não aprovam), positivos (queda pequena direta, troca de dono) |
 | `r31_c22_ciclo_decisao.sql` | C2.2 | T02, T03, T04, D05 |
 | `r32_c23_achados.sql` | C2.3 | S10 |
-| `r40_u16_flags_sessao.sql` | antes da etapa 5 | G02 |
+| `r40_u16_flags_sessao.sql` | U16 (G02 fechado pela migração 058) | G02 |
 
 Os casos vêm da revisão independente de 19/12/2026 (pasta `casos-de-teste/` nos arquivos do projeto), convertidos de "imprime" para "afirma". Os testes manuais antigos (`supabase/tests/0xx_*.sql`) continuam valendo como documentação de cada migração.
