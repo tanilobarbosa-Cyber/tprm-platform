@@ -322,7 +322,7 @@ export default async function FornecedorPage({
               <div className="mt-3 flex flex-wrap gap-2">
                 {vendor.tier ? (
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", TIER_CLASS[vendor.tier])}>
-                    {TIER_LABEL[vendor.tier]} · {vendor.tier_score} pts{vendor.tier_provisional ? " · provisório" : ""}
+                    {TIER_LABEL[vendor.tier]} · {vendor.tier_score} pts{vendor.tier === 1 && vendor.tier_score < 10 ? " · piso de Tier 1 (dado sensível em escala ou acesso lógico)" : ""}{vendor.tier_provisional ? " · provisório" : ""}
                   </span>
                 ) : (
                   <Badge variant="outline">Sem tiering</Badge>

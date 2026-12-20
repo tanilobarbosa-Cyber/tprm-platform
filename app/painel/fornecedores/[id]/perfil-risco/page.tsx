@@ -36,6 +36,8 @@ type Scorecard = {
   grade: string | null;
   computed_verdict: string;
   blockers: { code: string; title: string; reason: string }[];
+  /** Migração 052: tier do questionário x tier atual do fornecedor. */
+  tiering?: { assessment_tier: number | null; vendor_tier: number | null; outdated: boolean; rule: string };
   evidence: { with_evidence: number; comprova: number; so_declara: number; insuficiente: number; contradiz: number; nao_revisada: number; pct: number | null; min_pct: number };
   confidence: "alta" | "baixa" | null;
   domains: { domain: string; dimension: string; weight: number; score: number | null; scored: number; total: number }[];
@@ -264,6 +266,15 @@ export default async function PerfilRiscoPage({
               <span className="ml-2 mt-2 inline-block rounded-full bg-warning/15 px-3 py-1 text-sm font-semibold text-warning">Só aprova com aceite formal</span>
             ) : null}
           </div>
+          {s.tiering?.outdated && (
+            <div className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm" role="status">
+              <p className="font-medium text-warning">Avaliação desatualizada</p>
+              <p className="mt-1">
+                O questionário foi do Tier {s.tiering.assessment_tier}, e o fornecedor agora é Tier {s.tiering.vendor_tier}. Para aprovar,
+                reavalie com o questionário do tier atual; até lá, só cabe o veredito vetado.
+              </p>
+            </div>
+          )}
           {mandatoryOpen.length > 0 && (
             <div className={cn("rounded-md border p-3 text-sm", mandatoryBlock.length > 0 ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5")}>
               <p className={cn("font-medium", mandatoryBlock.length > 0 ? "text-destructive" : "text-warning")}>

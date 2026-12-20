@@ -49,7 +49,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 | ![Solicitações](docs/screenshots/i1c-solicitacoes.png) | ![Dono transferido](docs/screenshots/i1c-dono-transferido.png) |
 
 - **Toda contratação começa numa solicitação.** Quem pede vira o dono de negócio do fornecedor; se não puder ser dono, o gestor da área assume. Cada risco novo herda o dono do fornecedor.
-- **Tier calculado no banco** (trigger), nunca no navegador, com próxima reavaliação por tier.
+- **Tier calculado no banco** (trigger), nunca no navegador, com próxima reavaliação por tier. Piso de Tier 1 (migração 052): dado sensível em volume médio ou alto, ou acesso lógico a sistemas internos. Se o tier sobe depois do questionário, a avaliação fica **desatualizada** e só aceita veredito vetado até a reavaliação.
 - **Integração entre sistemas** (migração 030): o cadastro pergunta se o sistema do fornecedor vai se integrar aos sistemas internos. Responde o analista e também o fornecedor no portal; vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário (API, conector, VPN, agente, banco...); em aberto, o tier fica provisório. Nada trava: concluir com a pergunta em aberto pede motivo auditado, e divergência vira achado.
 - **Fornecedor crítico** é separado do tier: o sistema sugere e uma pessoa confirma com justificativa.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
