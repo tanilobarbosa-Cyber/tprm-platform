@@ -76,6 +76,8 @@ export default async function AvaliacaoPage({
   const canReview = staff && a.status === "em_revisao";
   const items = (it ?? []) as Item[];
   const answers = (an ?? []) as Answer[];
+  // Respostas que recebem parecer (migração 053): Sim, Parcial e N/A.
+  const reviewable = answers.filter((x) => x.answer === "sim" || x.answer === "parcial" || x.answer === "na");
   const eff = effectiveStatus(a.status, a.due_date);
   const open = ["rascunho", "enviado", "em_andamento"].includes(a.status);
   const link = (await cookies()).get("portal_link")?.value;
@@ -217,7 +219,7 @@ export default async function AvaliacaoPage({
             {(a.status === "respondido" || a.status === "em_revisao") && (
               <Card className="space-y-3 p-5">
                 <h2 className="font-semibold">Revisão</h2>
-                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Durante a revisão, dê o parecer da evidência de cada &quot;Sim&quot; ou &quot;Parcial&quot; na tabela abaixo ({reviews.length} de {answers.filter((x) => x.answer === "sim" || x.answer === "parcial").length} feitos). Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
+                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Durante a revisão, dê o parecer de cada &quot;Sim&quot;, &quot;Parcial&quot; ou &quot;N/A&quot; na tabela abaixo ({reviewable.filter((x) => reviews.some((y) => y.position === x.position)).length} de {reviewable.length} feitos). O parecer é obrigatório nos controles de bloqueio ou obrigatórios e em toda resposta de fornecedor Tier 1 ou 2: sem ele, Concluir é recusado. Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
                 <div className="flex flex-wrap gap-2">
                   {a.status === "respondido" && (
                     <form action={reviewAssessment.bind(null, id, "iniciar")}><Button type="submit" size="sm">Iniciar revisão</Button></form>
