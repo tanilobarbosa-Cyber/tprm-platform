@@ -96,6 +96,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 | Volume de titulares | < 1 mil (0) · 1 mil a 100 mil (1) · > 100 mil (2) |
 
 **Tier:** 0–4 → Tier 3 (baixo) · 5–9 → Tier 2 (médio) · 10–14 → Tier 1 (alto).
+**Piso de Tier 1 (migração 052, regra TIER-v2):** dado pessoal sensível ou de crianças em volume médio ou alto, ou nível de acesso efetivo lógico (marcado pelo analista ou vindo de integração com conector, VPN, agente, add-on ou banco de dados), é Tier 1 qualquer que seja a soma; a soma continua gravada. Avaliação feita com questionário de tier menos exigente que o tier atual fica **desatualizada**: o perfil de risco avisa e a decisão só aceita vetado até a reavaliação.
 Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
 
 ### 5.1a Pergunta de integração (implementado na `main`, migração 030; demo após ok)
@@ -415,6 +416,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.63 | 2026-12-20 | Fatia C1.1 (achado U15, **migração 052**, regra I3-v2.1): piso de Tier 1 (seção 5.1), avaliação desatualizada quando o tier sobe (aviso no perfil de risco, decisão só vetado), versão da regra em `scorecard_rule_version()` e no bloco `tiering` do scorecard; tier dos cadastrados recalculado. Teste `r20` deixa de ser pendente |
 | 1.62 | 2026-12-20 | Fatia C0.3 (achados U5 e U13, **migração 051**): ninguém muda pela API pesos, faixas, bloqueios, mínimo de evidência nem SLA; peso e "ativo" de controle da biblioteca, de bloqueio ou de obrigatório também não mudam (`controls_guard`). `decide_vendor` só para o analista. Biblioteca mostra o SLA só para leitura; perfil de risco mostra a decisão só ao analista. Carga da demo decide como analista (`analista@example.com` em `demo_roles.sql`). Teste `r12` deixa de ser pendente |
 | 1.61 | 2026-12-20 | Fatia C0.2 (achado U8, **migração 050**): `vendor_scorecard`, `mandatory_status`, `mandatory_gaps` e `questionnaire_coverage` passam a exigir `can_see_vendor()`; antes, por serem `security definer`, liam fora do escopo do dono de risco com só `is_member()`. Questionário de fornecedor (e seus itens) na tabela segue o mesmo escopo; questionário genérico continua para qualquer membro. Testes `r10` e `r11` deixam de ser pendentes |
 | 1.60 | 2026-12-20 | Etapa 1b (correção da lógica de decisão) aprovada antes da D1: 21 achados e 11 fatias em `docs/propostas/correcao-logica-decisao.md`. Fatia C0.1: testes automáticos no GitHub Actions (Node e SQL em Postgres 16 com shim do Supabase), com os casos da revisão independente como afirmações em `supabase/tests/regressao/`; os achados abertos ficam marcados "pendente" e precisam falhar até a fatia que os corrige |
