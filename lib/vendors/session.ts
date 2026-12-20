@@ -132,6 +132,15 @@ export function friendlyDbError(message: string | undefined): string {
     "Informe o motivo do encerramento",
     "Informe a evidência",
     "Somente analista ou admin encerra",
+    // 051 a 054 (correção da lógica de decisão). O teste tests/db-messages.test.mjs
+    // falha se uma migração nova levantar mensagem que não esteja nesta lista.
+    "Peso e ativo",
+    "Somente o analista decide",
+    "Avaliação desatualizada",
+    "N/A recebe parecer",
+    "Faltam ",
+    "O fornecedor é Tier",
+    "Questionário de Tier",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
