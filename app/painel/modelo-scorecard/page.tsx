@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { requireStaff } from "@/lib/vendors/session";
-import { DOMAIN, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS } from "@/lib/vendors/labels";
+import { DOMAIN, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
 import {
   bandRanges,
   domainRows,
@@ -46,6 +46,13 @@ export default async function ModeloScorecardPage() {
     // "*" (e não a lista de colunas): a tela segue de pé se a migração 056 ainda não rodou no ambiente.
     supabase.from("org_settings").select("*").maybeSingle(),
   ]);
+  // Migração 057 (C1.5): decisões vigentes que a regra atual mudaria, no escopo de quem vê (erro = migração ainda não rodou).
+  const { data: driftData } = await supabase.rpc("decisions_rule_drift");
+  const drift = (driftData ?? []) as {
+    decision_id: string; vendor_id: string; vendor_name: string; assessment_id: string; decided_at: string;
+    decision_rule: string | null; current_rule: string; computed_then: string; computed_now: string | null;
+    verdict_changes: boolean; reviewed_outcome: string | null;
+  }[];
 
   const domains = (dm ?? []) as ScoreDomain[];
   const grades = (gr ?? []) as ScoreBand[];
@@ -58,6 +65,7 @@ export default async function ModeloScorecardPage() {
   const coverageMin = (org?.coverage_min_pct as number | undefined) ?? null;
   const criticalDomains = (dm ?? []).filter((d) => (d as { critical?: boolean }).critical).map((d) => DOMAIN[(d as ScoreDomain).id] ?? (d as ScoreDomain).id);
 
+  const vl = (k: string) => verdicts.find((v) => v.id === k)?.label.split(" (")[0] ?? VERDICT_EXTRA_LABEL[k] ?? k;
   const rows = domainRows(domains, controls);
   const dist = weightDistribution(controls);
   const checks = modelChecks(domains, grades, verdicts, controls);
@@ -224,7 +232,9 @@ export default async function ModeloScorecardPage() {
             <Card className="overflow-x-auto p-5">
               <h2 className="font-semibold">Bloqueios</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Resposta "não" (ou evidência que contradiz) num controle de bloqueio leva o veredito sugerido a vetado, qualquer que seja a nota.
+                Falha num controle de bloqueio leva o veredito sugerido a vetado, qualquer que seja a nota. Falha é &quot;não&quot;, &quot;parcial&quot;,
+                evidência insuficiente ou que contradiz, ou N/A recusado; controle de bloqueio não aceita N/A e, se faltar no questionário,
+                conta como não avaliado.
               </p>
               {blockers.length === 0 ? (
                 <p className="mt-3 text-sm text-muted-foreground">Nenhum bloqueio cadastrado.</p>
@@ -251,6 +261,43 @@ export default async function ModeloScorecardPage() {
                         <td className="py-2">
                           {b.active ? <Badge variant="success">Ativo</Badge> : <Badge variant="outline">Inativo</Badge>}
                         </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
+
+            <Card className="overflow-x-auto p-5">
+              <h2 className="font-semibold">Decisões afetadas pela regra atual</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Decisões vigentes tomadas em outra versão da regra, ou cujo veredito calculado hoje seria outro. A foto da decisão não muda: o
+                analista confirma por escrito ou manda reavaliar, no perfil de risco do fornecedor.
+              </p>
+              {drift.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Nenhuma decisão vigente afetada.</p>
+              ) : (
+                <table className="mt-3 w-full text-sm">
+                  <caption className="sr-only">Decisões vigentes afetadas pela regra atual da nota</caption>
+                  <thead className="border-b text-left text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="py-2 pr-3 font-medium">Fornecedor</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Regra da decisão</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Calculado na decisão</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Calculado hoje</th>
+                      <th scope="col" className="py-2 font-medium">Revisão</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drift.map((d) => (
+                      <tr key={d.decision_id} className="border-b align-top last:border-0">
+                        <td className="py-2 pr-3">
+                          <Link href={`/painel/fornecedores/${d.vendor_id}/perfil-risco?avaliacao=${d.assessment_id}`} className="text-primary hover:underline">{d.vendor_name}</Link>
+                        </td>
+                        <td className="py-2 pr-3 font-mono text-xs">{d.decision_rule ?? "–"}</td>
+                        <td className="py-2 pr-3">{vl(d.computed_then)}</td>
+                        <td className={cn("py-2 pr-3", d.verdict_changes && "font-medium text-warning")}>{d.computed_now ? vl(d.computed_now) : "–"}</td>
+                        <td className="py-2">{d.reviewed_outcome === "confirmada" ? "Confirmada" : d.reviewed_outcome === "reavaliar" ? "Reavaliar" : "Pendente"}</td>
                       </tr>
                     ))}
                   </tbody>

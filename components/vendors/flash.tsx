@@ -58,6 +58,8 @@ const OK: Record<string, string> = {
   nota_externa: "Rating externo calculado com dados públicos e guardado no histórico.",
   revisao_resposta: "Parecer da evidência salvo e registrado na auditoria.",
   decisao_vigente: "Decisão registrada com a foto do perfil de risco e já vigente.",
+  regra_confirmada: "Revisão registrada: a decisão segue vigente, com o motivo na trilha.",
+  regra_reavaliar: "Revisão registrada: envie um novo questionário para reavaliar o fornecedor.",
   decisao_pendente: "Decisão registrada como exceção: aguarda aprovação de outra pessoa (CISO ou comitê; comitê se o fornecedor for crítico).",
   excecao_aprovada: "Exceção aprovada. A decisão ficou vigente.",
   excecao_recusada: "Exceção recusada e registrada na auditoria.",

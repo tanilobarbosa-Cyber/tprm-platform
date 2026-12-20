@@ -16,7 +16,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../LogoutButton";
-import { approveDecision, decideVendor } from "../../risk-profile-actions";
+import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Perfil de risco" };
@@ -54,6 +54,17 @@ type Scorecard = {
   divergences: { code: string | null; title: string; external: number | null }[];
   previous?: { assessment_id: string; closed_at: string; final_score: number | null; grade: string | null };
   config: { verdicts: Record<string, VerdictCfg>; grades: Record<string, number>; sim_sem_evidencia_score?: number; coverage_min_pct?: number };
+};
+/** Migração 057 (C1.5): linha de decisions_rule_drift(). */
+type Drift = {
+  decision_id: string;
+  decision_rule: string | null;
+  current_rule: string;
+  computed_then: string;
+  computed_now: string | null;
+  verdict_changes: boolean;
+  reviewed_outcome: string | null;
+  reviewed_at: string | null;
 };
 type Decision = {
   id: string;
@@ -126,13 +137,15 @@ export default async function PerfilRiscoPage({
     );
   }
 
-  const [{ data: sc, error: scErr }, { data: decData }] = await Promise.all([
+  const [{ data: sc, error: scErr }, { data: decData }, { data: driftData }] = await Promise.all([
     supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
     supabase
       .from("vendor_decisions")
       .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until")
       .eq("vendor_id", id)
       .order("decided_at", { ascending: false }),
+    // Migração 057 (C1.5): decisões vigentes que a regra atual mudaria (no escopo de quem vê).
+    supabase.rpc("decisions_rule_drift"),
   ]);
   if (scErr || !sc) {
     console.error("[scorecard]", scErr?.message);
@@ -143,6 +156,7 @@ export default async function PerfilRiscoPage({
   const today = new Date().toISOString().slice(0, 10);
   const expired = (d: Decision) => d.status === "vigente" && d.is_exception && !!d.exception_valid_until && d.exception_valid_until < today;
   const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente") && !expired(d));
+  const drift = ((driftData ?? []) as Drift[]).find((r) => active && r.decision_id === active.id);
   const expiredNow = decisions.find((d) => d.assessment_id === chosen.id && expired(d));
   const { data: vcrit } = await supabase.from("vendors").select("is_critical").eq("id", id).maybeSingle();
   // Mandatory controls (migration 031): a high score never hides a failed one. Missing function = older database: nothing shown.
@@ -412,7 +426,44 @@ export default async function PerfilRiscoPage({
           </p>
         )}
         {active ? (
-          <DecisionCard d={active} vLabel={vLabel} />
+          <>
+            <DecisionCard d={active} vLabel={vLabel} />
+            {drift && (
+              <div className={cn("space-y-2 rounded-md border p-3 text-sm", drift.verdict_changes ? "border-warning/40 bg-warning/5" : "border-border")} role="status">
+                <p className="font-medium">
+                  {drift.verdict_changes ? "A regra nova da nota mudaria esta decisão" : "Decisão tomada em outra versão da regra"}
+                </p>
+                <p>
+                  Decidida na regra {drift.decision_rule ?? "anterior"}, com veredito calculado {vLabel(drift.computed_then).split(" (")[0]}. Na regra
+                  atual ({drift.current_rule}), o calculado é {vLabel(drift.computed_now ?? "-").split(" (")[0]}. A foto da decisão não muda; a revisão
+                  fica registrada ao lado dela, na trilha.
+                </p>
+                {drift.reviewed_outcome ? (
+                  <p className="text-muted-foreground">
+                    Revisada em {fmt(drift.reviewed_at)}: {drift.reviewed_outcome === "confirmada" ? "decisão confirmada por escrito" : "fornecedor enviado para reavaliação"}.
+                  </p>
+                ) : canDecide ? (
+                  <form action={reviewDecisionRule.bind(null, id, chosen.id, drift.decision_id)} className="grid gap-2 md:grid-cols-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="outcome" className="text-xs">Resultado da revisão</Label>
+                      <Select id="outcome" name="outcome" required defaultValue="">
+                        <option value="" disabled>Escolha</option>
+                        <option value="confirmada">Confirmar a decisão (com o motivo)</option>
+                        <option value="reavaliar">Reavaliar o fornecedor</option>
+                      </Select>
+                    </div>
+                    <div className="space-y-1 md:col-span-2">
+                      <Label htmlFor="rule-note" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
+                      <Textarea id="rule-note" name="note" required minLength={10} maxLength={2000} rows={2} />
+                      <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="text-muted-foreground">Aguardando a revisão por escrito do analista.</p>
+                )}
+              </div>
+            )}
+          </>
         ) : canDecide && chosen.status === "concluido" ? (
           <form action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
