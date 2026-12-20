@@ -175,6 +175,8 @@ begin
    where id = v_action;
 
   -- 6. vendor decision: score says "vetado"; analyst asks for an exception
+  --    (migração 051: só o analista decide; o admin não aplica a régua de risco)
+  perform pg_temp.act_as('analyst');
   v_dec := public.decide_vendor(c_a, 'condicional_a',
     'Fornecedor já opera a análise de dados de clientes e a troca leva 6 meses. Aprovação condicional com plano de remediação e prazo, enquanto a alternativa é avaliada.');
   perform pg_temp.act_as('committee');

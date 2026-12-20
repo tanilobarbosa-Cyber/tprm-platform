@@ -17,7 +17,7 @@
 
 | Papel | Nome na tela | Para quê |
 |---|---|---|
-| `admin` | Administrador | Configuração técnica: pessoas, áreas, biblioteca, pesos, visitantes. Não decide risco |
+| `admin` | Administrador | Configuração técnica: pessoas, áreas, setor, controles próprios, visitantes. Não muda a régua da nota nem decide risco (migração 051) |
 | `analyst` | Analista de GRC | Opera o TPRM: cadastro, tiering, questionários, revisão, achados, riscos |
 | `risk_owner` | Dono do risco | Gestor de negócio dono do fornecedor; assina o aceite dos riscos dele |
 | `ciso` | CISO | Assina aceites no nível CISO, propõe apetite, decide controles obrigatórios |
@@ -67,13 +67,14 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Encerrar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` + gatilho 041: ativo passa por "Em offboarding" e não pode haver risco aberto ou em tratamento |
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
-| Registrar decisão do fornecedor | ✅ | ✅ | — | — | — | — | — | — | `decide_vendor` |
+| Registrar decisão do fornecedor | — | ✅ | — | — | — | — | — | — | `decide_vendor` (só analista desde a migração 051) |
 | Aprovar decisão do fornecedor | — | — | — | ✅ | ✅ | — | — | — | `approve_vendor_decision` |
 | Propor apetite de risco | — | — | — | ✅ | — | — | — | — | `propose_risk_appetite` |
 | Aprovar apetite de risco | — | — | — | — | ✅ | — | — | — | `decide_risk_appetite` |
 | Propor controle obrigatório | — | ✅ | — | ✅ | — | — | — | — | `propose_mandatory_control` |
 | Decidir ou desativar controle obrigatório | — | — | — | ✅ | ✅ | — | — | — | `decide_mandatory_control` |
-| Biblioteca, setor, SLA, pesos e faixas da nota | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
+| Setor da empresa e controle próprio (que não seja bloqueio nem obrigatório) | ✅ | — | — | — | — | — | — | — | RLS `is_admin()`; `controls_guard` |
+| Pesos, faixas, bloqueios, mínimo de evidência, SLA; peso e "ativo" de controle da biblioteca, de bloqueio ou de obrigatório | — | — | — | — | — | — | — | — | Ninguém pela API desde a migração 051; até a D1 (modelo versionado com aprovação), só por migração revisada em PR |
 | Áreas e pessoas, desligar pessoa | ✅ | — | — | — | — | — | — | — | `set_member_area`, `deactivate_member` |
 | Trocar o gestor de uma área (dá visão da área) | ✅ | — | — | — | — | — | — | — | `set_area_manager` (migração 042), com motivo obrigatório; `UPDATE` direto é recusado e o RLS já era só admin |
 | Convidar e renovar visitante | ✅ | — | — | — | — | — | — | — | `invite_visitor`, `extend_visitor` |
@@ -156,6 +157,8 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 **Arquivo de evidência com o escopo do dono de risco (migração 049, 19/12/2026, achado do PR 102):** a 040 restringiu as tabelas, mas o arquivo no bucket `evidencias` seguia `can_read_evidence()`, que liberava qualquer membro. Um dono de risco de outra área conseguia baixar a evidência de ação ou de questionário de um fornecedor que não vê, se soubesse o caminho (uuid aleatório: baixa probabilidade, mas falha de controle de acesso). Agora o arquivo segue o mesmo escopo da tabela: quem vê todos os fornecedores, quem vê o fornecedor (`can_see_vendor`) ou o dono interno da ação. O contato do fornecedor continua lendo só o próprio fornecedor e só ação visível a ele. Teste: `supabase/tests/049_evidencia_escopo_test.sql` (rodado até a 048, mostra o problema; com a 049, a recusa).
 
 **Funções de leitura com o escopo do dono de risco (migração 050, 20/12/2026, achado U8 da revisão independente):** funções `security definer` leem as tabelas sem passar pelo RLS. Quatro delas só conferiam `is_member()`, então o dono de risco lia pela API a nota, os controles obrigatórios, as lacunas e a cobertura do questionário de um fornecedor fora das áreas dele, se soubesse o id. Agora todas exigem `can_see_vendor()`; fora do escopo, o scorecard responde nulo (como "não encontrado") e as listas vêm vazias. As tabelas `questionnaires` e `questionnaire_items` seguem a mesma regra para questionário de fornecedor; o genérico continua para qualquer membro. **Regra daqui para frente:** função `security definer` que recebe id de fornecedor, avaliação, questionário ou risco confere o escopo (`can_see_*`, `sees_all_vendors`) ou exige equipe/admin; o teste de catálogo `supabase/tests/regressao/r11_c02_catalogo_funcoes.sql` reprova no CI a função nova que esquecer. Teste do caso: `r10_c02_escopo_funcoes.sql`.
+
+**Admin fora da régua de risco (migração 051, 20/12/2026, achados U5 e U13 da revisão independente):** o admin mudava sozinho, pela API, faixas de veredito e de conceito, pesos de domínio, bloqueios, mínimo de evidência e SLA, e desativava ou mudava o peso de controles da biblioteca. Desativar o TP-INC-02 tirava o bloqueio de todo questionário novo (caso K01). Também decidia o veredito do fornecedor. A trilha registrava, mas não impedia: quem administra o sistema não deve definir nem aplicar a régua (segregação de funções, ISO 27001 A.5.3). Agora ninguém muda o modelo pela API; até a D1 trazer o modelo versionado com aprovação, mudança só por migração revisada em PR. Controle próprio segue editável pelo admin, menos peso e "ativo" quando ele é bloqueio ou obrigatório. `decide_vendor` aceita só o analista; a tela de perfil de risco mostra o formulário só para ele e a Biblioteca mostra o SLA só para leitura. Teste: `supabase/tests/regressao/r12_c03_contencao_admin.sql`.
 
 **Gestor com várias áreas (migração 042, decisão de Tanilo em 09/12/2026):** a visão do dono de risco é por área (grupo): vê a área em que está lotado e todas as áreas que gere (`business_areas.manager_id`), com ROPA e triagem de RIPD no mesmo escopo, e preenche triagem de RIPD nessas áreas. Dois gestores da mesma área: os dois ficam lotados nela e os dois veem. A responsabilidade continua única (Accountable, no RACI): um dono do negócio por fornecedor e um dono por risco; visão não muda quem assina aceite. Trocar o gestor muda o acesso na hora; quem continua dono do negócio de um fornecedor continua vendo esse fornecedor. Como o gestor passa a dar acesso, a troca ficou mais controlada: só admin, só pela função `set_area_manager`, com motivo obrigatório, guardado na área (`manager_change_reason`, `manager_changed_at`) e na trilha; desligar o gestor limpa a área com motivo automático. Delegação temporária com prazo fica no ROADMAP. Teste: `supabase/tests/042_gestor_multiarea_test.sql`.
 

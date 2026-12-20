@@ -12,7 +12,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { Label } from "@/components/ui/label";
 import { requireStaff } from "@/lib/vendors/session";
 import { DEPTH, DOMAIN, FRAMEWORK_KIND, REG_FLAG_SHORT, ROLE_LABEL, SECTORS, SOLUTION_TYPES } from "@/lib/vendors/labels";
-import { setOrgSector, setOrgSla } from "./actions";
+import { setOrgSector } from "./actions";
 import { MandatoryControls, type MandatoryGap, type MandatoryRow } from "@/components/library/mandatory-controls";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
@@ -156,30 +156,16 @@ export default async function BibliotecaPage({
             <h2 className="font-semibold">SLA de correção dos achados</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Prazo, em dias, para corrigir um achado de cada severidade. O banco calcula o prazo na criação do achado; mudar o SLA
-              vale para achados novos. Toda mudança fica na trilha de auditoria.
+              vale só para achados novos.
             </p>
             <p className="mt-2 text-sm">
               Crítico {org?.sla_critico ?? 15} · Alto {org?.sla_alto ?? 30} · Moderado {org?.sla_medio ?? 90} · Baixo {org?.sla_baixo ?? 180} dias
             </p>
           </div>
-          {role === "admin" ? (
-            <form action={setOrgSla} className="grid grid-cols-2 gap-2">
-              {([
-                ["sla_critico", "Crítico", org?.sla_critico ?? 15],
-                ["sla_alto", "Alto", org?.sla_alto ?? 30],
-                ["sla_medio", "Moderado", org?.sla_medio ?? 90],
-                ["sla_baixo", "Baixo", org?.sla_baixo ?? 180],
-              ] as const).map(([k, l, v]) => (
-                <div key={k} className="space-y-1">
-                  <Label htmlFor={k} className="text-xs">{l} (dias)</Label>
-                  <Input id={k} name={k} type="number" min={1} max={365} required defaultValue={v} />
-                </div>
-              ))}
-              <Button type="submit" variant="outline" className="col-span-2">Salvar SLA</Button>
-            </form>
-          ) : (
-            <p className="self-center text-xs text-muted-foreground">Só o administrador muda o SLA.</p>
-          )}
+          <p className="self-center text-xs text-muted-foreground">
+            O SLA faz parte do modelo de avaliação: muda só pela versão aprovada do modelo (etapa 2 do ROADMAP), não por um
+            perfil sozinho.
+          </p>
         </Card>
 
         <MandatoryControls

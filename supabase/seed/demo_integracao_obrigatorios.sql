@@ -165,6 +165,8 @@ begin
   end loop;
 
   -- approving now is refused by the mandatory-control gate (shown on purpose)
+  -- migração 051: só o analista decide o fornecedor
+  perform pg_temp.act_as('analyst');
   begin
     perform public.decide_vendor(c_eta, 'aprovado', 'Tentativa de aprovar sem tratar o controle obrigatório de SSO.');
     raise exception 'ERRO NA CARGA: a trava de controle obrigatório deveria ter recusado.';
@@ -173,6 +175,7 @@ begin
     if v_msg not like 'Controle obrigatório não atendido%' then raise; end if;
     raise notice 'Trava funcionando: %', v_msg;
   end;
+  perform pg_temp.act_as('admin');
 
   -- open the risk and accept it through the existing approval levels
   select item_position into v_pos from public.mandatory_status(c_eta) where code = 'EMP-IAM-01';
@@ -203,7 +206,7 @@ begin
     values (v_acc, v_level, 'aprovado', 'Aceite do controle obrigatório de SSO por 3 meses, com os controles compensatórios descritos.');
   end loop;
 
-  perform pg_temp.act_as('admin');
+  perform pg_temp.act_as('analyst');  -- 051
   select s ->> 'computed_verdict' into v_verdict from public.vendor_scorecard(c_eta) s;
   v_dec := public.decide_vendor(c_eta, coalesce(v_verdict, 'aprovado'),
     'Aprovado com o controle obrigatório de SSO aceito formalmente pela alçada, por 3 meses.');
