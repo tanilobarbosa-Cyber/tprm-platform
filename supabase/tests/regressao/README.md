@@ -1,0 +1,26 @@
+# Testes de regressão (etapa 1b)
+
+Rodam sozinhos no GitHub Actions (`.github/workflows/testes.yml`) em todo PR, num Postgres 16 descartável com o shim de `supabase/tests/ci/shim.sql`. Só dados sintéticos.
+
+- Cada arquivo roda numa cópia limpa do banco, com todas as migrações, a biblioteca e os usuários de `supabase/tests/ci/fixture.sql` (admin, analista, analista 2, CISO, comitê, dono de risco e dono sem área, todos com MFA simulado).
+- `select t_ok(condição, 'mensagem')` é a afirmação. `t_err('comando')` diz se o comando foi recusado.
+- Primeira linha `-- pendente: <fatia>` = achado ainda aberto: o teste **precisa** falhar numa afirmação. Se passar, o CI falha para lembrar de tirar a marca. O PR que corrige tira a marca: é o "antes e depois".
+
+Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
+
+| Arquivo | Fatia | Casos |
+|---|---|---|
+| `r00_fluxo_correto.sql` | sempre | S00, S11, D02, D04, D07, A01, A02 |
+| `r10_c02_escopo_funcoes.sql` | C0.2 | P01, P02, P03 |
+| `r11_c02_catalogo_funcoes.sql` | C0.2 | catálogo de funções |
+| `r12_c03_contencao_admin.sql` | C0.3 | D06, K01, D03 |
+| `r20_c11_piso_tiering.sql` | C1.1 | T01, T01b |
+| `r21_c12_regra_unica_bloqueio.sql` | C1.2 | S12, S13, S14, S15, D01 |
+| `r22_c13_questionario_tier.sql` | C1.3 | S03, S07, S08 |
+| `r23_c14_formula_nota.sql` | C1.4 | S17 |
+| `r30_c21_residual.sql` | C2.1 | R02 |
+| `r31_c22_ciclo_decisao.sql` | C2.2 | T02, T03, T04, D05 |
+| `r32_c23_achados.sql` | C2.3 | S10 |
+| `r40_u16_flags_sessao.sql` | antes da etapa 5 | G02 |
+
+Os casos vêm da revisão independente de 19/12/2026 (pasta `casos-de-teste/` nos arquivos do projeto), convertidos de "imprime" para "afirma". Os testes manuais antigos (`supabase/tests/0xx_*.sql`) continuam valendo como documentação de cada migração.

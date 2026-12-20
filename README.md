@@ -236,7 +236,7 @@ npm install
 npm run dev
 ```
 
-Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no SQL Editor (regras do banco).
+Testes: `npm test` (regras em JavaScript) e `bash supabase/tests/ci/run.sh` (regras do banco: aplica todas as migrações num Postgres 16 descartável e roda os testes de regressão de `supabase/tests/regressao`). Os dois rodam sozinhos no GitHub Actions em todo PR. Os arquivos `supabase/tests/0xx_*.sql` são os testes manuais de cada migração.
 
 ## Documentação
 
@@ -247,7 +247,7 @@ Testes: `npm test` (regras em JavaScript) e os arquivos de `supabase/tests` no S
 - [`docs/lgpd-bases-legais.md`](docs/lgpd-bases-legais.md): bases legais do ROPA (arts. 7º e 11), o que o banco barra e casos revisados (plano de saúde, folha, biometria, crianças).
 - [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md): o que a trilha de auditoria guarda, quem lê, dados pessoais copiados e o que falta (retenção e minimização).
 - [`docs/publicacao-segura.md`](docs/publicacao-segura.md): checklist antes de cada commit, PR, print, vídeo ou post no LinkedIn (dados sintéticos, segredos, URLs de homologação, empregador).
-- [`docs/propostas/`](docs/propostas/): análises e propostas antes de implementar, como o [NIST Privacy Framework 1.1 como espinha do módulo de Privacidade](docs/propostas/modulo-privacidade-nist-pf11.md) e os [indicadores de Privacidade, TPRM e Riscos](docs/propostas/indicadores-privacidade.md), com o [redesenho da tela](docs/propostas/indicadores-redesenho.md), e a [decisão de fornecedor explicável](docs/propostas/decisao-explicavel-fornecedor.md) (LGPD art. 20, com a decisão de produto de não abrir contestação).
+- [`docs/propostas/`](docs/propostas/): análises e propostas antes de implementar, como o [NIST Privacy Framework 1.1 como espinha do módulo de Privacidade](docs/propostas/modulo-privacidade-nist-pf11.md) e os [indicadores de Privacidade, TPRM e Riscos](docs/propostas/indicadores-privacidade.md), com o [redesenho da tela](docs/propostas/indicadores-redesenho.md), e a [decisão de fornecedor explicável](docs/propostas/decisao-explicavel-fornecedor.md) (LGPD art. 20, com a decisão de produto de não abrir contestação). O [plano de correção da lógica de decisão](docs/propostas/correcao-logica-decisao.md) (etapa 1b) junta os achados de duas revisões, uma delas independente.
 
 ## Status
 
