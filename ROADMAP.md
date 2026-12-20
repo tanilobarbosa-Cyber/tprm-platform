@@ -370,8 +370,8 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
    - 1.1 `can_read_evidence()` passa a usar `can_see_vendor()`: dono de risco de outra área não lê evidência pelo caminho do arquivo. Aceite: teste SQL com a recusa por papel e área. **Feita na migração 049 e homologada em 19/12/2026** ([evidência](docs/homologacao/2026-12-19-049-evidencia-escopo.md)).
 1b. **Correção da lógica de decisão** (aprovada por Tanilo em 20/12/2026, antes da D1: versionar um modelo com falha só congelaria a falha). 21 achados de duas revisões, 11 PRs, cada um com teste que falha antes e passa depois. Plano completo em [`docs/propostas/correcao-logica-decisao.md`](docs/propostas/correcao-logica-decisao.md); testes em [`supabase/tests/regressao/`](supabase/tests/regressao/README.md).
    - **Fase 0, contenção e testes**
-     - C0.1 Testes automáticos no GitHub (Node e SQL), com os casos da revisão independente como afirmações. **Em andamento.**
-     - C0.2 Escopo por área nas funções `security definer` (`vendor_scorecard`, `mandatory_status`, `mandatory_gaps`, `questionnaire_coverage`) e teste de catálogo.
+     - C0.1 Testes automáticos no GitHub (Node e SQL), com os casos da revisão independente como afirmações. **Feita no PR 112 (20/12/2026).**
+     - C0.2 Escopo por área nas funções `security definer` (`vendor_scorecard`, `mandatory_status`, `mandatory_gaps`, `questionnaire_coverage`), nas políticas de `questionnaires` e `questionnaire_items`, e teste de catálogo. **Migração 050, em PR.**
      - C0.3 Contenção do admin: sem `UPDATE` nas tabelas do modelo nem no peso e no "ativo" dos controles; admin fora de `decide_vendor`.
    - **Fase 1, nota e bloqueios** (cada fatia sobe a versão da regra, I3-v2.1, v2.2…)
      - C1.1 Piso de tiering: dado sensível em volume médio ou alto, ou acesso lógico, é Tier 1; avaliação de tier inferior fica "desatualizada".
