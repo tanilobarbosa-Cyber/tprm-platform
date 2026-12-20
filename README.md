@@ -66,7 +66,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 
 - **Uma pergunta, vários frameworks:** o questionário junta controles sem repetir pergunta (ex.: ISO 27001 + CMN 4.893 + LGPD em tier 2 SaaS = 32 perguntas no lugar de 77). O questionário salvo fica congelado, mesmo se a biblioteca mudar.
 - **Profundidade por tier e por setor:** o setor da empresa (financeiro, pagamentos, energia, saúde, seguros, telecom) e as marcações do fornecedor (cartão, OT/SCADA, saúde, nuvem relevante) puxam as normas certas.
-- **Portal do fornecedor:** link mágico com token de 244 bits guardado só como hash SHA-256, ou login por código enviado ao e-mail. O fornecedor não acessa tabelas, só funções que filtram pela própria empresa.
+- **Portal do fornecedor:** login por código enviado ao e-mail. O link do convite (token de 244 bits guardado só como hash SHA-256) não dá acesso sozinho: leva a esse login (migração 055), então toda resposta fica na trilha com a pessoa. O fornecedor não acessa tabelas, só funções que filtram pela própria empresa.
 - **Regras no banco:** Sim/Parcial exigem evidência, N/A exige justificativa técnica e não vale em controle de bloqueio ou obrigatório (migração 053), concluir exige parecer do analista (inclusive sobre o N/A), prazo mínimo de 3 dias, prorrogar e cancelar exigem justificativa.
 - **Nota externa:** análise de fora para dentro (e-mail, TLS, cabeçalhos, superfície, DNSSEC), com rodada semanal automática, comparada com o que o fornecedor declarou.
 - **Controles obrigatórios da empresa** (migrações 031 a 033): a empresa marca controles da biblioteca como obrigatórios (ex.: SSO com o IdP corporativo, MFA, segregação de perfis, dados no Brasil), por tipo de solução, tier, dado pessoal e integração. Eles vão para o topo do questionário. Efeito **eliminatório** (não aprova) ou **exige aceite** (só aprova com aceite de risco pela alçada). Quem propõe não aprova; a lista pode ser vazia, como decisão registrada. Mudança na lista vira lacuna para quem já foi aprovado, nunca reprovação automática.
@@ -108,7 +108,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 ```mermaid
 flowchart LR
   U[Usuário interno<br/>senha + MFA TOTP] --> V[Next.js na Vercel<br/>App Router, rotas de servidor]
-  F[Fornecedor<br/>link mágico ou código por e-mail] --> V
+  F[Fornecedor<br/>convite + código por e-mail] --> V
   V -->|chave publicável + JWT do usuário| S[(Supabase Postgres<br/>RLS, triggers, funções)]
   V --> ST[Supabase Storage<br/>bucket privado de evidências]
   V -.->|planejado| G[API do Gemini<br/>nível gratuito, planejado]

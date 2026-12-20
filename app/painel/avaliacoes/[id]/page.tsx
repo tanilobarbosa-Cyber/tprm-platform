@@ -83,7 +83,7 @@ export default async function AvaliacaoPage({
   const link = (await cookies()).get("portal_link")?.value;
   const counts = Object.fromEntries(Object.keys(ANSWER_LABEL).map((k) => [k, answers.filter((x) => x.answer === k).length]));
   const invite = link
-    ? `Olá, ${contact?.contact_name ?? ""}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink direto (pessoal, não compartilhe; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
+    ? `Olá, ${contact?.contact_name ?? ""}.\n\nPedimos que responda o questionário de segurança "${q?.name}" até ${fmt(a.due_date)}.\n\nLink do convite (pessoal; pede login com um código enviado para este e-mail; expira no prazo): ${link}\n\nRespostas "Sim" ou "Parcial" pedem a evidência; "N/A" pede uma justificativa técnica.\n\nDúvidas: responda este e-mail.`
     : "";
 
   return (
@@ -123,10 +123,11 @@ export default async function AvaliacaoPage({
                 O contato desta avaliação ({contact?.contact_email}) não tem acesso ao portal e não recebeu aviso. Cadastre-o como contato ou envie o link abaixo.
               </p>
             )}
-            <h3 className="pt-2 text-sm font-medium">Link direto (alternativa, aparece só agora)</h3>
+            <h3 className="pt-2 text-sm font-medium">Link do convite (aparece só agora)</h3>
             <p className="text-sm text-muted-foreground">
-              Para quem não usa o portal. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar). E-mails só saem
-              para os contatos do portal; endereços de demonstração (example.com) nunca recebem.
+              O link não dá acesso sozinho: leva ao login do portal com código no e-mail (migração 055), então só um contato
+              cadastrado do fornecedor responde. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar).
+              E-mails só saem para os contatos do portal; endereços de demonstração (example.com) nunca recebem.
             </p>
             <Input readOnly value={link} aria-label="Link do fornecedor" className="font-mono text-xs" />
             <Label htmlFor="invite" className="text-xs">Modelo de convite</Label>

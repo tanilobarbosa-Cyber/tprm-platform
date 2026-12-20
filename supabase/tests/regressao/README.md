@@ -14,6 +14,7 @@ Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
 | `r10_c02_escopo_funcoes.sql` | C0.2 (feita, migração 050) | P01 a P07 (negativos e positivos) |
 | `r11_c02_catalogo_funcoes.sql` | C0.2 (feita, migração 050) | catálogo de funções |
 | `r12_c03_contencao_admin.sql` | C0.3 (feita, migração 051) | D06, K01, D03 |
+| `r14_s1_convite_login.sql` | S1 (feita, migração 055) | anônimo sem abrir/responder/enviar; convite mínimo; contato logado responde e fica na trilha |
 | `r20_c11_piso_tiering.sql` | C1.1 (feita, migração 052) | T01 a T01f, T05 (desatualizada) |
 | `r21_c12_regra_unica_bloqueio.sql` | C1.2 (feita, migração 053) | S12, S13, S14, D01, N/A com parecer, confiança, portal sem N/A em bloqueio |
 | `r22_c13_questionario_tier.sql` | C1.3 (feita, migração 054) | S03, S03b (não avaliado), S07, S07b (genérico), S08 |
