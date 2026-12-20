@@ -364,17 +364,32 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 
 `I0 → I1 → I2 → I2a → I3 (scorecard) → I4 (indicadores)` é o caminho mínimo para ter um produto apresentável. `I2b`, `I5` e `I6` podem começar depois de `I2`. `I7`, `I8` e `I9` completam o ciclo de vida. `I10` e `I11` fecham a versão 1.0 pública.
 
-**Próximas etapas (ordem aprovada por Tanilo em 16/12/2026 e revista em 19/12/2026: a promoção para a demo passa a ser a última, para levar o ciclo inteiro, Privacidade inclusive), uma fatia por PR:**
+**Próximas etapas (ordem aprovada por Tanilo em 16/12/2026, revista em 19/12/2026 com a promoção para a demo por último, e em 20/12/2026 com a etapa 1b de correção antes da D1), uma fatia por PR:**
 
 1. **Segurança das evidências**
    - 1.1 `can_read_evidence()` passa a usar `can_see_vendor()`: dono de risco de outra área não lê evidência pelo caminho do arquivo. Aceite: teste SQL com a recusa por papel e área. **Feita na migração 049 e homologada em 19/12/2026** ([evidência](docs/homologacao/2026-12-19-049-evidencia-escopo.md)).
+1b. **Correção da lógica de decisão** (aprovada por Tanilo em 20/12/2026, antes da D1: versionar um modelo com falha só congelaria a falha). 21 achados de duas revisões, 11 PRs, cada um com teste que falha antes e passa depois. Plano completo em [`docs/propostas/correcao-logica-decisao.md`](docs/propostas/correcao-logica-decisao.md); testes em [`supabase/tests/regressao/`](supabase/tests/regressao/README.md).
+   - **Fase 0, contenção e testes**
+     - C0.1 Testes automáticos no GitHub (Node e SQL), com os casos da revisão independente como afirmações. **Em andamento.**
+     - C0.2 Escopo por área nas funções `security definer` (`vendor_scorecard`, `mandatory_status`, `mandatory_gaps`, `questionnaire_coverage`) e teste de catálogo.
+     - C0.3 Contenção do admin: sem `UPDATE` nas tabelas do modelo nem no peso e no "ativo" dos controles; admin fora de `decide_vendor`.
+   - **Fase 1, nota e bloqueios** (cada fatia sobe a versão da regra, I3-v2.1, v2.2…)
+     - C1.1 Piso de tiering: dado sensível em volume médio ou alto, ou acesso lógico, é Tier 1; avaliação de tier inferior fica "desatualizada".
+     - C1.2 Regra única de falha de controle (`control_fails`) para bloqueio, obrigatório e achado: Não, Parcial, insuficiente, contradiz ou N/A recusado. Bloqueio e obrigatório aplicáveis não aceitam N/A (exceção só pela alçada de CISO ou comitê). Parecer obrigatório em bloqueio e obrigatório em qualquer tier, e em todo Sim/Parcial no Tier 1 e 2. Confiança baixa limita o veredito a condicional B.
+     - C1.3 Questionário amarrado ao tier do fornecedor (trava em `assessments_guard`); bloqueios aplicáveis sempre incluídos; bloqueio ausente = "não avaliado".
+     - C1.4 Fórmula: desconto para Sim sem evidência (era a 2.6), piso por domínio crítico (Tier 1 abaixo de 25 veta; 25 a 50, condicional A), cobertura mínima, estado "inconclusivo" e comparação sem arredondar.
+     - C1.5 Transição: versão da regra gravada na avaliação ao concluir e em cada decisão; relatório das decisões vigentes que mudariam pela regra nova, cada uma reavaliada ou confirmada por escrito.
+   - **Fase 2, processo e alçadas**
+     - C2.1 Residual, inerente, categoria e resposta do risco só por `review_risk`; queda de dois níveis ou mais pede segunda pessoa.
+     - C2.2 Ciclo da decisão: "ativo" exige decisão vigente; decisão vence na reavaliação; desmarcar crítico e adiar reavaliação com alçada; exceção volta ao comitê quando o fornecedor vira crítico.
+     - C2.3 Achados para N/A recusado, insuficiente e contradiz; bloqueio sempre crítico; rebaixar ou descartar achado de bloqueio pede segunda pessoa.
 2. **Decisão explicável (D1)**, detalhes na seção 6 da [proposta](docs/propostas/decisao-explicavel-fornecedor.md)
-   - 2.1 Tela Configurações › Modelo do scorecard, só leitura. **Feita em 19/12/2026 (`/painel/modelo-scorecard`, sem migração), aguardando homologação.**
-   - 2.2 Versão (M-2026-01) e hash gravados em cada decisão, com a foto completa.
+   - 2.1 Tela Configurações › Modelo do scorecard, só leitura. **Feita em 19/12/2026 (`/painel/modelo-scorecard`, sem migração).** A tela homologou em 19/12; o redesenho com o nome "Metodologia de avaliação" (2.1b) volta depois da Fase 1 da 1b, já com as regras novas.
+   - 2.2 Versão (M-2026-01) e hash gravados em cada decisão, com a foto completa (inclui bloqueios e mínimo de evidência).
    - 2.3 Ficha da decisão lida da foto, com quem decidiu e aprovou.
-   - 2.4 Proposta (CISO) e aprovação (comitê) de nova versão; na demo, M-2026-02 com Vulnerabilidades 10 e Privacidade 14.
+   - 2.4 Proposta (CISO) e aprovação (comitê) de nova versão; na demo, M-2026-02 com Vulnerabilidades 10 e Privacidade 14, régua única de conceito e veredito e faixas por tier.
    - 2.5 Trava no banco contra mudança direta nas tabelas do modelo.
-   - 2.6 Desconto para "Sim" sem evidência.
+   - 2.6 Desconto para "Sim" sem evidência: passou para a C1.4 da etapa 1b.
    - 2.7 Indicador "Modelo do scorecard sem revisão há mais de 12 meses".
 3. **PRIV-01 fase 2**
    - 3.1 Campos `lia_ref` (teste de balanceamento) e `consent_evidence` (coleta e revogação) na operação do ROPA, sem dado de titular. Aceite: campos na tela da operação e na trilha.
@@ -383,7 +398,7 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
    - 4.1 Cadastro do perfil dentro da versão do modelo, pelo mesmo fluxo de aprovação.
    - 4.2 Cálculo pelo perfil do tipo de solução; a ficha mostra qual perfil valeu.
 5. **Promoção única para a demo** (última etapa do ciclo)
-   - 5.1 Rodar na homologação as migrações das etapas 1 a 4 e conferir o checklist de promoção.
+   - 5.1 Rodar na homologação as migrações das etapas 1 a 4 e conferir o checklist de promoção. Antes: U16 (travas por flag de sessão) e U19 (visão de auditor) da etapa 1b.
    - 5.2 PR de promoção `main` → `release` listando o que rodou em cada banco; demo conferida com o papel visitante.
 
 ## Riscos do roadmap
