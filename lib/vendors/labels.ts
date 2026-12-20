@@ -360,6 +360,12 @@ export const VERDICT_CLASS: Record<string, string> = {
   condicional_b: "bg-warning/15 text-warning",
   condicional_a: "bg-warning/15 text-warning",
   vetado: "bg-destructive/10 text-destructive",
+  inconclusivo: "bg-muted text-foreground",
+};
+
+/** Vereditos calculados que não são faixa de nota (migração 056): não estão em score_verdicts. */
+export const VERDICT_EXTRA_LABEL: Record<string, string> = {
+  inconclusivo: "Inconclusivo (faltam respostas que pontuam)",
 };
 
 export const DECISION_STATUS: Record<string, string> = {

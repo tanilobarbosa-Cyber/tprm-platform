@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../LogoutButton";
 import { approveDecision, decideVendor } from "../../risk-profile-actions";
@@ -36,11 +36,16 @@ type Scorecard = {
   grade: string | null;
   computed_verdict: string;
   blockers: { code: string; title: string; reason: string }[];
+  /** Migração 056 (C1.4): nota exata (sem arredondar), piso por domínio crítico, cobertura e inconclusivo. */
+  final_score_exact?: number | null;
+  domain_floors?: { domain: string; score: number; effect: "veta" | "limita_condicional_a"; reason: string }[];
+  scoring_coverage?: { pct: number; min_pct: number; scored_weight: number; total_weight: number };
+  inconclusive_reasons?: string[];
   /** Migração 052: tier do questionário x tier atual do fornecedor. */
   tiering?: { assessment_tier: number | null; vendor_tier: number | null; outdated: boolean; rule: string };
   evidence: { with_evidence: number; comprova: number; so_declara: number; insuficiente: number; contradiz: number; nao_revisada: number; pct: number | null; min_pct: number };
   confidence: "alta" | "baixa" | null;
-  domains: { domain: string; dimension: string; weight: number; score: number | null; scored: number; total: number }[];
+  domains: { domain: string; dimension: string; weight: number; score: number | null; scored: number; total: number; critical?: boolean }[];
   gaps: { position: number; code: string; title: string; domain: string; weight: number; answer: string; review: string | null; score: number }[];
   coverage: { code: string; name: string; total: number; covered: number; met: number }[];
   findings: { open: number; critico: number; alto: number; medio: number; baixo: number };
@@ -48,7 +53,7 @@ type Scorecard = {
   external: { domain: string; scanned_at: string; score: number | null; grade: string | null; findings: number } | null;
   divergences: { code: string | null; title: string; external: number | null }[];
   previous?: { assessment_id: string; closed_at: string; final_score: number | null; grade: string | null };
-  config: { verdicts: Record<string, VerdictCfg>; grades: Record<string, number> };
+  config: { verdicts: Record<string, VerdictCfg>; grades: Record<string, number>; sim_sem_evidencia_score?: number; coverage_min_pct?: number };
 };
 type Decision = {
   id: string;
@@ -149,7 +154,8 @@ export default async function PerfilRiscoPage({
   const mandatoryAccept = mandatoryOpen.filter((m) => m.effect !== "eliminatorio");
   const maxValid = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
   const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
-  const vLabel = (k: string) => s.config.verdicts[k]?.label ?? k;
+  const vLabel = (k: string) => s.config.verdicts[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k;
+  const inconclusive = s.computed_verdict === "inconclusivo";
   const trend = s.previous?.final_score != null && s.final_score != null ? s.final_score - s.previous.final_score : null;
   const lowConfidence = s.confidence === "baixa" && (s.grade === "A" || s.grade === "B");
 
@@ -242,7 +248,7 @@ export default async function PerfilRiscoPage({
                   <span className="font-medium">
                     {DOMAIN[d.domain] ?? d.domain}{" "}
                     <span className="text-xs font-normal text-muted-foreground">
-                      peso {d.weight} · {d.dimension === "privacidade" ? "privacidade" : "segurança"} · {d.scored}/{d.total} com nota
+                      {d.critical && "crítico · "}peso {d.weight} · {d.dimension === "privacidade" ? "privacidade" : "segurança"} · {d.scored}/{d.total} com nota
                     </span>
                   </span>
                   <span className="tabular-nums">{d.score ?? "N/A"}</span>
@@ -291,6 +297,28 @@ export default async function PerfilRiscoPage({
               <Link href={`/painel/avaliacoes/${chosen.id}#obrigatorios`} className="mt-1 inline-block text-xs text-primary hover:underline">Ver na avaliação</Link>
             </div>
           )}
+          {inconclusive && (s.inconclusive_reasons?.length ?? 0) > 0 && (
+            <div className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm" role="status">
+              <p className="font-medium text-warning">Inconclusivo: não há base para a nota</p>
+              <ul className="mt-1 list-disc pl-5">
+                {s.inconclusive_reasons!.map((r) => <li key={r}>{r}</li>)}
+              </ul>
+              <p className="mt-1 text-xs text-muted-foreground">Devolva ao fornecedor para completar as respostas. Até lá, só cabe o veredito vetado.</p>
+            </div>
+          )}
+          {(s.domain_floors?.length ?? 0) > 0 && (
+            <div className={cn("rounded-md border p-3 text-sm", s.domain_floors!.some((f) => f.effect === "veta") ? "border-destructive/40 bg-destructive/5" : "border-warning/40 bg-warning/5")}>
+              <p className={cn("font-medium", s.domain_floors!.some((f) => f.effect === "veta") ? "text-destructive" : "text-warning")}>Piso por domínio crítico: a média não compensa</p>
+              <ul className="mt-1 list-disc pl-5">
+                {s.domain_floors!.map((f) => (
+                  <li key={f.domain}>
+                    {DOMAIN[f.domain] ?? f.domain}: nota {f.score}.{" "}
+                    <span className="text-muted-foreground">{f.effect === "veta" ? "Tier 1 abaixo de 25: veta." : "Abaixo de 50: no máximo condicional A (plano obrigatório)."}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {s.blockers.length > 0 && (
             <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
               <p className="font-medium text-destructive">Regra de bloqueio: força o veto</p>
@@ -302,6 +330,18 @@ export default async function PerfilRiscoPage({
             </div>
           )}
           <dl className="grid grid-cols-2 gap-2 text-sm">
+            {s.final_score_exact != null && (
+              <>
+                <dt className="text-muted-foreground">Nota exata</dt>
+                <dd className="tabular-nums">{s.final_score_exact.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} <span className="text-xs text-muted-foreground">(compara sem arredondar)</span></dd>
+              </>
+            )}
+            {s.scoring_coverage && (
+              <>
+                <dt className="text-muted-foreground">Cobertura pontuável</dt>
+                <dd className={cn("tabular-nums", s.scoring_coverage.pct < s.scoring_coverage.min_pct && "text-warning")}>{s.scoring_coverage.pct}% <span className="text-xs text-muted-foreground">(mínimo {s.scoring_coverage.min_pct}%)</span></dd>
+              </>
+            )}
             <dt className="text-muted-foreground">Tier (inerente)</dt>
             <dd>{s.tier ? `Tier ${s.tier}` : "–"}{s.is_critical && " · fornecedor crítico"}</dd>
             <dt className="text-muted-foreground">Maior risco residual</dt>
@@ -377,7 +417,7 @@ export default async function PerfilRiscoPage({
           <form action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="verdict" className="text-xs">Veredito</Label>
-              <Select id="verdict" name="verdict" defaultValue={s.computed_verdict} required>
+              <Select id="verdict" name="verdict" defaultValue={inconclusive ? "vetado" : s.computed_verdict} required>
                 {verdicts.map(([k, v]) => (
                   <option key={k} value={k}>{v.label}{k === s.computed_verdict ? " (calculado)" : ""}</option>
                 ))}

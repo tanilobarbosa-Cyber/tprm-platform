@@ -137,6 +137,7 @@ export function friendlyDbError(message: string | undefined): string {
     "Peso e ativo",
     "Somente o analista decide",
     "Avaliação desatualizada",
+    "Avaliação inconclusiva", // 056 (C1.4)
     "N/A recebe parecer",
     "Faltam ",
     "O fornecedor é Tier",
