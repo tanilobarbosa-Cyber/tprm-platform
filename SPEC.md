@@ -97,7 +97,7 @@ Todas as tabelas com `id uuid`, `created_at`, `created_by`, `updated_at`. RLS at
 
 **Tier:** 0–4 → Tier 3 (baixo) · 5–9 → Tier 2 (médio) · 10–14 → Tier 1 (alto).
 **Piso de Tier 1 (migração 052, regra TIER-v2):** dado pessoal sensível ou de crianças em volume médio ou alto, ou nível de acesso efetivo lógico (marcado pelo analista ou vindo de integração com conector, VPN, agente, add-on ou banco de dados), é Tier 1 qualquer que seja a soma; a soma continua gravada. Avaliação feita com questionário de tier menos exigente que o tier atual fica **desatualizada**: o perfil de risco avisa e a decisão só aceita vetado até a reavaliação.
-Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo.
+Reavaliação: Tier 1 a cada 12 meses · Tier 2 a cada 24 · Tier 3 a cada 36. Questionário: Tier 3 responde só domínios essenciais; Tier 1 responde tudo. **Amarrado ao tier do fornecedor (migração 054):** questionário de tier menos exigente que o do fornecedor é recusado na montagem e ao criar a avaliação (com ou sem fornecedor no questionário); **bloqueio aplicável entra sempre**, mesmo fora dos frameworks escolhidos; bloqueio ausente de questionário antigo aparece como "não avaliado" e veta.
 
 ### 5.1a Pergunta de integração (implementado na `main`, migração 030; demo após ok)
 
@@ -416,6 +416,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.65 | 2026-12-20 | Fatia C1.3 (achado U2, **migração 054**, regra I3-v2.3): questionário amarrado ao tier do fornecedor (`create_questionnaire` e `assessments_guard`), bloqueios aplicáveis sempre incluídos, obrigatórios pelo tier do fornecedor, bloqueio ausente = não avaliado. Teste `r22` deixa de ser pendente. Migração 053 homologada |
 | 1.64 | 2026-12-20 | Fatia C1.2 (achados U1 e U3, **migração 053**, regra I3-v2.2): `control_fails` única para bloqueio e obrigatório; parecer de N/A (aceito/recusado); bloqueio e obrigatório sem N/A (gatilho e portal); parecer obrigatório para concluir; confiança baixa limita a condicional B; `mandatory_status` pela mesma regra. Teste `r21` deixa de ser pendente; caso S15 (quase tudo N/A) passa para a C1.4 |
 | 1.63 | 2026-12-20 | Fatia C1.1 (achado U15, **migração 052**, regra I3-v2.1): piso de Tier 1 (seção 5.1), avaliação desatualizada quando o tier sobe (aviso no perfil de risco, decisão só vetado), versão da regra em `scorecard_rule_version()` e no bloco `tiering` do scorecard; tier dos cadastrados recalculado. Teste `r20` deixa de ser pendente |
 | 1.62 | 2026-12-20 | Fatia C0.3 (achados U5 e U13, **migração 051**): ninguém muda pela API pesos, faixas, bloqueios, mínimo de evidência nem SLA; peso e "ativo" de controle da biblioteca, de bloqueio ou de obrigatório também não mudam (`controls_guard`). `decide_vendor` só para o analista. Biblioteca mostra o SLA só para leitura; perfil de risco mostra a decisão só ao analista. Carga da demo decide como analista (`analista@example.com` em `demo_roles.sql`). Teste `r12` deixa de ser pendente |
