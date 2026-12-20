@@ -50,6 +50,23 @@ export async function decideVendor(vendorId: string, assessmentId: string, fd: F
   go(back, "ok", d?.status === "pendente" ? "decisao_pendente" : "decisao_vigente");
 }
 
+/** C1.5 (migração 057): o analista revisa por escrito uma decisão vigente afetada pela regra nova da nota. */
+export async function reviewDecisionRule(vendorId: string, assessmentId: string, decisionId: string, fd: FormData) {
+  if (!UUID.test(vendorId) || !UUID.test(assessmentId) || !UUID.test(decisionId)) redirect("/painel/fornecedores");
+  const back = `/painel/fornecedores/${vendorId}/perfil-risco?avaliacao=${assessmentId}`;
+  const outcome = text(fd, "outcome", 20);
+  if (outcome !== "confirmada" && outcome !== "reavaliar") go(back, "erro", "Escolha se a decisão fica confirmada ou vai para reavaliação.");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("review_decision_rule", {
+    p_decision: decisionId,
+    p_outcome: outcome,
+    p_note: text(fd, "note", 2000),
+  });
+  if (error) go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  go(back, "ok", outcome === "confirmada" ? "regra_confirmada" : "regra_reavaliar");
+}
+
 /** Second person (CISO or committee; committee only for a critical vendor) approves or refuses an exception, with validity. */
 export async function approveDecision(vendorId: string, assessmentId: string, decisionId: string, approve: boolean, fd: FormData) {
   if (!UUID.test(vendorId) || !UUID.test(assessmentId) || !UUID.test(decisionId)) redirect("/painel/fornecedores");

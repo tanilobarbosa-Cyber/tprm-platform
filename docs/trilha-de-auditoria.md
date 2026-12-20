@@ -13,7 +13,7 @@ A coluna `audit_log.ip_hash` existe desde a 001, mas **nenhuma rotina a preenche
 
 ## 2. Tabelas auditadas (33 depois da migração 046; 29 conferidas no banco em 09/12/2026)
 
-`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `processing_activities` (036), `processing_activity_vendors` (036), `profiles`, `ripd_screenings` (037), `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `risk_closure_files` (046, só INSERT; arquivo imutável), `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
+`acceptance_approvals`, `answer_evidence_files`, `assessments`, `business_areas`, `control_mappings`, `controls`, `decision_rule_reviews` (057, só INSERT pela função), `evidence_files`, `external_scans`, `finding_risks`, `findings`, `mandatory_controls`, `org_settings`, `processing_activities` (036), `processing_activity_vendors` (036), `profiles`, `ripd_screenings` (037), `questionnaires`, `risk_acceptance_letters`, `risk_acceptances`, `risk_appetite`, `risk_closure_files` (046, só INSERT; arquivo imutável), `score_blockers`, `score_domains`, `score_grades`, `score_verdicts`, `signup_allowlist`, `vendor_action_links`, `vendor_contacts`, `vendor_decisions`, `vendor_requests`, `vendor_risks`, `vendors`, `visitor_invites`.
 
 Consulta usada (rode no SQL Editor para conferir de novo):
 
