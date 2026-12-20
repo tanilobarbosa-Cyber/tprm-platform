@@ -26,11 +26,16 @@ select t_fill(:'b4','sim'); select t_review(:'b4','comprova','{"TP-INC-02":"insu
 select t_ok((select verdict from t_sc(:'b4')) <> 'aprovado', 'S14: bloqueio com evidência insuficiente ou só declarada não pode aprovar');
 select t_ok((select verdict from t_sc(:'b4')) = 'vetado', 'S14: evidência insuficiente em bloqueio veta');
 
--- Confiança baixa limita a condicional B: tudo Sim, mas só declarado.
+-- Confiança baixa limita a condicional B: tudo Sim e ainda sem parecer (nota 100, nada comprovado).
+-- (Até a C1.4 o caso era "tudo só declarado"; com o desconto da 056 esse cenário já cai pela nota.)
 select t_mk('Vend T1 Ltda',1,array['ISO27001','LGPD']) as c1 \gset
-select t_fill(:'c1','sim'); select t_review(:'c1','so_declara');
-select t_ok((select verdict from t_sc(:'c1')) = 'condicional_b', 'C12: tudo Sim só declarado fica em condicional B (confiança baixa)');
+select t_fill(:'c1','sim');
+select t_ok((select verdict from t_sc(:'c1')) = 'condicional_b', 'C12: tudo Sim sem evidência comprovada fica em condicional B (confiança baixa)');
 select t_ok((select final from t_sc(:'c1')) >= 86, 'C12: a nota continua alta; quem limita é a confiança');
+-- C1.4: tudo Sim só declarado vale o desconto (50) e não aprova.
+select t_mk('Vend T1 Ltda',1,array['ISO27001','LGPD']) as c2 \gset
+select t_fill(:'c2','sim'); select t_review(:'c2','so_declara');
+select t_ok((select verdict from t_sc(:'c2')) <> 'aprovado', 'C14: tudo Sim só declarado não aprova');
 
 -- N/A em controle comum: aceito some da nota; recusado vale Não.
 select t_mk('Vend T1 Ltda',1,array['ISO27001','LGPD']) as n1 \gset

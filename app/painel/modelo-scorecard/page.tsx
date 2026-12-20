@@ -38,12 +38,13 @@ export default async function ModeloScorecardPage() {
   const { supabase, name, role } = await requireStaff();
 
   const [{ data: dm }, { data: gr }, { data: vd }, { data: bl }, { data: ct }, { data: org }] = await Promise.all([
-    supabase.from("score_domains").select("id, weight, dimension, updated_at"),
+    supabase.from("score_domains").select("*"),
     supabase.from("score_grades").select("id, min_score, updated_at"),
     supabase.from("score_verdicts").select("id, label, rank, min_score, requires_plan, updated_at"),
     supabase.from("score_blockers").select("id, reason, tier_max, only_sensitive, active, updated_at").order("id"),
     supabase.from("controls").select("code, title, domain, weight, active"),
-    supabase.from("org_settings").select("evidence_min_pct").maybeSingle(),
+    // "*" (e não a lista de colunas): a tela segue de pé se a migração 056 ainda não rodou no ambiente.
+    supabase.from("org_settings").select("*").maybeSingle(),
   ]);
 
   const domains = (dm ?? []) as ScoreDomain[];
@@ -52,6 +53,10 @@ export default async function ModeloScorecardPage() {
   const blockers = (bl ?? []) as Blocker[];
   const controls = (ct ?? []) as ModelControl[];
   const evidenceMin = (org?.evidence_min_pct as number | undefined) ?? null;
+  // Migração 056 (C1.4): desconto, cobertura mínima e domínios críticos.
+  const simDiscount = (org?.sim_sem_evidencia_score as number | undefined) ?? null;
+  const coverageMin = (org?.coverage_min_pct as number | undefined) ?? null;
+  const criticalDomains = (dm ?? []).filter((d) => (d as { critical?: boolean }).critical).map((d) => DOMAIN[(d as ScoreDomain).id] ?? (d as ScoreDomain).id);
 
   const rows = domainRows(domains, controls);
   const dist = weightDistribution(controls);
@@ -200,6 +205,18 @@ export default async function ModeloScorecardPage() {
                     Confiança da nota: com menos de {evidenceMin}% das respostas &quot;sim&quot; e &quot;parcial&quot; comprovadas pela evidência,
                     a confiança fica baixa e o scorecard pede diligência adicional.
                   </p>
+                )}
+                {simDiscount !== null && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                    <li>&quot;Sim&quot; com parecer &quot;só declara&quot; ou &quot;insuficiente&quot; vale {simDiscount}, não 100. A confiança baixa também limita o veredito: as duas punições são intencionais (uma pesa na nota, a outra no grau de certeza).</li>
+                    {criticalDomains.length > 0 && (
+                      <li>Domínios críticos ({criticalDomains.join(", ")}): abaixo de 25 em fornecedor Tier 1, veta; abaixo de 50, no máximo condicional A. A média dos outros domínios não compensa.</li>
+                    )}
+                    {coverageMin !== null && (
+                      <li>Inconclusivo: sem resposta que pontua, com menos de {coverageMin}% do peso respondido com nota (N/A não pontua), ou com domínio crítico sem nota em Tier 1. Só cabe vetado até completar.</li>
+                    )}
+                    <li>A faixa compara a nota exata, sem arredondar: 85,9 não atinge 86. A nota exibida é truncada.</li>
+                  </ul>
                 )}
               </Card>
             </div>
