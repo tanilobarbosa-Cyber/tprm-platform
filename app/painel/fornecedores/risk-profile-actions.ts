@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const VERDICTS = ["comprova", "so_declara", "insuficiente", "contradiz"];
+const VERDICTS = ["comprova", "so_declara", "insuficiente", "contradiz", "na_aceito", "na_recusado"];
 const DECISIONS = ["aprovado", "condicional_b", "condicional_a", "vetado"];
 
 function go(path: string, kind: "erro" | "ok", msg: string, hash = ""): never {

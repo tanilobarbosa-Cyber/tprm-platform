@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, EVIDENCE_REVIEW, INTEGRATION_ANSWERS, MANDATORY_EFFECTS, MANDATORY_RESULTS, ROLE_LABEL } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, ANY_REVIEW, EVIDENCE_REVIEW, NA_REVIEW, INTEGRATION_ANSWERS, MANDATORY_EFFECTS, MANDATORY_RESULTS, ROLE_LABEL } from "@/lib/vendors/labels";
 import { reviewAnswer } from "../../fornecedores/risk-profile-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
@@ -321,7 +321,9 @@ export default async function AvaliacaoPage({
               {items.map((i) => {
                 const x = answers.find((y) => y.position === i.position);
                 const r = reviews.find((y) => y.position === i.position);
-                const reviewable = x && (x.answer === "sim" || x.answer === "parcial");
+                // Migração 053: N/A também recebe parecer (aceito ou recusado).
+                const reviewable = x && (x.answer === "sim" || x.answer === "parcial" || x.answer === "na");
+                const reviewOptions = x?.answer === "na" ? NA_REVIEW : EVIDENCE_REVIEW;
                 return (
                   <tr key={i.position} id={`q${i.position}`} className="border-b align-top last:border-0">
                     <td className="py-2.5 pr-3 tabular-nums">{i.position}</td>
@@ -354,7 +356,7 @@ export default async function AvaliacaoPage({
                     <td className="min-w-56 py-2.5 text-xs">
                       {r && (
                         <span className="mb-1 block">
-                          <span className={cn("rounded-full px-2 py-0.5 font-medium", EVIDENCE_REVIEW[r.verdict]?.cls)}>{EVIDENCE_REVIEW[r.verdict]?.label}</span>
+                          <span className={cn("rounded-full px-2 py-0.5 font-medium", ANY_REVIEW[r.verdict]?.cls)}>{ANY_REVIEW[r.verdict]?.label}</span>
                           {r.note && <span className="mt-1 block text-muted-foreground">{r.note}</span>}
                         </span>
                       )}
@@ -365,12 +367,12 @@ export default async function AvaliacaoPage({
                           <Label htmlFor={`verdict-${i.position}`} className="sr-only">Parecer da evidência da pergunta {i.position}</Label>
                           <Select id={`verdict-${i.position}`} name="verdict" defaultValue={r?.verdict ?? ""} required className="h-8 text-xs">
                             <option value="" disabled>Parecer…</option>
-                            {Object.entries(EVIDENCE_REVIEW).map(([k, v]) => (
+                            {Object.entries(reviewOptions).map(([k, v]) => (
                               <option key={k} value={k}>{v.label}</option>
                             ))}
                           </Select>
                           <Label htmlFor={`note-${i.position}`} className="sr-only">Justificativa da pergunta {i.position}</Label>
-                          <Input id={`note-${i.position}`} name="note" defaultValue={r?.note ?? ""} maxLength={1000} placeholder="Justificativa (obrigatória se insuficiente ou contradiz)" className="h-8 text-xs" />
+                          <Input id={`note-${i.position}`} name="note" defaultValue={r?.note ?? ""} maxLength={1000} placeholder="Justificativa (obrigatória se insuficiente, contradiz ou N/A recusado)" className="h-8 text-xs" />
                           <Button type="submit" size="sm" variant="outline">{r ? "Atualizar" : "Salvar"}</Button>
                         </form>
                       )}

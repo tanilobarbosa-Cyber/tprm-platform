@@ -346,6 +346,15 @@ export const EVIDENCE_REVIEW: Record<string, { label: string; cls: string }> = {
   contradiz: { label: "Contradiz", cls: "bg-destructive/10 text-destructive" },
 };
 
+/** Parecer de N/A (migração 053): N/A recusado vale "Não" na nota e nos bloqueios. */
+export const NA_REVIEW: Record<string, { label: string; cls: string }> = {
+  na_aceito: { label: "N/A aceito", cls: "bg-success/12 text-success" },
+  na_recusado: { label: "N/A recusado", cls: "bg-destructive/10 text-destructive" },
+};
+
+/** Todos os pareceres, para exibir o selo. */
+export const ANY_REVIEW: Record<string, { label: string; cls: string }> = { ...EVIDENCE_REVIEW, ...NA_REVIEW };
+
 export const VERDICT_CLASS: Record<string, string> = {
   aprovado: "bg-success/12 text-success",
   condicional_b: "bg-warning/15 text-warning",

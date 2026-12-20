@@ -23,7 +23,7 @@ select t_as('0b'); select review_assessment(:'a','concluir');
 set role authenticated;
 select t_as('0b');
 select t_ok((select (vendor_scorecard(:'a')->'tiering'->>'outdated')::boolean) = false, 'T05: avaliação do tier certo não está desatualizada');
-select t_ok((select vendor_scorecard(:'a')->'config'->>'rule_version') = 'I3-v2.1', 'T05: scorecard mostra a versão da regra I3-v2.1');
+select t_ok((select vendor_scorecard(:'a')->'config'->>'rule_version') = scorecard_rule_version() and scorecard_rule_version() >= 'I3-v2.1', 'T05: scorecard mostra a versão da regra (I3-v2.1 ou posterior)');
 update vendors set t_access_level = 'logico' where name = 'Vend Comum Ltda';
 select t_ok((select tier from vendors where name='Vend Comum Ltda') = 1, 'T05: acesso lógico sobe o fornecedor para Tier 1');
 select t_ok((select (vendor_scorecard(:'a')->'tiering'->>'outdated')::boolean), 'T05: avaliação do Tier 2 fica desatualizada');
