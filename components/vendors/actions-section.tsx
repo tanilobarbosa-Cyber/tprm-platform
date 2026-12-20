@@ -327,7 +327,7 @@ export function ActionsSection({
           <div className="space-y-2 rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p>
-                <span className="font-medium">Link do plano (sem login): </span>
+                <span className="font-medium">Convite do plano: </span>
                 {link
                   ? `ativo até ${fmt(link.expires_at)} · ${link.last_used_at ? `último acesso ${fmt(link.last_used_at)}` : "ainda não aberto"}`
                   : "nenhum ativo"}
@@ -346,8 +346,8 @@ export function ActionsSection({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              O caminho principal é o portal com login (contatos, abaixo). O link serve para quem ainda não tem acesso: mostra só
-              título, prazo e status das ações &quot;no portal&quot;. Válido por 30 dias; um link novo invalida o anterior.
+              O link é só um convite: leva ao login do portal com código no e-mail (migração 055), então o contato precisa estar
+              cadastrado (contatos, abaixo). Válido por 30 dias; um link novo invalida o anterior.
             </p>
             {freshLink && (
               <div className="space-y-1 border-t pt-2">
@@ -358,7 +358,7 @@ export function ActionsSection({
                   rows={5}
                   aria-label="Modelo de mensagem"
                   className="text-xs"
-                  value={`Olá,\n\nSegue o plano de ação da avaliação de segurança. Para cada item, envie a evidência da correção até o prazo indicado.\n\nLink (pessoal, não compartilhe; válido por 30 dias): ${freshLink}\n\nDúvidas: responda este e-mail.`}
+                  value={`Olá,\n\nSegue o plano de ação da avaliação de segurança. Para cada item, envie a evidência da correção até o prazo indicado.\n\nLink do convite (pede login com um código enviado para o seu e-mail; válido por 30 dias): ${freshLink}\n\nDúvidas: responda este e-mail.`}
                 />
               </div>
             )}

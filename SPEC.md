@@ -9,7 +9,7 @@ Demonstrar, como case de portfólio, um ciclo completo de gestão de risco de te
 
 ### Fora do escopo do MVP
 - Integração com Google Forms/Apps Script (fica para a v2; no MVP o questionário é respondido dentro do app).
-- ~~Portal externo para o fornecedor responder~~: entra no incremento I2a (link mágico, sem conta).
+- ~~Portal externo para o fornecedor responder~~: entra no incremento I2a. Desde a migração 055 o link do e-mail é só convite: responder exige login por código no e-mail.
 - Multiempresa (multi-tenant), notificações por e-mail, SSO corporativo.
 - Qualquer dado real.
 
@@ -148,7 +148,7 @@ Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, al
 
 **Risco alvo e revisão:** além de inerente e residual, o risco tem **alvo** (P × I ≤ inerente) e data alvo. A **próxima revisão** sai do nível residual: crítico 3 meses, alto 6, moderado 12, baixo 24. "Revisar risco" grava novo residual, alvo e nota em um passo auditado; a data de revisão não é editável fora dele.
 
-**Plano de ação no portal (migração 010):** o analista gera um **link do plano** por fornecedor (só o hash é guardado; 30 dias; um link novo revoga o anterior; pode ser revogado). O fornecedor vê **só título, prazo e status** das ações marcadas "no portal" (padrão: responsável = fornecedor) e envia a evidência; nunca vê descrição do achado, riscos, notas ou nomes internos. A evidência chega como "aguardando validação" e o analista valida ou devolve. A auditoria registra o portal como `fornecedor_portal`.
+**Plano de ação no portal (migração 010):** o analista gera um **link do plano** por fornecedor (só o hash é guardado; 30 dias; um link novo revoga o anterior; pode ser revogado). O fornecedor vê **só título, prazo e status** das ações marcadas "no portal" (padrão: responsável = fornecedor) e envia a evidência; nunca vê descrição do achado, riscos, notas ou nomes internos. A evidência chega como "aguardando validação" e o analista valida ou devolve. Desde a migração 055 o link é só um convite que leva ao login do portal; a evidência é enviada logado e a auditoria registra o contato (`actor_id`).
 
 **Portal do fornecedor com login (migração 011):** o analista cadastra os **contatos** do fornecedor. Cada contato entra em `/fornecedor/entrar` com um **código enviado ao e-mail** e vê um painel "O que fazer" só da própria empresa: questionários (responder abre um link novo), ações com prazo, devoluções do analista e o status de cada evidência. O fornecedor não tem acesso direto a tabelas: tudo passa por funções que filtram pelo `vendor_id` do contato. Um usuário interno nunca é contato. Nome e e-mail dos contatos só são lidos por analista, admin e Encarregado (migração 038); dono de risco, CISO, comitê e visitante não veem o bloco. O mesmo vale para o contato de cada avaliação e o e-mail de contato do cadastro (migração 039, por privilégio de coluna). Desativar o contato corta o acesso na próxima requisição. Risco aceito: o cadastro por e-mail fica ligado para o primeiro acesso, então qualquer pessoa cria uma conta **vazia**, sem perfil nem contato, que não vê nada.
 
@@ -416,6 +416,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.66 | 2026-12-20 | Fatia S1 (homologação da 053, **migração 055**): link do fornecedor vira convite com login por código no e-mail; anônimo perde as funções de abrir, responder e enviar (`portal_open`, `portal_save`, `portal_submit`, `portal_actions_open`, `portal_action_submit`); novas `portal_invite` e `portal_action_invite` devolvem só fornecedor, prazo e e-mail com máscara. Teste `r14`. Mensagens das migrações 051 a 054 na tela (PR 118) |
 | 1.65 | 2026-12-20 | Fatia C1.3 (achado U2, **migração 054**, regra I3-v2.3): questionário amarrado ao tier do fornecedor (`create_questionnaire` e `assessments_guard`), bloqueios aplicáveis sempre incluídos, obrigatórios pelo tier do fornecedor, bloqueio ausente = não avaliado. Teste `r22` deixa de ser pendente. Migração 053 homologada |
 | 1.64 | 2026-12-20 | Fatia C1.2 (achados U1 e U3, **migração 053**, regra I3-v2.2): `control_fails` única para bloqueio e obrigatório; parecer de N/A (aceito/recusado); bloqueio e obrigatório sem N/A (gatilho e portal); parecer obrigatório para concluir; confiança baixa limita a condicional B; `mandatory_status` pela mesma regra. Teste `r21` deixa de ser pendente; caso S15 (quase tudo N/A) passa para a C1.4 |
 | 1.63 | 2026-12-20 | Fatia C1.1 (achado U15, **migração 052**, regra I3-v2.1): piso de Tier 1 (seção 5.1), avaliação desatualizada quando o tier sobe (aviso no perfil de risco, decisão só vetado), versão da regra em `scorecard_rule_version()` e no bloco `tiering` do scorecard; tier dos cadastrados recalculado. Teste `r20` deixa de ser pendente |
