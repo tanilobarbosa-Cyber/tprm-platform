@@ -12,47 +12,65 @@ const ANSWERS = ["sim", "parcial", "nao", "na"];
 
 function questionnaireError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
-  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência"];
+  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência", "N/A", "não aceita"];
   return ours.some((p) => message.includes(p)) ? message.slice(0, 220) : "Não foi possível salvar.";
 }
 
+export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: string };
+
 /**
- * Saves every answered question with the contact's own session; with
- * intent=enviar, also submits. The database checks vendor, status and deadline.
+ * Autosave of one question (U1), with the contact's own session. The screen
+ * calls it when an answer changes and after the vendor stops typing. The
+ * database checks vendor, status, deadline and the N/A rule (migration 053);
+ * every write lands in the audit trail with the person who made it (055).
  */
-export async function vendorSaveAssessment(assessmentId: string, fd: FormData) {
+export async function vendorSaveAnswer(
+  assessmentId: string,
+  position: number,
+  input: { answer: string; comment: string; evidence: string; na: string },
+): Promise<SaveResult> {
+  if (!UUID.test(assessmentId) || !Number.isInteger(position) || position < 1 || position > 999) {
+    return { ok: false, error: "Pergunta inexistente" };
+  }
+  if (!ANSWERS.includes(input.answer)) return { ok: false, error: "Resposta inválida" };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("vendor_assessment_save", {
+    p_assessment: assessmentId,
+    p_position: position,
+    p_answer: input.answer,
+    p_comment: String(input.comment ?? "").slice(0, 2000),
+    p_evidence: String(input.evidence ?? "").slice(0, 500),
+    p_na: String(input.na ?? "").slice(0, 1000),
+  });
+  if (error) return { ok: false, error: questionnaireError(error.message) };
+  return { ok: true, savedAt: new Date().toISOString() };
+}
+
+/** Autosave of the "Integração entre sistemas" block (migration 030): the vendor's own answer. */
+export async function vendorSaveIntegration(answer: string, scenarios: string[]): Promise<SaveResult> {
+  if (!["sim", "nao", "nao_sei"].includes(answer)) return { ok: false, error: "Resposta inválida" };
+  const clean = scenarios.map(String).filter((s) => /^[a-z_]{2,20}$/.test(s)).slice(0, 20);
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("vendor_set_integration", { p_answer: answer, p_scenarios: answer === "sim" ? clean : [] });
+  if (error) return { ok: false, error: questionnaireError(error.message) };
+  return { ok: true, savedAt: new Date().toISOString() };
+}
+
+/**
+ * Sends the questionnaire after the review step. The declaration checkbox is
+ * required on screen; the submission itself is recorded in the audit trail
+ * with the authenticated contact. assessment_submit_check stays the authority.
+ */
+export async function vendorSubmitAssessment(assessmentId: string, fd: FormData) {
   sendEmailsSoon();
   if (!UUID.test(assessmentId)) redirect("/fornecedor");
   const base = `/fornecedor/questionario/${assessmentId}`;
+  if (fd.get("declaro") !== "sim") redirect(`${base}?erro=${encodeURIComponent("Marque a declaração antes de enviar.")}#revisar`);
   const supabase = await createClient();
-  const positions = fd.getAll("position").map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 1000);
-  for (const p of positions) {
-    const answer = String(fd.get(`a-${p}`) ?? "");
-    if (!ANSWERS.includes(answer)) continue;
-    const { error } = await supabase.rpc("vendor_assessment_save", {
-      p_assessment: assessmentId,
-      p_position: p,
-      p_answer: answer,
-      p_comment: String(fd.get(`c-${p}`) ?? "").slice(0, 2000),
-      p_evidence: String(fd.get(`e-${p}`) ?? "").slice(0, 500),
-      p_na: String(fd.get(`n-${p}`) ?? "").slice(0, 1000),
-    });
-    if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}`);
-  }
-  // Integração entre sistemas (migration 030): the vendor's own answer, kept next to the analyst's.
-  const integration = String(fd.get("integration_answer") ?? "");
-  if (["sim", "nao", "nao_sei"].includes(integration)) {
-    const scenarios = fd.getAll("integration_scenarios").map(String).filter((s) => /^[a-z_]{2,20}$/.test(s));
-    const { error } = await supabase.rpc("vendor_set_integration", { p_answer: integration, p_scenarios: scenarios });
-    if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}`);
-  }
+  const { error } = await supabase.rpc("vendor_assessment_submit", { p_assessment: assessmentId });
+  if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}#revisar`);
   revalidatePath(base);
-  if (fd.get("intent") === "enviar") {
-    const { error } = await supabase.rpc("vendor_assessment_submit", { p_assessment: assessmentId });
-    if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}`);
-    redirect(`${base}?ok=enviado`);
-  }
-  redirect(`${base}?ok=salvo`);
+  redirect(`${base}?ok=enviado`);
 }
 
 /**
