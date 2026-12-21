@@ -247,8 +247,20 @@ Testes: `npm test` (regras em JavaScript) e `bash supabase/tests/ci/run.sh` (reg
 - [`docs/lgpd-bases-legais.md`](docs/lgpd-bases-legais.md): bases legais do ROPA (arts. 7º e 11), o que o banco barra e casos revisados (plano de saúde, folha, biometria, crianças).
 - [`docs/trilha-de-auditoria.md`](docs/trilha-de-auditoria.md): o que a trilha de auditoria guarda, quem lê, dados pessoais copiados e o que falta (retenção e minimização).
 - [`docs/publicacao-segura.md`](docs/publicacao-segura.md): checklist antes de cada commit, PR, print, vídeo ou post no LinkedIn (dados sintéticos, segredos, URLs de homologação, empregador).
-- [`docs/propostas/`](docs/propostas/): análises e propostas antes de implementar, como o [NIST Privacy Framework 1.1 como espinha do módulo de Privacidade](docs/propostas/modulo-privacidade-nist-pf11.md) e os [indicadores de Privacidade, TPRM e Riscos](docs/propostas/indicadores-privacidade.md), com o [redesenho da tela](docs/propostas/indicadores-redesenho.md), e a [decisão de fornecedor explicável](docs/propostas/decisao-explicavel-fornecedor.md) (LGPD art. 20, com a decisão de produto de não abrir contestação). O [plano de correção da lógica de decisão](docs/propostas/correcao-logica-decisao.md) (etapa 1b) junta os achados de duas revisões, uma delas independente.
+- [`docs/propostas/`](docs/propostas/): análises e propostas antes de implementar, como o [NIST Privacy Framework 1.1 como espinha do módulo de Privacidade](docs/propostas/modulo-privacidade-nist-pf11.md) e os [indicadores de Privacidade, TPRM e Riscos](docs/propostas/indicadores-privacidade.md), com o [redesenho da tela](docs/propostas/indicadores-redesenho.md), e a [decisão de fornecedor explicável](docs/propostas/decisao-explicavel-fornecedor.md) (LGPD art. 20, com a decisão de produto de não abrir contestação). O [plano de correção da lógica de decisão](docs/propostas/correcao-logica-decisao.md) (etapa 1b) junta os achados de duas revisões, uma delas independente. A [identidade Centerline · GRC](docs/propostas/identidade-centerline.md) (aprovada em 20/12/2026) traz nome, logos, mockups e a revisão de UX da jornada do visitante; entra no app junto da promoção para a demo.
 
 ## Status
 
 Em desenvolvimento ativo. Das oito etapas do ciclo de vida, cinco estão disponíveis (inventário, due diligence, perfil de risco e decisão, achados e aceites), o monitoramento está em parte e contratação, onboarding e offboarding vêm depois; a tela Visão geral mostra esse status com links para cada etapa, e a arquitetura em módulos: Riscos como núcleo, alimentado pelo TPRM (disponível) e pela Privacidade (parcial: já pesa no tiering, na nota e na decisão, classifica o papel do fornecedor no tratamento e tem o inventário ROPA e a triagem de RIPD na homologação; RIPD completo e incidentes vêm depois). Na demo desde 08/12: integração entre sistemas no tiering e controles obrigatórios da empresa. Próximos passos: análise de evidência por IA com revisão humana (I5); painel de indicadores; módulo de privacidade (ROPA e RIPD); SoA da própria plataforma; e, em IAM, **SSO (OIDC com Microsoft e Google; SAML no plano pago) e SCIM** para criar e desligar pessoas a partir do provedor de identidade.
+
+## Licença
+
+Código e documentação sob a [Apache License 2.0](LICENSE). Você pode usar, adaptar e redistribuir, inclusive numa empresa, desde que:
+
+- mantenha o aviso de autoria do arquivo [`NOTICE`](NOTICE) (Centerline · GRC, por Tanilo Barbosa);
+- marque os arquivos que alterou;
+- **não use o nome Centerline nem o símbolo** da linha com três nós: a licença não cobre a marca (seção 6). Fork deve ter outro nome.
+
+O software é fornecido "no estado em que se encontra", sem garantia e sem responsabilidade do autor (seções 7 e 8). Quem implantar uma cópia com dados reais responde pela própria configuração, pela segurança do ambiente e pelo cumprimento da LGPD e das demais leis aplicáveis. Este repositório só tem dados sintéticos; [`docs/publicacao-segura.md`](docs/publicacao-segura.md) e [`SECURITY.md`](SECURITY.md) trazem os cuidados de uso e o canal para reportar falhas.
+
+Versões futuras podem mudar de licença; o que já foi publicado continua sob a licença em que saiu.
