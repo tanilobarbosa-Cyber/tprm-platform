@@ -81,6 +81,7 @@ type Decision = {
   approved_by: string | null;
   approval_note: string | null;
   exception_valid_until: string | null;
+  valid_until: string | null; // 059 (C2.2): vale até a próxima reavaliação
 };
 
 export default async function PerfilRiscoPage({
@@ -141,7 +142,7 @@ export default async function PerfilRiscoPage({
     supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
     supabase
       .from("vendor_decisions")
-      .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until")
+      .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until")
       .eq("vendor_id", id)
       .order("decided_at", { ascending: false }),
     // Migração 057 (C1.5): decisões vigentes que a regra atual mudaria (no escopo de quem vê).
@@ -154,7 +155,9 @@ export default async function PerfilRiscoPage({
   const s = sc as Scorecard;
   const decisions = (decData ?? []) as Decision[];
   const today = new Date().toISOString().slice(0, 10);
-  const expired = (d: Decision) => d.status === "vigente" && d.is_exception && !!d.exception_valid_until && d.exception_valid_until < today;
+  const expired = (d: Decision) =>
+    d.status === "vigente" &&
+    ((!!d.valid_until && d.valid_until < today) || (d.is_exception && !!d.exception_valid_until && d.exception_valid_until < today));
   const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente") && !expired(d));
   const drift = ((driftData ?? []) as Drift[]).find((r) => active && r.decision_id === active.id);
   const expiredNow = decisions.find((d) => d.assessment_id === chosen.id && expired(d));
@@ -422,7 +425,7 @@ export default async function PerfilRiscoPage({
         <h2 className="font-semibold">Decisão</h2>
         {expiredNow && !active && (
           <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-            A exceção aprovada venceu em {fmt(expiredNow.exception_valid_until)}. Registre uma nova decisão para este ciclo.
+            A decisão venceu em {fmt(expiredNow.valid_until ?? expiredNow.exception_valid_until)}. Faça a reavaliação e registre uma nova decisão.
           </p>
         )}
         {active ? (
@@ -550,6 +553,7 @@ function DecisionCard({ d, vLabel }: { d: Decision; vLabel: (k: string) => strin
       <p>{d.justification}</p>
       {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}
       {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {new Date(d.exception_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}.</p>}
+      {d.valid_until && <p className="text-muted-foreground">Decisão vale até {new Date(d.valid_until + "T00:00:00").toLocaleDateString("pt-BR")} (próxima reavaliação).</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
     </div>
   );

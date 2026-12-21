@@ -21,7 +21,7 @@ Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
 | `r23_c14_formula_nota.sql` | C1.4 | S17, piso entre 25 e 50, S15 (veio da C1.2), inconclusivo, desconto, sem arredondar, decisão de inconclusivo |
 | `r24_c15_versao_regra.sql` | C1.5 | Versão da regra na avaliação e na decisão, lista de decisões afetadas no escopo, revisão por escrito (analista, uma por versão, append-only, na trilha) |
 | `r30_c21_residual.sql` | C2.1 (migração 058) | R02 (sem UPDATE direto), R03 (queda grande pendente, CISO aprova, comitê recusa, analista e CISO sem MFA não aprovam), positivos (queda pequena direta, troca de dono) |
-| `r31_c22_ciclo_decisao.sql` | C2.2 | T02, T03, T04, D05 |
+| `r31_c22_ciclo_decisao.sql` | C2.2 (migração 059) | T02, T03, T04, D05, D09 (validade e vencimento), positivos (ativo com decisão, comitê aprova de novo, CISO desmarca crítico) |
 | `r32_c23_achados.sql` | C2.3 | S10 |
 | `r40_u16_flags_sessao.sql` | U16 (G02 fechado pela migração 058) | G02 |
 

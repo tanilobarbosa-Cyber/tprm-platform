@@ -43,7 +43,7 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval } from "../actions";
+import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
 import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 
@@ -141,7 +141,7 @@ export default async function FornecedorPage({
     .maybeSingle();
   const { data: decision } = await supabase
     .from("vendor_decisions")
-    .select("final_score, grade, verdict, is_exception")
+    .select("final_score, grade, verdict, is_exception, valid_until")
     .eq("vendor_id", id)
     .eq("status", "vigente")
     .order("decided_at", { ascending: false })
@@ -292,6 +292,7 @@ export default async function FornecedorPage({
   const high = open.filter((r) => r.residual_score >= 10 && r.residual_score < 20).length;
   const crit = open.filter((r) => r.residual_score >= 20).length;
   const today = new Date().toISOString().slice(0, 10);
+  const decisionValid = !!decision && decision.verdict !== "vetado" && !!decision.valid_until && decision.valid_until >= today;
   // 041: em offboarding o banco só aceita "Encerrado" sem risco aberto ou em tratamento.
   const offboarding = vendor.status === "em_offboarding" || vendor.status === "encerrado";
   const blocking = open.filter((r) => r.status === "aberto" || r.status === "em_tratamento").length;
@@ -361,6 +362,10 @@ export default async function FornecedorPage({
                   <Badge variant="outline">Crítico sugerido, falta confirmar</Badge>
                 ) : null}
                 <Badge>{STATUS[vendor.status as keyof typeof STATUS]}</Badge>
+                {/* 059 (C2.2): contratar ou manter ativo exige decisão vigente, não vetada e dentro da validade. */}
+                {(vendor.status === "ativo" || vendor.status === "em_contratacao") && !decisionValid && (
+                  <Badge variant="warning">{decision ? "Decisão vencida ou vetada: reavaliar" : "Sem decisão vigente"}</Badge>
+                )}
                 {vendor.privacy_role ? (
                   <a href="#tratamento" title="Papel no tratamento de dados pessoais (LGPD)">
                     <Badge variant="outline">LGPD: {PRIVACY_ROLES[vendor.privacy_role as keyof typeof PRIVACY_ROLES]?.label ?? vendor.privacy_role}</Badge>
@@ -464,7 +469,7 @@ export default async function FornecedorPage({
           <Kpi
             label="Perfil de risco"
             value={decision ? `${decision.final_score ?? "–"} · ${decision.grade ?? "–"}` : "–"}
-            note={decision ? `${VERDICT_SHORT[decision.verdict] ?? decision.verdict}${decision.is_exception ? " (exceção)" : ""}` : "sem decisão registrada"}
+            note={decision ? `${VERDICT_SHORT[decision.verdict] ?? decision.verdict}${decision.is_exception ? " (exceção)" : ""}${decision.valid_until ? (decision.valid_until < today ? ` · vencida em ${fmt(decision.valid_until)}` : ` · vale até ${fmt(decision.valid_until)}`) : ""}` : "sem decisão registrada"}
             muted={!decision}
             warn={decision?.verdict === "vetado"}
           />
@@ -903,10 +908,19 @@ export default async function FornecedorPage({
               <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
             )}
             <form action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" name="is_critical" defaultChecked={vendor.is_critical} className="size-4" />
-                Fornecedor crítico (confirmado por mim)
-              </label>
+              {vendor.is_critical ? (
+                <>
+                  {/* 059 (C2.2): desmarcar crítico é só de CISO ou comitê; aqui a marca segue. */}
+                  <input type="hidden" name="is_critical" value="on" />
+                  <p className="text-sm font-medium">Fornecedor crítico</p>
+                  <p className="text-xs text-muted-foreground">Só CISO ou comitê desmarca: crítico define a alçada do comitê no aceite e na exceção.</p>
+                </>
+              ) : (
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input type="checkbox" name="is_critical" className="size-4" />
+                  Fornecedor crítico (confirmado por mim)
+                </label>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="critical_justification">Justificativa (obrigatória ao mudar)</Label>
                 <Textarea id="critical_justification" name="critical_justification" defaultValue={vendor.critical_justification ?? ""} maxLength={1000} />
@@ -921,6 +935,13 @@ export default async function FornecedorPage({
               </div>
               <Button type="submit" variant="outline">Salvar criticidade</Button>
             </form>
+            {vendor.is_critical && (role === "ciso" || role === "committee") && (
+              <form action={uncheckCritical.bind(null, id)} className="mt-4 space-y-2 border-t pt-4">
+                <Label htmlFor="uncheck_justification">Desmarcar crítico (CISO ou comitê)</Label>
+                <Textarea id="uncheck_justification" name="justification" required minLength={10} maxLength={1000} placeholder="Por que deixou de ser crítico (vai para a auditoria)" />
+                <Button type="submit" variant="outline">Desmarcar crítico</Button>
+              </form>
+            )}
           </Card>
 
           <PrivacyRoleCard

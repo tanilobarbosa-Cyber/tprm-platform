@@ -62,6 +62,7 @@ export function VendorForm({
                 <option key={k} value={k}>{l}</option>
               ))}
             </Select>
+            <p className="text-xs text-muted-foreground">&quot;Em contratação&quot; e &quot;Ativo&quot; exigem decisão vigente, não vetada e dentro da validade.</p>
           </div>
           {showDemo && (
             <label className="flex items-center gap-2 self-end pb-2 text-sm">
