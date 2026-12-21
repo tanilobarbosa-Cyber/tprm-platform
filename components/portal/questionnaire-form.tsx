@@ -21,8 +21,11 @@ export type QItem = {
   mandatory?: boolean;
   rationale?: string | null;
   na_allowed?: boolean;
+  gate_question?: string | null;
+  detail_label?: string | null;
 };
-type Draft = { answer: string; comment: string; evidence: string; na: string };
+type Draft = { answer: string; comment: string; evidence: string; na: string; gate: string; detail: string };
+const EMPTY: Draft = { answer: "", comment: "", evidence: "", na: "", gate: "", detail: "" };
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 const TYPING_DELAY_MS = 1200;
@@ -42,7 +45,15 @@ export function QuestionnaireForm(props: {
   contactName: string;
   readOnly: boolean;
   items: QItem[];
-  answers: { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null }[];
+  answers: {
+    position: number;
+    answer: string;
+    comment: string | null;
+    evidence_note: string | null;
+    na_justification: string | null;
+    gate_answer?: string | null;
+    detail?: string | null;
+  }[];
   files: AnswerFile[];
   integration: { answer: string | null; scenarios: string[] } | null;
   domainLabels: Record<string, string>;
@@ -53,7 +64,17 @@ export function QuestionnaireForm(props: {
   const { assessmentId, readOnly, items, files } = props;
   const [drafts, setDrafts] = useState<Record<number, Draft>>(() =>
     Object.fromEntries(
-      props.answers.map((a) => [a.position, { answer: a.answer, comment: a.comment ?? "", evidence: a.evidence_note ?? "", na: a.na_justification ?? "" }]),
+      props.answers.map((a) => [
+        a.position,
+        {
+          answer: a.answer,
+          comment: a.comment ?? "",
+          evidence: a.evidence_note ?? "",
+          na: a.na_justification ?? "",
+          gate: a.gate_answer ?? "",
+          detail: a.detail ?? "",
+        },
+      ]),
     ),
   );
   const [state, setState] = useState<Record<number, SaveState>>({});
@@ -71,8 +92,8 @@ export function QuestionnaireForm(props: {
   const filesAt = useCallback((p: number) => files.filter((f) => f.position === p).length, [files]);
   const sections = useMemo(() => buildSections(items, props.domainLabels), [items, props.domainLabels]);
   const reviewAnswers: ReviewAnswer[] = Object.entries(drafts)
-    .filter(([, d]) => d.answer)
-    .map(([p, d]) => ({ position: Number(p), answer: d.answer, evidence_note: d.evidence, na_justification: d.na }));
+    .filter(([, d]) => d.answer || d.gate)
+    .map(([p, d]) => ({ position: Number(p), answer: d.answer, evidence_note: d.evidence, na_justification: d.na, gate_answer: d.gate, detail: d.detail }));
   const pending = pendingList(items, reviewAnswers, filesAt, sections);
   const totalDone = items.length - pending.length;
   const saving = Object.values(state).includes("saving") || integState === "saving";
@@ -81,7 +102,7 @@ export function QuestionnaireForm(props: {
   const save = useCallback(
     async (position: number) => {
       const d = latest.current[position];
-      if (!d?.answer || readOnly) return;
+      if (!d || (!d.answer && d.gate !== "nao") || readOnly) return;
       setState((s) => ({ ...s, [position]: "saving" }));
       const res = await vendorSaveAnswer(assessmentId, position, d);
       if (res.ok) {
@@ -115,7 +136,7 @@ export function QuestionnaireForm(props: {
 
   function update(position: number, patch: Partial<Draft>, now: boolean) {
     setDrafts((d) => {
-      const next = { ...d, [position]: { ...(d[position] ?? { answer: "", comment: "", evidence: "", na: "" }), ...patch } };
+      const next = { ...d, [position]: { ...(d[position] ?? EMPTY), ...patch } };
       latest.current = next;
       return next;
     });
@@ -258,17 +279,25 @@ export function QuestionnaireForm(props: {
             )}
             {s.positions.map((p) => {
               const i = items.find((x) => x.position === p)!;
-              const d = drafts[p] ?? { answer: "", comment: "", evidence: "", na: "" };
+              const d = drafts[p] ?? EMPTY;
               const its = files.filter((f) => f.position === p);
-              const miss = d.answer ? missingFor(i, { position: p, answer: d.answer, evidence_note: d.evidence, na_justification: d.na }, its.length) : [];
-              const needsFile = d.answer === "sim" || d.answer === "parcial";
-              const showComment = d.answer === "nao" || openComment[p] || !!d.comment;
+              const touched = !!(d.answer || d.gate);
+              const miss = touched
+                ? missingFor(i, { position: p, answer: d.answer, evidence_note: d.evidence, na_justification: d.na, gate_answer: d.gate, detail: d.detail }, its.length)
+                : [];
+              // U2 (061): pergunta de entrada. "Não" encerra a pergunta (o banco grava N/A e o analista dá o parecer).
+              const gated = !!i.gate_question;
+              const closedByGate = gated && d.gate === "nao";
+              const showMain = !gated || d.gate === "sim";
+              const needsFile = showMain && (d.answer === "sim" || d.answer === "parcial");
+              const showComment = showMain && (d.answer === "nao" || openComment[p] || !!d.comment);
               return (
                 <Card key={p} id={`q-${p}`} className={cn("scroll-mt-4 space-y-3 p-4", !readOnly && miss.length > 0 && "border-warning/60")}>
                   <fieldset disabled={readOnly} className="space-y-3">
                     <legend className="text-sm font-medium">
                       <span className="mr-1 tabular-nums text-muted-foreground">{p}.</span>
-                      {i.question}
+                      {/* Com pergunta de entrada, ela vem primeiro; a pergunta principal só aparece com "Sim". */}
+                      {gated ? i.gate_question : i.question}
                       {i.mandatory && (
                         <span className="ml-2 inline-flex items-center gap-1 rounded bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning">
                           <ShieldAlert className="size-3" aria-hidden="true" /> Obrigatório
@@ -276,17 +305,49 @@ export function QuestionnaireForm(props: {
                       )}
                       {i.rationale && <span className="mt-1 block text-xs font-normal text-muted-foreground">Por que exigimos: {i.rationale}</span>}
                     </legend>
+                    {gated && (
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={i.gate_question ?? undefined}>
+                          {[
+                            ["sim", "Sim"],
+                            ["nao", "Não"],
+                          ].map(([k, l]) => (
+                            <label key={k} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                              <input
+                                type="radio"
+                                name={`g-${p}`}
+                                value={k}
+                                checked={d.gate === k}
+                                onChange={() => update(p, k === "nao" ? { gate: k, answer: "" } : { gate: k, answer: d.answer === "na" ? "" : d.answer }, k === "nao" || !!d.answer)}
+                                className="size-4"
+                              />
+                              {l}
+                            </label>
+                          ))}
+                        </div>
+                        {closedByGate && (
+                          <p className="text-xs text-muted-foreground">
+                            Pergunta encerrada: fica como &quot;não se aplica&quot;, e o analista confirma na revisão.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {gated && showMain && <p className="border-l-2 border-primary/40 pl-3 text-sm font-medium">{i.question}</p>}
+                    {showMain && (
                     <div className="flex flex-wrap gap-2">
                       {Object.entries(props.answerLabels)
-                        .filter(([k]) => k !== "na" || i.na_allowed !== false)
+                        .filter(([k]) => k !== "na" || (i.na_allowed !== false && !gated))
                         .map(([k, l]) => (
                           <label key={k} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
-                            <input type="radio" name={`a-${p}`} value={k} checked={d.answer === k} onChange={() => update(p, { answer: k }, true)} className="size-4" />
+                            <input type="radio" name={`a-${p}`} value={k} checked={d.answer === k} onChange={() => update(p, { answer: k }, !gated || !!d.gate)} className="size-4" />
                             {l}
                           </label>
                         ))}
                     </div>
-                    {i.na_allowed === false && <p className="text-xs text-muted-foreground">Controle de bloqueio ou obrigatório: não aceita N/A.</p>}
+                    )}
+                    {showMain && i.na_allowed === false && !gated && (
+                      <p className="text-xs text-muted-foreground">Controle de bloqueio ou obrigatório: não aceita N/A.</p>
+                    )}
 
                     {needsFile && (
                       <div className="space-y-1">
@@ -296,7 +357,13 @@ export function QuestionnaireForm(props: {
                         <Input id={`e-${p}`} value={d.evidence} maxLength={500} onChange={(e) => update(p, { evidence: e.target.value }, false)} onBlur={() => flushOne(p)} />
                       </div>
                     )}
-                    {d.answer === "na" && i.na_allowed !== false && (
+                    {needsFile && i.detail_label && (
+                      <div className="space-y-1">
+                        <label htmlFor={`d-${p}`} className="text-xs text-muted-foreground">{i.detail_label}</label>
+                        <Textarea id={`d-${p}`} value={d.detail} maxLength={2000} rows={2} onChange={(e) => update(p, { detail: e.target.value }, false)} onBlur={() => flushOne(p)} />
+                      </div>
+                    )}
+                    {showMain && d.answer === "na" && i.na_allowed !== false && !gated && (
                       <div className="space-y-1">
                         <label htmlFor={`n-${p}`} className="text-xs text-muted-foreground">Por que não se aplica (justificativa técnica, mín. 10 caracteres)</label>
                         <Input id={`n-${p}`} value={d.na} maxLength={1000} onChange={(e) => update(p, { na: e.target.value }, false)} onBlur={() => flushOne(p)} />
@@ -310,6 +377,7 @@ export function QuestionnaireForm(props: {
                         <Textarea id={`c-${p}`} value={d.comment} maxLength={2000} rows={2} onChange={(e) => update(p, { comment: e.target.value }, false)} onBlur={() => flushOne(p)} />
                       </div>
                     ) : (
+                      showMain &&
                       d.answer &&
                       !readOnly && (
                         <button type="button" onClick={() => setOpenComment((o) => ({ ...o, [p]: true }))} className="inline-flex min-h-11 items-center gap-1 text-xs text-primary hover:underline">

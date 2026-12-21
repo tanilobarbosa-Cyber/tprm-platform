@@ -309,7 +309,7 @@ insert into public.controls (code, domain, title, question, evidence_hint, weigh
   ('TP-IAM-04', 'acesso', 'Menor privilégio e acesso privilegiado', 'Os acessos seguem o princípio do menor privilégio, e contas privilegiadas são nominais, restritas e registradas?', 'Matriz de perfis ou relatório de contas privilegiadas', 4, 'padrao', null, 'biblioteca'),
   ('TP-IAM-05', 'acesso', 'Segredos e credenciais de integração', 'Chaves de API, tokens e senhas de integração ficam em cofre de segredos, com rotação periódica e escopo mínimo?', 'Descrição do cofre e da política de rotação', 4, 'padrao', array['api','conector','addon','ia']::text[], 'biblioteca'),
   ('TP-DAD-01', 'dados', 'Inventário e classificação de dados', 'A empresa mantém inventário dos dados do cliente que trata, com classificação (público, interno, confidencial, pessoal, sensível)?', 'Inventário ou registro de dados', 3, 'padrao', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
-  ('TP-DAD-02', 'dados', 'Localização dos dados', 'Em quais países e regiões os dados do cliente são armazenados e processados, inclusive backups e suporte?', 'Lista de regiões de nuvem e de suporte', 4, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
+  ('TP-DAD-02', 'dados', 'Localização dos dados', 'Os dados do cliente ficam em países e regiões documentados e informados ao cliente, inclusive backups e suporte?', 'Lista de regiões de nuvem e de suporte', 4, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
   ('TP-DAD-03', 'dados', 'Segregação entre clientes', 'Os dados de cada cliente ficam logicamente segregados dos dados de outros clientes?', 'Descrição da arquitetura multi-tenant', 4, 'padrao', array['saas','ia']::text[], 'biblioteca'),
   ('TP-CRI-01', 'criptografia', 'Criptografia em trânsito', 'Todo tráfego com dados do cliente usa TLS 1.2 ou superior, sem protocolos inseguros?', 'Relatório de teste TLS ou configuração', 5, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
   ('TP-CRI-02', 'criptografia', 'Criptografia em repouso', 'Os dados do cliente são criptografados em repouso, com gestão de chaves documentada?', 'Configuração de criptografia e procedimento de chaves', 4, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
@@ -330,7 +330,7 @@ insert into public.controls (code, domain, title, question, evidence_hint, weigh
   ('TP-TER-03', 'terceiros', 'Monitoramento do serviço', 'O fornecedor oferece relatórios de nível de serviço e de segurança para acompanhamento contínuo?', 'Exemplo de relatório periódico', 2, 'aprofundado', null, 'biblioteca'),
   ('TP-PRI-01', 'privacidade', 'Encarregado e canal do titular', 'Há encarregado (DPO) nomeado e processo para atender pedidos de titulares encaminhados pelo cliente?', 'Nome do encarregado e procedimento', 3, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
   ('TP-PRI-02', 'privacidade', 'Tratamento só conforme instrução', 'Os dados pessoais são tratados só para a finalidade contratada e conforme instruções do cliente, sem uso próprio?', 'Cláusula de tratamento ou DPA', 5, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
-  ('TP-PRI-03', 'privacidade', 'Transferência internacional', 'Se houver transferência internacional de dados pessoais, qual mecanismo da LGPD é usado (ex.: cláusulas-padrão)?', 'Mecanismo adotado e países envolvidos', 4, 'padrao', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
+  ('TP-PRI-03', 'privacidade', 'Transferência internacional', 'Qual mecanismo da LGPD (art. 33) sustenta a transferência internacional (ex.: cláusulas-padrão, adequação)?', 'Cláusulas assinadas ou decisão de adequação aplicável', 4, 'padrao', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
   ('TP-SAI-01', 'saida', 'Devolução e eliminação ao fim do contrato', 'Ao fim do contrato, o fornecedor devolve os dados em formato utilizável e elimina as cópias, com evidência?', 'Procedimento e modelo de certificado de eliminação', 4, 'essencial', array['saas','api','conector','addon','arquivo','ia']::text[], 'biblioteca'),
   ('TP-IA-01', 'ia', 'Uso de dados do cliente para treinar modelos', 'Os dados do cliente (entradas, saídas e arquivos) são usados para treinar ou melhorar modelos? Há opção de recusa contratual?', 'Termos de uso de dados e configuração de opt-out', 5, 'essencial', array['ia']::text[], 'biblioteca'),
   ('TP-IA-02', 'ia', 'Retenção de entradas e saídas da IA', 'Por quanto tempo as entradas e saídas da IA ficam guardadas, e o cliente pode pedir a exclusão?', 'Política de retenção do serviço de IA', 4, 'essencial', array['ia']::text[], 'biblioteca'),
@@ -747,6 +747,13 @@ select p.id, f.id from (values
   ('saude', 'ISO27001'),
   ('saude', 'HIPAA')
 ) as x(p, fw) join public.question_profiles p on p.code = x.p join public.frameworks f on f.code = x.fw;
+
+-- U2 (migração 061): pergunta de entrada e detalhe em texto.
+update public.controls set detail_label = 'Países e regiões (armazenamento, backup e suporte)' where code = 'TP-DAD-02';
+update public.controls
+   set gate_question = 'Há transferência internacional de dados pessoais (armazenamento, processamento ou suporte fora do Brasil)?',
+       detail_label = 'Países envolvidos e mecanismo usado'
+ where code = 'TP-PRI-03';
 
 commit;
 

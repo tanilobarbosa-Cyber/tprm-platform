@@ -70,3 +70,32 @@ test("lista de pendências na ordem da tela; vazia quando pronto", () => {
   const all = items.map((i) => ({ position: i.position, answer: "nao", evidence_note: null, na_justification: null }));
   assert.deepEqual(pendingList(items, all, () => 0, s), []);
 });
+
+test("U2: pergunta de entrada e detalhe em texto (migração 061)", () => {
+  const gated = { position: 32, domain: "privacidade", na_allowed: false, gate_question: "Há transferência internacional?", detail_label: "Países e mecanismo" };
+  assert.deepEqual(missingFor(gated, undefined, 0), ["entrada"]);
+  assert.deepEqual(missingFor(gated, { position: 32, answer: "sim", evidence_note: "Cláusulas", na_justification: null }, 1), ["entrada"]);
+  // "Não" na entrada encerra: o banco grava N/A com justificativa automática.
+  assert.deepEqual(missingFor(gated, { position: 32, answer: "", evidence_note: null, na_justification: null, gate_answer: "nao" }, 0), []);
+  assert.deepEqual(missingFor(gated, { position: 32, answer: "", evidence_note: null, na_justification: null, gate_answer: "sim" }, 0), ["resposta"]);
+  assert.deepEqual(
+    missingFor(gated, { position: 32, answer: "sim", evidence_note: "Cláusulas-padrão", na_justification: null, gate_answer: "sim", detail: "" }, 1),
+    ["detalhe"],
+  );
+  assert.deepEqual(
+    missingFor(gated, { position: 32, answer: "sim", evidence_note: "Cláusulas-padrão", na_justification: null, gate_answer: "sim", detail: "EUA, cláusulas" }, 1),
+    [],
+  );
+  // Com entrada "Sim", N/A não vale.
+  assert.deepEqual(missingFor(gated, { position: 32, answer: "na", evidence_note: null, na_justification: "texto longo o bastante", gate_answer: "sim" }, 0), ["na_nao_aceito"]);
+  // Detalhe só em Sim/Parcial.
+  const detail = { position: 11, domain: "dados", na_allowed: true, detail_label: "Países e regiões" };
+  assert.deepEqual(missingFor(detail, { position: 11, answer: "nao", evidence_note: null, na_justification: null }, 0), []);
+  assert.deepEqual(missingFor(detail, { position: 11, answer: "parcial", evidence_note: "Lista de regiões", na_justification: null, detail: "BR" }, 1), ["detalhe"]);
+});
+
+test("mensagens da 061 dizem o mesmo que a tela", () => {
+  const sql = readFileSync(new URL("../supabase/migrations/20261221000061_pergunta_condicional.sql", import.meta.url), "utf8");
+  assert.match(sql, /coalesce\(char_length\(btrim\(x\.detail\)\), 0\) < 3/);
+  assert.match(sql, /Pergunta de entrada respondida "Não": /);
+});
