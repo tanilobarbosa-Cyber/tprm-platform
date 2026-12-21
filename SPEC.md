@@ -136,11 +136,14 @@ Risco = probabilidade (1–5) × impacto (1–5). Faixas: 1–4 baixo · 5–9 m
 
 ### 5.1d Achados e SLA (padrão de mercado)
 
-Ao **concluir a revisão** de uma avaliação, cada resposta "Não" ou "Parcial" vira um **achado** ligado ao controle (regra v1, gravada no achado):
+Ao **concluir a revisão** de uma avaliação, cada resposta que falha vira um **achado** ligado ao controle (regra v2, migração 060, gravada no achado com a resposta e o parecer de origem). Falha é a regra única da 053: "Não", "Parcial", "Sim" ou "Parcial" com evidência insuficiente ou que contradiz, N/A recusado, e N/A em bloqueio aplicável:
 
 - base pelo peso do controle: 4–5 → alto · 3 → moderado · 1–2 → baixo;
 - fornecedor Tier 1 sobe um nível; Tier 3 desce um nível;
-- "Parcial" desce um nível; "Sim" e "N/A" não geram achado.
+- "Parcial" e evidência insuficiente descem um nível; "contradiz" e N/A recusado não descem;
+- **controle de bloqueio aplicável: sempre crítico**, marcado no achado (`is_blocker`).
+
+Pela API, o analista rebaixa no máximo um nível e não rebaixa nem descarta achado de bloqueio; isso só CISO ou comitê, com MFA e justificativa (`decide_finding_exception`). A regra v1 (só "Não" e "Parcial") vale para achados anteriores à 060.
 
 Prazo = data de criação + **SLA da severidade** (padrão: crítico 15 dias, alto 30, moderado 90, baixo 180; admin ajusta). O prazo só muda por prorrogação com motivo (máximo 180 dias por vez). Mudar a severidade exige justificativa e recalcula o prazo. Encerrar exige descrever a correção. Um ou mais achados alimentam um risco do registro ("Promover a risco" cria o risco já ligado). O portal do fornecedor não acessa achados.
 
@@ -419,6 +422,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.71 | 2026-12-21 | Fatia C2.3 (achado U14 da revisão independente, **migração 060**): achado para toda falha de controle (insuficiente, contradiz e N/A recusado, além de Não e Parcial; regra de achado v2); achado de bloqueio nasce crítico e só CISO ou comitê o rebaixa ou descarta; rebaixar mais de um nível pede CISO ou comitê. Teste `r32` deixa de ser pendente: a suíte de regressão fica sem pendentes. Migração 059 homologada |
 | 1.70 | 2026-12-21 | Fatia C2.2 (achados U7, U11 e U12 da revisão independente, **migração 059**): "Em contratação" e "Ativo" exigem decisão vigente, não vetada e dentro da validade; toda decisão vale até a próxima reavaliação e vence ("vencida", pg_cron diário); data da reavaliação só calculada pelo banco; desmarcar crítico só por CISO ou comitê; exceção sem o comitê volta ao comitê quando o fornecedor vira crítico. Tela do fornecedor mostra a validade e o aviso de ativo sem decisão válida. Teste `r31` deixa de ser pendente. Migração 058 homologada |
 | 1.69 | 2026-12-20 | Fatia C2.1 (achado U6 da revisão independente, **migração 058**): residual, inerente, categoria e resposta do risco só mudam por `review_risk` (UPDATE direto só nas colunas de dono). Queda de dois níveis ou mais de 8 pontos vira pedido pendente (`risk_review_requests`) que só vale com CISO ou comitê; quem pediu não aprova. Revisão aceita inerente e categoria; não troca a resposta para aceitar. Tela do fornecedor mostra o pedido e o formulário de aprovação; Aceites de risco lista as quedas pendentes. Testes `r30` e `r40` deixam de ser pendentes. Migração 057 homologada |
 | 1.68 | 2026-12-20 | Fatia C1.5 (regra de transição da auditoria, **migração 057**): versão da regra na avaliação concluída e na decisão; lista das decisões vigentes afetadas pela regra atual (Modelo do scorecard) e revisão por escrito pelo analista no perfil de risco (confirmada ou reavaliar). Texto dos bloqueios na tela de metodologia atualizado para a regra única de falha. Teste `r24`. Migração 056 homologada |

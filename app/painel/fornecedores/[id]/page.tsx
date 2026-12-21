@@ -196,7 +196,7 @@ export default async function FornecedorPage({
 
   const { data: findingData } = await supabase
     .from("findings")
-    .select("id, assessment_id, control_code, title, description, answer, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at")
+    .select("id, assessment_id, control_code, title, description, answer, review, is_blocker, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at")
     .eq("vendor_id", id);
   const findings = (findingData ?? []) as Finding[];
   const { data: linkData } = findings.length
@@ -719,6 +719,7 @@ export default async function FornecedorPage({
           files={evidenceFiles}
           members={members}
           userId={userId}
+          canException={role === "ciso" || role === "committee"}
         />
 
         <ActionsSection

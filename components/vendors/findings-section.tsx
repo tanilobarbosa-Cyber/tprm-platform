@@ -9,6 +9,7 @@ import { Select, Textarea } from "@/components/ui/field";
 import {
   addFinding,
   changeFindingSeverity,
+  decideFindingException,
   extendFinding,
   linkFindingRisk,
   promoteFinding,
@@ -25,7 +26,10 @@ export type Finding = {
   control_code: string | null;
   title: string;
   description: string | null;
-  answer: "nao" | "parcial" | null;
+  answer: "nao" | "parcial" | "sim" | "na" | null;
+  // 060 (C2.3): evidence review that made it fail, and whether it is a blocker control (always critical).
+  review: string | null;
+  is_blocker: boolean;
   severity: RiskLevel;
   origin: keyof typeof FINDING_ORIGIN;
   status: keyof typeof FINDING_STATUS;
@@ -61,6 +65,7 @@ export function FindingsSection({
   files,
   members,
   userId,
+  canException = false,
 }: {
   vendorId: string;
   findings: Finding[];
@@ -72,6 +77,8 @@ export function FindingsSection({
   files: EvidenceFile[];
   members: Member[];
   userId: string;
+  /** CISO or committee: lowers or discards beyond the analyst's limits (the database checks again). */
+  canException?: boolean;
 }) {
   const sorted = [...findings].sort(
     (a, b) =>
@@ -112,8 +119,9 @@ export function FindingsSection({
           </p>
         )}
         <p className="mb-3 text-sm text-muted-foreground">
-          Respostas &quot;Não&quot; e &quot;Parcial&quot; viram achados quando a revisão da avaliação é concluída (regra v1: peso do
-          controle × tier, &quot;Parcial&quot; desce um nível). O prazo vem do SLA da severidade e só muda por prorrogação justificada. Encerrar exige ação validada por outra pessoa; falso positivo é descartado por quem não registrou o achado.
+          Toda resposta que falha vira achado quando a revisão da avaliação é concluída: &quot;Não&quot;, &quot;Parcial&quot;, evidência
+          insuficiente ou que contradiz, e N/A recusado (regra v2: peso do controle × tier; &quot;Parcial&quot; e evidência insuficiente descem um
+          nível). Achado de controle de bloqueio nasce crítico, e só CISO ou comitê o rebaixa ou descarta; rebaixar mais de um nível também pede CISO ou comitê. O prazo vem do SLA da severidade e só muda por prorrogação justificada. Encerrar exige ação validada por outra pessoa; falso positivo é descartado por quem não registrou o achado.
         </p>
         <table className="w-full text-sm">
           <caption className="sr-only">Achados do fornecedor</caption>
@@ -162,7 +170,29 @@ export function FindingsSection({
                     <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[f.severity])}>
                       {LEVEL_LABEL[f.severity]}
                     </span>
-                    {canEdit && !closed && (
+                    {f.is_blocker && <Badge variant="warning" className="mt-1">Bloqueio</Badge>}
+                    {canEdit && !closed && f.is_blocker && (
+                      <span className="mt-1 block text-xs text-muted-foreground">Só CISO ou comitê rebaixa</span>
+                    )}
+                    {canException && !closed && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Exceção (CISO ou comitê)</summary>
+                        <form action={decideFindingException.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                          <label htmlFor={`exc-${f.id}`} className="sr-only">Nova severidade</label>
+                          <Select id={`exc-${f.id}`} name="severity" className="h-8 py-0 text-xs" defaultValue={f.severity}>
+                            {Object.entries(LEVEL_LABEL).map(([k, l]) => (
+                              <option key={k} value={k}>{l}</option>
+                            ))}
+                          </Select>
+                          <label className="flex items-center gap-1">
+                            <input type="checkbox" name="discard" className="size-3" /> Descartar o achado
+                          </label>
+                          <Input name="note" required minLength={10} maxLength={1000} placeholder="Justificativa (vai para a auditoria)" aria-label="Justificativa da exceção" className="h-8 text-xs" />
+                          <Button type="submit" size="sm" variant="outline">Registrar</Button>
+                        </form>
+                      </details>
+                    )}
+                    {canEdit && !closed && !f.is_blocker && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">Mudar</summary>
                         <form action={changeFindingSeverity.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
@@ -249,7 +279,7 @@ export function FindingsSection({
                           <label htmlFor={`st-${f.id}`} className="sr-only">Status</label>
                           <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue={closed ? "aberto" : "encerrado"}>
                             {Object.entries(FINDING_STATUS)
-                              .filter(([k]) => k !== f.status)
+                              .filter(([k]) => k !== f.status && !(f.is_blocker && k === "descartado"))
                               .map(([k, l]) => (
                                 <option key={k} value={k}>{l}</option>
                               ))}

@@ -88,6 +88,26 @@ export async function changeFindingSeverity(vendorId: string, findingId: string,
   done(vendorId, "severidade");
 }
 
+/** 060 (C2.3): CISO or committee lowers or discards a finding beyond the analyst's limits (blocker, or more than one level). */
+export async function decideFindingException(vendorId: string, findingId: string, fd: FormData) {
+  check(vendorId, findingId);
+  const discard = fd.get("discard") === "on";
+  const severity = text(fd, "severity", 10);
+  if (!discard && !(severity in LEVEL_LABEL)) back(vendorId, "erro", "Escolha a severidade.");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("decide_finding_exception", {
+    p_finding: findingId,
+    p_severity: discard ? null : severity,
+    p_discard: discard,
+    p_note: text(fd, "note", 1000),
+  });
+  if (error) {
+    console.error("[findings] exception", error.message);
+    back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  done(vendorId, discard ? "achado_status" : "severidade");
+}
+
 export async function extendFinding(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const due = text(fd, "due_date", 10);
