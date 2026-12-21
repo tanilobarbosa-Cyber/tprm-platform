@@ -1,0 +1,17 @@
+Centerline · GRC
+Copyright 2026 Tanilo Barbosa
+
+Este produto inclui software desenvolvido por Tanilo Barbosa
+(https://github.com/tanilobarbosa-Cyber/tprm-platform), licenciado sob a
+Apache License 2.0 (arquivo LICENSE).
+
+O nome "Centerline" e o símbolo da linha com três nós não são licenciados
+(Apache-2.0, seção 6). Forks e cópias devem usar outro nome e outro símbolo.
+
+Componentes de terceiros mantêm as próprias licenças, entre eles:
+- IBM Plex Sans e IBM Plex Mono: SIL Open Font License 1.1.
+- Dependências npm: ver package-lock.json (MIT, Apache-2.0, ISC, BSD,
+  LGPL-3.0 e CC-BY-4.0 nas versões atuais).
+
+Normas como ISO/IEC, AICPA SOC 2 e CIS não são reproduzidas: o repositório
+guarda só identificadores de referência e texto próprio.

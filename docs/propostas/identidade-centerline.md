@@ -57,5 +57,5 @@ Pequeno e sem banco: título em `app/layout.tsx`, `components/brand.tsx`, `app/i
 
 ## Riscos apontados
 
-- O repositório é público e **não tem LICENSE**: sem licença, ninguém pode reutilizar o código legalmente, o que conflita com a direção "reproduzível em empresas reais". Decidir a licença antes da demo.
+- Licença: decidida em 21/12/2026, **Apache-2.0** com `NOTICE` (crédito ao autor) e nota de que a marca Centerline não é licenciada. Análise: https://claude.ai/artifact/XWztHBjwNLM3mXxBagPvyb
 - O aviso de privacidade precisa existir antes de abrir o convite ao visitante (LGPD, art. 9º: transparência).
