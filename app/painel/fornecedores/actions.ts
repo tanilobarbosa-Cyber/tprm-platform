@@ -105,6 +105,22 @@ export async function setCritical(id: string, fd: FormData) {
   redirect(`/painel/fornecedores/${id}?ok=criticidade`);
 }
 
+/** 059 (C2.2): only CISO or committee removes the critical flag. The database checks role, MFA and scope. */
+export async function uncheckCritical(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect("/painel/fornecedores");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("uncheck_vendor_critical", {
+    p_vendor: id,
+    p_justification: text(fd, "justification", 1000),
+  });
+  if (error) {
+    console.error("[vendors] uncheck critical", error.message);
+    fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${id}`);
+  redirect(`/painel/fornecedores/${id}?ok=critico_desmarcado`);
+}
+
 /** Papel no tratamento (035). Goes through set_vendor_privacy_role, the only path for the Encarregado. */
 export async function setPrivacyRole(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect("/painel/fornecedores");
