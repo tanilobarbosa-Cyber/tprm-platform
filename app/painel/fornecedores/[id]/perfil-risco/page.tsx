@@ -45,7 +45,7 @@ type Scorecard = {
   tiering?: { assessment_tier: number | null; vendor_tier: number | null; outdated: boolean; rule: string };
   evidence: { with_evidence: number; comprova: number; so_declara: number; insuficiente: number; contradiz: number; nao_revisada: number; pct: number | null; min_pct: number };
   confidence: "alta" | "baixa" | null;
-  domains: { domain: string; dimension: string; weight: number; score: number | null; scored: number; total: number; critical?: boolean }[];
+  domains: { domain: string; dimension: string; weight: number; score: number | null; scored: number; total: number; critical?: boolean; gate_na?: number }[];
   gaps: { position: number; code: string; title: string; domain: string; weight: number; answer: string; review: string | null; score: number }[];
   coverage: { code: string; name: string; total: number; covered: number; met: number }[];
   findings: { open: number; critico: number; alto: number; medio: number; baixo: number };
@@ -268,7 +268,8 @@ export default async function PerfilRiscoPage({
                       {d.critical && "crítico · "}peso {d.weight} · {d.dimension === "privacidade" ? "privacidade" : "segurança"} · {d.scored}/{d.total} com nota
                     </span>
                   </span>
-                  <span className="tabular-nums">{d.score ?? "N/A"}</span>
+                  {/* 062: domínio só com N/A de pergunta de entrada aceito = não se aplica (não conta como sem nota) */}
+                  <span className="tabular-nums">{d.score ?? (d.gate_na && d.gate_na >= d.total ? "não se aplica" : "N/A")}</span>
                 </div>
                 <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={d.score ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={DOMAIN[d.domain] ?? d.domain}>
                   {d.score != null && (
