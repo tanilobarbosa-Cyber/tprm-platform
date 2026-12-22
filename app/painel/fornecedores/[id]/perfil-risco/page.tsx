@@ -69,6 +69,7 @@ type Drift = {
 };
 type Decision = DecisionModel & {
   id: string;
+  vendor_id: string;
   assessment_id: string;
   final_score: number | null;
   grade: string | null;
@@ -143,7 +144,7 @@ export default async function PerfilRiscoPage({
     supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
     supabase
       .from("vendor_decisions")
-      .select("id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until")
+      .select("id, vendor_id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until")
       .eq("vendor_id", id)
       .order("decided_at", { ascending: false }),
     // Migração 057 (C1.5): decisões vigentes que a regra atual mudaria (no escopo de quem vê).
@@ -533,7 +534,7 @@ export default async function PerfilRiscoPage({
               <tbody>
                 {decisions.map((d) => (
                   <tr key={d.id} className="border-b last:border-0">
-                    <td className="py-2 pr-3 tabular-nums">{fmt(d.decided_at)}</td>
+                    <td className="py-2 pr-3 tabular-nums"><Link href={`/painel/fornecedores/${id}/decisoes/${d.id}`} className="text-primary hover:underline" aria-label={`Ficha da decisão de ${fmt(d.decided_at)}`}>{fmt(d.decided_at)}</Link></td>
                     <td className="py-2 pr-3 tabular-nums">{d.final_score ?? "–"} {d.grade && `· ${d.grade}`}</td>
                     <td className="py-2 pr-3">{vLabel(d.computed_verdict).split(" (")[0]}</td>
                     <td className="py-2 pr-3">{vLabel(d.verdict).split(" (")[0]}{d.is_exception && " · exceção"}</td>
@@ -562,6 +563,9 @@ function DecisionCard({ d, vLabel, modelReady = false }: { d: Decision; vLabel: 
       {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {new Date(d.exception_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}.</p>}
       {d.valid_until && <p className="text-muted-foreground">Decisão vale até {new Date(d.valid_until + "T00:00:00").toLocaleDateString("pt-BR")} (próxima reavaliação).</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
+      <p className="text-xs">
+        <Link href={`/painel/fornecedores/${d.vendor_id}/decisoes/${d.id}`} className="text-primary hover:underline">Ver a ficha da decisão</Link>
+      </p>
       {modelReady && (() => {
         const m = decisionModelLine(d);
         return <p className={cn("text-xs", m.tone === "warning" ? "font-medium text-warning" : "text-muted-foreground")}>{m.text}</p>;
