@@ -2,6 +2,8 @@
 
 Este documento registra quais princípios de usabilidade cada tela segue. As normas são citadas só pelo número da parte; o texto delas não é reproduzido aqui. Não há design system novo: as telas reutilizam os componentes que já existem em `components/ui/` (Card, Badge, Button). A revisão de UX da plataforma inteira está no [ROADMAP](../ROADMAP.md), em "Revisão de UX com base na série ISO 9241".
 
+Para tela nova, o guia prático é [`padrao-de-telas.md`](padrao-de-telas.md).
+
 ## Tela de indicadores (`/painel/indicadores`, 09/12/2026)
 
 | Parte | Princípio | Como a tela aplica |

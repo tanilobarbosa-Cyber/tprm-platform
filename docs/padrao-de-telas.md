@@ -1,0 +1,114 @@
+# Padrão de telas
+
+Toda tela nova ou alterada segue este guia. O desenho de referência é [`propostas/centerline/telas-centerline.pdf`](propostas/centerline/telas-centerline.pdf) (70 páginas, aprovado por Tanilo em 21/12/2026). As decisões e a lista completa de melhorias estão em [`propostas/ux-telas-centerline.md`](propostas/ux-telas-centerline.md).
+
+O app ainda não tem o visual novo. Até a etapa 5.3 do [ROADMAP](../ROADMAP.md), tela nova já nasce com as regras de comportamento, texto e acessibilidade abaixo, usando os componentes atuais. Marca, cores e menu mudam juntos, para o app não ficar com dois visuais.
+
+## Como nasce uma tela nova
+
+1. **Desenho antes do código.** Se a tela não está no PDF, desenhe primeiro (computador, celular e estados) e peça a aprovação do Tanilo.
+2. **Comparar com o mercado** e escrever em uma frase o que a pessoa vem fazer na tela.
+3. **Lugar no menu.** Dizer o módulo e o nome. O nome é igual no menu, no título da página, na aba do navegador e no caminho do topo.
+4. **Construir** com os componentes de `components/ui/`. Falta um? Crie lá, não dentro da página.
+5. **Registrar** o arquivo no inventário, no fim deste guia. Sem isso, o teste do PR falha.
+6. **Conferir** a lista abaixo e colocar no PR um print no computador e outro no celular, com dados sintéticos.
+
+## Lista de conferência
+
+**Tarefa**
+- [ ] O próximo passo está no topo e só há um botão principal.
+- [ ] A lista mostra primeiro o que espera pela pessoa.
+
+**Erro e perda de dados**
+- [ ] Erro no envio mantém tudo o que foi digitado.
+- [ ] O erro aparece ao lado do campo, e o foco vai para o primeiro erro.
+- [ ] O que não tem volta pede confirmação e diz a consequência. O resto não pede.
+- [ ] Existem os estados vazio, carregando, erro e sem permissão.
+
+**Segurança e trilha**
+- [ ] Botão que o papel não pode usar não aparece. Quem barra de verdade continua sendo o banco.
+- [ ] Mensagem na tela vem de uma lista fixa no código, escolhida por um código. Nunca de texto recebido.
+- [ ] Devolver, recusar, rebaixar e aceitar exigem motivo, e o motivo vai para a trilha.
+- [ ] A tela de acesso não revela se um e-mail está cadastrado.
+- [ ] E-mail não leva código no assunto e não aprova nada por link. A aprovação é dentro da plataforma, com login.
+- [ ] Dado pessoal só aparece para quem precisa dele (`docs/rbac.md`).
+
+**Texto**
+- [ ] Palavras de quem usa. Sem nome de tabela, de migração ou de ferramenta.
+- [ ] A mensagem diz o que aconteceu e o próximo passo.
+- [ ] "Terceiros" é o módulo, "fornecedor" é o cadastro.
+- [ ] Data e hora no horário de Brasília (`timeZone: "America/Sao_Paulo"`). Data sem hora, como um prazo, não é convertida: use `timeZone: "UTC"`, senão aparece um dia antes.
+
+**Acessibilidade (WCAG 2.2 AA)**
+- [ ] Contraste de 4,5:1 no texto, e nada depende só da cor.
+- [ ] Tudo funciona pelo teclado, com foco visível.
+- [ ] Área de clique de 24 px ou mais.
+- [ ] A 320 px de largura nada fica cortado; tabela vira cartão ou rola com foco.
+- [ ] Não pede de novo o que a pessoa já informou.
+
+**Visual**
+- [ ] Cores só dos tokens de `app/globals.css`. As cores de nível de risco servem só para nível de risco.
+- [ ] Conferida no tema claro e no escuro.
+
+## O que o teste barra sozinho
+
+`tests/ux-padrao.test.mjs` roda em todo PR, junto de `npm test`.
+
+| Regra | O que falha |
+|---|---|
+| `data-sem-fuso` | Data ou hora formatada sem `timeZone` |
+| `termo-tecnico` | "migração 055", "SQL Editor", "RLS" e parecidos no texto da tela |
+| `cor-fora-do-token` | Cor escrita direto na tela |
+| Inventário | Página nova fora da tabela deste guia |
+
+É uma catraca: o que já existia está em `tests/ux-padrao.base.json` e só pode diminuir. Arquivo novo começa com zero. Quem corrige uma tela diminui o número na base. Aumentar a base é exceção e precisa de motivo no PR.
+
+**Limite:** o teste lê o código, não a tela. Confirmação, perda de dados, contraste e celular dependem da lista de conferência até a fatia UX-0, que inclui o verificador de acessibilidade automático nas telas principais. Nenhum teste automático substitui a passada com leitor de tela.
+
+## Inventário
+
+A coluna Desenho é a página do PDF.
+
+| Tela | Arquivo | Desenho |
+|---|---|---|
+| Página inicial | `app/page.tsx` | 49 |
+| Entrar (equipe) | `app/login/page.tsx` | 46, 47 |
+| Código MFA | `app/mfa/page.tsx` | 46, 47 |
+| Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |
+| Entrar (fornecedor) | `app/fornecedor/entrar/page.tsx` | 46 |
+| Início do fornecedor | `app/fornecedor/page.tsx` | 40, 45 |
+| Questionário do fornecedor | `app/fornecedor/questionario/[id]/page.tsx` | 41 a 44 |
+| Convite do questionário | `app/portal/[token]/page.tsx` | 44, 48 |
+| Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |
+| Início (hoje Visão geral) | `app/painel/page.tsx` | 3, 50, 51 |
+| Indicadores | `app/painel/indicadores/page.tsx` | 30 |
+| Detalhe do indicador | `app/painel/indicadores/[code]/page.tsx` | 31 |
+| Solicitações | `app/painel/solicitacoes/page.tsx` | 11, 12 |
+| Fornecedores | `app/painel/fornecedores/page.tsx` | 13 |
+| Novo fornecedor | `app/painel/fornecedores/novo/page.tsx` | 7 |
+| Editar fornecedor | `app/painel/fornecedores/[id]/editar/page.tsx` | 14 |
+| Ficha do fornecedor | `app/painel/fornecedores/[id]/page.tsx` | 6 |
+| Perfil de risco | `app/painel/fornecedores/[id]/perfil-risco/page.tsx` | 9, 15 |
+| Nota externa | `app/painel/fornecedores/[id]/rating-externo/page.tsx` | 16 |
+| Ficha da decisão | `app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx` | 59 |
+| Avaliações | `app/painel/avaliacoes/page.tsx` | 17 |
+| Revisão da avaliação | `app/painel/avaliacoes/[id]/page.tsx` | 8 |
+| Questionários | `app/painel/questionarios/page.tsx` | 18, 19 |
+| Detalhe e envio do questionário | `app/painel/questionarios/[id]/page.tsx` | 20 |
+| Operações (ROPA) | `app/painel/privacidade/ropa/page.tsx` | 21 |
+| Nova operação | `app/painel/privacidade/ropa/nova/page.tsx` | 23 |
+| Ficha da operação | `app/painel/privacidade/ropa/[id]/page.tsx` | 22 |
+| Triagens de RIPD | `app/painel/privacidade/ripd/page.tsx` | 24 |
+| Triagem de RIPD | `app/painel/privacidade/ripd/[id]/page.tsx` | 25 |
+| Registro de riscos | `app/painel/riscos/page.tsx` | 26 |
+| Aceites de risco | `app/painel/riscos/aceites/page.tsx` | 28 |
+| Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` | 59 |
+| Apetite de risco | `app/painel/riscos/apetite/page.tsx` | 29 |
+| Biblioteca de controles | `app/painel/biblioteca/page.tsx` | 32, 33 |
+| Modelo do scorecard | `app/painel/modelo-scorecard/page.tsx` | 34, 35 |
+| Trilha de auditoria | `app/painel/trilha/page.tsx` | 36 |
+| Áreas e pessoas | `app/painel/areas/page.tsx` | 37 |
+| Visitantes da demo | `app/painel/visitantes/page.tsx` | 38 |
+| Aprovações (só redireciona para Aceites) | `app/painel/aprovacoes/page.tsx` | não se aplica |
+
+**Telas aprovadas que ainda não existem:** Achados e planos (5), Decisões (4), Ficha do risco (27), Minha conta (39). As páginas 61 a 68 são etapas futuras.

@@ -2,6 +2,8 @@
 
 Status: **aprovada por Tanilo em 20/12/2026.** Nada mudou no app ainda: a troca entra no PR da etapa 5 (promoção para a demo), para o lançamento já sair com a marca nova.
 
+> **Atualização de 21/12/2026:** o desenho de todas as telas, o menu e as fatias de aplicação estão em [`ux-telas-centerline.md`](ux-telas-centerline.md). A troca entra em fatias dentro da etapa 5.3, e não em um PR só.
+
 ## Decisões
 
 - **Posicionamento:** a plataforma vira um guarda-chuva de GRC, com TPRM como primeiro módulo. É **só portfólio**: sem venda, sem plano comercial, sem registro de marca. Isso também mantém o uso dentro do plano Hobby da Vercel (não comercial).

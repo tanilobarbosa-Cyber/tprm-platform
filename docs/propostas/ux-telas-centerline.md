@@ -1,0 +1,100 @@
+# Telas, menu e avisos da Centerline
+
+Status: **aprovada por Tanilo em 21/12/2026.** Nenhuma tela do app mudou ainda. Complementa a [identidade Centerline](identidade-centerline.md).
+
+- **Desenho:** [`centerline/telas-centerline.pdf`](centerline/telas-centerline.pdf), 70 páginas com dados sintéticos. A última é o mapa.
+- **Regra para telas novas:** [`../padrao-de-telas.md`](../padrao-de-telas.md).
+- **Como foi medido:** app rodando localmente com 66 migrações e a carga da demo, 43 capturas, verificador axe e os papéis todos. Não houve teste com usuários reais nem com leitor de tela.
+
+## Menu aprovado
+
+| Grupo | Itens |
+|---|---|
+| (topo) | Início, Indicadores |
+| Terceiros (TPRM) | Solicitações, Fornecedores, Avaliações, Questionários, Achados e planos, Decisões |
+| Privacidade (LGPD) | Operações (ROPA), Triagens de RIPD |
+| Riscos | Registro de riscos, Aceites de risco, Apetite de risco |
+| Governança | Biblioteca de controles, Modelo do scorecard, Trilha de auditoria |
+| Administração | Áreas e pessoas, Visitantes da demo |
+
+Terceiros é o módulo, fornecedor é o cadastro. Os endereços das páginas não mudam. "Em breve" sai do menu. Item de tela que ainda não existe só entra no menu quando a tela existir.
+
+## Itens aprovados
+
+Esforço estimado: P até meio dia, M um a dois dias, G mais que isso.
+
+### Prioridade 1, antes da demo
+
+| Nº | Item | Esforço | Fatia |
+|---|---|---|---|
+| 1 | Erro no envio não apaga o que foi digitado | M | UX-2 |
+| 2 | Revisão com um botão que salva todos os pareceres | M | UX-2 |
+| 3 | Confirmação no que não tem volta (decidir, concluir, iniciar revisão) | P | UX-2 |
+| 4 | Motivo obrigatório ao devolver o questionário | M | UX-1 |
+| 5 | Datas no horário de Brasília | P | UX-1 |
+| 6 | Mensagens de retorno só por código de uma lista fixa | M | UX-1 |
+| 7 | Nomes e grupos do menu | P | UX-0 |
+| 8 | Esconder de cada papel o que ele não pode fazer | M | UX-1 |
+| 9 | Contraste dos selos | P | UX-0 |
+| 10 | Corte em tela pequena e no zoom de 400% | P | UX-4 |
+| 11 | Tirar linguagem de desenvolvimento das telas | P | UX-4 |
+| 12 | Avisar quando o tier muda | P | UX-2 |
+| 13 | Dizer quais pareceres faltam, com link | P | UX-2 |
+| 14 | Carga da demo sem carta aprovada sem assinatura | P | UX-1 |
+| 33 | Avisar o fornecedor quando o questionário volta | P | UX-3 |
+| 34 | Avisar CISO e comitê sobre o que espera por eles | M | UX-3 |
+| 35 | E-mails com a marca, assunto com prazo e um botão só | M | UX-3 |
+
+### Prioridade 2, logo depois
+
+15 enviar questionário a partir da ficha (M); 16 ficha com próximo passo e abas (G); 17 Início com as tarefas de cada papel (G); 18 tela de Achados e planos (M); 19 tela de Decisões (M); 20 cadastro em etapas (M); 21 aviso de fornecedor repetido (P); 22 decisão no topo do perfil (M); 23 trilha legível e com exportação (M); 24 menu e cabeçalho fixos (P); 25 Biblioteca por assunto (M); 26 um só vocabulário (P); 36 Minha conta (M); 37 questionário com uma seção por vez (M); 38 complemento por pergunta (G); 39 ficha própria do risco (M); 40 visões salvas e ações em lote (M); 41 aviso antes de vencer decisão, aceite ou exceção (M).
+
+### Prioridade 3, melhoria contínua
+
+27 área de clique de 24 px (P); 28 página 404 em português (P); 29 ajuda no acesso (M); 30 tabela que rola pelo teclado (P); 31 "Pular para o conteúdo" (P); 32 Áreas e pessoas só em leitura (M).
+
+## Riscos e como tratar
+
+| Risco | Tratamento | Onde |
+|---|---|---|
+| Devolução sem motivo deixa a trilha sem o porquê | Motivo obrigatório, gravado na trilha | Item 4 |
+| A mesma ação aparece em dias diferentes conforme a tela | Horário de Brasília em todas; prazo sem hora não é convertido | Item 5 |
+| Aprovador não sabe que há exceção esperando | Aviso na plataforma e por e-mail, sem aprovar por link | Item 34 |
+| E-mail vira canal de golpe | Código fora do assunto; aprovação só dentro da plataforma; nunca pedir código por telefone | Item 35 |
+| Modelo do e-mail de código fica no painel do Supabase, fora do Git | Guardar cópia no repositório e conferir na promoção | UX-3 |
+| Quem perde o celular fica sem acesso | Segundo app de códigos cadastrado antes. Códigos de reserva só depois de confirmar o suporte do Supabase | Itens 29 e 36 |
+| Troca de MFA ou de senha por outra pessoa | Pedir o fator atual e avisar por e-mail | Item 36 |
+| Exportar a trilha leva dado pessoal para fora | Só admin e auditor; a exportação também vai para a trilha | Item 23 |
+| Ação em lote aprova o que ninguém leu | Lote nunca decide, aceita risco nem aprova exceção | Item 40 |
+| Rascunho salvo no navegador expõe dados | Rascunho no servidor, ou só em memória da página | Item 1 |
+| Arquivo do fornecedor com instrução escondida para a IA | IA só sugere, cita o trecho e nunca muda a nota; dado real não vai para o plano gratuito | I5 |
+| App com dois visuais ao mesmo tempo | Marca, cores e menu entram juntos na UX-0 | UX-0 |
+| Dizer que cumpre WCAG sem ter provado | Só afirmar depois do axe sem falha e da passada com leitor de tela | UX-4 |
+
+## Fatias de aplicação
+
+Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da D1.
+
+| Fatia | O que entra | Aceite |
+|---|---|---|
+| UX-0 Base | Tokens, marca, fontes, nomes do menu em um arquivo só, componentes de aviso, confirmação, erro de campo e tela vazia; axe automático | Título de cada tela igual ao menu, por teste; axe sem falha grave nas telas principais |
+| UX-1 Segurança e trilha | 4, 5, 6, 8, 14 | Teste de recusa por papel; motivo na trilha; base `data-sem-fuso` zerada |
+| UX-2 Não perder trabalho | 1, 2, 3, 12, 13 | Erro de servidor mantém os campos; confirmação no que não tem volta |
+| UX-3 E-mails e avisos | 33, 34, 35 | 12 e-mails iguais ao desenho; cada aviso chega só a quem deve |
+| UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
+| Depois da demo | Prioridades 2 e 3 | Uma tela por PR, conferida com a página do desenho |
+
+## Ideias do mercado para etapas futuras
+
+Pedem regra e código novos. Não entram com a troca do visual.
+
+| Ideia | Etapa | Desenho |
+|---|---|---|
+| Busca geral com Ctrl K | Nova, depois da prioridade 2 | 61 |
+| IA lê a evidência e cita o trecho; a pessoa confirma | I5 | 62 |
+| Reaproveitar respostas válidas e pedir ajuda a um colega | I2c | 63 |
+| Alertas entre uma avaliação e outra | I8 | 64 |
+| Consultar todos os afetados em um incidente | I8 | 65 |
+| Mapa de fornecedores dos fornecedores e concentração | I8 | 66 |
+| Relatório de uma página para a diretoria | I4 | 67 |
+| Checklist de contrato e de saída | I7 e I9 | 68 |

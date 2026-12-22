@@ -122,6 +122,7 @@ Cada um tem: **entrega** (o que aparece na tela), **critério de aceite** e, qua
 - **Pedido de correção:** o analista devolve uma pergunta específica (não o questionário inteiro) com o motivo; o fornecedor reenvia só aquela resposta ou evidência, e tudo fica na trilha de auditoria.
 - **Segurança:** conta de fornecedor separada dos papéis internos; um fornecedor nunca vê outro; desativar o contato revoga o acesso na hora.
 - **Aceite:** fornecedor A não consegue ler nada do fornecedor B (teste de RLS); evidência válida aparece para reuso na reavaliação; evidência vencida não é aceita.
+- **Reaproveitar respostas válidas e pedir ajuda a um colega** (ideia do mercado). Desenho aprovado em 21/12/2026, página 63 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### I2d — Integrações com o ambiente da empresa e controles obrigatórios · *Due diligence* (em andamento)
 Proposta completa em [`docs/propostas/integracoes-requisitos-minimos.md`](docs/propostas/integracoes-requisitos-minimos.md). Escopo escolhido: opção C (integrações + requisitos mínimos + relatório leve).
@@ -245,6 +246,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 | KRI | Transferência internacional sem base | fornecedores com transferência e sem mecanismo do art. 33 da LGPD | 0 |
 | KRI | Ativo sem avaliação | fornecedores com status `ativo` sem scorecard aprovado | 0 |
 | KRI | Acesso não revogado após encerramento | fornecedores `encerrado` sem revogação de acesso comprovada | 0 |
+- **Relatório de uma página para a diretoria** (ideia do mercado). Desenho aprovado em 21/12/2026, página 67 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### I5 — Evidências, triangulação e IA embarcada · *Due diligence*
 - **Triangulação em três fontes:** (1) **autodeclaração** do fornecedor; (2) **perícia da evidência** (o documento prova o controle?); (3) **telemetria externa** opcional: importação do relatório de um serviço de *security rating* da superfície de ataque (nota geral e por fator, achados por severidade). Nota híbrida configurável (padrão 50% qualitativa + 50% externa; sem telemetria, 100% qualitativa).
@@ -257,6 +259,7 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Entrega:** upload de evidência sintética (bucket privado); botão "Analisar com IA" que classifica a evidência (comprova / só declara / insuficiente / contradiz) com justificativa; revisão humana obrigatória; o veredito revisado alimenta o scorecard.
 - **Segurança:** chave do Gemini só no servidor; limite de chamadas por usuário (SPEC S6); defesa contra prompt injection (S7), com uma evidência sintética "maliciosa" no seed para demonstrar; modelo e versão do prompt gravados em `ai_reviews`.
 - **Aceite:** a IA nunca altera a nota sozinha; a divergência entre humano e IA alimenta o KPI de concordância.
+- **IA cita o trecho da evidência e a pessoa confirma**: a sugestão nunca muda a nota sozinha, e o arquivo do fornecedor é tratado como conteúdo não confiável. Desenho aprovado em 21/12/2026, página 62 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### I6 — IA de apoio ao analista · *Due diligence e decisão*
 - **Entrega:** (a) resumo executivo do scorecard gerado por IA; (b) sugestão de achados e plano de ação (severidade e prazo) para cada controle fraco, que o analista edita antes de salvar.
@@ -266,17 +269,20 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
 - **Entrega:** checklist de cláusulas por tier (DPA ou cláusulas de tratamento de dados da LGPD, direito de auditoria, notificação de incidente com prazo, confidencialidade, suboperadores, transferência internacional, SLA de segurança, devolução ou eliminação de dados no fim do contrato, **à escolha da empresa contratante**; conteúdo mínimo do contrato com operador inspirado no art. 28(3) do GDPR e no art. 39 da LGPD); campo de evidência por cláusula (trecho do contrato sintético); bloqueio: o status `ativo` só é liberado com scorecard aprovado e cláusulas mínimas do tier marcadas.
 - **Reprodutibilidade:** cláusulas em `templates/clausulas.csv`, editáveis pela empresa.
 - **Aceite:** tentar ativar sem os requisitos falha no banco (não só na tela) e aparece na auditoria.
+- **Checklist de contrato.** Desenho aprovado em 21/12/2026, página 68 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### I8 — Monitoramento contínuo, achados e reavaliação · *Monitoramento e tratamento de achados*
 - **Entrega:** achados com dono, **prazo definido pelo SLA da severidade** (configurável por nível de risco), status, evidência de correção validada pelo analista, integração opcional com **Jira** (cria e acompanha o ticket) e **resposta ao risco** em 4 opções: **tratar** (mitigar), **aceitar** (com aceite formal: quem, até quando, justificativa), **evitar** (encerrar a atividade) ou **transferir** (seguro ou contrato, lembrando que a responsabilidade legal perante o titular continua da empresa); alertas no painel para reavaliações que vencem em 30 dias e achados vencidos; registro de **eventos de gatilho** (incidente no fornecedor, mudança de escopo, notícia relevante) que abre reavaliação antecipada; **incidente no fornecedor com régua de decisão**: classificar evento ⊃ incidente ⊃ violação de dados pessoais; sem risco provável → só documentar; com risco → comunicar a ANPD em **3 dias úteis** (Res. CD/ANPD 15/2024); alto risco → ANPD e titulares; o operador avisa o controlador sem demora; **toda violação fica documentada**, mesmo a não comunicada; novo ciclo de avaliação que copia as respostas anteriores para revisão.
 - **Aceite:** KRIs de achados vencidos e reavaliações em dia mudam quando os dados mudam; aceite de risco vencido volta a ser achado aberto.
 - **Antecipado (migração 008):** achados gerados pelas respostas com SLA por severidade e ligação achado ↔ risco. **Migração 009:** plano de ação com validação por outra pessoa, risco alvo e revisão periódica do risco. **Migração 010:** plano de ação no portal do fornecedor. **Falta no I8:** Jira, eventos de gatilho, incidente no fornecedor e novo ciclo de avaliação.
+- **Alertas entre avaliações, consulta aos afetados em um incidente e mapa de concentração** (ideias do mercado). Desenho aprovado em 21/12/2026, páginas 64 a 66 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### I9 — Offboarding · *Offboarding*
 - **Feito em 09/12/2026 (migração 041, primeira parte):** o banco recusa encerrar fornecedor com risco aberto ou em tratamento, e fornecedor ativo passa por "Em offboarding"; risco encerrado guarda motivo e evidência (ex.: certificado de destruição). O checklist completo abaixo continua por fazer.
 - **Feito em 16/12/2026 (migração 046):** o certificado vai como arquivo (PDF, PNG ou JPG, com SHA-256, imutável) ao encerrar o risco; motivo precisa de duas palavras diferentes. **Validado na homologação em 16/12/2026:** TI sem fornecedor "Sem dono" (Xi Data Center e Lambda IA adotados pelo gestor com aviso "dono transferido"), motivo "TESTE TESTE" recusado e risco encerrado com PDF fictício anexado e aberto pelo link.
 - **Entrega:** checklist de encerramento: revogação de acessos lógicos e físicos, devolução **ou** eliminação de dados, conforme escolha da empresa, com certificado (evidência); atualização do ROPA, encerramento de integrações e credenciais, retenção mínima de registros, data de encerramento do contrato; status `encerrado` só após o checklist completo.
 - **Aceite:** fornecedor encerrado sai dos KPIs de ativos e entra no KRI de acesso não revogado até a evidência ser anexada.
+- **Checklist de saída.** Desenho aprovado em 21/12/2026, página 68 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### I10 — Guia de reprodução ("use na sua empresa")
 - **Entrega:** `docs/REPRODUZIR.md` com o passo a passo de fork → Supabase → Vercel → migrações → primeiro admin; modelos (`templates/`) de controles, pesos, faixas de conceito, perguntas de tiering e cláusulas; checklist de segurança para produção (região `sa-east-1`, backups, plano pago, SSO, revisão jurídica do uso de IA com dados reais, DPA com o provedor de IA, RIPD).
@@ -304,6 +310,8 @@ Aproveita o conteúdo das certificações **EXIN PDPF e PDPP** (GDPR, ISO/IEC 27
   - **Aceite:** no Registro de riscos, dá para chegar à triagem, ao dono e ao apetite em um clique; mudar um filtro atualiza a lista sem outro clique, com o filtro anunciado para leitor de tela (`aria-live`).
 - **Possíveis entregas:** "próximo passo" destacado na ficha do fornecedor, assistente passo a passo para o tiering (encaixa com a pergunta de integração do I2d), filtros salvos nas listas, componentes padronizados e prints novos para o README.
 - **Aceite:** antes e depois com prints e contagem de cliques nos 5 fluxos; nenhuma regressão nos testes E2E.
+- **Busca geral com Ctrl K** (ideia do mercado, depois da prioridade 2). Desenho aprovado em 21/12/2026, página 61 do PDF citado em [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
+- **Situação em 21/12/2026:** os 5 fluxos foram medidos e as entregas viraram os 41 itens de [`ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md).
 
 ### Revisão de UX com base na série ISO 9241 (pedido de 09/12/2026, futuro)
 
@@ -402,7 +410,15 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 5. **Promoção única para a demo** (última etapa do ciclo)
    - 5.1 Rodar na homologação as migrações das etapas 1 a 4 e conferir o checklist de promoção. Antes: U16 e U19 (visão de auditor) da etapa 1b. **U16 feita (PR 133, migração 063) e homologada em 21/12/2026** ([evidência](docs/homologacao/2026-12-21-063-travas-sem-flag.md)): nenhuma trava confia mais em flag de sessão (`set_config('app.…')`) nem em "sem usuário = caminho confiável". As 12 flags viram marcas de operação em `private.op_flags`, que só o dono do banco grava e que valem só na transação; o caminho confiável (`private.trusted_backend()`) é só SQL Editor, cron e gancho de cadastro, nunca o papel anônimo. O caso G02 já tinha fechado na C2.1. Teste `r40` ampliado. **U19 feita (PR 134, migração 064, decisão do Tanilo em 21/12: papel novo) e homologada em 21/12/2026** ([evidência](docs/homologacao/2026-12-21-064-papel-auditor.md)): papel `auditor`, independente do programa: lê o mesmo que o visitante e mais a trilha de auditoria, numa tela própria (`/painel/trilha`, com filtros), sempre com MFA, e o banco recusa toda escrita dele. Teste `r41`.
    - 5.2 PR de promoção `main` → `release` listando o que rodou em cada banco; demo conferida com o papel visitante.
-   - 5.3 Marca **Centerline · GRC** e itens de prioridade 1 da revisão de UX no mesmo PR da promoção, para o lançamento já sair com a identidade nova (aprovado por Tanilo em 20/12/2026). Proposta, logos e mockups em [`docs/propostas/identidade-centerline.md`](docs/propostas/identidade-centerline.md). Aceite: nome, símbolo e cores trocados; visitante não vê "em breve" nem botões que não pode usar; rotas com carregamento, erro e 404; aviso de privacidade da demo no login; prints refeitos.
+   - 5.3 Marca **Centerline · GRC**, menu por módulo e desenho de todas as telas (marca aprovada por Tanilo em 20/12/2026; telas, menu e lista de 41 itens em 21/12/2026). Decisões, riscos e fatias em [`docs/propostas/ux-telas-centerline.md`](docs/propostas/ux-telas-centerline.md); marca em [`docs/propostas/identidade-centerline.md`](docs/propostas/identidade-centerline.md). Os 17 itens de prioridade 1 entram antes da promoção, uma fatia por PR (antes era tudo no PR da promoção):
+     - UX-0 Base: tokens, marca, nomes do menu em um arquivo só, componentes de aviso e confirmação, verificador de acessibilidade automático.
+     - UX-1 Segurança e trilha (itens 4, 5, 6, 8 e 14).
+     - UX-2 Não perder trabalho (itens 1, 2, 3, 12 e 13).
+     - UX-3 E-mails e avisos (itens 33, 34 e 35).
+     - UX-4 Leitura e celular (itens 10 e 11).
+     - Depois da demo: prioridades 2 e 3, uma tela por PR.
+     - Aceite: o de cada fatia, mais o de 20/12: nome, símbolo e cores trocados; visitante não vê "em breve" nem botões que não pode usar; rotas com carregamento, erro e 404; aviso de privacidade da demo no login; prints refeitos.
+   - **Tela nova, desde já:** segue [`docs/padrao-de-telas.md`](docs/padrao-de-telas.md), com desenho aprovado antes do código. O teste `tests/ux-padrao.test.mjs` barra no PR o que foge do padrão.
 
 ## Riscos do roadmap
 
