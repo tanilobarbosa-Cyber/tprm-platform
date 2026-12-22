@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FlashMessage } from "@/components/vendors/flash";
 import { ModelProposalForm } from "@/components/scorecard/model-proposal-form";
-import { PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib/vendors/model-proposal";
+import { PARAM_LABEL, PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib/vendors/model-proposal";
 import { cancelModelProposal, decideModel } from "./actions";
 import { LogoutButton } from "../LogoutButton";
 
@@ -44,7 +44,7 @@ type ModelVersion = { version: string; config: ModelConfig; config_sha256: strin
 
 const VERDICT_SHORT: Record<string, string> = { aprovado: "Aprovado", condicional_b: "Condicional B", condicional_a: "Condicional A", vetado: "Vetado" };
 const diffLabel = (section: string, key: string) =>
-  section === "domains" ? `Peso de ${DOMAIN[key] ?? key}` : section === "grades" ? `Conceito ${key} a partir de` : `${VERDICT_SHORT[key] ?? key} a partir de`;
+  section === "domains" ? `Peso de ${DOMAIN[key] ?? key}` : section === "grades" ? `Conceito ${key} a partir de` : section === "params" ? PARAM_LABEL[key] ?? key : `${VERDICT_SHORT[key] ?? key} a partir de`;
 // Sempre no horário de Brasília: a página é montada no servidor (UTC). Achado da homologação da 067.
 const TZ = "America/Sao_Paulo";
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: TZ }) : "–");
@@ -247,8 +247,11 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                 ))}
               </ul>
               {!allOk && (
-                <p className="mt-3 text-sm text-destructive">
-                  O modelo tem problema. A nota dos fornecedores pode não fazer sentido até isso ser corrigido.
+                // Só a régua única pendente não estraga a nota: a letra fica desalinhada do veredito (achado da homologação da 2.4b).
+                <p className={cn("mt-3 text-sm", checks.slice(0, 4).every((c) => c.ok) ? "text-muted-foreground" : "text-destructive")}>
+                  {checks.slice(0, 4).every((c) => c.ok)
+                    ? "A nota e o veredito seguem certos; só a letra do conceito ainda usa outra régua. Proponha uma versão alinhada."
+                    : "O modelo tem problema. A nota dos fornecedores pode não fazer sentido até isso ser corrigido."}
                 </p>
               )}
             </Card>
