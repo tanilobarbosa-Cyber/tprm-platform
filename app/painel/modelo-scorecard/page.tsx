@@ -12,6 +12,7 @@ import {
   lastChange,
   modelChecks,
   weightDistribution,
+  shortHash,
   type ModelControl,
   type ScoreBand,
   type ScoreDomain,
@@ -31,8 +32,8 @@ const pct = (n: number) => `${(n * 100).toLocaleString("pt-BR", { maximumFractio
 /**
  * Configurações › Modelo do scorecard (fatia 2.1 do ROADMAP, decisão D1).
  * Só leitura: mostra o modelo que o banco usa hoje no cálculo (migração 018) e confere as regras.
- * Leitura liberada a todo membro pelo RLS (is_member); nada aqui grava. Editar, versionar e
- * registrar a decisão vêm nas fatias 2.2 a 2.4.
+ * Leitura liberada a todo membro pelo RLS (is_member); nada aqui grava. Desde a 065 (fatia 2.2)
+ * mostra a versão vigente e confere o hash; propor e aprovar versão nova vêm na 2.4, a trava na 2.5.
  */
 export default async function ModeloScorecardPage() {
   const { supabase, name, role } = await requireStaff();
@@ -53,6 +54,14 @@ export default async function ModeloScorecardPage() {
     decision_rule: string | null; current_rule: string; computed_then: string; computed_now: string | null;
     verdict_changes: boolean; reviewed_outcome: string | null;
   }[];
+
+  // Migração 065 (D1 2.2): versão vigente, hash registrado x hash de hoje e decisões por situação.
+  // Erro = a 065 ainda não rodou no ambiente: a tela segue sem o quadro da versão.
+  const { data: statusData } = await supabase.rpc("scorecard_model_status");
+  const model = ((statusData ?? []) as {
+    version: string; registered_sha256: string; current_sha256: string; matches: boolean; valid_from: string; note: string;
+    decisions_total: number; decisions_unversioned: number; decisions_hash_mismatch: number;
+  }[])[0];
 
   const domains = (dm ?? []) as ScoreDomain[];
   const grades = (gr ?? []) as ScoreBand[];
@@ -89,11 +98,34 @@ export default async function ModeloScorecardPage() {
           </p>
         </div>
 
+        {model && (
+          <Card className={cn("p-5 text-sm", !model.matches && "border-destructive/40 bg-destructive/5")}>
+            <h2 className="font-semibold">Versão do modelo</h2>
+            <p className="mt-1">
+              Versão vigente <span className="font-semibold">{model.version}</span>, desde {new Date(model.valid_from).toLocaleDateString("pt-BR")}.
+              Hash registrado <code className="rounded bg-muted px-1">{shortHash(model.registered_sha256)}</code>.
+            </p>
+            {model.matches ? (
+              <p className="mt-1 text-success">✓ O modelo em uso hoje é exatamente o da versão registrada.</p>
+            ) : (
+              <p className="mt-1 font-medium text-destructive">
+                ✗ O modelo em uso hoje (hash <code>{shortHash(model.current_sha256)}</code>) não confere com a versão registrada: alguém mexeu
+                nos pesos, faixas, vereditos, bloqueios ou parâmetros direto no banco. As decisões novas saem marcadas.
+              </p>
+            )}
+            <p className="mt-2 text-muted-foreground">{model.note}</p>
+            <p className="mt-2 text-muted-foreground">
+              Decisões no seu escopo: {model.decisions_total}. Anteriores ao versionamento: {model.decisions_unversioned}. Com modelo que não
+              conferia: {model.decisions_hash_mismatch}. Cada decisão nova grava a versão, o hash e o modelo inteiro na foto.
+            </p>
+          </Card>
+        )}
+
         <Card className="border-warning/40 bg-warning/5 p-4 text-sm" role="note">
           <p className="font-medium">Tela só de leitura</p>
           <p className="mt-1 text-muted-foreground">
-            Hoje o modelo só muda direto no banco (SQL Editor), sem versão, sem justificativa e sem autor na trilha de auditoria. A
-            edição pela tela, com versão, motivo e aprovação, chega nas próximas etapas do{" "}
+            Cada decisão já grava a versão e o hash do modelo, mas o modelo ainda só muda direto no banco (SQL Editor), sem motivo e sem
+            aprovação. A proposta pelo CISO, a aprovação pelo comitê e a trava contra mudança direta chegam nas próximas etapas do{" "}
             <Link href="https://github.com/tanilobarbosa-Cyber/tprm-platform/blob/main/ROADMAP.md" className="underline">
               ROADMAP
             </Link>

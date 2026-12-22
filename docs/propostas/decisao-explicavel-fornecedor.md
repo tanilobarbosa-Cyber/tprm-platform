@@ -133,7 +133,7 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | Fatia | Entrega visível | Critério de aceite |
 |---|---|---|
 | 2.1 | Tela **Configurações › Modelo do scorecard**, só leitura: pesos por domínio, peso de cada controle, faixas e bloqueadores de hoje | Todo membro com MFA vê; nada é editável; os números batem com as tabelas `score_*` |
-| 2.2 | **Versão e hash na decisão:** versão inicial M-2026-01 com os pesos atuais; cada decisão nova grava `model_version`, `config_sha256` e a foto completa (bloqueios vigentes, todas as respostas, versão e fonte do rating externo) | Decisão nova sai com versão e hash; decisões antigas ficam como "anterior ao versionamento" |
+| 2.2 *(feita na migração 065)* | **Versão e hash na decisão:** versão inicial M-2026-01 com os pesos atuais; cada decisão nova grava `model_version`, `config_sha256` e a foto completa (bloqueios vigentes, todas as respostas, versão e fonte do rating externo) | Decisão nova sai com versão e hash; decisões antigas ficam como "anterior ao versionamento" |
 | 2.3 | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
 | 2.4 | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
 | 2.5 | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
@@ -141,6 +141,22 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
 | 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
 | 4.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
+
+### 6.1 Conferência com o mercado antes de cada fatia
+
+Pedido do Tanilo em 21/12/2026: antes de cada fatia, cruzar o desenho com o que o mercado faz, na regra de negócio e na TI.
+
+**Fatia 2.2 (migração 065), conferida em 21/12/2026:**
+
+| O que o mercado e a auditoria esperam | Como a 2.2 atende |
+|---|---|
+| Controle de versão explícito do modelo de pontuação, das regras e dos limites, com cada mudança documentada, versionada e datada ([AuthBridge, governança e controle de mudança em TPRM](https://insights.authbridge.com/tprm/third-party-risk-due-diligence-buying/requirements-rfp-framing/governance-workflows-change-control/index.html)) | `scorecard_models` com uma linha por versão (M-AAAA-NN), JSON e SHA-256 congelados, data de início e nota |
+| Caso histórico mostra a versão da configuração que valia na hora da decisão; a exportação para auditoria cita essa versão; nunca sobrescrever a configuração sem guardar a anterior (mesma fonte) | Cada decisão grava a versão e o hash pelo banco, e a foto leva o modelo inteiro; versão gravada não muda nem é apagada |
+| Inventário dos modelos em uso, documentação para quem não conhece o modelo entender como ele funciona, e revisão ao menos anual ([SR 11-7, Federal Reserve](https://www.federalreserve.gov/supervisionreg/srletters/sr1107.htm)) | A tela Modelo do scorecard já documenta pesos e regras (2.1) e agora mostra a versão vigente; a revisão anual é o indicador da 2.7 |
+| Ferramentas comuns de VRM recalculam a nota com a configuração atual ([ServiceNow, cálculo da nota do fornecedor](https://www.servicenow.com/docs/r/governance-risk-compliance/third-party-risk-management/vendor-ratings-scoring.html)) | Aqui a foto da decisão nunca é recalculada; o cálculo de hoje aparece à parte (a "prévia" da 2.3). É mais rígido que o padrão dessas ferramentas, de propósito, para a decisão ser explicável |
+| Mudança na configuração passa por revisão e assinatura do dono do risco antes de entrar em vigor (AuthBridge) | Ainda não: é a 2.4 (CISO propõe, comitê aprova) e a 2.5 (trava no banco). Até lá, mudança direta é marcada na decisão e na tela, não barrada |
+
+Conclusão: estamos no caminho certo. A lacuna que sobra, aprovação antes da mudança, já está nas fatias 2.4 e 2.5.
 
 ## 7. Exemplo sintético
 

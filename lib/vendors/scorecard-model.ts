@@ -4,7 +4,7 @@
  * O cálculo de verdade fica no banco (`scorecard_compute`, migração 018). Aqui só se monta a visão
  * da tela "Configurações › Modelo do scorecard" e se conferem as regras que o modelo precisa
  * cumprir, para a tela avisar se alguém mexeu nas tabelas por fora (hoje os pesos só mudam pelo
- * SQL Editor, sem versão; versão e hash vêm na fatia 2.2).
+ * SQL Editor; desde a 065, fatia 2.2, cada decisão grava a versão e o hash do modelo).
  */
 
 export type ScoreDomain = { id: string; weight: number; dimension: string; updated_at?: string | null };
@@ -75,4 +75,28 @@ export function bandRanges<T extends ScoreBand>(bands: T[]): (T & { max: number 
 export function lastChange(...lists: { updated_at?: string | null }[][]): string | null {
   const all = lists.flat().map((x) => x.updated_at).filter((d): d is string => !!d).sort();
   return all.length ? all[all.length - 1] : null;
+}
+
+/**
+ * Fatia 2.2 (migração 065): versão e hash do modelo gravados em cada decisão.
+ * Monta a linha que a tela mostra sobre o modelo de uma decisão, sem rodeios para o auditor:
+ * sem versão = decisão anterior ao versionamento; hash que não confere = modelo mexido fora do fluxo.
+ */
+export type DecisionModel = { model_version?: string | null; config_sha256?: string | null; model_hash_ok?: boolean | null };
+
+export function shortHash(sha: string | null | undefined): string {
+  return sha ? sha.slice(0, 12) : "–";
+}
+
+export function decisionModelLine(d: DecisionModel): { tone: "muted" | "warning"; text: string } {
+  if (!d.model_version) {
+    return { tone: "muted", text: "Modelo: anterior ao versionamento do modelo (decisão tomada antes da migração 065)." };
+  }
+  if (d.model_hash_ok === false) {
+    return {
+      tone: "warning",
+      text: `Modelo ${d.model_version}, mas o modelo usado (hash ${shortHash(d.config_sha256)}) não confere com a versão registrada: alguém mexeu nos pesos direto no banco.`,
+    };
+  }
+  return { tone: "muted", text: `Modelo ${d.model_version} · hash ${shortHash(d.config_sha256)}, conferido com a versão registrada.` };
 }

@@ -16,7 +16,10 @@ select t_ok((select count(*) from decisions_rule_drift()) = 0, 'C15: decisão na
 reset role;
 
 -- Simula decisão tomada na regra anterior, cujo veredito calculado era outro (foto antiga).
+-- Desde a 065 a decisão é imutável: o teste desliga a trava só para fabricar a foto antiga (como dono do banco).
+alter table vendor_decisions disable trigger vendor_decisions_immutable;
 update vendor_decisions set rule_version = 'I3-v2.3', computed_verdict = 'condicional_b' where id = :'d';
+alter table vendor_decisions enable trigger vendor_decisions_immutable;
 set role authenticated;
 select t_as('0b');
 select t_ok((select verdict_changes from decisions_rule_drift() where decision_id = :'d'), 'C15: decisão de regra anterior com veredito diferente aparece como afetada');

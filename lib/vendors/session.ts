@@ -164,6 +164,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Só admin",
     "Acesso negado",
     "Marca de operação",
+    // 065 (D1 2.2): versão do modelo e decisão imutável
+    "Modelo do scorecard:",
+    "Decisão registrada não muda",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

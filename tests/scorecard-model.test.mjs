@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bandRanges, domainRows, lastChange, modelChecks, weightDistribution } from "../lib/vendors/scorecard-model.ts";
+import { bandRanges, decisionModelLine, domainRows, lastChange, modelChecks, shortHash, weightDistribution } from "../lib/vendors/scorecard-model.ts";
 
 const sql = readFileSync(new URL("../supabase/migrations/20261205000018_vendor_scorecard.sql", import.meta.url), "utf8");
 const seedDomains = [...sql.matchAll(/\('([a-z]+)', (\d+), '(seguranca|privacidade)'\)/g)].map((m) => ({ id: m[1], weight: Number(m[2]), dimension: m[3] }));
@@ -62,4 +62,26 @@ test("faixas viram intervalos de nota", () => {
 test("última mudança é a data mais recente entre as tabelas", () => {
   assert.equal(lastChange([{ updated_at: "2026-12-05T10:00:00Z" }], [{ updated_at: "2026-12-09T08:00:00Z" }, { updated_at: null }]), "2026-12-09T08:00:00Z");
   assert.equal(lastChange([], [{}]), null);
+});
+
+test("2.2: linha do modelo da decisão diz versão, hash e quando não confere", () => {
+  const sha = "a".repeat(64);
+  assert.equal(shortHash(sha), "aaaaaaaaaaaa");
+  assert.equal(shortHash(null), "–");
+  assert.match(decisionModelLine({}).text, /anterior ao versionamento/);
+  const ok = decisionModelLine({ model_version: "M-2026-01", config_sha256: sha, model_hash_ok: true });
+  assert.equal(ok.tone, "muted");
+  assert.match(ok.text, /M-2026-01 · hash aaaaaaaaaaaa, conferido/);
+  const bad = decisionModelLine({ model_version: "M-2026-01", config_sha256: sha, model_hash_ok: false });
+  assert.equal(bad.tone, "warning");
+  assert.match(bad.text, /não confere/);
+});
+
+test("2.2: a migração 065 congela M-2026-01 e grava versão e hash pelo banco", () => {
+  const m = readFileSync(new URL("../supabase/migrations/20261222000065_versao_modelo_decisao.sql", import.meta.url), "utf8");
+  assert.match(m, /'M-2026-01'/);
+  assert.match(m, /before insert on public\.vendor_decisions/);
+  assert.match(m, /before update on public\.vendor_decisions/);
+  assert.match(m, /grant select on public\.scorecard_models to authenticated/);
+  assert.doesNotMatch(m, /grant (insert|update|delete)[^;]*scorecard_models/);
 });
