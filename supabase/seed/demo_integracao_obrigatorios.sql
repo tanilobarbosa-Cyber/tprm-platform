@@ -106,10 +106,10 @@ begin
   -- the vendor's own answer (as the portal does; simulated here because demo
   -- vendors have no portal login): Pi says it WILL integrate through an API
   perform pg_temp.act_as('postgres');
-  perform set_config('tprm.vendor_integration', 'on', true);
-  perform set_config('tprm.vendor_integration_answer', 'sim', true);
+  perform private.op_set('tprm.vendor_integration', 'on', true);
+  perform private.op_set('tprm.vendor_integration_answer', 'sim', true);
   update public.vendors set integration_scenarios = '{api}' where is_demo and name = 'Pi Benefícios Ltda';
-  perform set_config('tprm.vendor_integration', 'off', true);
+  perform private.op_set('tprm.vendor_integration', 'off', true);
 
   -- 2. controle próprio + controles obrigatórios -----------------------
   perform pg_temp.act_as('admin');

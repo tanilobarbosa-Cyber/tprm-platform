@@ -215,6 +215,7 @@ Um portfólio de segurança também precisa mostrar como os erros são tratados.
 
 ## Dados de demonstração
 
+- Desde a migração 063 as cargas ligam as marcas de operação com `private.op_set(...)` em vez de `set_config('app.…')`: rode as cargas só depois da 063.
 - `supabase/seed/demo_seed.sql`: 25 fornecedores fictícios.
 - `supabase/seed/demo_roles.sql` e `demo_areas.sql`: um usuário sintético por papel (analista, dono do risco, CISO, comitê, Encarregado/DPO depois da migração 034, admin), para mostrar a segregação de funções na prática. Cinco gestores fictícios dividem as 8 áreas, no máximo 2 cada, para a demo não mostrar acesso concentrado (migração 042).
 - `supabase/seed/demo_integracao_obrigatorios.sql` (depois das migrações 030 a 033): integração entre sistemas em 5 fornecedores (sim, não, em aberto e divergente), um controle próprio de SSO com o IdP corporativo, controles obrigatórios propostos pelo CISO e aprovados pelo comitê, uma aprovação recusada pela trava e liberada com aceite formal, um eliminatório não atendido e uma lacuna depois de mudar a lista. Roteiro em [`docs/demo/roteiro-integracao-obrigatorios.md`](docs/demo/roteiro-integracao-obrigatorios.md).

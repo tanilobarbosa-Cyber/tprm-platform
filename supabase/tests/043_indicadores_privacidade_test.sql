@@ -68,14 +68,16 @@ values ('43000000-0000-4000-8000-0000000000d2', 'X', '43000000-0000-4000-8000-00
        ('43000000-0000-4000-8000-0000000000d3', 'X', '43000000-0000-4000-8000-0000000000b3', 'X', 'X', '43000000-0000-4000-8000-0000000000a2', false, false,
         'Sem critério geral de alto risco (sintético)', now() - interval '15 days')
 on conflict (id) do nothing;
-select set_config('app.ripd_conclude', 'on', false) \g /dev/null
+begin; -- 063: marca de operação vale só na transação e só o dono grava
+select private.op_set('app.ripd_conclude', 'on') \g /dev/null
 update public.ripd_screenings set status = 'concluida', dpo_opinion = 'Parecer sintético do Encarregado 043',
        concluded_at = now() - interval '100 days', risk_id = '43000000-0000-4000-8000-0000000000c1'
  where id = '43000000-0000-4000-8000-0000000000d2';
 update public.ripd_screenings set status = 'concluida', dpo_opinion = 'Parecer sintético do Encarregado 043',
        concluded_at = now() - interval '5 days'
  where id = '43000000-0000-4000-8000-0000000000d3';
-select set_config('app.ripd_conclude', 'off', false) \g /dev/null
+select private.op_set('app.ripd_conclude', 'off') \g /dev/null
+commit;
 
 set role authenticated;
 \echo '=== 1. Encarregado: visão da empresa'

@@ -8,11 +8,13 @@ select t_as('0b');
 select send_assessment(:'a') as tok \gset
 -- contato do portal com login (mesmo e-mail do convite); o insert zera user_id, o vínculo vem por update
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-000000000099','c@example.com');
-select set_config('app.vendor_link','on',false);
+begin; -- 063: marca de operação vale só na transação e só o dono grava
+select private.op_set('app.vendor_link', 'on');
 insert into vendor_contacts(vendor_id, name, email)
 select vendor_id, 'Contato Sint', 'c@example.com' from assessments where id = :'a';
 update vendor_contacts set user_id = '00000000-0000-0000-0000-000000000099' where email = 'c@example.com';
-select set_config('app.vendor_link','off',false);
+select private.op_set('app.vendor_link', 'off');
+commit;
 
 -- Anônimo: nada de abrir, responder ou enviar pelo link.
 set role anon;
@@ -42,11 +44,13 @@ select t_ok((select actor_id from audit_log where entity = 'assessment_answers' 
 -- Outro fornecedor logado não abre a avaliação (escopo pelo contato).
 insert into vendors(name, service_category) values ('Outro Forn Sint', 'Servico sintetico');
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-000000000098','o@example.com');
-select set_config('app.vendor_link','on',false);
+begin; -- 063: marca de operação vale só na transação e só o dono grava
+select private.op_set('app.vendor_link', 'on');
 insert into vendor_contacts(vendor_id, name, email)
 select id, 'Outro Sint', 'o@example.com' from vendors where name = 'Outro Forn Sint';
 update vendor_contacts set user_id = '00000000-0000-0000-0000-000000000098' where email = 'o@example.com';
-select set_config('app.vendor_link','off',false);
+select private.op_set('app.vendor_link', 'off');
+commit;
 set role authenticated;
 select t_as('98');
 select t_ok(vendor_assessment_open(:'a') is null, 'S1: contato de outro fornecedor não abre a avaliação');

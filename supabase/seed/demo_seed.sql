@@ -11,7 +11,7 @@
 begin;
 
 -- Allows the cascade through approval signatures of demo vendors (migration 003).
-select set_config('app.demo_purge', 'on', true);
+select private.op_set('app.demo_purge', 'on', true);
 delete from public.vendor_risks where is_demo; -- since migration 020 risks do not cascade from vendors
 delete from public.vendors where is_demo;
 
