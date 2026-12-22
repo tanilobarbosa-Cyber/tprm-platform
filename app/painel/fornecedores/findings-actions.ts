@@ -8,6 +8,7 @@ import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, FINDING_STATUS, LEVEL_LABEL } from "@/lib/vendors/labels";
 import { createHash } from "node:crypto";
 import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, RISK_FILE_PATH, sniffType } from "@/lib/evidence/rules";
+import { evidenceReceipt, RECEIPT_MISSING } from "@/lib/evidence/receipt";
 
 // Findings (achados): the database computes the due date from the SLA, keeps
 // origin and source fields immutable and writes every change to audit_log.
@@ -319,14 +320,18 @@ export async function closeRisk(
   check(vendorId, riskId);
   const { supabase } = await requireStaff();
   let sha256: string | null = null;
+  let receipt: string | null = null;
   if (input.filePath) {
     if (!RISK_FILE_PATH.test(input.filePath) || input.filePath.split("/")[1] !== riskId) return { ok: false, error: "Arquivo de evidência inválido." };
     const { data: blob, error } = await supabase.storage.from(EVIDENCE_BUCKET).download(input.filePath);
     if (error || !blob) return { ok: false, error: "Arquivo não encontrado após o envio. Tente de novo." };
     if (blob.size < 1 || blob.size > EVIDENCE_MAX_BYTES) return { ok: false, error: "Arquivo acima de 5 MB." };
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    if (sniffType(bytes) !== input.filePath.split(".").pop()) return { ok: false, error: "O arquivo não é um PDF, PNG ou JPG válido." };
+    const type = sniffType(bytes);
+    if (!type || type !== input.filePath.split(".").pop()) return { ok: false, error: "O arquivo não é um PDF, PNG ou JPG válido." };
     sha256 = createHash("sha256").update(bytes).digest("hex");
+    receipt = evidenceReceipt(input.filePath, sha256, type); // 073: the database only accepts what the server signed
+    if (!receipt) return { ok: false, error: RECEIPT_MISSING };
   }
   const { error } = await supabase.rpc("close_vendor_risk", {
     p_risk: riskId,
@@ -335,6 +340,7 @@ export async function closeRisk(
     p_file_path: input.filePath,
     p_file_name: input.fileName ? String(input.fileName).slice(0, 200) : null,
     p_sha256: sha256,
+    p_receipt: receipt,
   });
   if (error) {
     console.error("[risks] close", error.message);

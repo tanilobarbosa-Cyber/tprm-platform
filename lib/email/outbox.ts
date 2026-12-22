@@ -2,6 +2,7 @@ import { after } from "next/server";
 import nodemailer from "nodemailer";
 import { isDemoMode } from "@/lib/demo-mode";
 import { createAnonClient } from "@/lib/supabase/anon";
+import { safeInternalPath } from "@/lib/security/safe-link";
 
 // Sends the notifications outbox (migration 013) through the project's Gmail.
 // Secrets (server only, Vercel > Environment Variables, type Secret):
@@ -39,7 +40,7 @@ export async function processOutbox(limit = 20): Promise<{ sent: number; failed:
   let sent = 0;
   let failed = 0;
   for (const r of rows) {
-    const url = new URL(r.link && r.link.startsWith("/") ? r.link : "/", APP_URL).toString();
+    const url = new URL(safeInternalPath(r.link), APP_URL).toString();
     try {
       await transport.sendMail({
         from: { name: "TPRM Platform (demo)", address: GMAIL_USER },

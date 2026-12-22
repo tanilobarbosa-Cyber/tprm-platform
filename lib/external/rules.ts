@@ -79,21 +79,48 @@ export function isBlockedIp(ip: string): boolean {
       a >= 224
     );
   }
-  const s = ip.toLowerCase();
-  if (!/^[0-9a-f:.]+$/.test(s) || !s.includes(":")) return true; // not an IP at all
-  const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isBlockedIp(mapped[1]);
+  // IPv6 in any written form (5.0a, G-11): expanded to 8 groups before the checks, so
+  // "0:0:0:0:0:0:0:1", "0::1", "::ffff:7f00:1" and "::127.0.0.1" are caught like "::1".
+  const h = expandIpv6(ip.toLowerCase().replace(/%.*$/, ""));
+  if (!h) return true; // not an IP at all
+  const ipv4Of = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  const zero5 = h.slice(0, 5).every((x) => x === 0);
+  if (zero5 && h[5] === 0xffff) return isBlockedIp(ipv4Of(h[6], h[7])); // ::ffff:a.b.c.d (mapped)
+  if (zero5 && h[5] === 0) return true; // ::, ::1 and ::a.b.c.d (compatible, deprecated)
+  if (h[0] === 0x2002) return isBlockedIp(ipv4Of(h[1], h[2])); // 6to4 carries an IPv4 inside
   return (
-    s === "::" ||
-    s === "::1" ||
-    /^f[cd]/.test(s) || // fc00::/7 unique local
-    /^fe[89ab]/.test(s) || // fe80::/10 link-local
-    /^ff/.test(s) || // multicast
-    s.startsWith("2001:db8") || // documentation
-    s.startsWith("64:ff9b") || // NAT64
-    s.startsWith("::ffff:") ||
-    s.startsWith("100::")
+    (h[0] & 0xfe00) === 0xfc00 || // fc00::/7 unique local
+    (h[0] & 0xffc0) === 0xfe80 || // fe80::/10 link-local
+    (h[0] & 0xffc0) === 0xfec0 || // fec0::/10 site-local (deprecated)
+    (h[0] & 0xff00) === 0xff00 || // multicast
+    (h[0] === 0x2001 && h[1] === 0x0db8) || // documentation
+    (h[0] === 0x2001 && h[1] === 0) || // Teredo (tunnel to IPv4)
+    (h[0] === 0x0064 && h[1] === 0xff9b) || // NAT64
+    (h[0] === 0x0100 && h[1] === 0 && h[2] === 0 && h[3] === 0) // discard-only
   );
+}
+
+/** "a:b::c" or "::ffff:1.2.3.4" -> 8 numbers, or null when it is not a valid IPv6 address. */
+export function expandIpv6(s: string): number[] | null {
+  if (!/^[0-9a-f:.]+$/.test(s) || !s.includes(":")) return null;
+  let tail: number[] = [];
+  const dot = s.match(/^(.*:)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (dot) {
+    const o = dot[2].split(".").map(Number);
+    if (o.some((n) => n > 255)) return null;
+    tail = [(o[0] << 8) | o[1], (o[2] << 8) | o[3]];
+    s = dot[1].endsWith("::") ? dot[1] : dot[1].slice(0, -1);
+  }
+  const parts = s.split("::");
+  if (parts.length > 2) return null;
+  const group = (x: string) => (x === "" ? [] : x.split(":"));
+  const head = group(parts[0]);
+  const rest = parts.length === 2 ? group(parts[1]) : [];
+  if ([...head, ...rest].some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return null;
+  const known = head.length + rest.length + tail.length;
+  if (parts.length === 1 ? known !== 8 : known > 7) return null;
+  const fill = Array(8 - known).fill(0);
+  return [...head.map((g) => parseInt(g, 16)), ...fill, ...rest.map((g) => parseInt(g, 16)), ...tail];
 }
 
 // Names that usually point to non-production or administrative services.

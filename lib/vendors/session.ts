@@ -76,6 +76,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Prazo da ação",
     "Informe o prazo da ação", // 072: a guarda das ações passou a ser reescrita aqui
     "TRUNCATE bloqueado", // 072 (G-01): nunca chega pela API, mas fica legível se chegar
+    "Envio de evidência", // 073 (G-05): recibo do servidor ausente ou que não confere
+    "Chave do recibo", // 073: só pelo SQL Editor
     "Só analista",
     "Mudança de status",
     "Descreva a evidência",
