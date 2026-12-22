@@ -33,8 +33,12 @@ export async function runExternalScan(vendorId: string) {
   const { supabase, role } = await requireStaff();
   // Checked BEFORE any outbound call: the database would refuse the write anyway,
   // but the scan (DNS, TLS, crt.sh) would already have run, with no rate limit.
-  if (isDemoMode() || !role || role === "visitante") {
+  // Same roles as record_external_scan (migration 017): only analyst and admin (5.0a, G-06).
+  if (isDemoMode() || role === "visitante") {
     go(back, "erro", "Rating externo desativado na demo (somente leitura)");
+  }
+  if (role !== "analyst" && role !== "admin") {
+    go(back, "erro", "Somente analista ou admin roda a nota externa");
   }
   const { data: v } = await supabase.from("vendors").select("domain").eq("id", vendorId).maybeSingle();
   if (!v?.domain) go(back, "erro", "Cadastre o domínio do fornecedor antes de rodar o rating externo");

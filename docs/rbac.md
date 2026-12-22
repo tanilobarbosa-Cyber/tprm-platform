@@ -173,6 +173,8 @@ As diferenças entre esta matriz e o comportamento atual estão numa lista inter
 
 **Revisão externa do código (migração 072, 22/12/2026):** mínimo privilégio nos papéis da API: `anon` e `authenticated` perdem `TRUNCATE`, `REFERENCES` e `TRIGGER` em todas as tabelas, também nas que forem criadas depois (privilégio padrão); as 3 tabelas de Privacidade passam a ter RLS forçado; `appetite_for` e `is_eligible_owner` saem do alcance da API; `decide_vendor` confere MFA e papel na entrada. Segregação de funções: baixar residual, inerente ou severidade em vários degraus pequenos não escapa mais do CISO ou comitê, porque a queda é medida contra a linha de base; e o peso e o "ativo" dos controles da biblioteca, de bloqueio e obrigatórios só mudam pela aprovação do comitê, também para o dono do banco. Teste: `supabase/tests/regressao/r49_50a_revisao_externa.sql`.
 
+**Recibo da evidência (migração 073, 22/12/2026):** o registro de arquivo de evidência (portal do fornecedor, questionário e encerramento de risco) exige um recibo HMAC que só o servidor do app sabe gerar, com a chave em variável de ambiente (`EVIDENCE_RECEIPT_KEY`) e no esquema `private` do banco, fora da API. As versões antigas, sem recibo, saíram da API. A chave só é gerada pelo SQL Editor do projeto, e a troca fica na trilha sem o valor. Teste: `supabase/tests/regressao/r50_50a_recibo_evidencia.sql`.
+
 ## 6. Como vai ser testado
 
 Um script SQL roda, para cada papel, cada ação da seção 3.2. Ação permitida tem de passar. Ação negada tem de falhar sem deixar resíduo nem linha na trilha. O teste B4 de `supabase/tests/034_privacy_pf11_dpo_test.sql` já faz isso para o Encarregado e serve de modelo.

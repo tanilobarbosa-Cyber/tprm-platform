@@ -3,6 +3,7 @@ import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { markNotificationsRead } from "@/app/notifications-actions";
 import { cn } from "@/lib/utils";
+import { safeInternalPath } from "@/lib/security/safe-link";
 
 type Item = { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
 type Data = { unread: number; items: Item[] };
@@ -41,7 +42,7 @@ export async function NotificationBell() {
         <ul className="max-h-96 divide-y overflow-y-auto">
           {n.items.map((i) => (
             <li key={i.id} className={cn("px-4 py-3 text-sm", !i.read_at && "bg-primary/5")}>
-              <Link href={i.link ?? "#"} className="block hover:underline">
+              <Link href={i.link ? safeInternalPath(i.link) : "#"} className="block hover:underline">
                 <span className={cn(!i.read_at && "font-medium")}>{i.title}</span>
               </Link>
               {i.body && <p className="mt-0.5 text-xs text-muted-foreground">{i.body}</p>}

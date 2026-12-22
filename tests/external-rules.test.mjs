@@ -76,3 +76,14 @@ test("HSTS and frame protection", () => {
   assert.equal(hasFrameProtection(null, "default-src 'self'; frame-ancestors 'none'"), true);
   assert.equal(hasFrameProtection("ALLOW-FROM x", "default-src 'self'"), false);
 });
+
+test("isBlockedIp catches IPv6 in any written form (5.0a, G-11)", () => {
+  for (const ip of ["0:0:0:0:0:0:0:1", "0::1", "::0001", "::ffff:7f00:1", "0:0:0:0:0:ffff:127.0.0.1", "::127.0.0.1",
+    "::ffff:a9fe:a9fe", "2002:a00:1::", "2001:0:4136:e378::1", "FE80::1", "fe80::1%eth0", "fec0::1", "64:ff9b::a00:1",
+    "1:2:3:4:5:6:7:8:9", "1::2::3", "::ffff:999.0.0.1", "12345::1"]) {
+    assert.equal(isBlockedIp(ip), true, ip);
+  }
+  for (const ip of ["2606:4700:4700:0:0:0:0:1111", "2a00:1450:4001:80b::200e", "::ffff:8.8.8.8", "2002:808:808::"]) {
+    assert.equal(isBlockedIp(ip), false, ip);
+  }
+});

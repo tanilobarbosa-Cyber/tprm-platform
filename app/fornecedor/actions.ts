@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_PATH, sniffType } from "@/lib/evidence/rules";
+import { evidenceReceipt, RECEIPT_MISSING } from "@/lib/evidence/receipt";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -42,10 +43,12 @@ export async function registerEvidence(path: string, fileName: string): Promise<
   if (error || !blob) return { ok: false, error: "Arquivo não encontrado após o envio. Tente de novo." };
   if (blob.size < 1 || blob.size > EVIDENCE_MAX_BYTES) return { ok: false, error: "Arquivo acima de 5 MB." };
   const bytes = new Uint8Array(await blob.arrayBuffer());
-  const ext = path.split(".").pop();
-  if (sniffType(bytes) !== ext) return { ok: false, error: `"${fileName.slice(0, 60)}" não é um PDF, PNG ou JPG válido.` };
+  const type = sniffType(bytes);
+  if (!type || type !== path.split(".").pop()) return { ok: false, error: `"${fileName.slice(0, 60)}" não é um PDF, PNG ou JPG válido.` };
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  const { error: regError } = await supabase.rpc("register_evidence_file", { p_path: path, p_name: fileName.slice(0, 200), p_sha256: sha256 });
+  const receipt = evidenceReceipt(path, sha256, type); // 073: the database only accepts what the server signed
+  if (!receipt) return { ok: false, error: RECEIPT_MISSING };
+  const { error: regError } = await supabase.rpc("register_evidence_file", { p_path: path, p_name: fileName.slice(0, 200), p_sha256: sha256, p_receipt: receipt });
   if (regError) return { ok: false, error: vendorError(regError.message) };
   return { ok: true };
 }
