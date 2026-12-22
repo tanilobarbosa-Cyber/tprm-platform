@@ -151,7 +151,7 @@ export default async function AvaliacaoPage({
         )}
 
         {delivery.length > 0 && (
-          <Card className="relative overflow-x-auto p-5">
+          <Card className="rola-x relative overflow-x-auto p-5">
             <h2 className="font-semibold">Envio ao fornecedor</h2>
             <p className="mb-3 text-sm text-muted-foreground">Quem o portal avisou quando a avaliação foi enviada, e o que aconteceu com cada aviso.</p>
             <table className="w-full text-sm">
@@ -335,7 +335,7 @@ export default async function AvaliacaoPage({
         )}
 
         {mandatory.length > 0 && (
-          <Card id="obrigatorios" className="relative overflow-x-auto p-5">
+          <Card id="obrigatorios" className="rola-x relative overflow-x-auto p-5">
             <h2 className="font-semibold">Controles obrigatórios da empresa</h2>
             <p className="mb-3 text-sm text-muted-foreground">
               Vieram no topo do questionário. A aprovação só sai com todos atendidos ou aceitos formalmente. Em Tier 1 e 2, &quot;Sim&quot; só
@@ -377,7 +377,7 @@ export default async function AvaliacaoPage({
           </Card>
         )}
 
-        <Card className="relative overflow-x-auto p-5">
+        <Card className="rola-x relative overflow-x-auto p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">Respostas</h2>
             {canReview && (

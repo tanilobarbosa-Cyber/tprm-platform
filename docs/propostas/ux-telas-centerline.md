@@ -84,6 +84,19 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | Depois da demo | Prioridades 2 e 3 | Uma tela por PR, conferida com a página do desenho |
 
+## Conferência com o mercado da UX-5 (22/12/2026)
+
+| Item | Referência | O que adotamos |
+|---|---|---|
+| 24 Menu e cabeçalho fixos | [WCAG 2.2, 2.4.11 Foco não escondido](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html); padrão de ServiceNow e OneTrust (barra lateral fixa) | Menu lateral e cabeçalho ficam ao rolar; `scroll-padding-top` para o foco e as âncoras não ficarem atrás do cabeçalho |
+| 26 Um só vocabulário | [GOV.UK, estilo](https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style) (números e plurais por extenso, sem parênteses) | Nível "Moderado" em todas as telas (antes "Médio" em duas); `plural()` no lugar de "controle(s)" e "1 altos"; papel depois de "·", sem parênteses duplos; teste novo `plural-com-parenteses` |
+| 27 Área de clique de 24 px | [WCAG 2.2, 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) | Já resolvido na UX-0b (`summary` com 24 px de altura mínima); o axe confirma em todo PR |
+| 28 404 em português | [GOV.UK Design System, página não encontrada](https://design-system.service.gov.uk/patterns/page-not-found-pages/) | Título que diz o que houve, causa provável e um caminho; no painel, com o menu |
+| 30 Tabela que rola | [WCAG 2.1.1 Teclado](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html); [Deque, região rolável com foco](https://dequeuniversity.com/rules/axe/4.10/scrollable-region-focusable) | Sombra na borda que tem mais conteúdo; a caixa entra no Tab só quando rola, com nome "(role para o lado)" |
+| 31 Pular para o conteúdo | [WCAG 2.4.1 Blocos repetidos](https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html) | Primeiro Tab da página mostra "Pular para o conteúdo"; antes eram 17 toques |
+
+Resultado: no caminho certo, sem ajuste no desenho.
+
 ## Conferência com o mercado da UX-4 (22/12/2026)
 
 | Tema | Referência | O que adotamos |

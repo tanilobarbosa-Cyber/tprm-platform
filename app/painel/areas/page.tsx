@@ -15,6 +15,7 @@ import { LogoutButton } from "../LogoutButton";
 import { createArea, deactivateMember, setAreaManager, setMemberArea } from "./actions";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Áreas e pessoas" };
@@ -57,7 +58,7 @@ export default async function AreasPage({
         <ReadOnlyNotice role={role} />
         <FlashMessage ok={sp.ok} />
 
-        <Card className="relative overflow-x-auto p-5">
+        <Card className="rola-x relative overflow-x-auto p-5">
           <h2 className="mb-3 font-semibold">Áreas</h2>
           <table className="w-full text-sm">
             <caption className="sr-only">Áreas de negócio e gestores</caption>
@@ -132,7 +133,7 @@ export default async function AreasPage({
           )}
         </Card>
 
-        <Card className="relative overflow-x-auto p-5">
+        <Card className="rola-x relative overflow-x-auto p-5">
           <h2 className="font-semibold">Pessoas</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Papéis são definidos pelo dono da plataforma, fora da tela (nunca por aqui). Desativar uma pessoa tira o acesso na hora e transfere os
@@ -176,7 +177,7 @@ export default async function AreasPage({
                         areas.find((a) => a.id === m.area_id)?.name ?? "–"
                       )}
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums">{m.role === "risk_owner" ? `${owns} fornecedor(es)` : "não pode ser dono"}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{m.role === "risk_owner" ? plural(owns, "fornecedor", "fornecedores") : "não pode ser dono"}</td>
                     {admin && (
                       <td className="py-2.5">
                         {m.is_active && m.user_id !== userId ? (

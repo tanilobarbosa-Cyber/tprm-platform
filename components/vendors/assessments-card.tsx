@@ -130,7 +130,7 @@ export function OpenAssessmentBanner({ data }: { data: VendorAssessments }) {
 export function VendorAssessmentsCard({ data, vendorId, canSend }: { data: VendorAssessments; vendorId: string; canSend: boolean }) {
   const { rows, qName, total, answered, delivery, today } = data;
   return (
-    <Card id="avaliacoes" className="scroll-mt-6 relative overflow-x-auto p-5">
+    <Card id="avaliacoes" className="scroll-mt-6 rola-x relative overflow-x-auto p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-semibold">
           <ClipboardList className="size-4" aria-hidden="true" /> Avaliações (questionários)

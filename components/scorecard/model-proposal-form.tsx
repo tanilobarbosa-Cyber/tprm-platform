@@ -18,6 +18,7 @@ import {
 } from "@/lib/vendors/model-proposal";
 import { proposeModel } from "@/app/painel/modelo-scorecard/actions";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 const VERDICT_SHORT: Record<string, string> = { aprovado: "Aprovado", condicional_b: "Condicional B", condicional_a: "Condicional A" };
 
@@ -125,7 +126,7 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
       {/* Problemas e o que muda ficam antes do motivo, à vista de quem edita (achado da homologação da 2.4b). */}
       {diff.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Muda {diff.length} valor(es):{" "}
+          Muda {plural(diff.length, "valor", "valores")}:{" "}
           {diff.map((r) => `${r.section === "domains" ? DOMAIN[r.key] ?? r.key : r.section === "grades" ? `conceito ${r.key}` : r.section === "params" ? PARAM_LABEL[r.key] : VERDICT_SHORT[r.key]} ${r.from} → ${r.to}`).join("; ")}.
         </p>
       )}

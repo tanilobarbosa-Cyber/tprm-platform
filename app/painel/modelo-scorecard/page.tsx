@@ -27,6 +27,7 @@ import { PARAM_LABEL, PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib
 import { cancelModelProposal, decideModel, reviewModel } from "./actions";
 import { LogoutButton } from "../LogoutButton";
 import { ActionForm } from "@/components/ui/action-form";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Modelo do scorecard" };
@@ -286,7 +287,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               )}
             </Card>
 
-            <Card className="relative overflow-x-auto p-5">
+            <Card className="rola-x relative overflow-x-auto p-5">
               <h2 className="font-semibold">Peso por domínio</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Segurança soma {byDimension("seguranca")} e Privacidade soma {byDimension("privacidade")}. Dentro de cada domínio, cada
@@ -316,7 +317,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                           <span className="text-muted-foreground">nenhum</span>
                         ) : (
                           <details>
-                            <summary className="cursor-pointer">{d.controls.length} controle(s)</summary>
+                            <summary className="cursor-pointer">{plural(d.controls.length, "controle", "controles")}</summary>
                             <ul className="mt-1 space-y-0.5 text-xs">
                               {d.controls.map((c) => (
                                 <li key={c.code}>
@@ -390,7 +391,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               </Card>
             </div>
 
-            <Card className="relative overflow-x-auto p-5">
+            <Card className="rola-x relative overflow-x-auto p-5">
               <h2 className="font-semibold">Bloqueios</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Falha num controle de bloqueio leva o veredito sugerido a vetado, qualquer que seja a nota. Falha é &quot;não&quot;, &quot;parcial&quot;,
@@ -429,7 +430,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               )}
             </Card>
 
-            <Card className="relative overflow-x-auto p-5">
+            <Card className="rola-x relative overflow-x-auto p-5">
               <h2 className="font-semibold">Decisões afetadas pela regra atual</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Decisões vigentes tomadas em outra versão da regra, ou cujo veredito calculado hoje seria outro. A foto da decisão não muda: o
@@ -469,7 +470,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
         )}
 
         {flowReady && versions.length > 0 && (
-          <Card className="relative overflow-x-auto p-5">
+          <Card className="rola-x relative overflow-x-auto p-5">
             <h2 className="font-semibold">Histórico de versões</h2>
             <p className="mt-1 text-sm text-muted-foreground">Nenhuma versão se edita nem se apaga. Cada decisão aponta a versão que usou.</p>
             <table className="mt-3 w-full text-sm">

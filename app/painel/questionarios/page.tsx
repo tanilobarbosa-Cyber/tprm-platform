@@ -233,7 +233,7 @@ export default async function QuestionariosPage({
           </div>
         )}
 
-        <Card className="relative overflow-x-auto p-5">
+        <Card className="rola-x relative overflow-x-auto p-5">
           <h2 className="mb-3 font-semibold">Questionários salvos</h2>
           <table className="w-full text-sm">
             <caption className="sr-only">Questionários salvos</caption>

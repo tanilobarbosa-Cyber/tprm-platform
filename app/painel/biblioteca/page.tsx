@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biblioteca de controles" };
@@ -244,7 +245,7 @@ export default async function BibliotecaPage({
           {selected ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2 text-sm">
               <span>
-                <span className="font-medium">{controls.length} controle(s)</span> mapeados para{" "}
+                <span className="font-medium">{plural(controls.length, "controle", "controles")}</span> {controls.length === 1 ? "mapeado" : "mapeados"} para{" "}
                 <span className="font-medium">{selected.name}</span>
                 {selected.version && ` ${selected.version}`}. Os IDs dele aparecem destacados em cada controle.
               </span>
@@ -254,7 +255,7 @@ export default async function BibliotecaPage({
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">
-              {controls.length} controle(s). Clique num framework acima para ver só os controles dele.
+              {plural(controls.length, "controle", "controles")}. Clique num framework acima para ver só os controles dele.
             </p>
           )}
         </div>

@@ -48,6 +48,7 @@ import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 import { dia, diaHora } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -481,7 +482,7 @@ export default async function FornecedorPage({
             note={lastScan ? `de fora, em ${fmt(lastScan.scanned_at)}` : "domínio não analisado"}
             muted={!lastScan}
           />
-          <Kpi label="Riscos abertos" value={String(open.length)} note={`${high} altos · ${crit} críticos`} warn={crit > 0} />
+          <Kpi label="Riscos abertos" value={String(open.length)} note={`${plural(high, "alto", "altos")} · ${plural(crit, "crítico", "críticos")}`} warn={crit > 0} />
           <Kpi label="Riscos com prazo vencido" value={String(overdueRisks)} note="sem aceite formal" warn={overdueRisks > 0} />
           <Kpi
             label="Próxima reavaliação"
@@ -507,8 +508,8 @@ export default async function FornecedorPage({
         {offboarding && blocking > 0 && (
           <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
             {vendor.status === "encerrado"
-              ? `Fornecedor encerrado com ${blocking} risco(s) ainda aberto(s), anterior à regra de offboarding. Encerre cada um com motivo e evidência.`
-              : `Offboarding: para encerrar o fornecedor, trate ${blocking} risco(s) aberto(s). Mitigue, peça aceite formal ou use "Encerrar risco" com motivo e evidência (ex.: certificado de destruição dos dados).`}{" "}
+              ? `Fornecedor encerrado com ${plural(blocking, "risco ainda aberto", "riscos ainda abertos")}, anterior à regra de offboarding. Encerre cada um com motivo e evidência.`
+              : `Offboarding: para encerrar o fornecedor, trate ${plural(blocking, "risco aberto", "riscos abertos")}. Mitigue, peça aceite formal ou use "Encerrar risco" com motivo e evidência (ex.: certificado de destruição dos dados).`}{" "}
             <a href="#riscos" className="underline">Ver riscos</a>
           </p>
         )}
@@ -521,7 +522,7 @@ export default async function FornecedorPage({
             <RiskMatrix risks={open} />
           </Card>
 
-          <Card className="relative overflow-x-auto p-5">
+          <Card className="rola-x relative overflow-x-auto p-5">
             <h2 className="mb-3 font-semibold">Registro de riscos</h2>
             <table className="w-full text-sm">
               <caption className="sr-only">Riscos do fornecedor</caption>

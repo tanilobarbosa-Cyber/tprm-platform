@@ -71,7 +71,7 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
         {!canSeeRopa(role) ? (
           <RopaNoAccess />
         ) : (
-          <Card className="relative overflow-x-auto p-5">
+          <Card className="rola-x relative overflow-x-auto p-5">
             {role === "risk_owner" && (
               <p className="mb-3 text-sm text-muted-foreground">Você vê só as operações da sua área.</p>
             )}

@@ -21,6 +21,7 @@ import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-pr
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Perfil de risco" };
@@ -375,7 +376,7 @@ export default async function PerfilRiscoPage({
             <dt className="text-muted-foreground">Maior risco residual</dt>
             <dd>{s.risk.max_residual ?? "–"}{s.risk.level && ` (${s.risk.level})`}</dd>
             <dt className="text-muted-foreground">Achados abertos</dt>
-            <dd>{s.findings.open}{s.findings.open > 0 && ` (${s.findings.critico} crít., ${s.findings.alto} altos)`}</dd>
+            <dd>{s.findings.open}{s.findings.open > 0 && ` (${plural(s.findings.critico, "crítico", "críticos")}, ${plural(s.findings.alto, "alto", "altos")})`}</dd>
           </dl>
           <p className="text-xs text-muted-foreground">
             Faixas: {verdicts.map(([k, v]) => `${v.label.split(" (")[0]} ≥ ${v.min}`).join(" · ")}
@@ -541,7 +542,7 @@ export default async function PerfilRiscoPage({
         )}
 
         {decisions.length > 0 && (
-          <div className="relative overflow-x-auto">
+          <div className="rola-x relative overflow-x-auto">
             <h3 className="mb-2 text-sm font-medium">Histórico de decisões</h3>
             <table className="w-full text-sm">
               <caption className="sr-only">Histórico de decisões do fornecedor</caption>

@@ -73,7 +73,8 @@ export function sheetWarnings(s: DecisionSheet): SheetWarning[] {
 /** Linha de quem: "Nome (Papel)" com a marca de nome atual quando não foi congelado. */
 export function personLine(p: SheetPerson, roleLabel: Record<string, string>): string {
   if (!p) return "–";
-  const role = p.role ? ` (${roleLabel[p.role] ?? p.role})` : "";
+  // UX-5, item 26: papel depois de "·", porque o nome sintético já traz "(fictício)" e ficavam dois parênteses.
+  const role = p.role ? ` · ${roleLabel[p.role] ?? p.role}` : "";
   return `${p.name ?? "pessoa sem nome"}${role}${p.frozen ? "" : " · nome atual"}`;
 }
 

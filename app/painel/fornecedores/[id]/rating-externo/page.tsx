@@ -60,7 +60,7 @@ const CATEGORIES = [
 
 const SEVERITY: Record<ExtFinding["severity"], { label: string; cls: string }> = {
   alto: { label: "Alto", cls: "bg-destructive/10 text-destructive" },
-  medio: { label: "Médio", cls: "bg-warning/15 text-warning-text" },
+  medio: { label: "Moderado", cls: "bg-warning/15 text-warning-text" },
   baixo: { label: "Baixo", cls: "bg-muted text-muted-foreground" },
 };
 
@@ -241,7 +241,7 @@ export default async function RatingExternoPage({
               )}
             </Card>
 
-            <Card className="relative overflow-x-auto p-5">
+            <Card className="rola-x relative overflow-x-auto p-5">
               <h2 className="mb-3 font-semibold">Histórico</h2>
               <table className="w-full text-sm">
                 <caption className="sr-only">Histórico do rating externo</caption>
