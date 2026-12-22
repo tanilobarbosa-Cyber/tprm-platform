@@ -87,6 +87,27 @@ function Fields({ v, areas, editing }: { v?: RopaValues; areas: { id: string; na
           </Select>
           {hint && <p id="legal_basis_hint" className="text-xs text-muted-foreground">{hint}</p>}
         </div>
+        {basis === "legitimo_interesse" && (
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="lia_ref">Teste de balanceamento (referência)</Label>
+            <Input id="lia_ref" name="lia_ref" maxLength={200} defaultValue={v?.lia_ref ?? ""} aria-describedby="lia_ref_hint"
+              placeholder="Ex.: LIA-2026-007 v1, aprovado pelo Encarregado em 10/12/2026" />
+            <p id="lia_ref_hint" className="text-xs text-muted-foreground">
+              Onde está o teste que pesa o interesse da empresa contra os direitos do titular (LGPD art. 10; guia da ANPD). Só a referência, sem dado de pessoa.
+            </p>
+          </div>
+        )}
+        {basis === "consentimento" && (
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="consent_evidence">Coleta e revogação do consentimento</Label>
+            <Textarea id="consent_evidence" name="consent_evidence" maxLength={500} defaultValue={v?.consent_evidence ?? ""}
+              aria-describedby="consent_evidence_hint"
+              placeholder="Ex.: caixa de aceite no cadastro, com registro de data e versão do termo; revogação em Conta > Privacidade." />
+            <p id="consent_evidence_hint" className="text-xs text-muted-foreground">
+              Como a empresa prova o aceite e como o titular revoga com a mesma facilidade (LGPD art. 8º). Só a descrição, sem dado de pessoa.
+            </p>
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="area_id">Área responsável</Label>
           <Select id="area_id" name="area_id" required defaultValue={v?.area_id ?? ""}>

@@ -92,6 +92,9 @@ export type RopaValues = {
   international_transfer: boolean;
   transfer_countries: string | null;
   security_measures: string | null;
+  /** 074: proof of the legal basis, only a reference to the document (never data subject data). */
+  lia_ref: string | null;
+  consent_evidence: string | null;
   status: string;
 };
 export type RopaFormState = { error?: string; values?: RopaValues };
