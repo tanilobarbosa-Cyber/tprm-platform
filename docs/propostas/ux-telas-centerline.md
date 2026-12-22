@@ -84,6 +84,17 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-7 (22/12/2026)
+
+| Tema | Referência | O que adotamos |
+|---|---|---|
+| Ficha em abas | [WAI-ARIA APG, padrão de abas](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/); [GOV.UK Design System, abas](https://design-system.service.gov.uk/components/tabs/); a ficha do terceiro no [ServiceNow TPRM](https://www.servicenow.com/docs/r/zurich/governance-risk-compliance/tprm-ws-home-page.html) também separa avaliações, problemas e riscos em abas | Abas com `role="tab"`, setas e Home/End; cada aba é um link `?aba=`, então funciona sem JavaScript e o endereço pode ser copiado; âncora antiga abre a aba que tem o bloco |
+| Onde o fornecedor está | [GOV.UK, lista de tarefas](https://design-system.service.gov.uk/patterns/complete-multiple-tasks/) (estado de cada etapa em texto) | Cinco etapas com "Concluído", "Agora" e "Depois" em texto, não só em cor; `aria-current="step"` na etapa atual |
+| Próximo passo | ServiceNow e OneTrust mostram a ação pendente no topo do registro | Um bloco "Próximo passo" com um botão só, que aparece apenas para quem pode fazer a ação (analista decide; admin e analista enviam e revisam); quem não pode vê o texto e um link de leitura |
+| Enviar questionário pela ficha (item 15) | Fluxo do ServiceNow (avaliação a partir do terceiro) | "Enviar questionário" abre o montador já com o fornecedor, que preenche tier e tipo |
+
+Resultado: no caminho certo. Diferenças em relação à página 6, com motivo: (1) o topo segue o da UX-4 (fica para a UX-17); (2) o Resumo também traz o dono de negócio e a criticidade, que eram blocos da página antiga e o tour da demo aponta para o dono; (3) "Médio" do desenho aparece como "Moderado", o vocabulário único da UX-5; (4) o próximo passo não repete a nota (ela está no perfil de risco, que a UX-7b traz para o topo); (5) no tema escuro o bloco do próximo passo é um cartão com borda verde, em vez do fundo invertido, para não ofuscar.
+
 ## Conferência com o mercado da UX-6 (22/12/2026)
 
 | Tema | Referência | O que adotamos |

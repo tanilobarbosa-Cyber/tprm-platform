@@ -50,6 +50,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 - [ ] Tudo funciona pelo teclado, com foco visível.
 - [ ] Tabela larga fica numa caixa `rola-x relative overflow-x-auto`: sombra na borda que tem mais conteúdo e Tab para rolar com as setas (UX-5).
 - [ ] Número com palavra usa `plural()` de `lib/plural.ts`: nunca "controle(s)" nem "1 altos" (UX-5).
+- [ ] Página com muitos blocos usa abas de `components/ui/abas.tsx` (link `?aba=`, setas do teclado, âncora antiga abre a aba certa), nunca uma página longa com menu de âncoras (UX-7).
 - [ ] Botão só com ícone tem nome em texto `sr-only` dentro dele. Em `summary`, nunca só `aria-label`: o VoiceOver do iPhone ignora.
 - [ ] Área de clique de 24 px ou mais.
 - [ ] A 320 px de largura nada fica cortado; tabela vira cartão ou rola com foco.
