@@ -37,7 +37,7 @@ export const groupOf = (code: string): IndicatorGroup =>
   code.startsWith("PRIV-") ? "privacidade" : code.startsWith("TPRM-") ? "tprm" : "riscos";
 
 /** Código válido na URL do detalhe. */
-export const INDICATOR_CODE = /^(PRIV|TPRM|RISK)-(0[1-9]|10)$/;
+export const INDICATOR_CODE = /^(PRIV|TPRM|RISK)-(0[1-9]|1[01])$/;
 
 /**
  * Quem vê a lista de itens. Privacidade: só os papéis da 043. TPRM e Riscos: todo membro, porque
@@ -57,7 +57,7 @@ export const PRIVACY_BLOCKS = [
 export const TPRM_BLOCKS = [
   { id: "tprm-cobertura", title: "Cobertura e dono", hint: "Quem pode parar o negócio foi avaliado, tem dono e é reavaliado no prazo?", codes: ["TPRM-01", "TPRM-02", "TPRM-04"] },
   { id: "tprm-exposicao", title: "Exposição", hint: "Algum terceiro carrega risco além do aceito ou sem saída?", codes: ["TPRM-03", "TPRM-05", "TPRM-06"] },
-  { id: "tprm-ciclo", title: "Ciclo de vida e governança", hint: "Saída, exceções e prazo da decisão estão sob controle?", codes: ["TPRM-07", "TPRM-08", "TPRM-09", "TPRM-10"] },
+  { id: "tprm-ciclo", title: "Ciclo de vida e governança", hint: "Saída, exceções e prazo da decisão estão sob controle?", codes: ["TPRM-07", "TPRM-08", "TPRM-09", "TPRM-10", "TPRM-11"] },
 ] as const;
 
 /** Blocos de Riscos do núcleo (seção 5.3 da proposta). */
@@ -96,6 +96,7 @@ export const INDICATOR_OBJECTIVE: Record<string, string> = {
   "TPRM-08": "Sentinela: fornecedor encerrado com risco aberto (o app barra; só o SQL Editor passa).",
   "TPRM-09": "Aprovações por exceção vencidas sem nova decisão.",
   "TPRM-10": "Mediana de dias entre abrir a avaliação e decidir (últimos 90 dias).",
+  "TPRM-11": "Modelo do scorecard vigente sem revisão do comitê (versão nova ou revisão sem mudança) há mais de 12 meses.",
   "RISK-01": "Riscos altos e críticos com a revisão em dia.",
   "RISK-02": "Ações de tratamento concluídas dentro do prazo (últimos 90 dias).",
   "RISK-03": "Riscos abertos acima do apetite da categoria, sem aceite válido.",

@@ -24,7 +24,7 @@ import { Input } from "@/components/ui/input";
 import { FlashMessage } from "@/components/vendors/flash";
 import { ModelProposalForm } from "@/components/scorecard/model-proposal-form";
 import { PARAM_LABEL, PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib/vendors/model-proposal";
-import { cancelModelProposal, decideModel } from "./actions";
+import { cancelModelProposal, decideModel, reviewModel } from "./actions";
 import { LogoutButton } from "../LogoutButton";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +100,18 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
   const byVersion = new Map(proposals.filter((p) => p.approved_version).map((p) => [p.approved_version as string, p]));
   const canPropose = flowReady && role === "ciso" && !pending && !!vigente && !!model?.matches;
 
+  // Migração 071 (D1 2.7): última revisão do modelo vigente (versão nova ou revisão sem mudança pelo comitê).
+  // Erro = a 071 ainda não rodou: a tela segue sem o quadro da revisão.
+  const [{ data: lastReviewAt, error: lrErr }, { data: rvData }] = await Promise.all([
+    supabase.rpc("scorecard_model_last_review"),
+    supabase.from("scorecard_model_reviews").select("version, note, reviewed_by_name, reviewed_at").order("reviewed_at", { ascending: false }).limit(1),
+  ]);
+  const reviewReady = !lrErr && typeof lastReviewAt === "string";
+  const lastReview = ((rvData ?? []) as { version: string; note: string; reviewed_by_name: string | null; reviewed_at: string }[]).find((r) => r.version === vigente?.version);
+  const reviewDue = reviewReady ? new Date(new Date(lastReviewAt as string).setFullYear(new Date(lastReviewAt as string).getFullYear() + 1)) : null;
+  const reviewLate = !!reviewDue && reviewDue.getTime() < Date.now();
+  const canReview = reviewReady && role === "committee" && !pending && !!model?.matches;
+
   const domains = (dm ?? []) as ScoreDomain[];
   const grades = (gr ?? []) as ScoreBand[];
   const verdicts = (vd ?? []) as ScoreVerdict[];
@@ -151,6 +163,23 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               </p>
             )}
             <p className="mt-2 text-muted-foreground">{model.note}</p>
+            {reviewReady && reviewDue && (
+              <div className="mt-3 border-t pt-3">
+                <p className={cn(reviewLate ? "font-medium text-destructive" : "text-muted-foreground")}>
+                  Última revisão do comitê: {new Date(lastReviewAt as string).toLocaleDateString("pt-BR", { timeZone: TZ })}
+                  {lastReview ? ` (sem mudança, por ${lastReview.reviewed_by_name ?? "comitê"}: ${lastReview.note})` : " (aprovação desta versão)"}.{" "}
+                  {reviewLate
+                    ? `Revisão vencida desde ${reviewDue.toLocaleDateString("pt-BR", { timeZone: TZ })}: o indicador TPRM-11 está vermelho.`
+                    : `Próxima revisão até ${reviewDue.toLocaleDateString("pt-BR", { timeZone: TZ })}.`}
+                </p>
+                {canReview && (
+                  <form action={reviewModel} className="mt-2 flex flex-wrap items-center gap-2">
+                    <Input name="note" required minLength={10} maxLength={1000} placeholder="Parecer da revisão (mínimo 10 caracteres)" className="h-9 w-96" aria-label="Parecer da revisão" />
+                    <Button type="submit" size="sm" variant="outline">Registrar revisão sem mudança</Button>
+                  </form>
+                )}
+              </div>
+            )}
             <p className="mt-2 text-muted-foreground">
               Decisões no seu escopo: {model.decisions_total}. Anteriores ao versionamento: {model.decisions_unversioned}. Com modelo que não
               conferia: {model.decisions_hash_mismatch}. Cada decisão nova grava a versão, o hash e o modelo inteiro na foto.

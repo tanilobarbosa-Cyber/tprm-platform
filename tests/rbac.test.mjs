@@ -94,12 +94,12 @@ test("indicadores de TPRM e Riscos: CISO e comitê veem o detalhe; a 045 só exi
   assert.doesNotMatch(body.slice(0, 800), /v_role in \(/);
 });
 
-test("indicadores: catálogo com 30 códigos únicos, todos com objetivo e semeados nas migrações", async () => {
+test("indicadores: catálogo com 31 códigos únicos (TPRM-11 na 071), todos com objetivo e semeados nas migrações", async () => {
   const { INDICATOR_GROUPS, INDICATOR_OBJECTIVE, INDICATOR_CODE } = await import("../lib/indicators/catalog.ts");
   const codes = INDICATOR_GROUPS.flatMap((g) => g.blocks.flatMap((b) => [...b.codes]));
-  assert.equal(codes.length, 30);
-  assert.equal(new Set(codes).size, 30);
-  const seeded = ["20261209000043_indicadores_privacidade.sql", "20261209000045_indicadores_tprm_riscos.sql"]
+  assert.equal(codes.length, 31);
+  assert.equal(new Set(codes).size, 31);
+  const seeded = ["20261209000043_indicadores_privacidade.sql", "20261209000045_indicadores_tprm_riscos.sql", "20261223000071_revisao_modelo.sql"]
     .map((f) => readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), "utf8"))
     .join("\n");
   for (const c of codes) {
