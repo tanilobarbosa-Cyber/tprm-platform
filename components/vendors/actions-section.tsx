@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export type RemediationAction = {
   id: string;
@@ -89,11 +90,11 @@ export function ActionItem({
               {a.visible_to_vendor ? "no portal" : "só interno"}
             </span>
             {isStaff && !closed && (
-              <form action={setActionVisibility.bind(null, vendorId, a.id, !a.visible_to_vendor)} className="inline">
+              <ActionForm action={setActionVisibility.bind(null, vendorId, a.id, !a.visible_to_vendor)} className="inline">
                 <button type="submit" className="text-primary hover:underline">
                   {a.visible_to_vendor ? "ocultar do fornecedor" : "mostrar ao fornecedor"}
                 </button>
-              </form>
+              </ActionForm>
             )}
           </span>
         </div>
@@ -134,25 +135,25 @@ export function ActionItem({
 
       <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-1 text-xs">
         {canWork && a.status === "aberta" && (
-          <form action={moveAction.bind(null, vendorId, a.id)}>
+          <ActionForm action={moveAction.bind(null, vendorId, a.id)}>
             <input type="hidden" name="status" value="em_andamento" />
             <Button type="submit" size="sm" variant="outline">Iniciar</Button>
-          </form>
+          </ActionForm>
         )}
         {canWork && (a.status === "aberta" || a.status === "em_andamento") && (
           <details>
             <summary className="cursor-pointer text-primary">Enviar evidência</summary>
-            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
               <input type="hidden" name="status" value="aguardando_validacao" />
               <Input name="evidence_note" required minLength={10} maxLength={2000} placeholder="O que prova a correção" aria-label="Evidência" className="h-8 text-xs" />
               <Button type="submit" size="sm" variant="outline">Enviar para validação</Button>
-            </form>
+            </ActionForm>
           </details>
         )}
         {canValidate && (
           <details open>
             <summary className="cursor-pointer font-medium text-primary">Validar</summary>
-            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
+            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
               <input type="hidden" name="status" value="concluida" />
               <p className="font-medium">Checklist de validação</p>
               <label className="flex items-start gap-1.5">
@@ -166,17 +167,17 @@ export function ActionItem({
               </label>
               <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
               <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
-            </form>
+            </ActionForm>
           </details>
         )}
         {canReturn && (
           <details>
             <summary className="cursor-pointer text-primary">Devolver</summary>
-            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
               <input type="hidden" name="status" value="em_andamento" />
               <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo da devolução" aria-label="Motivo da devolução" className="h-8 text-xs" />
               <Button type="submit" size="sm" variant="outline">Devolver</Button>
-            </form>
+            </ActionForm>
           </details>
         )}
         {a.status === "aguardando_validacao" && isStaff && !canValidate && (
@@ -185,11 +186,11 @@ export function ActionItem({
         {isStaff && !closed && (
           <details>
             <summary className="cursor-pointer text-muted-foreground">Cancelar</summary>
-            <form action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
               <input type="hidden" name="status" value="cancelada" />
               <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento" className="h-8 text-xs" />
               <Button type="submit" size="sm" variant="outline">Cancelar ação</Button>
-            </form>
+            </ActionForm>
           </details>
         )}
       </div>
@@ -212,7 +213,7 @@ export function NewActionForm({
   idPrefix: string;
 }) {
   return (
-    <form action={addAction.bind(null, vendorId)} className="grid gap-2 rounded-md border border-dashed p-3 sm:grid-cols-2 lg:grid-cols-4">
+    <ActionForm action={addAction.bind(null, vendorId)} className="grid gap-2 rounded-md border border-dashed p-3 sm:grid-cols-2 lg:grid-cols-4">
       {target && <input type="hidden" name="target" value={target} />}
       <div className="space-y-1 lg:col-span-2">
         <Label htmlFor={`${idPrefix}-title`} className="text-xs">Nova ação</Label>
@@ -248,7 +249,7 @@ export function NewActionForm({
         <Input id={`${idPrefix}-due`} name="due_date" type="date" className="h-9" />
         <Button type="submit" variant="outline" size="sm" className="w-full">Criar ação</Button>
       </div>
-    </form>
+    </ActionForm>
   );
 }
 
@@ -335,14 +336,14 @@ export function ActionsSection({
               </p>
               <div className="flex gap-2">
                 {vendorPending && (
-                  <form action={sendActionLink.bind(null, vendorId)}>
+                  <ActionForm action={sendActionLink.bind(null, vendorId)}>
                     <Button type="submit" size="sm" variant="outline">{link ? "Gerar novo link" : "Gerar link do plano"}</Button>
-                  </form>
+                  </ActionForm>
                 )}
                 {link && (
-                  <form action={revokeActionLink.bind(null, vendorId)}>
+                  <ActionForm action={revokeActionLink.bind(null, vendorId)}>
                     <Button type="submit" size="sm" variant="outline">Revogar</Button>
-                  </form>
+                  </ActionForm>
                 )}
               </div>
             </div>

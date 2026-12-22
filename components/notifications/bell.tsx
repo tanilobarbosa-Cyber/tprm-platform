@@ -5,6 +5,7 @@ import { markNotificationsRead } from "@/app/notifications-actions";
 import { cn } from "@/lib/utils";
 import { safeInternalPath } from "@/lib/security/safe-link";
 import { diaHora } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 type Item = { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
 type Data = { unread: number; items: Item[] };
@@ -35,9 +36,9 @@ export async function NotificationBell() {
         <div className="flex items-center justify-between border-b px-4 py-2">
           <p className="text-sm font-semibold">Notificações</p>
           {n.unread > 0 && (
-            <form action={markNotificationsRead}>
+            <ActionForm action={markNotificationsRead}>
               <button type="submit" className="text-xs text-primary hover:underline">Marcar como lidas</button>
-            </form>
+            </ActionForm>
           )}
         </div>
         <ul className="max-h-96 divide-y overflow-y-auto">

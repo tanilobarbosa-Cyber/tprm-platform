@@ -17,21 +17,35 @@ async function go(path: string, kind: "erro" | "ok", msg: string, hash = ""): Pr
 const text = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? "").trim().slice(0, max);
 
 /** Analyst's opinion on the evidence of one answer (assessment in review). */
-export async function reviewAnswer(assessmentId: string, position: number, fd: FormData) {
-  if (!UUID.test(assessmentId) || !Number.isInteger(position) || position < 1) redirect("/painel/avaliacoes");
+/**
+ * Grava de uma vez os pareceres da tabela da avaliação (UX-2, item 2; migração 077).
+ * Só vão os que mudaram; o banco grava tudo ou nada e diz qual pergunta foi recusada.
+ */
+export async function reviewAnswers(assessmentId: string, fd: FormData) {
+  if (!UUID.test(assessmentId)) redirect("/painel/avaliacoes");
   const back = `/painel/avaliacoes/${assessmentId}`;
-  const verdict = text(fd, "verdict", 20);
-  if (!VERDICTS.includes(verdict)) return go(back, "erro", "Escolha o parecer da evidência.");
   const { supabase } = await requireStaff();
-  const { error } = await supabase.rpc("review_answer", {
-    p_assessment: assessmentId,
-    p_position: position,
-    p_verdict: verdict,
-    p_note: text(fd, "note", 1000) || null,
-  });
-  if (error) return go(back, "erro", friendlyDbError(error.message), `#q${position}`);
+  const { data: current } = await supabase.from("answer_reviews").select("position, verdict, note").eq("assessment_id", assessmentId);
+  const before = new Map((current ?? []).map((r: { position: number; verdict: string; note: string | null }) => [r.position, r]));
+  const items: { position: number; verdict: string; note: string | null }[] = [];
+  for (const [key, raw] of fd.entries()) {
+    const m = /^verdict-(\d{1,3})$/.exec(key);
+    if (!m || typeof raw !== "string" || !raw) continue;
+    const position = Number(m[1]);
+    if (!VERDICTS.includes(raw)) return go(back, "erro", `Pergunta ${position}: escolha um parecer da lista.`, `#q${position}`);
+    const note = String(fd.get(`note-${position}`) ?? "").trim().slice(0, 1000) || null;
+    const old = before.get(position);
+    if (old && old.verdict === raw && (old.note ?? null) === note) continue;
+    items.push({ position, verdict: raw, note });
+  }
+  if (items.length === 0) return go(back, "ok", "sem_mudanca");
+  const { error } = await supabase.rpc("review_answers", { p_assessment: assessmentId, p_items: items });
+  if (error) {
+    const q = /^Pergunta (\d+)/.exec(error.message)?.[1];
+    return go(back, "erro", friendlyDbError(error.message), q ? `#q${q}` : "");
+  }
   revalidatePath(back);
-  return go(back, "ok", "revisao_resposta", `#q${position}`);
+  return go(back, "ok", "revisao_respostas");
 }
 
 /** The database computes and freezes the risk profile; a lenient verdict becomes a pending exception. */

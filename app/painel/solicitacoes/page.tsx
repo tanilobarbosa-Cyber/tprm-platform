@@ -17,6 +17,7 @@ import { isReadOnlyRole } from "@/lib/rbac";
 import { LogoutButton } from "../LogoutButton";
 import { createRequest, refuseRequest, startAssessment } from "./actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Solicitações" };
@@ -90,7 +91,7 @@ export default async function SolicitacoesPage({
                 : "Você não tem papel de dono: o gestor da área escolhida será o dono."}{" "}
               Use apenas dados fictícios.
             </p>
-            <form action={createRequest} className="mt-4 space-y-3">
+            <ActionForm action={createRequest} className="mt-4 space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="vendor_name">Fornecedor (fictício)</Label>
                 <Input id="vendor_name" name="vendor_name" required minLength={2} maxLength={200} />
@@ -134,7 +135,7 @@ export default async function SolicitacoesPage({
                 Vai tratar dados pessoais
               </label>
               <Button type="submit" className="w-full">Enviar solicitação</Button>
-            </form>
+            </ActionForm>
           </Card>
           )}
 
@@ -183,16 +184,16 @@ export default async function SolicitacoesPage({
                           <span className="text-xs text-muted-foreground">{r.decision_note}</span>
                         ) : staff ? (
                           <div className="w-56 space-y-2">
-                            <form action={startAssessment.bind(null, r.id)}>
+                            <ActionForm action={startAssessment.bind(null, r.id)}>
                               <Button type="submit" size="sm" className="w-full">Iniciar avaliação</Button>
-                            </form>
+                            </ActionForm>
                             <details className="text-xs">
                               <summary className="cursor-pointer text-primary">Recusar</summary>
-                              <form action={refuseRequest.bind(null, r.id)} className="mt-2 space-y-2">
+                              <ActionForm action={refuseRequest.bind(null, r.id)} className="mt-2 space-y-2">
                                 <Label htmlFor={`d-${r.id}`} className="text-xs">Motivo (mín. 10 caracteres)</Label>
                                 <Textarea id={`d-${r.id}`} name="decision_note" required minLength={10} maxLength={1000} />
                                 <Button type="submit" size="sm" variant="outline">Confirmar recusa</Button>
-                              </form>
+                              </ActionForm>
                             </details>
                           </div>
                         ) : (

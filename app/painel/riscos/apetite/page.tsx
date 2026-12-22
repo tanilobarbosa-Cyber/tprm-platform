@@ -14,6 +14,7 @@ import { ACTIVE_RISK_CATEGORIES, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel
 import { cn } from "@/lib/utils";
 import { decideAppetite, proposeAppetite } from "../actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Apetite de risco" };
@@ -133,14 +134,14 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                 <p>{p.statement}</p>
                 <p className="text-muted-foreground">Justificativa: {p.rationale}</p>
                 {isCommittee && p.proposed_by !== userId ? (
-                  <form action={decideAppetite.bind(null, p.id)} className="space-y-2">
+                  <ActionForm action={decideAppetite.bind(null, p.id)} className="space-y-2">
                     <Label htmlFor={`n-${p.id}`} className="text-xs">Parecer do comitê (vai para a trilha de auditoria)</Label>
                     <Textarea id={`n-${p.id}`} name="note" required minLength={10} maxLength={1000} />
                     <div className="flex gap-2">
                       <Button type="submit" name="decision" value="aprovar" size="sm">Aprovar</Button>
                       <Button type="submit" name="decision" value="recusar" size="sm" variant="outline">Recusar</Button>
                     </div>
-                  </form>
+                  </ActionForm>
                 ) : (
                   <p className="text-xs text-muted-foreground">Só o comitê decide, e nunca quem propôs.</p>
                 )}
@@ -155,7 +156,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
             <p className="mt-1 text-sm text-muted-foreground">
               A proposta só vale depois da aprovação do comitê. Se o novo apetite for menor, aceites abertos acima dele sem o comitê são invalidados e o risco volta para revisão.
             </p>
-            <form action={proposeAppetite} className="mt-4 grid gap-4 sm:grid-cols-3">
+            <ActionForm action={proposeAppetite} className="mt-4 grid gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="category">Categoria</Label>
                 <Select id="category" name="category" required defaultValue="">
@@ -180,7 +181,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
               <div className="sm:col-span-3">
                 <Button type="submit">Enviar ao comitê</Button>
               </div>
-            </form>
+            </ActionForm>
           </Card>
         )}
 

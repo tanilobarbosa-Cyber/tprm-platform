@@ -15,6 +15,7 @@ import { DOMAIN, ROLE_LABEL, SECTORS, SOLUTION_TYPES, suggestFrameworks } from "
 import { LogoutButton } from "../LogoutButton";
 import { createQuestionnaire } from "./actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionários" };
@@ -186,7 +187,7 @@ export default async function QuestionariosPage({
                   perguntas, cobrindo {totalRefs} referências. Sem a biblioteca unificada seriam até {totalRefs} perguntas.
                 </p>
                 {staff && preview.length > 0 && (
-                  <form action={createQuestionnaire} className="mt-4 space-y-2 border-t pt-4">
+                  <ActionForm action={createQuestionnaire} className="mt-4 space-y-2 border-t pt-4">
                     {ids.map((id) => (
                       <input key={id} type="hidden" name="framework_id" value={id} />
                     ))}
@@ -205,7 +206,7 @@ export default async function QuestionariosPage({
                       defaultValue={vendor ? `Due diligence ${vendor.name}` : chosen.map((c) => c.code).join(" + ")}
                     />
                     <Button type="submit" className="w-full">Salvar questionário</Button>
-                  </form>
+                  </ActionForm>
                 )}
               </Card>
             </div>

@@ -17,6 +17,7 @@ import { DOMAIN, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { LogoutButton } from "../../LogoutButton";
 import { createAssessment } from "../../avaliacoes/actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionário" };
@@ -77,7 +78,7 @@ export default async function QuestionarioPage({
         {staff && (
           <Card className="p-5">
             <h2 className="font-semibold">Enviar ao fornecedor</h2>
-            <form action={createAssessment.bind(null, id)} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+            <ActionForm action={createAssessment.bind(null, id)} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
               {q.vendor_id ? (
                 <input type="hidden" name="vendor_id" value={q.vendor_id} />
               ) : (
@@ -104,7 +105,7 @@ export default async function QuestionarioPage({
                 <Input id="due" name="due_date" type="date" required min={minDue} />
               </div>
               <Button type="submit">Criar avaliação</Button>
-            </form>
+            </ActionForm>
             {(sent ?? []).length > 0 && (
               <p className="mt-3 text-xs text-muted-foreground">
                 Já enviado:{" "}

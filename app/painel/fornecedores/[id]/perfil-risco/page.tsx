@@ -19,6 +19,8 @@ import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-m
 import { LogoutButton } from "../../../LogoutButton";
 import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Perfil de risco" };
@@ -455,7 +457,7 @@ export default async function PerfilRiscoPage({
                     Revisada em {fmt(drift.reviewed_at)}: {drift.reviewed_outcome === "confirmada" ? "decisão confirmada por escrito" : "fornecedor enviado para reavaliação"}.
                   </p>
                 ) : canDecide ? (
-                  <form action={reviewDecisionRule.bind(null, id, chosen.id, drift.decision_id)} className="grid gap-2 md:grid-cols-3">
+                  <ActionForm action={reviewDecisionRule.bind(null, id, chosen.id, drift.decision_id)} className="grid gap-2 md:grid-cols-3">
                     <div className="space-y-1">
                       <Label htmlFor="outcome" className="text-xs">Resultado da revisão</Label>
                       <Select id="outcome" name="outcome" required defaultValue="">
@@ -469,7 +471,7 @@ export default async function PerfilRiscoPage({
                       <Textarea id="rule-note" name="note" required minLength={10} maxLength={2000} rows={2} />
                       <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
                     </div>
-                  </form>
+                  </ActionForm>
                 ) : (
                   <p className="text-muted-foreground">Aguardando a revisão por escrito do analista.</p>
                 )}
@@ -477,7 +479,7 @@ export default async function PerfilRiscoPage({
             )}
           </>
         ) : canDecide && chosen.status === "concluido" ? (
-          <form action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
+          <ActionForm action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="verdict" className="text-xs">Veredito</Label>
               <Select id="verdict" name="verdict" defaultValue={inconclusive ? "vetado" : s.computed_verdict} required>
@@ -492,26 +494,46 @@ export default async function PerfilRiscoPage({
             <div className="space-y-1 md:col-span-2">
               <Label htmlFor="justification" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
               <Textarea id="justification" name="justification" required minLength={10} maxLength={2000} rows={3} />
-              <Button type="submit" size="sm">Registrar decisão</Button>
+              <ConfirmSubmit
+                size="sm"
+                label="Registrar decisão"
+                title="Registrar a decisão?"
+                consequence="A decisão fica congelada com a nota, o modelo e quem decidiu, e não pode ser editada. Para mudar, só com uma nova avaliação."
+                confirmLabel="Registrar decisão"
+              />
             </div>
-          </form>
+          </ActionForm>
         ) : (
           <p className="text-sm text-muted-foreground">Sem decisão para este ciclo.</p>
         )}
         {active?.status === "pendente" && approver && active.decided_by !== userId && (
           <div className="grid gap-3 rounded-md border p-3 md:grid-cols-2">
-            <form action={approveDecision.bind(null, id, chosen.id, active.id, true)} className="space-y-1">
+            <ActionForm action={approveDecision.bind(null, id, chosen.id, active.id, true)} className="space-y-1">
               <Label htmlFor="approve-note" className="text-xs">Aprovar a exceção: justificativa</Label>
               <Textarea id="approve-note" name="note" required minLength={10} maxLength={1000} rows={2} />
               <Label htmlFor="valid-until" className="text-xs">Válida até (máx. 12 meses)</Label>
               <Input id="valid-until" name="valid_until" type="date" required min={today} max={maxValid} className="w-48" />
-              <Button type="submit" size="sm">Aprovar exceção</Button>
-            </form>
-            <form action={approveDecision.bind(null, id, chosen.id, active.id, false)} className="space-y-1">
+              <ConfirmSubmit
+                size="sm"
+                label="Aprovar exceção"
+                title="Aprovar a exceção?"
+                consequence="O fornecedor segue com a decisão aprovada até a data informada. Sua aprovação fica na trilha de auditoria e não pode ser desfeita."
+                confirmLabel="Aprovar exceção"
+              />
+            </ActionForm>
+            <ActionForm action={approveDecision.bind(null, id, chosen.id, active.id, false)} className="space-y-1">
               <Label htmlFor="refuse-note" className="text-xs">Recusar: motivo</Label>
               <Textarea id="refuse-note" name="note" required minLength={10} maxLength={1000} rows={2} />
-              <Button type="submit" size="sm" variant="outline">Recusar exceção</Button>
-            </form>
+              <ConfirmSubmit
+                size="sm"
+                variant="outline"
+                label="Recusar exceção"
+                title="Recusar a exceção?"
+                consequence="A decisão pedida não entra em vigor. A recusa e o motivo ficam na trilha de auditoria e não podem ser desfeitos."
+                confirmLabel="Recusar exceção"
+                confirmVariant="destructive"
+              />
+            </ActionForm>
           </div>
         )}
         {active?.status === "pendente" && active.decided_by === userId && (

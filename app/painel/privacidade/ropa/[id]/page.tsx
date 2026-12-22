@@ -23,6 +23,7 @@ import { createScreening } from "../../ripd/actions";
 import { RipdCriteriaFields } from "@/components/privacy/ripd-criteria";
 import { RIPD_RESULT, RIPD_STATUS, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
 import { dia, diaHora } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Operação de tratamento" };
@@ -213,14 +214,14 @@ export default async function OperacaoPage({
                   {editor && (
                     <details className="mt-1">
                       <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Retirar da operação</summary>
-                      <form action={endVendorLink.bind(null, a.id, l.vendor_id)} className="mt-2 flex flex-wrap items-end gap-2">
+                      <ActionForm action={endVendorLink.bind(null, a.id, l.vendor_id)} className="mt-2 flex flex-wrap items-end gap-2">
                         <div className="min-w-64 flex-1 space-y-1">
                           <Label htmlFor={`end-${l.id}`}>Motivo (fica na trilha)</Label>
                           <Input id={`end-${l.id}`} name="end_reason" required minLength={10} maxLength={500}
                             placeholder="Ex.: contrato encerrado em 12/2026" />
                         </div>
                         <Button type="submit" variant="outline" size="sm">Retirar</Button>
-                      </form>
+                      </ActionForm>
                     </details>
                   )}
                 </li>
@@ -240,7 +241,7 @@ export default async function OperacaoPage({
             </details>
           )}
           {editor && (
-            <form action={linkVendor.bind(null, a.id)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <ActionForm action={linkVendor.bind(null, a.id)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
               <div className="space-y-1.5">
                 <Label htmlFor="vendor_id">Fornecedor</Label>
                 <Select id="vendor_id" name="vendor_id" required defaultValue="">
@@ -255,7 +256,7 @@ export default async function OperacaoPage({
                 <Input id="shared_data" name="shared_data" maxLength={500} placeholder="Ex.: nome e e-mail" />
               </div>
               <Button type="submit" disabled={!candidates.length}>Ligar</Button>
-            </form>
+            </ActionForm>
           )}
         </Card>
 
@@ -293,10 +294,10 @@ export default async function OperacaoPage({
               ) : (
                 <details className="mt-4 border-t pt-4">
                   <summary className="cursor-pointer text-sm font-medium">Nova triagem</summary>
-                  <form action={createScreening.bind(null, a.id)} className="mt-3 space-y-4">
+                  <ActionForm action={createScreening.bind(null, a.id)} className="mt-3 space-y-4">
                     <RipdCriteriaFields forcedSensitive={a.has_sensitive || a.has_children} />
                     <Button type="submit">Abrir triagem</Button>
-                  </form>
+                  </ActionForm>
                 </details>
               )
             )}

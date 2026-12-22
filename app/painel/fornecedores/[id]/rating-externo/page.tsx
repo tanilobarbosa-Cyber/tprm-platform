@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../LogoutButton";
 import { runExternalScan, setVendorDomain } from "../../external-rating-actions";
 import { diaHora } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 // The manual run collects public data (DNS, one HTTPS request, crt.sh): give it time.
@@ -118,13 +119,13 @@ export default async function RatingExternoPage({
           <Card className="space-y-3 p-5 lg:col-span-2">
             <h2 className="flex items-center gap-2 font-semibold"><Globe className="size-4" aria-hidden="true" /> Domínio do fornecedor</h2>
             {staff ? (
-              <form action={setVendorDomain.bind(null, id)} className="flex flex-wrap items-end gap-2">
+              <ActionForm action={setVendorDomain.bind(null, id)} className="flex flex-wrap items-end gap-2">
                 <div className="min-w-64 flex-1 space-y-1">
                   <Label htmlFor="domain" className="text-xs">Domínio principal (sem https:// e sem www)</Label>
                   <Input id="domain" name="domain" defaultValue={vendor.domain ?? ""} placeholder="fornecedor.com.br" maxLength={253} autoComplete="off" spellCheck={false} />
                 </div>
                 <Button type="submit" variant="outline" size="sm">Salvar domínio</Button>
-              </form>
+              </ActionForm>
             ) : (
               <p className="text-sm">{vendor.domain ?? "Não cadastrado"}</p>
             )}
@@ -139,9 +140,9 @@ export default async function RatingExternoPage({
             <h2 className="font-semibold">Rodar agora</h2>
             <p className="text-sm text-muted-foreground">Leva até 30 segundos. Limite de 1 análise a cada 10 minutos; a rodada automática é semanal.</p>
             {staff && (
-              <form action={runExternalScan.bind(null, id)}>
+              <ActionForm action={runExternalScan.bind(null, id)}>
                 <Button type="submit" size="sm" disabled={!vendor.domain}>Calcular rating externo</Button>
-              </form>
+              </ActionForm>
             )}
           </Card>
         </div>

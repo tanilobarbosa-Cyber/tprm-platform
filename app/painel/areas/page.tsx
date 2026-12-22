@@ -14,6 +14,7 @@ import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../LogoutButton";
 import { createArea, deactivateMember, setAreaManager, setMemberArea } from "./actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Áreas e pessoas" };
@@ -77,7 +78,7 @@ export default async function AreasPage({
                     <td className="py-2.5 pr-3 font-medium">{a.name}</td>
                     <td className="py-2.5 pr-3">
                       {admin ? (
-                        <form action={setAreaManager.bind(null, a.id)} className="flex gap-2">
+                        <ActionForm action={setAreaManager.bind(null, a.id)} className="flex gap-2">
                           <label htmlFor={`m-${a.id}`} className="sr-only">Gestor de {a.name}</label>
                           <Select id={`m-${a.id}`} name="manager_id" defaultValue={a.manager_id ?? ""} className="h-8 py-0 text-sm">
                             <option value="">Sem gestor</option>
@@ -87,7 +88,7 @@ export default async function AreasPage({
                           </Select>
                           <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo (2 palavras ou mais)" aria-label={`Motivo da troca de gestor de ${a.name}`} className="h-8 w-44 text-sm" />
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
-                        </form>
+                        </ActionForm>
                       ) : (
                         memberName(a.manager_id) ?? <span className="text-destructive">Sem gestor</span>
                       )}
@@ -112,7 +113,7 @@ export default async function AreasPage({
             </tbody>
           </table>
           {admin && (
-            <form action={createArea} className="mt-4 flex flex-wrap items-end gap-3 border-t pt-4">
+            <ActionForm action={createArea} className="mt-4 flex flex-wrap items-end gap-3 border-t pt-4">
               <div className="space-y-1.5">
                 <Label htmlFor="area-name">Nova área</Label>
                 <Input id="area-name" name="name" required minLength={2} maxLength={100} placeholder="Ex.: Logística" />
@@ -127,7 +128,7 @@ export default async function AreasPage({
                 </Select>
               </div>
               <Button type="submit">Criar área</Button>
-            </form>
+            </ActionForm>
           )}
         </Card>
 
@@ -161,7 +162,7 @@ export default async function AreasPage({
                     <td className="py-2.5 pr-3">{ROLE_LABEL[m.role] ?? m.role}</td>
                     <td className="py-2.5 pr-3">
                       {admin && m.is_active ? (
-                        <form action={setMemberArea.bind(null, m.user_id)} className="flex gap-2">
+                        <ActionForm action={setMemberArea.bind(null, m.user_id)} className="flex gap-2">
                           <label htmlFor={`a-${m.user_id}`} className="sr-only">Área de {m.display_name}</label>
                           <Select id={`a-${m.user_id}`} name="area_id" defaultValue={m.area_id ?? ""} className="h-8 py-0 text-sm">
                             <option value="">Sem área</option>
@@ -170,7 +171,7 @@ export default async function AreasPage({
                             ))}
                           </Select>
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
-                        </form>
+                        </ActionForm>
                       ) : (
                         areas.find((a) => a.id === m.area_id)?.name ?? "–"
                       )}
@@ -179,12 +180,12 @@ export default async function AreasPage({
                     {admin && (
                       <td className="py-2.5">
                         {m.is_active && m.user_id !== userId ? (
-                          <form action={deactivateMember.bind(null, m.user_id)} className="flex flex-wrap items-center gap-2 text-xs">
+                          <ActionForm action={deactivateMember.bind(null, m.user_id)} className="flex flex-wrap items-center gap-2 text-xs">
                             <label className="flex items-center gap-1.5">
                               <input type="checkbox" name="confirm" required className="size-4" /> Confirmo
                             </label>
                             <Button type="submit" size="sm" variant="outline">Desativar</Button>
-                          </form>
+                          </ActionForm>
                         ) : (
                           <span className="text-xs text-muted-foreground">{m.is_active ? "você" : "desativada"}</span>
                         )}

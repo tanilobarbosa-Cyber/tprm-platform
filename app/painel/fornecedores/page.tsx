@@ -18,6 +18,7 @@ import { LEVEL_CLASS, LEVEL_LABEL, riskLevel, STATUS, TIER_CLASS, TIER_LABEL } f
 import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 
@@ -290,10 +291,10 @@ export default async function FornecedoresPage({
         </Card>
 
         {role === "admin" && (
-          <form action={purgeDemo} className="flex flex-wrap items-center justify-end gap-3 text-sm text-muted-foreground">
+          <ActionForm action={purgeDemo} className="flex flex-wrap items-center justify-end gap-3 text-sm text-muted-foreground">
             <span>Remove todos os fornecedores marcados como demo (fica registrado na auditoria).</span>
             <Button type="submit" variant="outline" size="sm">Limpar dados de demo</Button>
-          </form>
+          </ActionForm>
         )}
       </div>
     </AppShell>

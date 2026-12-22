@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addVendorContact, deactivateVendorContact } from "@/app/painel/fornecedores/contacts-actions";
 import { diaHora } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export type VendorContact = {
   id: string;
@@ -44,9 +45,9 @@ export function ContactsCard({ vendorId, contacts, canEdit, isDemo }: { vendorId
             <div className="flex items-center gap-2">
               <Badge variant={c.active ? "success" : "outline"}>{c.active ? "Ativo" : "Desativado"}</Badge>
               {canEdit && c.active && (
-                <form action={deactivateVendorContact.bind(null, vendorId, c.id)}>
+                <ActionForm action={deactivateVendorContact.bind(null, vendorId, c.id)}>
                   <Button type="submit" size="sm" variant="outline">Desativar</Button>
-                </form>
+                </ActionForm>
               )}
             </div>
           </li>
@@ -54,7 +55,7 @@ export function ContactsCard({ vendorId, contacts, canEdit, isDemo }: { vendorId
         {contacts.length === 0 && <li className="py-4 text-center text-muted-foreground">Nenhum contato com acesso.</li>}
       </ul>
       {canEdit && (
-        <form action={addVendorContact.bind(null, vendorId)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <ActionForm action={addVendorContact.bind(null, vendorId)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <div className="space-y-1">
             <Label htmlFor="contact-name" className="text-xs">Nome</Label>
             <Input id="contact-name" name="name" required minLength={2} maxLength={120} placeholder="Nome fictício" />
@@ -64,7 +65,7 @@ export function ContactsCard({ vendorId, contacts, canEdit, isDemo }: { vendorId
             <Input id="contact-email" name="email" type="email" required maxLength={200} placeholder={isDemo ? "contato@example.com" : "contato@fornecedor.com"} />
           </div>
           <Button type="submit" variant="outline">Dar acesso</Button>
-        </form>
+        </ActionForm>
       )}
     </Card>
   );

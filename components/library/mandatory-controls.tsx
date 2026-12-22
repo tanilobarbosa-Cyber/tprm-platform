@@ -8,6 +8,7 @@ import { Select } from "@/components/ui/field";
 import { MANDATORY_EFFECT_HINT, MANDATORY_EFFECTS, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { deactivateMandatory, decideMandatory, declareNoMandatory, proposeMandatory } from "@/app/painel/biblioteca/actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export type MandatoryRow = {
   id: string;
@@ -122,10 +123,10 @@ export function MandatoryControls({
                     )}
                     {m.status === "proposto" && m.proposed_by === userId && <span className="text-xs text-muted-foreground">aguarda outra pessoa</span>}
                     {m.status === "aprovado" && canDecide && m.proposed_by !== userId && (
-                      <form action={deactivateMandatory.bind(null, m.id)} className="flex flex-wrap items-center gap-2">
+                      <ActionForm action={deactivateMandatory.bind(null, m.id)} className="flex flex-wrap items-center gap-2">
                         <Input name="note" required minLength={10} maxLength={1000} placeholder="Motivo" className="h-8 w-40" />
                         <Button type="submit" size="sm" variant="outline">Retirar</Button>
-                      </form>
+                      </ActionForm>
                     )}
                   </td>
                 </tr>
@@ -154,7 +155,7 @@ export function MandatoryControls({
 
       <div className="grid gap-4 lg:grid-cols-2">
         {canPropose && (
-          <form action={proposeMandatory} className="space-y-3 rounded-md border p-4">
+          <ActionForm action={proposeMandatory} className="space-y-3 rounded-md border p-4">
             <h3 className="text-sm font-semibold">Propor controle obrigatório</h3>
             <div className="space-y-1">
               <Label htmlFor="control_code">Controle da biblioteca</Label>
@@ -202,15 +203,15 @@ export function MandatoryControls({
               <Input id="rationale" name="rationale" required minLength={10} maxLength={500} placeholder="Ex.: login único pelo IdP corporativo para revogar acesso no desligamento" />
             </div>
             <Button type="submit" size="sm">Propor</Button>
-          </form>
+          </ActionForm>
         )}
         {canDecide && live.length === 0 && !noneAt && (
-          <form action={declareNoMandatory} className="space-y-3 rounded-md border p-4">
+          <ActionForm action={declareNoMandatory} className="space-y-3 rounded-md border p-4">
             <h3 className="text-sm font-semibold">Registrar que a empresa não exige controles obrigatórios</h3>
             <p className="text-xs text-muted-foreground">Fica na trilha de auditoria. Aprovar um controle depois desfaz esta decisão.</p>
             <Input name="note" required minLength={10} maxLength={1000} placeholder="Motivo da decisão" />
             <Button type="submit" size="sm" variant="outline">Registrar decisão</Button>
-          </form>
+          </ActionForm>
         )}
       </div>
     </Card>
