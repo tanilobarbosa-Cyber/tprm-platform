@@ -283,6 +283,17 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 - **Fonte:** `vendor_decisions`, `assessments`.
 - **Normas:** CSF `GV.SC-06` · 800-55 (eficiência) · 27036-2.
 
+#### TPRM-11 · Modelo do scorecard sem revisão há mais de 12 meses (KRI)
+*Acrescentado em 21/12/2026 (D1 2.7, migração 071; decisão DP-02 da [proposta da D1](decisao-explicavel-fornecedor.md)).*
+- **Objetivo:** o critério que decide sobre fornecedores é revisto pelo dono no prazo?
+- **Tipo:** governança · antecedente.
+- **Fórmula:** 1 se a última revisão da versão vigente do modelo tem mais de 12 meses, senão 0. Revisão = aprovação da versão (início dela) ou "revisado, sem mudança" registrado pelo comitê (`scorecard_model_reviews`). Sem versão vigente também conta 1. Na foto por área fica sem valor: o modelo é da empresa.
+- **Meta:** **0**.
+- **Frequência:** coleta diária · relato mensal.
+- **Responsáveis:** comitê de riscos (revisa) · CISO (propõe mudança).
+- **Fonte:** `scorecard_models`, `scorecard_model_reviews`.
+- **Normas:** 27036-2 (critérios revistos periodicamente) · 27001 A.5.19 · guias de risco de modelo (revisão ao menos anual).
+
 ### 5.3 Riscos (núcleo)
 
 O núcleo (migração 020) é o registro único de riscos de TI: cada módulo é uma origem (`source`: `tprm`, `privacidade`, `manual` e, depois, `ia`, `vulnerabilidades`, `acessos`), com o mesmo método P×I, a mesma alçada (003), a mesma validade de aceite (021) e o mesmo apetite (025). Estes indicadores olham o registro inteiro, com filtro por origem e categoria; PRIV-08 e TPRM-03 são recortes do RISK-03.

@@ -153,8 +153,8 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.4 *(feita na migração 067)* | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
 | 2.5 *(feita na migração 068)* | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
 | 2.4b *(feita na migração 069)* | **Régua única** (DP-03): o conceito A, B e C começa na nota de aprovado, condicional B e condicional A; o banco recusa proposta fora disso; a tela marca a régua pendente. Na demo, a M-2026-03 traz A 86, B 71, C 51, D 31 | Proposta desalinhada é recusada com os números; a M-2026-03 aprovada não muda nenhum veredito |
-| 2.6 *(em PR, migração 070)* | **Parâmetros na versão do modelo:** a proposta muda o valor do "Sim" sem evidência (padrão 50, de 0 a 75), o mínimo de evidência (60) e a cobertura mínima (70), estes de 50 a 100 | Fora do limite é recusado; aprovada, o valor vai para `org_settings` dentro da trava e entra no hash da versão |
-| 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
+| 2.6 *(feita na migração 070)* | **Parâmetros na versão do modelo:** a proposta muda o valor do "Sim" sem evidência (padrão 50, de 0 a 75), o mínimo de evidência (60) e a cobertura mínima (70), estes de 50 a 100 | Fora do limite é recusado; aprovada, o valor vai para `org_settings` dentro da trava e entra no hash da versão |
+| 2.7 *(em PR, migração 071)* | **Indicador TPRM-11 "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0). Revisão = versão nova aprovada ou "revisado, sem mudança" registrado pelo comitê | Aparece vermelho quando a revisão vence; entra no CSV e na foto diária; revisão sem mudança zera o prazo |
 | 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
 | 4.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
 
@@ -229,6 +229,16 @@ Conclusão: no caminho certo. Diferença consciente: a régua entra pelo fluxo n
 | Parâmetros de pontuação versionados e com aprovação antes de valer (mesmo controle de mudança das fatias 2.2 e 2.4) | Mínimo de evidência e cobertura entram no mesmo fluxo (CISO propõe, comitê aprova), com limites de 50 a 100 |
 
 Conclusão: no caminho certo. Decisão de Tanilo em 21/12/2026: abrir os três parâmetros, com limites. Os bloqueios seguem fora do fluxo (mudam só por migração revisada).
+
+**Fatia 2.7 (migração 071), conferida em 21/12/2026:**
+
+| O que o mercado e as normas esperam | Como a 2.7 atende |
+|---|---|
+| Critérios de seleção e avaliação de fornecedor revistos periodicamente, com papéis definidos (ISO/IEC 27036-2; ISO/IEC 27001:2022 A.5.19) | O comitê revisa a versão vigente ao menos a cada 12 meses; o TPRM-11 acusa o atraso |
+| Revisão de modelo ao menos anual, com registro de quem revisou, quando e a conclusão, mesmo sem mudança (guias de risco de modelo, como a SR 11-7 e o guia interagências de 2026, aqui como boa prática) | "Revisado, sem mudança" grava versão, hash conferido, quem, quando e parecer, sem apagar nem alterar; versão nova aprovada também conta |
+| Revisar o que está em uso de fato | A revisão é recusada se o modelo em uso não confere com o hash da versão vigente, ou se há proposta pendente |
+
+Conclusão: no caminho certo. Decisão de Tanilo em 21/12/2026: revisão sem mudança conta, para não forçar mudança só para o indicador ficar verde.
 
 ## 7. Exemplo sintético
 

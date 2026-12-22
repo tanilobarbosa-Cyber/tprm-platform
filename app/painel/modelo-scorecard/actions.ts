@@ -63,3 +63,17 @@ export async function cancelModelProposal(id: string, fd: FormData) {
   revalidatePath(BACK);
   go("ok", "modelo_cancelado");
 }
+
+// D1 2.7 (migração 071): o comitê registra a revisão periódica do modelo vigente, sem mudança.
+export async function reviewModel(fd: FormData) {
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("review_scorecard_model", {
+    p_note: String(fd.get("note") ?? "").trim().slice(0, 1000),
+  });
+  if (error) {
+    console.error("[modelo] revisar", error.message);
+    go("erro", friendlyDbError(error.message));
+  }
+  revalidatePath(BACK);
+  go("ok", "modelo_revisado");
+}

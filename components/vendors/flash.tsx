@@ -75,6 +75,7 @@ const OK: Record<string, string> = {
   modelo_aprovado: "Versão nova aprovada e já em uso. A anterior ficou no histórico; decisões já gravadas não mudam.",
   modelo_recusado: "Proposta recusada. O modelo em uso não mudou e o parecer ficou na trilha.",
   modelo_cancelado: "Proposta cancelada. O motivo ficou na trilha.",
+  modelo_revisado: "Revisão registrada. O prazo de 12 meses recomeça hoje.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 
