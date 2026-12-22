@@ -11,7 +11,6 @@
     "app/painel/trilha/page.tsx": 2,
     "components/app/overview.tsx": 1,
     "components/privacy/ripd-criteria.tsx": 1,
-    "components/vendors/actions-section.tsx": 1,
     "components/vendors/flash.tsx": 2
   },
   "cor-fora-do-token": {

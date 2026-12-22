@@ -282,6 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
+      // E-mail do código (UX-3): a mesma cópia que fica no painel do Supabase da homologação.
+      "template": {
+        "magic_link": {
+          "subject": "Seu código de acesso à Centerline",
+          "content_path": "./supabase/templates/codigo.html"
+        },
+        "confirmation": {
+          "subject": "Seu código de acesso à Centerline",
+          "content_path": "./supabase/templates/codigo.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {

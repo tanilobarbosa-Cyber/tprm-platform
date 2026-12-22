@@ -209,14 +209,14 @@ export default async function AvaliacaoPage({
           <div className="grid gap-4 lg:grid-cols-3">
             {open && (
               <Card className="space-y-3 p-5">
-                <h2 className="font-semibold">{a.status === "rascunho" ? "Enviar ao fornecedor" : "Reenviar link"}</h2>
+                <h2 className="font-semibold">{a.status === "rascunho" ? "Enviar ao fornecedor" : "Reenviar convite"}</h2>
                 <p className="text-sm text-muted-foreground">
                   {a.status === "rascunho"
-                    ? "Gera o link mágico, válido até o fim do prazo."
-                    : "Gera um link novo e invalida o anterior (por exemplo, se o contato perdeu o e-mail)."}
+                    ? "Gera o convite do fornecedor, válido até o fim do prazo. O link leva ao login do portal, com código no e-mail cadastrado."
+                    : "Gera um convite novo e invalida o anterior (por exemplo, se o contato perdeu o e-mail). O fornecedor continua entrando com o código no e-mail cadastrado."}
                 </p>
                 <ActionForm action={sendAssessment.bind(null, id)}>
-                  <Button type="submit">{a.status === "rascunho" ? "Gerar link" : "Gerar novo link"}</Button>
+                  <Button type="submit">{a.status === "rascunho" ? "Gerar convite" : "Gerar novo convite"}</Button>
                 </ActionForm>
               </Card>
             )}
@@ -235,7 +235,7 @@ export default async function AvaliacaoPage({
             {(a.status === "respondido" || a.status === "em_revisao") && (
               <Card className="space-y-3 p-5">
                 <h2 className="font-semibold">Revisão</h2>
-                <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Durante a revisão, dê o parecer de cada &quot;Sim&quot;, &quot;Parcial&quot; ou &quot;N/A&quot; na tabela abaixo ({reviewable.filter((x) => reviews.some((y) => y.position === x.position)).length} de {reviewable.length} feitos). O parecer é obrigatório nos controles de bloqueio ou obrigatórios e em toda resposta de fornecedor Tier 1 ou 2: sem ele, Concluir é recusado. Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
+                <p className="text-sm text-muted-foreground">Ao iniciar a revisão, o convite do fornecedor é revogado. Durante a revisão, dê o parecer de cada &quot;Sim&quot;, &quot;Parcial&quot; ou &quot;N/A&quot; na tabela abaixo ({reviewable.filter((x) => reviews.some((y) => y.position === x.position)).length} de {reviewable.length} feitos). O parecer é obrigatório nos controles de bloqueio ou obrigatórios e em toda resposta de fornecedor Tier 1 ou 2: sem ele, Concluir é recusado. Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
                 {a.status === "em_revisao" && pending.length > 0 && (
                   <Alert variant="warning" role="status">
                     <CircleAlert aria-hidden="true" />

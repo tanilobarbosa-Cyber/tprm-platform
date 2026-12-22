@@ -84,6 +84,16 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | Depois da demo | Prioridades 2 e 3 | Uma tela por PR, conferida com a página do desenho |
 
+## Conferência com o mercado da UX-3 (22/12/2026)
+
+| Tema | Referência | O que adotamos |
+|---|---|---|
+| Aviso ao aprovador | [ServiceNow TPRM, aprovar due diligence](https://www.servicenow.com/docs/r/governance-risk-compliance/third-party-risk-management/tprm-approving.html), [ServiceNow, exceção de política](https://www.servicenow.com/docs/r/DDKNGuzcS_gt6P_P4KM3Dg/q5iSvCFYYfSmW6lqsRflVg), [OneTrust, fluxo de risco](https://kb.wisc.edu/security/114882) | Quem aprova recebe aviso e e-mail com link para o item; a decisão é feita na plataforma |
+| Texto do e-mail | [GOV.UK, enviar e-mails e SMS](https://www.gov.uk/service-manual/design/sending-emails-and-text-messages), [GOV.UK Notify, formatação](https://www.notifications.service.gov.uk/using-notify/formatting) | Assunto diz o que é e até quando; um título, o texto e um botão só |
+| Golpe por e-mail | [NCSC, phishing](https://www.ncsc.gov.uk/guidance/phishing) | Código nunca no assunto; aprovação nunca por e-mail ou telefone; o e-mail diz isso |
+
+Resultado: no caminho certo. Um ajuste em relação ao desenho: o resumo semanal e as preferências de e-mail (página 52) ficam para a prioridade 2, porque não são dos itens 33 a 35.
+
 ## Conferência com o mercado da UX-0b (22/12/2026)
 
 | Componente | Referência | O que adotamos |
