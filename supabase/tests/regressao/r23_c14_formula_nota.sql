@@ -30,11 +30,11 @@ select t_ok((select (d->>'score')::int from (select jsonb_array_elements(scoreca
             'desconto: Acesso com TP-IAM-01 só declarado = (5x50 + 16x100)/21 = 88');
 
 -- Sem arredondar: nota exata 98,57. Com a faixa "aprovado" em 99, round() daria 99 e aprovaria.
-update score_verdicts set min_score = 99 where id = 'aprovado';
+select t_model_raw($q$update score_verdicts set min_score = 99 where id = 'aprovado'$q$);
 select t_ok((select s->>'final_score_exact' from (select scorecard_compute(:'b9') s) x)::numeric = 98.57, 'sem arredondar: nota exata 98,57');
 select t_ok((select verdict from t_sc(:'b9')) = 'condicional_b', 'sem arredondar: 98,57 não atinge a faixa de 99');
 select t_ok((select final from t_sc(:'b9')) = 98, 'sem arredondar: nota exibida é truncada (98), não 99');
-update score_verdicts set min_score = 86 where id = 'aprovado';
+select t_model_raw($q$update score_verdicts set min_score = 86 where id = 'aprovado'$q$);
 
 -- Decisão: avaliação inconclusiva (S15, com os N/A aceitos pelo analista) só aceita vetado.
 select t_as('0b');

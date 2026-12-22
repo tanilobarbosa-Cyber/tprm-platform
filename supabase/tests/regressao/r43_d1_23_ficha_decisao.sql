@@ -41,8 +41,8 @@ select t_ok(t_err(format('update vendor_decisions set approved_by_name = %L wher
 reset role;
 
 -- Mudar um peso depois de decidir: a ficha não muda e avisa.
-update score_domains set weight = weight + 1 where id = 'governanca';
-update score_domains set weight = weight - 1 where id = 'pessoas';
+select t_model_raw($q$update score_domains set weight = weight + 1 where id = 'governanca'$q$);
+select t_model_raw($q$update score_domains set weight = weight - 1 where id = 'pessoas'$q$);
 set role authenticated;
 select t_as('0b');
 select decision_sheet(:'d') as s2 \gset

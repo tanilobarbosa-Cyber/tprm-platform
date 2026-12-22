@@ -36,8 +36,8 @@ select t_ok(t_err('delete from scorecard_models'), 'D1 2.2: versão gravada não
 select t_ok(not t_err(format('update vendor_decisions set valid_until = valid_until where id = %L', :'d')), 'D1 2.2: situação e validade seguem mudando pelo fluxo');
 
 -- Modelo mexido fora do fluxo: a decisão sai, mas marcada.
-update score_domains set weight = weight + 1 where id = 'governanca';
-update score_domains set weight = weight - 1 where id = 'pessoas';
+select t_model_raw($q$update score_domains set weight = weight + 1 where id = 'governanca'$q$);
+select t_model_raw($q$update score_domains set weight = weight - 1 where id = 'pessoas'$q$);
 select t_mk('Vend T1 Ltda',1,array['ISO27001','LGPD']) as a2 \gset
 select t_fill(:'a2','sim'); select t_review(:'a2','comprova');
 select t_as('0b'); select review_assessment(:'a2','concluir');

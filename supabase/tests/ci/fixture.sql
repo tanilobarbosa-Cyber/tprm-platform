@@ -92,3 +92,11 @@ begin
   values ('Vend T1 Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b')
   on conflict do nothing;
 end $$;
+-- D1 2.5 (068): simula mudança do modelo por fora do fluxo, como o dono do banco faria de propósito
+-- (liga a marca à mão). Só para os testes que conferem que a mudança fica visível (hash, marca na decisão).
+create or replace function public.t_model_raw(p_sql text) returns void language plpgsql as $$
+begin
+  perform private.op_set('app.model_change', 'teste: mudança por fora do fluxo', true);
+  execute p_sql;
+  perform private.op_set('app.model_change', 'off', true);
+end $$;

@@ -107,8 +107,8 @@ select t_ok(t_errmsg(format('select decide_scorecard_model(%L, true, %L)', :'p3'
 select t_as('0d');
 select propose_scorecard_model('{"domains":{"governanca":4,"pessoas":4}}'::jsonb, 'Quarta proposta sintética: o banco muda antes da aprovação.') as p4 \gset
 reset role;
-update score_domains set weight = weight + 1 where id = 'dados';
-update score_domains set weight = weight - 1 where id = 'operacao';
+select t_model_raw($q$update score_domains set weight = weight + 1 where id = 'dados'$q$);
+select t_model_raw($q$update score_domains set weight = weight - 1 where id = 'operacao'$q$);
 set role authenticated;
 select t_as('0e');
 select t_ok(t_errmsg(format('select decide_scorecard_model(%L, true, %L)', :'p4', 'aprovando com modelo mexido')) like '%o modelo mudou desde a proposta%', 'D1 2.4: modelo mexido depois da proposta não é aprovado');
