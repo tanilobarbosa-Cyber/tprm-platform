@@ -14,10 +14,12 @@ insert into public.profiles (user_id, role, display_name) values (:'AN','analyst
 insert into public.vendors (id, name, service_category, is_demo) values (:'V','Fornecedor 023','SaaS', true),(:'V2','Outro 023','SaaS', true);
 insert into public.vendor_contacts (vendor_id, name, email) values (:'V','Contato 023','c1@example.com'),(:'V2','Contato Outro','c2@example.com');
 -- link like the first OTP login does (vendor_session)
-select set_config('app.vendor_link','on',false);
+begin; -- 063: marca de operação vale só na transação e só o dono grava
+select private.op_set('app.vendor_link', 'on');
 update public.vendor_contacts set user_id = :'U1' where email='c1@example.com';
 update public.vendor_contacts set user_id = :'U2' where email='c2@example.com';
-select set_config('app.vendor_link','off',false);
+select private.op_set('app.vendor_link', 'off');
+commit;
 insert into public.questionnaires (id, name, vendor_id, framework_ids) values (:'Q','Q 023',:'V', array[gen_random_uuid()]);
 insert into public.questionnaire_items (questionnaire_id, position, code, domain, title, question, weight, refs, requirement_ids) values
  (:'Q',1,'T-1','governanca','Pol','Tem política?',3,'{}','{}'),(:'Q',2,'T-2','acesso','MFA','Usa MFA?',3,'{}','{}');

@@ -173,12 +173,12 @@ begin
    where f.assessment_id = c_a and f.control_code = 'TP-DAD-02';
   -- (since S1 the vendor sends it after login; the load writes it on the trusted path)
   perform pg_temp.act_as('postgres');
-  perform set_config('app.portal', 'on', true);
+  perform private.op_set('app.portal', 'on', true);
   update public.remediation_actions
      set status = 'aguardando_validacao',
          evidence_note = 'Enviamos a lista de regiões: produção e backup em São Paulo (Brasil), suporte 24x7 no Brasil. Documento sintético.'
    where id = v_action;
-  perform set_config('app.portal', 'off', true);
+  perform private.op_set('app.portal', 'off', true);
   perform pg_temp.act_as('admin');
   update public.remediation_actions
      set status = 'concluida',

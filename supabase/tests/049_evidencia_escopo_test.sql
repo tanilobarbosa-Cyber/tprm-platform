@@ -39,10 +39,12 @@ insert into public.vendor_contacts (vendor_id, name, email) values
   ('49000000-0000-4000-8000-0000000000f2', 'Contato Compras 049', 'contato-compras49@example.com')
 on conflict do nothing;
 -- O vínculo com o login é gravado depois, como no primeiro acesso ao portal (vendor_session).
-select set_config('app.vendor_link','on',false) \g /dev/null
+begin; -- 063: marca de operação vale só na transação e só o dono grava
+select private.op_set('app.vendor_link', 'on') \g /dev/null
 update public.vendor_contacts set user_id = '00000000-0000-0000-0000-0000000049f1' where email = 'contato-folha49@example.com';
 update public.vendor_contacts set user_id = '00000000-0000-0000-0000-0000000049f2' where email = 'contato-compras49@example.com';
-select set_config('app.vendor_link','off',false) \g /dev/null
+select private.op_set('app.vendor_link', 'off') \g /dev/null
+commit;
 insert into public.vendor_risks (id, vendor_id, title, category, likelihood, impact, residual_likelihood, residual_impact, risk_owner_id, is_demo) values
   ('49000000-0000-4000-8000-0000000000e1', '49000000-0000-4000-8000-0000000000f1', 'Risco folha 049', 'seguranca', 3, 3, 3, 3, '00000000-0000-0000-0000-0000000049b1', true),
   ('49000000-0000-4000-8000-0000000000e2', '49000000-0000-4000-8000-0000000000f2', 'Risco compras 049', 'seguranca', 3, 3, 3, 3, '00000000-0000-0000-0000-0000000049b2', true)

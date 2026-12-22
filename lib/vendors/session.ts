@@ -153,6 +153,17 @@ export function friendlyDbError(message: string | undefined): string {
     "Pergunta inexistente",
     "Responda primeiro a pergunta de entrada",
     "Com a pergunta de entrada",
+    // 063 (U16) reescreve funções antigas: as mensagens delas passam a contar no teste de 050+
+    "Assinatura de aceite",
+    "Aprovação exige",
+    "Indicadores:",
+    "Link inválido",
+    "Carta de aceite",
+    "Liberação de cadastro",
+    "Observação muito longa",
+    "Só admin",
+    "Acesso negado",
+    "Marca de operação",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

@@ -20,10 +20,12 @@ select t_ok((select question from controls where code = 'TP-PRI-03') not like 'S
 select t_as('0b');
 select send_assessment(:'a') as tok \gset
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-000000000099','c@example.com');
-select set_config('app.vendor_link','on',false);
+begin; -- 063: marca de operação vale só na transação e só o dono grava
+select private.op_set('app.vendor_link', 'on');
 insert into vendor_contacts(vendor_id, name, email) select vendor_id, 'Contato Sint', 'c@example.com' from assessments where id = :'a';
 update vendor_contacts set user_id = '00000000-0000-0000-0000-000000000099' where email = 'c@example.com';
-select set_config('app.vendor_link','off',false);
+select private.op_set('app.vendor_link', 'off');
+commit;
 set role authenticated;
 select t_as('99');
 
