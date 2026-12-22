@@ -84,6 +84,15 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-8 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 19 Tela de Decisões | [ServiceNow GRC, revisar pedido de exceção](https://www.servicenow.com/docs/r/DDKNGuzcS_gt6P_P4KM3Dg/Lj8Pd9RNx7ql4TrmE2A~5A) e [aprovações pendentes de exceção](https://www.servicenow.com/docs/r/Fh_8fL03pu2DUFUbNbQAvw/VI_dNaSEx1D42ICPoaYfqg) (fila de quem aprova, pedido com justificativa e data de fim da exceção); ISO/IEC 27001:2022 A.5.19 e guia interagências de terceiros de 2023 (decisão revista periodicamente) | Fila "Esperando você" só com o que a pessoa pode aprovar; o pedido inteiro ao lado (calculado × pedido, nota, motivo, achados abertos, quem pediu e quando); aprovar com validade de até 12 meses, recusar com motivo; abas Vigentes, Vencem em 60 dias e Histórico para a revisão periódica |
+| Segregação de funções | Mesmo princípio do aceite de risco (ISO 31000; COSO) | Quem pediu vê o próprio pedido sem botão e com o aviso de segregação; fornecedor crítico fica "Com o comitê" para o CISO |
+
+Resultado: no caminho certo. Diferenças em relação à página 4, com motivo: (1) o topo segue o da UX-4 (fica para a UX-17); (2) para quem não aprova, a primeira aba se chama "Esperando aprovação" e mostra todos os pedidos, sem formulário, para o analista acompanhar o que pediu; (3) o motivo é um campo só para aprovar ou recusar, e a data "Válida até" vale só para aprovar; (4) "Médio" do desenho aparece como "Moderado", o vocabulário único da UX-5; (5) a data vem preenchida com 6 meses, dentro do máximo de 12.
+
 ## Conferência com o mercado da UX-7b (22/12/2026)
 
 | Item | Referência | O que fizemos |

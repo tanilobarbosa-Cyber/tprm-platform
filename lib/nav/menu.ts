@@ -33,6 +33,7 @@ export const MENU: MenuGroup[] = [
       { href: "/painel/fornecedores", label: "Fornecedores", access: "todos" },
       { href: "/painel/avaliacoes", label: "Avaliações", access: "todos" },
       { href: "/painel/questionarios", label: "Questionários", access: "config" },
+      { href: "/painel/decisoes", label: "Decisões", access: "todos" },
     ],
   },
   {

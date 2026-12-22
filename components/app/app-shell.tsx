@@ -23,6 +23,7 @@ import {
   Users,
   UserPlus,
   type LucideIcon,
+  Scale,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { AUDIT_LOG_READERS, CONFIG_MENU_ROLES } from "@/lib/rbac";
@@ -37,6 +38,7 @@ const ICON: Record<string, LucideIcon> = {
   "/painel/fornecedores": Building2,
   "/painel/avaliacoes": ClipboardList,
   "/painel/questionarios": ListChecks,
+  "/painel/decisoes": Scale,
   "/painel/privacidade/ropa": UserLock,
   "/painel/privacidade/ripd": FileText,
   "/painel/riscos": ShieldAlert,
