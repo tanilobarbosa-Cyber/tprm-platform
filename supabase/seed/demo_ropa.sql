@@ -74,6 +74,19 @@ join public.vendors v on v.is_demo and v.name = x.vendor
 where v.privacy_role is not null and v.privacy_role <> 'nao_trata'
 on conflict (activity_id, vendor_id) where ended_at is null do nothing;
 
+-- 074 (PRIV-01 fase 2): a operação com consentimento ganha o registro de coleta e revogação (fictício).
+-- Só roda depois da 074; antes dela a coluna não existe e o bloco não faz nada.
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_schema = 'public' and table_name = 'processing_activities' and column_name = 'consent_evidence') then
+    update public.processing_activities
+       set consent_evidence = 'Caixa de aceite no cadastro, com data, origem e versão do termo; descadastro em um clique em todo e-mail (fictício).'
+     where is_demo and name = 'Campanhas de e-mail marketing (fictícias)' and consent_evidence is null;
+  end if;
+end;
+$$;
+
 commit;
 
 -- Check: 5 operations, 4 links.

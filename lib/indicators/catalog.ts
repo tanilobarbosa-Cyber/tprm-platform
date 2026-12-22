@@ -76,7 +76,7 @@ export const INDICATOR_GROUPS = [
 
 /** Pergunta que cada indicador responde (objetivo da ficha, ISO/IEC 27004). */
 export const INDICATOR_OBJECTIVE: Record<string, string> = {
-  "PRIV-01": "Operações com base que depende de prova fora do ROPA (legítimo interesse, consentimento).",
+  "PRIV-01": "Operações com legítimo interesse sem referência ao teste de balanceamento, ou com consentimento sem registro de coleta e revogação (v2, meta 0).",
   "PRIV-02": "Operações vivas sem triagem de RIPD concluída.",
   "PRIV-03": "Triagens de alto risco com o risco aberto há mais de 90 dias, sem RIPD.",
   "PRIV-04": "Fornecedores operadores que não aparecem em nenhuma operação do ROPA.",

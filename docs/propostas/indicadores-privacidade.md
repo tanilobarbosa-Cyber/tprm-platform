@@ -85,9 +85,10 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 - **Tipo:** implementação · antecedente.
 - **Fórmula:** v1 (hoje): contagem de operações vivas com `legal_basis in ('legitimo_interesse', 'consentimento')`, informativa. v2: as que não têm referência ao teste de balanceamento (legítimo interesse) ou descrição de coleta e revogação (consentimento) ÷ operações vivas com essas bases.
 - **Meta:** v1 acompanhar · v2 **0**.
+- **v2 em uso desde a migração 074 (22/12/2026):** percentual; recorte crítico = operação sem a prova com criança ou dado sensível; o detalhe lista só as operações que faltam. A tela da operação mostra o campo certo para a base escolhida e o banco apaga a referência que não combina com a base.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Enc · cliente Enc e Com (agregado).
-- **Fonte:** `processing_activities` (`legal_basis`, `status`); a v2 pede duas colunas curtas novas (ex.: `lia_ref`, `consent_evidence`), sem dado de titular.
+- **Fonte:** `processing_activities` (`legal_basis`, `status`); colunas `lia_ref` (até 200 caracteres) e `consent_evidence` (até 500), criadas na 074, sem dado de titular.
 - **Garantido pelo banco (não é KRI):** base ausente ou fora das 11 = 0; sensível com execução de contrato, legítimo interesse ou proteção do crédito = 0 (036).
 - **Normas:** LGPD art. 7º, 8º, 10, 11, 37 · PF `GV.PO-P5`, `ID.IM-P` · 27701 A.1.2.2; base legal: a conferir · 27001 A.5.31, A.5.34.
 
@@ -473,7 +474,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
    - **RISK-09** conta o risco que segue "aceito" sem aceite aprovado válido hoje. A rotina diária da 021 vence o aceite e reabre o risco; um valor acima de 0 quer dizer que ela não rodou.
    - **RISK-10** usa como recorte crítico a área com operação sensível ou triagem em rascunho (meta 0).
 4. Carga sintética na demo que acende cada faixa e roteiro de teste.
-5. Fase 2 do PRIV-01, retenção estruturada e RIPD completo.
+5. ~~Fase 2 do PRIV-01~~ (feita na 074), retenção estruturada e RIPD completo.
 
 ## 10. O que preciso de você
 

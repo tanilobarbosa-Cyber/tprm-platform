@@ -406,6 +406,7 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
 3. **PRIV-01 fase 2**
    - 3.1 Campos `lia_ref` (teste de balanceamento) e `consent_evidence` (coleta e revogação) na operação do ROPA, sem dado de titular. Aceite: campos na tela da operação e na trilha.
    - 3.2 PRIV-01 v2 na tela de indicadores (meta 0). Aceite: número bate com consulta SQL de conferência.
+   - **3.1 e 3.2 feitas na migração 074** (conferidas com o mercado em 22/12/2026: guia da ANPD sobre legítimo interesse, LGPD art. 8º e 10): a operação do ROPA ganha a referência ao teste de balanceamento e o registro de coleta e revogação do consentimento, só para a base correspondente (o banco limpa a outra). O PRIV-01 v2 vira percentual com meta 0 e recorte crítico de criança ou dado sensível; o detalhe lista só o que falta. O banco não bloqueia salvar sem a referência: a lacuna aparece no indicador. Teste `r51`; prova `supabase/tests/074_prova_staging.sql`. A homologação da 073 está [registrada](docs/homologacao/2026-12-22-073-recibo-evidencia.md); **etapa 5.0 fechada**.
 4. **Perfis de peso por tipo de fornecedor**
    - 4.1 Cadastro do perfil dentro da versão do modelo, pelo mesmo fluxo de aprovação.
    - 4.2 Cálculo pelo perfil do tipo de solução; a ficha mostra qual perfil valeu.

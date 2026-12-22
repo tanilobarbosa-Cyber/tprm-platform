@@ -61,6 +61,8 @@ const formValues = (a: RopaValues): RopaValues => ({
   international_transfer: a.international_transfer,
   transfer_countries: a.transfer_countries,
   security_measures: a.security_measures,
+  lia_ref: a.lia_ref,
+  consent_evidence: a.consent_evidence,
   status: a.status,
 });
 
@@ -168,6 +170,18 @@ export default async function OperacaoPage({
             <dt className="text-muted-foreground">Área responsável</dt><dd>{a.business_areas?.name ?? "—"}</dd>
             <dt className="text-muted-foreground">Finalidade</dt><dd className="whitespace-pre-line">{a.purpose}</dd>
             <dt className="text-muted-foreground">Base legal</dt><dd>{LEGAL_BASES[a.legal_basis as keyof typeof LEGAL_BASES] ?? a.legal_basis}</dd>
+            {a.legal_basis === "legitimo_interesse" && (
+              <>
+                <dt className="text-muted-foreground">Teste de balanceamento</dt>
+                <dd>{a.lia_ref || <span className="text-warning">não registrado (conta no indicador PRIV-01)</span>}</dd>
+              </>
+            )}
+            {a.legal_basis === "consentimento" && (
+              <>
+                <dt className="text-muted-foreground">Coleta e revogação do consentimento</dt>
+                <dd className="whitespace-pre-line">{a.consent_evidence || <span className="text-warning">não registrado (conta no indicador PRIV-01)</span>}</dd>
+              </>
+            )}
             <dt className="text-muted-foreground">Titulares</dt><dd>{list(a.data_subjects, DATA_SUBJECTS)}</dd>
             <dt className="text-muted-foreground">Categorias de dados</dt><dd>{list(a.data_categories, DATA_CATEGORIES)}</dd>
             <dt className="text-muted-foreground">Retenção</dt><dd>{a.retention}</dd>

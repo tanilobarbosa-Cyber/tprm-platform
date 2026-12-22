@@ -38,6 +38,9 @@ function readForm(fd: FormData): RopaValues {
     international_transfer,
     transfer_countries: text(fd, "transfer_countries", 300) || null,
     security_measures: text(fd, "security_measures", 2000) || null,
+    // 074: the database keeps only the one that matches the legal basis
+    lia_ref: text(fd, "lia_ref", 200) || null,
+    consent_evidence: text(fd, "consent_evidence", 500) || null,
     status: text(fd, "status", 20) || "ativa",
   };
 }
