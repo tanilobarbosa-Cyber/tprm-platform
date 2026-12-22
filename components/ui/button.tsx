@@ -8,6 +8,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm",
+        // Só para a ação que não tem volta, dentro da confirmação (ConfirmSubmit).
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         outline: "border border-input bg-card hover:bg-accent hover:text-accent-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground",

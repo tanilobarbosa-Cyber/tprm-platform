@@ -241,7 +241,7 @@ npm install
 npm run dev
 ```
 
-Testes: `npm test` (regras em JavaScript) e `bash supabase/tests/ci/run.sh` (regras do banco: aplica todas as migrações num Postgres 16 descartável e roda os testes de regressão de `supabase/tests/regressao`). Os dois rodam sozinhos no GitHub Actions em todo PR. Os arquivos `supabase/tests/0xx_*.sql` são os testes manuais de cada migração.
+Testes: `npm test` (regras em JavaScript) e `bash supabase/tests/ci/run.sh` (regras do banco: aplica todas as migrações num Postgres 16 descartável e roda os testes de regressão de `supabase/tests/regressao`). Os dois rodam sozinhos no GitHub Actions em todo PR, junto do verificador de acessibilidade (axe), que sobe um Supabase local com dados sintéticos e confere as telas principais de cada papel (veja `docs/padrao-de-telas.md`). Os arquivos `supabase/tests/0xx_*.sql` são os testes manuais de cada migração.
 
 ## Documentação
 

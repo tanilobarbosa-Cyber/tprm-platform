@@ -252,11 +252,11 @@ export default async function IndicadoresPage() {
             A foto diária da empresa inteira é gravada na primeira leitura do dia e não pode ser alterada. Fórmulas, metas e normas em{" "}
             <a
               href="https://github.com/tanilobarbosa-Cyber/tprm-platform/blob/main/docs/propostas/indicadores-privacidade.md"
-              className="text-primary hover:underline"
+              className="text-primary underline underline-offset-2"
               target="_blank"
               rel="noreferrer"
             >
-              docs/propostas/indicadores-privacidade.md
+              documentação dos indicadores (abre em outra aba)
             </a>
             .
           </p>

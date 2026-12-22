@@ -129,9 +129,12 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
         </p>
       )}
       {problems.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-5 text-sm text-destructive" role="alert">
-          {problems.map((p) => <li key={p}>{p}</li>)}
-        </ul>
+        // role="alert" fica no <div>: no <ul> ele apagava a lista para o leitor de tela (axe, UX-0b).
+        <div role="alert">
+          <ul className="list-disc space-y-0.5 pl-5 text-sm text-destructive">
+            {problems.map((p) => <li key={p}>{p}</li>)}
+          </ul>
+        </div>
       )}
 
       <div className="space-y-1">

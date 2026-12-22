@@ -97,7 +97,7 @@ export function PrivacyRoleCard({
           {ropaOps.length === 0 ? (
             <p className="mt-1 text-muted-foreground">
               Nenhuma.{" "}
-              <Link href="/painel/privacidade/ropa" className="text-primary hover:underline">Ligar pelo inventário</Link>
+              <Link href="/painel/privacidade/ropa" className="text-primary underline underline-offset-2">Ligar pelo inventário</Link>
               {" "}(na tela da operação, em &quot;Fornecedores que participam&quot;).
             </p>
           ) : (

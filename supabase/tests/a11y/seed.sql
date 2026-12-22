@@ -1,0 +1,1 @@
+-- Semente vazia: o script tests/a11y/preparar.sh cria usuários e cargas depois do start.

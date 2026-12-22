@@ -1,6 +1,8 @@
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ShieldCheck } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -229,9 +231,13 @@ export default async function RiscosPage({
               ))}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
-                    Nenhum risco com esses filtros.
-                  </td>
+                  <EmptyState
+                    as="td"
+                    colSpan={6}
+                    icon={ShieldCheck}
+                    title="Nenhum risco com esses filtros"
+                    description="Troque os filtros para ver outros riscos. Riscos encerrados continuam no histórico."
+                  />
                 </tr>
               )}
             </tbody>

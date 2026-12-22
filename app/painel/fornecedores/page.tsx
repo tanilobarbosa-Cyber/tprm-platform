@@ -2,7 +2,8 @@ import { canReadVendorContacts } from "@/lib/rbac";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus, Star } from "lucide-react";
+import { Building2, Plus, Star } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants, Button } from "@/components/ui/button";
@@ -252,9 +253,35 @@ export default async function FornecedoresPage({
               })}
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
-                    Nenhum fornecedor encontrado. Cadastre um ou rode o seed de demonstração.
-                  </td>
+                  {Object.entries(sp).some(([k, v]) => v && k !== "ok" && k !== "erro") ? (
+                    <EmptyState
+                      as="td"
+                      colSpan={7}
+                      icon={Building2}
+                      title="Nenhum fornecedor com esses filtros"
+                      description="Limpe a busca ou troque o tier para ver o inventário inteiro."
+                      action={<Link href="/painel/fornecedores" className={buttonVariants({ variant: "outline", size: "sm" })}>Limpar filtros</Link>}
+                    />
+                  ) : (
+                    <EmptyState
+                      as="td"
+                      colSpan={7}
+                      icon={Building2}
+                      title="Nenhum fornecedor no inventário"
+                      description={
+                        role === "admin" || role === "analyst"
+                          ? "Cadastre o primeiro fornecedor. O tier é calculado na hora, a partir das respostas do cadastro."
+                          : "Quem cadastra fornecedores é a equipe de risco de terceiros. Para pedir um, use Solicitações."
+                      }
+                      action={
+                        role === "admin" || role === "analyst" ? (
+                          <Link href="/painel/fornecedores/novo" className={buttonVariants({ size: "sm" })}>
+                            <Plus aria-hidden="true" /> Novo fornecedor
+                          </Link>
+                        ) : undefined
+                      }
+                    />
+                  )}
                 </tr>
               )}
             </tbody>

@@ -5,18 +5,26 @@ import type { NextConfig } from "next";
 // 'unsafe-eval' only in local dev (React Refresh). The browser talks only to
 // this site and to Supabase.
 const isDev = process.env.NODE_ENV !== "production";
+// Teste de acessibilidade (UX-0b): o CI sobe um Supabase LOCAL em http://127.0.0.1.
+// Só vale com NEXT_PUBLIC_TPRM_LOCAL_SUPABASE=1 e FORA da Vercel (a Vercel sempre define VERCEL=1),
+// e só aceita o endereço 127.0.0.1. A homologação e a produção continuam presas a *.supabase.co.
+const localSupabase =
+  process.env.NEXT_PUBLIC_TPRM_LOCAL_SUPABASE === "1" && !process.env.VERCEL
+    ? (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").match(/^http:\/\/127\.0\.0\.1:\d+$/)?.[0]
+    : undefined;
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${localSupabase ? ` ${localSupabase}` : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "object-src 'none'",
-  "upgrade-insecure-requests",
+  // Sem isto no modo local: o navegador trocaria o http://127.0.0.1 do Supabase local por https.
+  ...(localSupabase ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 // Security headers applied to every route.
