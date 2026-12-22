@@ -42,7 +42,7 @@ export function buildTourSteps(ids: { xi: string | null; offboarding: string | n
       target: '[data-tour="modulos"]',
       title: "Riscos no centro, TPRM e Privacidade como origens",
       body:
-        "A empresa é fictícia e todos os dados são sintéticos. O registro de riscos é o núcleo; fornecedores e privacidade (LGPD) o alimentam. Nas próximas telas você segue um fornecedor crítico até o risco encerrado com evidência.",
+        "A empresa é fictícia e todos os dados são sintéticos. Este quadro mostra os três módulos: Terceiros e Privacidade (LGPD) alimentam o registro de riscos, que é o núcleo. Nas próximas telas você segue um fornecedor crítico até o risco encerrado com evidência.",
     },
     {
       id: "fornecedor-critico",

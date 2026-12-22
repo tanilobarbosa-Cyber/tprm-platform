@@ -1,0 +1,491 @@
+/**
+ * Busca as tarefas da Início (UX-6). Tudo com a sessão da pessoa: o RLS do banco decide o que
+ * ela enxerga, e as regras de papel abaixo só espelham o que o banco aceitaria (docs/rbac.md).
+ * Nenhuma escrita aqui: a tela só lê e leva ao lugar onde a ação acontece.
+ *
+ * Fonte de cada tarefa (o botão leva à tela que já faz a ação):
+ * - Validar correção: remediation_actions em aguardando_validacao, nunca de quem enviou ou é dono (SoD).
+ * - Revisar respostas: assessments respondido ou em_revisao (admin e analista).
+ * - Registrar decisão: última avaliação concluída do fornecedor sem decisão (analista, como decide_vendor).
+ * - Reavaliar fornecedor: vendors.next_review_at vencido ou nos próximos 30 dias (admin e analista).
+ * - Avaliar solicitação: vendor_requests enviada (admin e analista).
+ * - Triagem de RIPD: rascunho de quem criou; o Encarregado vê todos para dar o parecer.
+ * - Achado, ação do plano e risco: onde a pessoa é a dona (owner_id / risk_owner_id).
+ * - Assinar aceite: my_pending_approvals (o banco já aplica papel, dono e SoD).
+ * - Quedas de risco, exceções, apetite e modelo: pedidos pendentes de outra pessoa (CISO e comitê).
+ */
+import type { createClient } from "@/lib/supabase/server";
+import { RISK_CATEGORIES } from "@/lib/vendors/labels";
+
+/** Quem assina, no meio da frase ("Com o CISO, desde ontem"). Níveis de risk_acceptances.required_levels. */
+const COM_QUEM: Record<string, string> = { owner: "o dono do risco", ciso: "o CISO", committee: "o comitê" };
+import { canSeeRipd, canFillRipd } from "@/lib/privacy/ripd";
+import { canSeeRopa } from "@/lib/privacy/ropa";
+import { plural } from "@/lib/plural";
+import { isReadOnlyRole } from "@/lib/rbac";
+import { desde, diasEntre, type Aguardando, type Tarefa } from "@/lib/inicio/tarefas";
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+
+export type SituacaoModulo = { modulo: "vendors" | "privacy" | "risk"; titulo: string; texto: string; href: string };
+
+export type Inicio = { tarefas: Tarefa[]; aguardando: Aguardando[]; situacao: SituacaoModulo[] };
+
+const nomeDe = (v: unknown): string => {
+  const one = Array.isArray(v) ? v[0] : v;
+  return (one as { name?: string } | null)?.name ?? "Fornecedor";
+};
+const tituloDe = (v: unknown): { title: string; vendor_id: string | null } => {
+  const one = Array.isArray(v) ? v[0] : v;
+  const r = one as { title?: string; vendor_id?: string | null } | null;
+  return { title: r?.title ?? "Risco", vendor_id: r?.vendor_id ?? null };
+};
+const dia = (ts: string) => ts.slice(0, 10);
+
+/** Soma 30 dias a uma data do calendário. */
+function mais30(hoje: string): string {
+  const d = new Date(`${hoje}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 30);
+  return d.toISOString().slice(0, 10);
+}
+
+export async function carregarInicio(supabase: Db, userId: string, role: string | null, hoje: string): Promise<Inicio> {
+  // Visitante e auditor só leem (027, 064): sem tarefas, só a situação dos módulos.
+  if (isReadOnlyRole(role)) return { tarefas: [], aguardando: [], situacao: await carregarSituacao(supabase, role) };
+  const staff = role === "admin" || role === "analyst";
+  const approver = role === "ciso" || role === "committee";
+  const none = Promise.resolve({ data: [] as unknown[] });
+
+  const [
+    acoes,
+    revisoes,
+    concluidas,
+    reavaliar,
+    solicitacoes,
+    ripd,
+    achados,
+    acoesMinhas,
+    riscos,
+    aceites,
+    quedas,
+    excecoes,
+    apetite,
+    modelo,
+    meusAceites,
+    minhasQuedas,
+    meuApetite,
+    meuModelo,
+    minhasExcecoes,
+    comFornecedor,
+  ] = await Promise.all([
+    staff
+      ? supabase
+          .from("remediation_actions")
+          .select("id, vendor_id, title, due_date, submitted_by, owner_id, vendors(name)")
+          .eq("status", "aguardando_validacao")
+          .limit(50)
+      : none,
+    staff
+      ? supabase
+          .from("assessments")
+          .select("id, vendor_id, status, vendors(name)")
+          .in("status", ["respondido", "em_revisao"])
+          .limit(50)
+      : none,
+    role === "analyst"
+      ? supabase
+          .from("assessments")
+          .select("id, vendor_id, closed_at, vendors(name)")
+          .eq("status", "concluido")
+          .order("closed_at", { ascending: false })
+          .limit(200)
+      : none,
+    staff
+      ? supabase
+          .from("vendors")
+          .select("id, name, tier, next_review_at")
+          .in("status", ["ativo", "em_contratacao"])
+          .lte("next_review_at", mais30(hoje))
+          .limit(50)
+      : none,
+    staff ? supabase.from("vendor_requests").select("id, vendor_name, expected_start").eq("status", "enviada").limit(50) : none,
+    canFillRipd(role) || role === "dpo"
+      ? (() => {
+          const q = supabase.from("ripd_screenings").select("id, code, activity_name, created_by").eq("status", "rascunho").limit(50);
+          return role === "dpo" ? q : q.eq("created_by", userId);
+        })()
+      : none,
+    supabase
+      .from("findings")
+      .select("id, vendor_id, title, due_date, vendors(name)")
+      .eq("owner_id", userId)
+      .in("status", ["aberto", "em_tratamento"])
+      .limit(50),
+    supabase
+      .from("remediation_actions")
+      .select("id, vendor_id, title, due_date, vendors(name)")
+      .eq("owner_id", userId)
+      .eq("owner_party", "interno")
+      .in("status", ["aberta", "em_andamento"])
+      .limit(50),
+    supabase
+      .from("risk_register")
+      .select("id, title, vendor_id, vendor_name, due_date")
+      .eq("risk_owner_id", userId)
+      .in("status", ["aberto", "em_tratamento"])
+      .limit(50),
+    supabase.rpc("my_pending_approvals"),
+    approver
+      ? supabase
+          .from("risk_review_requests")
+          .select("id, requested_by, vendor_risks(title, vendor_id)")
+          .eq("status", "pendente")
+          .neq("requested_by", userId)
+          .limit(50)
+      : none,
+    approver
+      ? supabase
+          .from("vendor_decisions")
+          .select("id, vendor_id, decided_by, vendors(name, is_critical)")
+          .eq("status", "pendente")
+          .neq("decided_by", userId)
+          .limit(50)
+      : none,
+    role === "committee"
+      ? supabase.from("risk_appetite").select("id, category").eq("status", "proposto").neq("proposed_by", userId).limit(10)
+      : none,
+    role === "committee"
+      ? supabase.from("scorecard_model_proposals").select("id, base_version").eq("status", "pendente").neq("proposed_by", userId).limit(5)
+      : none,
+    supabase
+      .from("risk_acceptances")
+      .select("id, created_at, required_levels, vendor_risks(title, vendor_id)")
+      .eq("status", "pendente")
+      .eq("requested_by", userId)
+      .limit(20),
+    supabase
+      .from("risk_review_requests")
+      .select("id, requested_at, vendor_risks(title, vendor_id)")
+      .eq("status", "pendente")
+      .eq("requested_by", userId)
+      .limit(20),
+    supabase.from("risk_appetite").select("id, category, proposed_at").eq("status", "proposto").eq("proposed_by", userId).limit(10),
+    supabase.from("scorecard_model_proposals").select("id, base_version, proposed_at").eq("status", "pendente").eq("proposed_by", userId).limit(5),
+    supabase
+      .from("vendor_decisions")
+      .select("id, vendor_id, decided_at, vendors(name, is_critical)")
+      .eq("status", "pendente")
+      .eq("decided_by", userId)
+      .limit(20),
+    staff
+      ? supabase
+          .from("assessments")
+          .select("id, vendor_id, due_date, vendors(name)")
+          .in("status", ["enviado", "em_andamento"])
+          .order("due_date")
+          .limit(20)
+      : none,
+  ]);
+
+  type Row = Record<string, unknown>;
+  const rows = (r: { data: unknown }) => ((r.data ?? []) as Row[]);
+  const s = (v: unknown) => (v == null ? null : String(v));
+  const tarefas: Tarefa[] = [];
+
+  for (const a of rows(acoes)) {
+    if (a.submitted_by === userId || a.owner_id === userId) continue; // SoD: o banco recusaria
+    tarefas.push({
+      key: `acao-${a.id}`,
+      titulo: "Validar correção",
+      detalhe: `${nomeDe(a.vendors)} · ${a.title}`,
+      modulo: "vendors",
+      prazo: s(a.due_date),
+      acao: "Validar",
+      href: `/painel/fornecedores/${a.vendor_id}#plano`,
+    });
+  }
+  for (const a of rows(revisoes)) {
+    tarefas.push({
+      key: `rev-${a.id}`,
+      titulo: "Revisar respostas do questionário",
+      detalhe: nomeDe(a.vendors),
+      modulo: "vendors",
+      prazo: null,
+      acao: "Revisar",
+      href: `/painel/avaliacoes/${a.id}`,
+    });
+  }
+
+  // Registrar decisão: só a avaliação concluída mais recente de cada fornecedor.
+  const ultima = new Map<string, Row>();
+  for (const a of rows(concluidas)) if (!ultima.has(String(a.vendor_id))) ultima.set(String(a.vendor_id), a);
+  if (ultima.size) {
+    const ids = [...ultima.values()].map((a) => String(a.id));
+    const { data: dec } = await supabase.from("vendor_decisions").select("assessment_id").in("assessment_id", ids).neq("status", "recusada");
+    const decididas = new Set(((dec ?? []) as Row[]).map((d) => String(d.assessment_id)));
+    for (const a of ultima.values()) {
+      if (decididas.has(String(a.id))) continue;
+      tarefas.push({
+        key: `dec-${a.id}`,
+        titulo: "Registrar decisão",
+        detalhe: nomeDe(a.vendors),
+        modulo: "vendors",
+        prazo: null,
+        acao: "Decidir",
+        href: `/painel/fornecedores/${a.vendor_id}/perfil-risco`,
+      });
+    }
+  }
+
+  for (const v of rows(reavaliar)) {
+    tarefas.push({
+      key: `reav-${v.id}`,
+      titulo: "Reavaliar fornecedor",
+      detalhe: `${v.name}${v.tier ? ` · Tier ${v.tier}` : ""}`,
+      modulo: "vendors",
+      prazo: s(v.next_review_at),
+      acao: "Abrir",
+      href: `/painel/fornecedores/${v.id}`,
+    });
+  }
+  for (const r of rows(solicitacoes)) {
+    tarefas.push({
+      key: `sol-${r.id}`,
+      titulo: "Avaliar solicitação de contratação",
+      detalhe: String(r.vendor_name),
+      modulo: "vendors",
+      prazo: s(r.expected_start),
+      acao: "Avaliar",
+      href: "/painel/solicitacoes",
+    });
+  }
+  for (const r of rows(ripd)) {
+    const parecer = role === "dpo";
+    tarefas.push({
+      key: `ripd-${r.id}`,
+      titulo: parecer ? "Dar parecer na triagem de RIPD" : "Completar triagem de RIPD",
+      detalhe: `${r.code}, rascunho · ${r.activity_name}`,
+      modulo: "privacy",
+      prazo: null,
+      acao: parecer ? "Revisar" : "Continuar",
+      href: `/painel/privacidade/ripd/${r.id}`,
+    });
+  }
+  for (const f of rows(achados)) {
+    tarefas.push({
+      key: `ach-${f.id}`,
+      titulo: "Tratar achado",
+      detalhe: `${nomeDe(f.vendors)} · ${f.title}`,
+      modulo: "vendors",
+      prazo: s(f.due_date),
+      acao: "Abrir",
+      href: `/painel/fornecedores/${f.vendor_id}#achados`,
+    });
+  }
+  for (const a of rows(acoesMinhas)) {
+    tarefas.push({
+      key: `minha-${a.id}`,
+      titulo: "Concluir ação do plano",
+      detalhe: `${nomeDe(a.vendors)} · ${a.title}`,
+      modulo: "vendors",
+      prazo: s(a.due_date),
+      acao: "Abrir",
+      href: `/painel/fornecedores/${a.vendor_id}#plano`,
+    });
+  }
+  for (const r of rows(riscos)) {
+    tarefas.push({
+      key: `risco-${r.id}`,
+      titulo: "Tratar risco",
+      detalhe: `${r.title}${r.vendor_name ? ` · ${r.vendor_name}` : ""}`,
+      modulo: "risk",
+      prazo: s(r.due_date),
+      acao: "Abrir",
+      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#riscos` : "/painel/riscos",
+    });
+  }
+
+  // my_pending_approvals devolve uma linha por nível; uma tarefa por aceite basta.
+  const aceiteVisto = new Set<string>();
+  const aceiteRows = rows(aceites);
+  const riscoIds = [...new Set(aceiteRows.map((a) => String(a.risk_id)))];
+  const { data: riscosAceite } = riscoIds.length
+    ? await supabase.from("vendor_risks").select("id, title").in("id", riscoIds)
+    : { data: [] };
+  const tituloRisco = new Map(((riscosAceite ?? []) as Row[]).map((r) => [String(r.id), String(r.title)]));
+  for (const a of aceiteRows) {
+    const id = String(a.acceptance_id);
+    if (aceiteVisto.has(id)) continue;
+    aceiteVisto.add(id);
+    tarefas.push({
+      key: `aceite-${id}`,
+      titulo: "Assinar aceite de risco",
+      detalhe: tituloRisco.get(String(a.risk_id)) ?? "Risco",
+      modulo: "risk",
+      prazo: null,
+      acao: "Assinar",
+      href: "/painel/riscos/aceites",
+    });
+  }
+  for (const q of rows(quedas)) {
+    const r = tituloDe(q.vendor_risks);
+    tarefas.push({
+      key: `queda-${q.id}`,
+      titulo: "Aprovar queda de risco",
+      detalhe: r.title,
+      modulo: "risk",
+      prazo: null,
+      acao: "Decidir",
+      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#quedas` : "/painel/riscos/aceites",
+    });
+  }
+  for (const d of rows(excecoes)) {
+    const v = (Array.isArray(d.vendors) ? d.vendors[0] : d.vendors) as { name?: string; is_critical?: boolean } | null;
+    if (v?.is_critical && role !== "committee") continue; // só o comitê aprova exceção de crítico
+    tarefas.push({
+      key: `exc-${d.id}`,
+      titulo: "Aprovar exceção ao veredito",
+      detalhe: v?.name ?? "Fornecedor",
+      modulo: "vendors",
+      prazo: null,
+      acao: "Decidir",
+      href: `/painel/fornecedores/${d.vendor_id}/perfil-risco`,
+    });
+  }
+  for (const a of rows(apetite)) {
+    tarefas.push({
+      key: `apet-${a.id}`,
+      titulo: "Decidir apetite de risco",
+      detalhe: RISK_CATEGORIES[a.category as keyof typeof RISK_CATEGORIES] ?? String(a.category),
+      modulo: "risk",
+      prazo: null,
+      acao: "Decidir",
+      href: "/painel/riscos/apetite",
+    });
+  }
+  for (const m of rows(modelo)) {
+    tarefas.push({
+      key: `mod-${m.id}`,
+      titulo: "Decidir mudança do modelo do scorecard",
+      detalhe: `Base ${m.base_version}`,
+      modulo: "vendors",
+      prazo: null,
+      acao: "Decidir",
+      href: "/painel/modelo-scorecard",
+    });
+  }
+
+  const aguardando: (Aguardando & { desde: string })[] = [];
+  for (const a of rows(meusAceites)) {
+    const r = tituloDe(a.vendor_risks);
+    const quem = ((a.required_levels ?? []) as string[]).map((l) => COM_QUEM[l] ?? l).join(" e ");
+    aguardando.push({
+      key: `w-aceite-${a.id}`,
+      titulo: `Aceite do risco ${r.title}`,
+      situacao: `Com ${quem || "quem aprova"}, ${desde(dia(String(a.created_at)), hoje)}`,
+      href: "/painel/riscos/aceites",
+      desde: String(a.created_at),
+    });
+  }
+  for (const q of rows(minhasQuedas)) {
+    const r = tituloDe(q.vendor_risks);
+    aguardando.push({
+      key: `w-queda-${q.id}`,
+      titulo: `Queda do risco ${r.title}`,
+      situacao: `Com o CISO ou o comitê, ${desde(dia(String(q.requested_at)), hoje)}`,
+      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#quedas` : "/painel/riscos/aceites",
+      desde: String(q.requested_at),
+    });
+  }
+  for (const a of rows(meuApetite)) {
+    aguardando.push({
+      key: `w-apet-${a.id}`,
+      titulo: `Apetite de ${RISK_CATEGORIES[a.category as keyof typeof RISK_CATEGORIES] ?? a.category}`,
+      situacao: `Com o comitê, ${desde(dia(String(a.proposed_at)), hoje)}`,
+      href: "/painel/riscos/apetite",
+      desde: String(a.proposed_at),
+    });
+  }
+  for (const m of rows(meuModelo)) {
+    aguardando.push({
+      key: `w-mod-${m.id}`,
+      titulo: `Mudança do modelo do scorecard (base ${m.base_version})`,
+      situacao: `Com o comitê, ${desde(dia(String(m.proposed_at)), hoje)}`,
+      href: "/painel/modelo-scorecard",
+      desde: String(m.proposed_at),
+    });
+  }
+  for (const d of rows(minhasExcecoes)) {
+    const v = (Array.isArray(d.vendors) ? d.vendors[0] : d.vendors) as { name?: string; is_critical?: boolean } | null;
+    aguardando.push({
+      key: `w-exc-${d.id}`,
+      titulo: `Exceção da ${v?.name ?? "decisão"}`,
+      situacao: `Com ${v?.is_critical ? "o comitê" : "o CISO ou o comitê"}, ${desde(dia(String(d.decided_at)), hoje)}`,
+      href: `/painel/fornecedores/${d.vendor_id}/perfil-risco`,
+      desde: String(d.decided_at),
+    });
+  }
+  for (const a of rows(comFornecedor)) {
+    const due = String(a.due_date);
+    const d = diasEntre(hoje, due);
+    const prazo = d < 0 ? `venceu há ${plural(-d, "dia", "dias")}` : d === 0 ? "vence hoje" : `vence em ${plural(d, "dia", "dias")}`;
+    aguardando.push({
+      key: `w-quest-${a.id}`,
+      titulo: `Questionário da ${nomeDe(a.vendors)}`,
+      situacao: `Com o fornecedor, ${prazo}`,
+      href: `/painel/avaliacoes/${a.id}`,
+      desde: due,
+    });
+  }
+  aguardando.sort((a, b) => (a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : 0));
+
+  return {
+    tarefas,
+    aguardando: aguardando.slice(0, 6).map(({ desde: _d, ...w }) => w),
+    situacao: await carregarSituacao(supabase, role),
+  };
+}
+
+/** "Situação por módulo": contagens que o RLS deixa a pessoa ver. Só aparece o módulo que ela lê. */
+async function carregarSituacao(supabase: Db, role: string | null): Promise<SituacaoModulo[]> {
+  const head = { count: "exact" as const, head: true };
+  const ripd = canSeeRipd(role);
+  const ropa = canSeeRopa(role);
+  const [forn, crit, aval, ativ, rasc, abertos, acima] = await Promise.all([
+    supabase.from("vendors").select("id", head).neq("status", "encerrado"),
+    supabase.from("vendors").select("id", head).neq("status", "encerrado").eq("is_critical", true),
+    supabase.from("assessments").select("id", head).in("status", ["enviado", "em_andamento", "respondido", "em_revisao"]),
+    ropa ? supabase.from("processing_activities").select("id", head) : Promise.resolve({ count: null }),
+    ripd ? supabase.from("ripd_screenings").select("id", head).eq("status", "rascunho") : Promise.resolve({ count: null }),
+    supabase.from("risk_register").select("id", head).in("status", ["aberto", "em_tratamento"]),
+    supabase.from("risk_register").select("id", head).in("status", ["aberto", "em_tratamento"]).eq("above_appetite", true),
+  ]);
+  const n = (r: { count: number | null }) => r.count ?? 0;
+
+  const out: SituacaoModulo[] = [
+    {
+      modulo: "vendors",
+      titulo: "Terceiros",
+      texto: `${plural(n(forn), "fornecedor", "fornecedores")}, ${plural(n(crit), "crítico", "críticos")}, ${plural(n(aval), "avaliação em andamento", "avaliações em andamento")}`,
+      href: "/painel/fornecedores",
+    },
+  ];
+  if (ropa || ripd) {
+    const partes: string[] = [];
+    if (ropa) partes.push(plural(n(ativ), "operação no ROPA", "operações no ROPA"));
+    if (ripd) partes.push(plural(n(rasc), "triagem de RIPD em rascunho", "triagens de RIPD em rascunho"));
+    out.push({
+      modulo: "privacy",
+      titulo: "Privacidade",
+      texto: partes.join(", "),
+      href: ropa ? "/painel/privacidade/ropa" : "/painel/privacidade/ripd",
+    });
+  }
+  out.push({
+    modulo: "risk",
+    titulo: "Riscos",
+    texto: `${plural(n(abertos), "risco aberto", "riscos abertos")}, ${plural(n(acima), "acima do apetite", "acima do apetite")}`,
+    href: "/painel/riscos",
+  });
+  return out;
+}
