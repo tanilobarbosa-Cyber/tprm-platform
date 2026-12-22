@@ -7,6 +7,8 @@ import { DOMAIN } from "@/lib/vendors/labels";
 import {
   EDITABLE_GRADES,
   EDITABLE_VERDICTS,
+  PARAMS,
+  PARAM_LABEL,
   applyChanges,
   changesFromForm,
   modelDiff,
@@ -29,6 +31,7 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
     for (const [k, d] of Object.entries(current.domains)) v[`w_${k}`] = String(d.weight);
     for (const g of EDITABLE_GRADES) v[`g_${g}`] = String(current.grades[g]);
     for (const x of EDITABLE_VERDICTS) v[`v_${x}`] = String(current.verdicts[x]?.min_score ?? "");
+    for (const p of PARAMS) if (current.params && p.id in current.params) v[`p_${p.id}`] = String(current.params[p.id]);
     return v;
   };
   const [vals, setVals] = useState<Record<string, string>>(init);
@@ -96,10 +99,40 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
                 <Input type="number" name={`v_${v}`} min={1} max={100} step={1} required value={vals[`v_${v}`]} onChange={set(`v_${v}`)} className="h-8 w-20 text-right tabular-nums" />
               </label>
             ))}
-            <p className="text-xs text-muted-foreground">Vetado começa em 0 (fixo). Bloqueios e parâmetros não mudam nesta proposta.</p>
+            <p className="text-xs text-muted-foreground">Vetado começa em 0 (fixo). Bloqueios não mudam nesta proposta.</p>
           </div>
         </fieldset>
       </div>
+
+      {current.params && (
+        <fieldset>
+          <legend className="text-sm font-medium">Parâmetros da nota</legend>
+          <div className="mt-2 grid gap-3 sm:grid-cols-3">
+            {PARAMS.filter((p) => p.id in (current.params ?? {})).map((p) => (
+              <label key={p.id} className="space-y-1 text-sm">
+                <span className="flex items-center justify-between gap-2">
+                  <span>{p.label}</span>
+                  <Input type="number" name={`p_${p.id}`} min={p.min} max={p.max} step={1} required value={vals[`p_${p.id}`]} onChange={set(`p_${p.id}`)} className="h-8 w-20 text-right tabular-nums" />
+                </span>
+                <span className="block text-xs text-muted-foreground">{p.hint} De {p.min} a {p.max}.</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {/* Problemas e o que muda ficam antes do motivo, à vista de quem edita (achado da homologação da 2.4b). */}
+      {diff.length > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Muda {diff.length} valor(es):{" "}
+          {diff.map((r) => `${r.section === "domains" ? DOMAIN[r.key] ?? r.key : r.section === "grades" ? `conceito ${r.key}` : r.section === "params" ? PARAM_LABEL[r.key] : VERDICT_SHORT[r.key]} ${r.from} → ${r.to}`).join("; ")}.
+        </p>
+      )}
+      {problems.length > 0 && (
+        <ul className="list-disc space-y-0.5 pl-5 text-sm text-destructive" role="alert">
+          {problems.map((p) => <li key={p}>{p}</li>)}
+        </ul>
+      )}
 
       <div className="space-y-1">
         <label htmlFor="reason" className="text-sm font-medium">Motivo da mudança</label>
@@ -110,17 +143,6 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
         />
       </div>
 
-      {diff.length > 0 && (
-        <p className="text-sm text-muted-foreground">
-          Muda {diff.length} valor(es):{" "}
-          {diff.map((r) => `${r.section === "domains" ? DOMAIN[r.key] ?? r.key : r.section === "grades" ? `conceito ${r.key}` : VERDICT_SHORT[r.key]} ${r.from} → ${r.to}`).join("; ")}.
-        </p>
-      )}
-      {problems.length > 0 && (
-        <ul className="list-disc space-y-0.5 pl-5 text-sm text-destructive" role="alert">
-          {problems.map((p) => <li key={p}>{p}</li>)}
-        </ul>
-      )}
       <Button type="submit" disabled={problems.length > 0 || diff.length === 0}>Enviar proposta ao comitê</Button>
     </form>
   );

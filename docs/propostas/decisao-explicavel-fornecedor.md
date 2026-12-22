@@ -152,8 +152,8 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.3 *(feita na migração 066)* | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
 | 2.4 *(feita na migração 067)* | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
 | 2.5 *(feita na migração 068)* | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
-| 2.4b *(em PR, migração 069)* | **Régua única** (DP-03): o conceito A, B e C começa na nota de aprovado, condicional B e condicional A; o banco recusa proposta fora disso; a tela marca a régua pendente. Na demo, a M-2026-03 traz A 86, B 71, C 51, D 31 | Proposta desalinhada é recusada com os números; a M-2026-03 aprovada não muda nenhum veredito |
-| 2.6 | **Desconto para "Sim" sem evidência** como parâmetro do modelo (padrão 50) | "Sim" com parecer "só declara" ou "insuficiente" vale o desconto da versão vigente |
+| 2.4b *(feita na migração 069)* | **Régua única** (DP-03): o conceito A, B e C começa na nota de aprovado, condicional B e condicional A; o banco recusa proposta fora disso; a tela marca a régua pendente. Na demo, a M-2026-03 traz A 86, B 71, C 51, D 31 | Proposta desalinhada é recusada com os números; a M-2026-03 aprovada não muda nenhum veredito |
+| 2.6 *(em PR, migração 070)* | **Parâmetros na versão do modelo:** a proposta muda o valor do "Sim" sem evidência (padrão 50, de 0 a 75), o mínimo de evidência (60) e a cobertura mínima (70), estes de 50 a 100 | Fora do limite é recusado; aprovada, o valor vai para `org_settings` dentro da trava e entra no hash da versão |
 | 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
 | 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
 | 4.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
@@ -220,6 +220,15 @@ Conclusão: no caminho certo, com um risco residual aceito e escrito. No plano g
 Simulação nas 15 decisões da carga local com A 86, B 71, C 51, D 31: 87 (B, aprovado) vira A; 79 e 77 (C) viram B; 36 (E) vira D; 83 segue B. **Nenhum veredito muda.**
 
 Conclusão: no caminho certo. Diferença consciente: a régua entra pelo fluxo normal (CISO propõe, comitê aprova), não pela migração, para ficar com motivo, parecer e versão como qualquer mudança. Até a aprovação, a versão vigente segue desalinhada e a tela avisa.
+
+**Fatia 2.6 (migração 070), conferida em 21/12/2026:**
+
+| O que o mercado faz | Como a 2.6 atende |
+|---|---|
+| Resposta só declarada pesa menos que resposta comprovada. O SIG tem versão com validação de evidência ([Shared Assessments, SIG](https://sharedassessments.org/sig/)), e a lacuna de confiança da autodeclaração é tema conhecido ([UpGuard](https://www.upguard.com/blog/vendor-assurance-confidence-gap); [CSA](https://cloudsecurityalliance.org/blog/2025/04/02/why-security-questionnaires-are-a-familiar-but-ineffective-norm-for-assessing-risk)) | O "Sim" com parecer só declara ou insuficiente vale menos (056). Agora esse valor é parâmetro da versão e só muda pelo fluxo, nunca acima de 75 |
+| Parâmetros de pontuação versionados e com aprovação antes de valer (mesmo controle de mudança das fatias 2.2 e 2.4) | Mínimo de evidência e cobertura entram no mesmo fluxo (CISO propõe, comitê aprova), com limites de 50 a 100 |
+
+Conclusão: no caminho certo. Decisão de Tanilo em 21/12/2026: abrir os três parâmetros, com limites. Os bloqueios seguem fora do fluxo (mudam só por migração revisada).
 
 ## 7. Exemplo sintético
 

@@ -138,6 +138,28 @@ test("2.4: proposta de versão nova do modelo (conferências antes do envio)", a
   assert.match(proposalProblems(applyChanges(current, { verdicts: { condicional_a: 75 } })).join(" "), /veredito fora de ordem/);
 });
 
+test("2.6: parâmetros do modelo na proposta, com limites (migração 070)", async () => {
+  const { applyChanges, changesFromForm, modelDiff, proposalProblems } = await import("../lib/vendors/model-proposal.ts");
+  const base = {
+    domains: Object.fromEntries(seedDomains.map((d) => [d.id, { weight: d.weight }])),
+    grades: { A: 86, B: 71, C: 51, D: 31, E: 0 },
+    verdicts: Object.fromEntries(verdicts.map((v) => [v.id, { rank: v.rank, min_score: v.min_score }])),
+    params: { sim_sem_evidencia_score: 50, evidence_min_pct: 60, coverage_min_pct: 70 },
+  };
+  const form = { p_sim_sem_evidencia_score: "40", p_evidence_min_pct: "60", p_coverage_min_pct: "75" };
+  const ch = changesFromForm(base, (n) => form[n] ?? null);
+  assert.deepEqual(ch, { params: { sim_sem_evidencia_score: 40, coverage_min_pct: 75 } });
+  const next = applyChanges(base, ch);
+  assert.deepEqual(proposalProblems(next), []);
+  assert.deepEqual(modelDiff(base, next).map((r) => [r.section, r.key, r.from, r.to]), [["params", "sim_sem_evidencia_score", 50, 40], ["params", "coverage_min_pct", 70, 75]]);
+  assert.match(proposalProblems(applyChanges(base, { params: { sim_sem_evidencia_score: 80 } })).join(" "), /"Sim" sem evidência vai de 0 a 75/);
+  assert.match(proposalProblems(applyChanges(base, { params: { evidence_min_pct: 40 } })).join(" "), /Mínimo de evidência \(%\) vai de 50 a 100/);
+  assert.equal(base.params.sim_sem_evidencia_score, 50, "não altera o modelo de partida");
+  // Versão sem params (modelo antigo na tela): nada quebra.
+  const { params: _p, ...old } = base;
+  assert.deepEqual(changesFromForm(old, (n) => form[n] ?? null), {});
+});
+
 test("2.4: a migração 067 só deixa CISO propor e comitê decidir, e ninguém grava pela API", () => {
   const m = readFileSync(new URL("../supabase/migrations/20261223000067_proposta_versao_modelo.sql", import.meta.url), "utf8");
   assert.match(m, /has_mfa\(\) and public\.app_role\(\) = 'ciso'/);

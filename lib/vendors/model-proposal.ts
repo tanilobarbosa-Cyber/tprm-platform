@@ -7,6 +7,8 @@ export type ModelConfig = {
   domains: Record<string, { weight: number; dimension?: string; critical?: boolean }>;
   grades: Record<string, number>;
   verdicts: Record<string, { rank: number; min_score: number; requires_plan?: boolean }>;
+  /** 070 (2.6): parâmetros da nota (056), também na versão. */
+  params?: Record<string, number>;
 };
 
 /** Mudanças que a função propose_scorecard_model aceita. */
@@ -14,9 +16,10 @@ export type ModelChanges = {
   domains?: Record<string, number>;
   grades?: Record<string, number>;
   verdicts?: Record<string, number>;
+  params?: Record<string, number>;
 };
 
-export type DiffRow = { section: "domains" | "grades" | "verdicts"; key: string; from: number; to: number };
+export type DiffRow = { section: "domains" | "grades" | "verdicts" | "params"; key: string; from: number; to: number };
 
 export const GRADE_ORDER = ["A", "B", "C", "D", "E"] as const;
 export const VERDICT_ORDER = ["aprovado", "condicional_b", "condicional_a", "vetado"] as const;
@@ -24,6 +27,14 @@ export const VERDICT_ORDER = ["aprovado", "condicional_b", "condicional_a", "vet
 /** Campos editáveis: E e vetado ficam fixos em 0 (piso). */
 export const EDITABLE_GRADES = ["A", "B", "C", "D"] as const;
 export const EDITABLE_VERDICTS = ["aprovado", "condicional_b", "condicional_a"] as const;
+
+/** 070 (2.6): parâmetros editáveis e os limites decididos em 21/12/2026 (o banco confere de novo). */
+export const PARAMS = [
+  { id: "sim_sem_evidencia_score", label: "Valor do \"Sim\" sem evidência", hint: "\"Sim\" com parecer só declara ou insuficiente; o \"Sim\" comprovado vale 100.", min: 0, max: 75 },
+  { id: "evidence_min_pct", label: "Mínimo de evidência (%)", hint: "Parte das respostas \"Sim\" e \"Parcial\" comprovadas para a confiança ser alta.", min: 50, max: 100 },
+  { id: "coverage_min_pct", label: "Cobertura mínima (%)", hint: "Parte do peso com resposta pontuável; abaixo disso a avaliação fica inconclusiva.", min: 50, max: 100 },
+] as const;
+export const PARAM_LABEL: Record<string, string> = Object.fromEntries(PARAMS.map((p) => [p.id, p.label]));
 
 /** Lê o formulário (w_<domínio>, g_<conceito>, v_<veredito>) e devolve só o que mudou. */
 export function changesFromForm(current: ModelConfig, get: (name: string) => string | null): ModelChanges {
@@ -37,6 +48,7 @@ export function changesFromForm(current: ModelConfig, get: (name: string) => str
   for (const [id, d] of Object.entries(current.domains)) pick("domains", id, get(`w_${id}`), d.weight);
   for (const g of EDITABLE_GRADES) if (g in current.grades) pick("grades", g, get(`g_${g}`), current.grades[g]);
   for (const v of EDITABLE_VERDICTS) if (current.verdicts[v]) pick("verdicts", v, get(`v_${v}`), current.verdicts[v].min_score);
+  for (const prm of PARAMS) if (current.params && prm.id in current.params) pick("params", prm.id, get(`p_${prm.id}`), current.params[prm.id]);
   return out;
 }
 
@@ -46,6 +58,7 @@ export function applyChanges(base: ModelConfig, ch: ModelChanges): ModelConfig {
   for (const [k, w] of Object.entries(ch.domains ?? {})) if (next.domains[k]) next.domains[k].weight = w;
   for (const [k, s] of Object.entries(ch.grades ?? {})) if (k in next.grades) next.grades[k] = s;
   for (const [k, s] of Object.entries(ch.verdicts ?? {})) if (next.verdicts[k]) next.verdicts[k].min_score = s;
+  for (const [k, s] of Object.entries(ch.params ?? {})) if (next.params && k in next.params) next.params[k] = s;
   return next;
 }
 
@@ -65,6 +78,10 @@ export function proposalProblems(cfg: ModelConfig): string[] {
   // 069 (2.4b): régua única, a letra começa na mesma nota do veredito.
   if (cfg.grades.A !== cfg.verdicts.aprovado?.min_score || cfg.grades.B !== cfg.verdicts.condicional_b?.min_score || cfg.grades.C !== cfg.verdicts.condicional_a?.min_score)
     p.push(`Régua única: conceito A começa no aprovado (${cfg.verdicts.aprovado?.min_score}), B no condicional B (${cfg.verdicts.condicional_b?.min_score}) e C no condicional A (${cfg.verdicts.condicional_a?.min_score}).`);
+  for (const prm of PARAMS) {
+    const x = cfg.params?.[prm.id];
+    if (x !== undefined && (!Number.isInteger(x) || x < prm.min || x > prm.max)) p.push(`${prm.label} vai de ${prm.min} a ${prm.max}.`);
+  }
   return p;
 }
 
@@ -79,6 +96,10 @@ export function modelDiff(from: ModelConfig, to: ModelConfig): DiffRow[] {
   for (const k of VERDICT_ORDER) {
     const a = from.verdicts[k]?.min_score, b = to.verdicts[k]?.min_score;
     if (a !== b) rows.push({ section: "verdicts", key: k, from: a ?? 0, to: b ?? 0 });
+  }
+  for (const prm of PARAMS) {
+    const a = from.params?.[prm.id], b = to.params?.[prm.id];
+    if (a !== undefined && b !== undefined && a !== b) rows.push({ section: "params", key: prm.id, from: a, to: b });
   }
   return rows;
 }
