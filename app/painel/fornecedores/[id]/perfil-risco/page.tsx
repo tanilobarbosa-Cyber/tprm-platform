@@ -15,6 +15,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-model";
 import { LogoutButton } from "../../../LogoutButton";
 import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
 
@@ -66,7 +67,7 @@ type Drift = {
   reviewed_outcome: string | null;
   reviewed_at: string | null;
 };
-type Decision = {
+type Decision = DecisionModel & {
   id: string;
   assessment_id: string;
   final_score: number | null;
@@ -153,7 +154,12 @@ export default async function PerfilRiscoPage({
     return shell(<Card className="p-5 text-sm text-destructive">Não foi possível calcular o scorecard.</Card>);
   }
   const s = sc as Scorecard;
-  const decisions = (decData ?? []) as Decision[];
+  // Migração 065 (D1 2.2): versão e hash do modelo em cada decisão. Consulta à parte: se a 065 ainda
+  // não rodou no ambiente, a coluna não existe, o erro é ignorado e a tela segue sem a linha do modelo.
+  const { data: modelData } = await supabase.from("vendor_decisions").select("id, model_version, config_sha256, model_hash_ok").eq("vendor_id", id);
+  const modelById = new Map(((modelData ?? []) as (DecisionModel & { id: string })[]).map((m) => [m.id, m]));
+  const decisions = ((decData ?? []) as Decision[]).map((d) => ({ ...d, ...modelById.get(d.id) }));
+  const modelReady = modelData !== null;
   const today = new Date().toISOString().slice(0, 10);
   const expired = (d: Decision) =>
     d.status === "vigente" &&
@@ -431,7 +437,7 @@ export default async function PerfilRiscoPage({
         )}
         {active ? (
           <>
-            <DecisionCard d={active} vLabel={vLabel} />
+            <DecisionCard d={active} vLabel={vLabel} modelReady={modelReady} />
             {drift && (
               <div className={cn("space-y-2 rounded-md border p-3 text-sm", drift.verdict_changes ? "border-warning/40 bg-warning/5" : "border-border")} role="status">
                 <p className="font-medium">
@@ -543,7 +549,7 @@ export default async function PerfilRiscoPage({
   );
 }
 
-function DecisionCard({ d, vLabel }: { d: Decision; vLabel: (k: string) => string }) {
+function DecisionCard({ d, vLabel, modelReady = false }: { d: Decision; vLabel: (k: string) => string; modelReady?: boolean }) {
   return (
     <div className="space-y-2 text-sm">
       <p className="flex flex-wrap items-center gap-2">
@@ -556,6 +562,10 @@ function DecisionCard({ d, vLabel }: { d: Decision; vLabel: (k: string) => strin
       {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {new Date(d.exception_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}.</p>}
       {d.valid_until && <p className="text-muted-foreground">Decisão vale até {new Date(d.valid_until + "T00:00:00").toLocaleDateString("pt-BR")} (próxima reavaliação).</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
+      {modelReady && (() => {
+        const m = decisionModelLine(d);
+        return <p className={cn("text-xs", m.tone === "warning" ? "font-medium text-warning" : "text-muted-foreground")}>{m.text}</p>;
+      })()}
     </div>
   );
 }
