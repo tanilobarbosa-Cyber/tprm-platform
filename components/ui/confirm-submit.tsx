@@ -12,7 +12,8 @@ import { Button, type ButtonProps } from "@/components/ui/button";
  * - use só em ação sem volta (decidir, concluir, iniciar revisão, encerrar acesso);
  * - `consequence` diz o que acontece e o que deixa de ser possível;
  * - `confirmLabel` repete a ação ("Concluir avaliação"), nunca "OK" ou "Sim";
- * - o foco começa em "Voltar", para Enter não confirmar por engano.
+ * - o foco começa em "Voltar", para Enter não confirmar por engano;
+ * - campo obrigatório vazio barra antes de abrir a janela (o erro aparece no campo).
  * A confirmação é só de tela: a regra continua no banco (permissão, trilha).
  */
 export function ConfirmSubmit({
@@ -44,7 +45,12 @@ export function ConfirmSubmit({
 
   return (
     <>
-      <Button type="button" variant={variant} size={size} className={className} onClick={() => ref.current?.showModal()}>
+      <Button type="button" variant={variant} size={size} className={className} onClick={(e) => {
+          // Campo obrigatório vazio: o navegador mostra o erro no campo antes de abrir a janela.
+          const form = e.currentTarget.form;
+          if (form && !form.reportValidity()) return;
+          ref.current?.showModal();
+        }}>
         {label}
       </Button>
       <dialog

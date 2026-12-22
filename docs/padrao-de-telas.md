@@ -136,6 +136,7 @@ A coluna Desenho é a página do PDF.
 | Perfil de risco | `app/painel/fornecedores/[id]/perfil-risco/page.tsx` | 9, 15 |
 | Nota externa | `app/painel/fornecedores/[id]/rating-externo/page.tsx` | 16 |
 | Ficha da decisão | `app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx` | 59 |
+| Decisões (UX-8) | `app/painel/decisoes/page.tsx`, `lib/vendors/decisoes.ts` | 4 |
 | Avaliações | `app/painel/avaliacoes/page.tsx` | 17 |
 | Revisão da avaliação | `app/painel/avaliacoes/[id]/page.tsx` | 8 |
 | Questionários | `app/painel/questionarios/page.tsx` | 18, 19 |
@@ -156,4 +157,4 @@ A coluna Desenho é a página do PDF.
 | Visitantes da demo | `app/painel/visitantes/page.tsx` | 38 |
 | Aprovações (só redireciona para Aceites) | `app/painel/aprovacoes/page.tsx` | não se aplica |
 
-**Telas aprovadas que ainda não existem:** Achados e planos (5), Decisões (4), Ficha do risco (27), Minha conta (39). As páginas 61 a 68 são etapas futuras.
+**Telas aprovadas que ainda não existem:** Achados e planos (5), Ficha do risco (27), Minha conta (39). As páginas 61 a 68 são etapas futuras.

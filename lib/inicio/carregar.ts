@@ -349,7 +349,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       modulo: "vendors",
       prazo: null,
       acao: "Decidir",
-      href: `/painel/fornecedores/${d.vendor_id}/perfil-risco`,
+      href: `/painel/decisoes?aba=esperando&d=${d.id}`, // UX-8: o pedido inteiro num lugar só
     });
   }
   for (const a of rows(apetite)) {
@@ -421,7 +421,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       key: `w-exc-${d.id}`,
       titulo: `Exceção da ${v?.name ?? "decisão"}`,
       situacao: `Com ${v?.is_critical ? "o comitê" : "o CISO ou o comitê"}, ${desde(dia(String(d.decided_at)), hoje)}`,
-      href: `/painel/fornecedores/${d.vendor_id}/perfil-risco`,
+      href: `/painel/decisoes?aba=esperando&d=${d.id}`,
       desde: String(d.decided_at),
     });
   }
