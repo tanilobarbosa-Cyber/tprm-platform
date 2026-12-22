@@ -108,3 +108,13 @@ export function FlashMessage({ ok, showError = true }: { ok?: string; showError?
     </>
   );
 }
+
+/** Aviso de quem abriu Novo ou Editar fornecedor sem ser da equipe de TPRM (UX-11, mínimo privilégio na tela). */
+export function AvisoSoEquipe({ aviso }: { aviso?: string }) {
+  if (aviso !== "so-equipe") return null;
+  return (
+    <Alert variant="info" role="status">
+      Cadastrar e editar fornecedor é da equipe de TPRM (admin e analista). Você vê os cadastros sem alterar.
+    </Alert>
+  );
+}

@@ -2,7 +2,7 @@ import { VENDOR_COLUMNS } from "@/lib/vendors/columns";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { FlashMessage } from "@/components/vendors/flash";
 import { VendorForm, type VendorValues } from "@/components/vendors/vendor-form";
@@ -24,6 +24,8 @@ export default async function EditarFornecedorPage({
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
+  // Mínimo privilégio na tela: só a equipe de TPRM edita (o banco já recusa os demais).
+  if (role !== "admin" && role !== "analyst") redirect(`/painel/fornecedores/${id}?aviso=so-equipe`);
   const { data: row } = await supabase.from("vendors").select(VENDOR_COLUMNS as "*").eq("id", id).maybeSingle();
   if (!row) notFound();
   // E-mail de contato do cadastro (039): fora da leitura direta; só a função devolve, a quem pode.

@@ -84,6 +84,16 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-11 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 39 Ficha do risco | [ISO 31000:2018](https://www.iso.org/standard/65694.html) (risco inerente, controles existentes, residual e tratamento com responsável e prazo); [ServiceNow IRM](https://www.servicenow.com/products/integrated-risk-management.html) (registro do risco com pontuação inerente, residual e alvo no mesmo formulário) | Uma página por risco, venha de onde vier, com a matriz 5×5 marcando Antes dos controles, Hoje e Alvo, os controles existentes e o dono |
+| Quatro respostas | [NIST SP 800-39, seção 3.3](https://csrc.nist.gov/pubs/sp/800/39/final) (aceitar, evitar, mitigar, compartilhar ou transferir) e ISO 31000, 6.5 | Tratar, aceitar, transferir e evitar com uma frase cada; a resposta atual com prazo, limite aceito (apetite aprovado da categoria) e se está acima ou dentro dele |
+| Histórico | Trilha de auditoria por registro (mesmo princípio da UX-9 e da trilha da U19) | Registro, revisões, pedidos de queda do residual e aceites, do mais novo para o mais antigo; "Ver tudo" abre a trilha para admin e auditor, e o histórico do fornecedor para os demais |
+
+Resultado: no caminho certo. Diferenças em relação à página 27, com motivo: (1) o topo segue o da UX-4 e o caminho fica acima do título, com "Voltar para o registro de riscos", como nas outras telas (o topo é da UX-17); (2) as cores da matriz são as da escala de risco do app (tokens da UX-0a), não as do desenho, para o mesmo nível ter a mesma cor em todas as telas; (3) "Editar", "Encerrar risco" e "Mudar resposta" abrem o risco na aba Riscos do fornecedor, onde os formulários já existem com as regras do banco (aceite, SoD, encerramento com arquivo), em vez de duplicar formulários; esses botões só aparecem para admin e analista com o risco aberto; (4) a ficha mostra também a data da próxima revisão e os controles existentes, que o desenho não tem. Na mesma fatia: Novo e Editar fornecedor passam a voltar para a lista com aviso quando a pessoa não é da equipe de TPRM (o banco já recusava gravar; achado do teste de tela da UX-10), e o rascunho do cadastro volta na etapa em que a pessoa estava.
+
 ## Conferência com o mercado da UX-10 (22/12/2026)
 
 | Item | Referência | O que fizemos |

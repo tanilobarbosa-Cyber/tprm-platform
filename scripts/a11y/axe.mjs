@@ -20,7 +20,7 @@ const allMenu = MENU.flatMap((g) => g.items.map((i) => i.href));
 // Admin passa por todas as telas do menu e pelas fichas; os outros papéis, pela Início e
 // pelas telas que são do dia a dia deles (o que cada um vê muda o conteúdo da página).
 const PLAN = [
-  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@ropa", "/painel/fornecedores/novo", "/painel/achados/novo"] },
+  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo"] },
   { email: "analista@example.com", pages: ["/painel", "/painel/avaliacoes", "/painel/solicitacoes", "/painel/achados"] },
   { email: "dono.ti@example.com", pages: ["/painel", "/painel/riscos", "/painel/riscos/aceites", "/painel/achados"] },
   { email: "encarregado@example.com", pages: ["/painel", "/painel/privacidade/ropa", "/painel/privacidade/ripd"] },
@@ -74,6 +74,7 @@ try {
       await login(page, email);
       for (let p of pages) {
         if (p === "@fornecedor") p = await firstDetail(page, "/painel/fornecedores", /^\/painel\/fornecedores\/[0-9a-f-]{36}$/);
+        if (p === "@risco") p = await firstDetail(page, "/painel/riscos", /^\/painel\/riscos\/[0-9a-f-]{36}$/);
         if (p === "@ropa") p = await firstDetail(page, "/painel/privacidade/ropa", /^\/painel\/privacidade\/ropa\/[0-9a-f-]{36}$/);
         if (!p) continue;
         await check(page, email.split("@")[0], p, scheme);
