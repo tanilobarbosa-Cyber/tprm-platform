@@ -17,6 +17,7 @@ import {
   ListChecks,
   Library,
   Menu,
+  ScrollText,
   ShieldAlert,
   SlidersHorizontal,
   Stamp,
@@ -26,7 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { CONFIG_MENU_ROLES } from "@/lib/rbac";
+import { AUDIT_LOG_READERS, CONFIG_MENU_ROLES } from "@/lib/rbac";
 import { Badge } from "@/components/ui/badge";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean; adminOnly?: boolean; roles?: readonly string[] };
@@ -78,6 +79,7 @@ const groups: NavGroup[] = [
       { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true, roles: CONFIG_MENU_ROLES },
       { href: "/painel/modelo-scorecard", label: "Modelo do scorecard", icon: SlidersHorizontal, ready: true, roles: CONFIG_MENU_ROLES },
       { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true, adminOnly: true },
+      { href: "/painel/trilha", label: "Trilha de auditoria", icon: ScrollText, ready: true, roles: AUDIT_LOG_READERS },
     ],
   },
 ];
@@ -189,6 +191,11 @@ export function AppShell({
           </div>
         </header>
         <main className="flex-1 p-4 sm:p-8">
+          {roleKey === "auditor" && (
+            <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
+              Modo auditor: você lê tudo, inclusive a trilha de auditoria, mas não altera nada. Seu acesso fica registrado.
+            </p>
+          )}
           {roleKey === "visitante" && (
             <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
               Modo visitante: você vê a demo com dados sintéticos, mas não altera nada. Botões de ação vão recusar.

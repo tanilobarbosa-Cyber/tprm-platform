@@ -16,6 +16,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { DATA_CATEGORIES, DATA_SUBJECTS, LEGAL_BASES, ROPA_STATUS, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
 import { PRIVACY_ROLES, ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
+import { canReadAuditLog } from "@/lib/rbac";
 import { LogoutButton } from "../../../LogoutButton";
 import { endVendorLink, linkVendor, updateActivity } from "../actions";
 import { createScreening } from "../../ripd/actions";
@@ -123,9 +124,9 @@ export default async function OperacaoPage({
     areas = ar ?? [];
   }
 
-  // audit_log is admin only (RLS); the others see a note.
+  // audit_log: admin and auditor (RLS, 064); the others see a note.
   let audit: AuditRow[] = [];
-  if (role === "admin") {
+  if (canReadAuditLog(role)) {
     // Link rows are found by activity_id inside the snapshot, so removed links stay in the trail.
     const [{ data: own }, { data: links }] = await Promise.all([
       supabase.from("audit_log").select("id, at, action, entity").eq("entity_id", id).order("at", { ascending: false }).limit(10),
@@ -299,7 +300,7 @@ export default async function OperacaoPage({
 
         <Card className="p-5">
           <h2 className="mb-2 font-semibold">Trilha de auditoria</h2>
-          {role === "admin" ? (
+          {canReadAuditLog(role) ? (
             audit.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sem registros.</p>
             ) : (
@@ -312,7 +313,7 @@ export default async function OperacaoPage({
               </ul>
             )
           ) : (
-            <p className="text-sm text-muted-foreground">Toda criação, edição e ligação de fornecedor fica registrada. Só o admin lê a trilha.</p>
+            <p className="text-sm text-muted-foreground">Toda criação, edição e ligação de fornecedor fica registrada. Só o admin e o auditor leem a trilha.</p>
           )}
         </Card>
       </div>

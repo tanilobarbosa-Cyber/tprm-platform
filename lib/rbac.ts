@@ -20,4 +20,16 @@ export const canReadVendorContacts = (role: string | null | undefined) =>
  * parte do trabalho dele, então saem do menu. CISO e comitê ficam: decidem controles obrigatórios
  * na Biblioteca. Só menu: a página continua aberta para leitura e o RLS decide o resto.
  */
-export const CONFIG_MENU_ROLES = ["admin", "analyst", "ciso", "committee", "dpo", "visitante"] as const;
+export const CONFIG_MENU_ROLES = ["admin", "analyst", "ciso", "committee", "dpo", "visitante", "auditor"] as const;
+
+/** Migração 064 (U19): quem lê a trilha de auditoria (`audit_log`), sempre com MFA. */
+export const AUDIT_LOG_READERS = ["admin", "auditor"] as const;
+
+export const canReadAuditLog = (role: string | null | undefined) =>
+  !!role && (AUDIT_LOG_READERS as readonly string[]).includes(role);
+
+/** Papéis só de leitura: o banco recusa qualquer escrita deles (gatilho block_visitor_writes, 027 e 064). */
+export const READ_ONLY_ROLES = ["visitante", "auditor"] as const;
+
+export const isReadOnlyRole = (role: string | null | undefined) =>
+  !!role && (READ_ONLY_ROLES as readonly string[]).includes(role);

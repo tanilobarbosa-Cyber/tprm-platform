@@ -24,6 +24,7 @@
 | `committee` | Comitê / diretoria | Último nível de aceite, aprova o apetite e decisões de fornecedor |
 | `dpo` | Encarregado (DPO) | Define o papel do fornecedor no tratamento (035) e cria e edita o ROPA com o analista (036). Vai ser o dono do RIPD (seção 4) |
 | `visitante` | Visitante | Só na demo, por convite com validade: lê tudo, não grava nada |
+| `auditor` | Auditor (só leitura) | Auditoria interna ou externa, independente do programa (migração 064): lê o mesmo que o visitante, mais a trilha de auditoria, sempre com MFA; não grava, não decide, não aprova |
 | contato do fornecedor | (portal) | Fora do painel: vê e responde só o que é da própria empresa, por código no e-mail |
 
 ## 3. Matriz de hoje
@@ -45,7 +46,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Solicitações de contratação | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | D | — | RLS: equipe vê todas; os demais, só as próprias |
 | Evidências (arquivos) | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | 👤 | `can_read_evidence()` com `can_see_vendor()` (migração 049) |
 | Lista de pessoas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 👤 | — | `list_members()`; visitantes só o admin vê |
-| Trilha de auditoria e log de acesso | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
+| Trilha de auditoria | ✅ | — | — | — | — | — | — | — | RLS: admin ou auditor, com MFA (migração 064) |
+| Log de acesso | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 | Visitantes e lista de cadastro liberado | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 
 ### 3.2 Escrita
@@ -139,6 +141,8 @@ Decisões de Tanilo (09/12/2026):
 - **admin lê o ROPA completo, só leitura**, para dar suporte. Não cria nem edita operação de tratamento.
 - **CISO não lê o ROPA completo:** vê o RIPD e os riscos de privacidade, que é o que ele decide.
 - **Visitante na demo:** lê tudo, porque o dado é sintético. Na homologação o papel não tem uso.
+
+**Auditor (migração 064, decisão de Tanilo em 21/12/2026, fatia U19):** nas tabelas desta matriz, a coluna do auditor é igual à do visitante (leitura ✅, escrita —), com duas diferenças: o auditor também lê a **trilha de auditoria**, na tela própria (`/painel/trilha`, filtros por o quê, ação, quem e período), e o papel vale fora da demo. O mesmo gatilho do visitante (`block_visitor_writes`) recusa toda escrita dele, inclusive nas 6 tabelas que ainda não tinham o gatilho (fotos e metas de indicadores, revisões de regra, arquivos de encerramento e pedidos de revisão de risco); só `access_log` fica de fora, porque registra a entrada de quem lê. Nenhuma função de ação aceita o papel. O log de acesso segue só do admin. Criação do auditor: pelo SQL Editor, como os outros papéis (`supabase/seed/demo_roles.sql`). Teste: `supabase/tests/regressao/r41_u19_auditor.sql`; a tela usa `lib/rbac.ts` (`AUDIT_LOG_READERS`), conferido em `tests/audit-trail.test.mjs`.
 
 ## 5. Pontos a corrigir
 

@@ -17,7 +17,7 @@ import { FindingsSection, type Finding, type FindingLink } from "@/components/ve
 import { cookies } from "next/headers";
 import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
-import { canReadVendorContacts } from "@/lib/rbac";
+import { canReadAuditLog, canReadVendorContacts } from "@/lib/rbac";
 import { VENDOR_COLUMNS } from "@/lib/vendors/columns";
 import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { canSeeRopa } from "@/lib/privacy/ropa";
@@ -276,9 +276,9 @@ export default async function FornecedorPage({
       .sort((a, b) => a.code.localeCompare(b.code));
   }
 
-  // audit_log is readable only by admin (RLS). Analysts see a note instead.
+  // audit_log is readable by admin and auditor (RLS, 064). The others see a note instead.
   let audit: AuditRow[] = [];
-  if (role === "admin") {
+  if (canReadAuditLog(role)) {
     const { data } = await supabase
       .from("audit_log")
       .select("id, at, actor_id, action, entity, before, after")
@@ -962,8 +962,8 @@ export default async function FornecedorPage({
 
           <Card id="historico" className="scroll-mt-6 p-5">
             <h2 className="font-semibold">Histórico (trilha de auditoria)</h2>
-            {role !== "admin" ? (
-              <p className="mt-3 text-sm text-muted-foreground">A trilha de auditoria é visível apenas para administradores.</p>
+            {!canReadAuditLog(role) ? (
+              <p className="mt-3 text-sm text-muted-foreground">A trilha de auditoria é visível apenas para administradores e auditores.</p>
             ) : audit.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">Sem registros.</p>
             ) : (

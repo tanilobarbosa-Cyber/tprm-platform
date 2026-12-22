@@ -45,7 +45,7 @@ export const RIPD_RESULT = {
 export const RIPD_STATUS = { rascunho: "Rascunho", concluida: "Concluída" } as const;
 
 /** Mirrors the RLS of migration 037 (docs/rbac.md, seção 4). Risk owner reads and fills only own area. */
-export const RIPD_READERS = ["admin", "analyst", "dpo", "ciso", "committee", "risk_owner", "visitante"] as const;
+export const RIPD_READERS = ["admin", "analyst", "dpo", "ciso", "committee", "risk_owner", "visitante", "auditor"] as const;
 export const RIPD_FILLERS = ["analyst", "dpo", "risk_owner"] as const;
 export const canSeeRipd = (role: string | null) => !!role && (RIPD_READERS as readonly string[]).includes(role);
 export const canFillRipd = (role: string | null) => !!role && (RIPD_FILLERS as readonly string[]).includes(role);

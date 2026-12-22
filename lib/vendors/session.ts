@@ -15,9 +15,9 @@ export async function requireStaff() {
     .eq("user_id", claims.sub)
     .maybeSingle();
 
-  const role = (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | "dpo" | "visitante" | undefined) ?? null;
-  // Invite-only demo: each visitor session is logged (append-only, 30 min window, admin reads).
-  if (role === "visitante") await supabase.rpc("log_access");
+  const role = (profile?.role as "admin" | "analyst" | "risk_owner" | "ciso" | "committee" | "dpo" | "visitante" | "auditor" | undefined) ?? null;
+  // Invite-only demo and auditor (064): each read-only session is logged (append-only, 30 min window).
+  if (role === "visitante" || role === "auditor") await supabase.rpc("log_access");
 
   return {
     supabase,
