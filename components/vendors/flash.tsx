@@ -4,7 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { IntoView } from "@/components/ui/into-view";
 
 const OK: Record<string, string> = {
-  criado: "Fornecedor cadastrado. O tier foi calculado pelo banco.",
+  criado: "Fornecedor cadastrado. O sistema calculou o tier pelas respostas do cadastro.",
   salvo: "Alterações salvas e registradas na trilha de auditoria.",
   sem_mudanca: "Nada mudou: nenhum campo foi alterado, então nada foi gravado na trilha de auditoria.",
   criticidade: "Criticidade atualizada e registrada na auditoria.",
@@ -14,7 +14,7 @@ const OK: Record<string, string> = {
   ropa_salva: "Operação revisada. A data de revisão foi atualizada e a mudança ficou na trilha.",
   ropa_fornecedor: "Fornecedor ligado à operação e registrado na trilha.",
   ropa_fornecedor_removido: "Fornecedor retirado da operação com o motivo. O vínculo continua no histórico e na trilha.",
-  ripd_criada: "Triagem de RIPD aberta como rascunho. O resultado é calculado pelo banco a partir dos critérios.",
+  ripd_criada: "Triagem de RIPD aberta como rascunho. O sistema calcula o resultado a partir dos critérios.",
   ripd_salva: "Triagem salva e registrada na trilha.",
   ripd_concluida: "Triagem concluída sem alto risco. O parecer do Encarregado ficou registrado.",
   ripd_concluida_risco: "Triagem concluída com alto risco: o risco foi aberto no registro, com o gestor da área como dono.",

@@ -34,7 +34,7 @@ export async function NotificationBell() {
           </span>
         )}
       </summary>
-      <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border bg-card shadow-lg">
+      <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-lg border bg-card shadow-lg">
         <div className="flex items-center justify-between border-b px-4 py-2">
           <p className="text-sm font-semibold">Notificações</p>
           {n.unread > 0 && (

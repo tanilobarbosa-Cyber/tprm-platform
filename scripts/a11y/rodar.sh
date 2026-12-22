@@ -15,8 +15,9 @@ APP=$!
 trap 'kill $APP 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/login && break; sleep 1; done
 
-# Os dois rodam sempre; o script falha se qualquer um falhar.
+# Os três rodam sempre; o script falha se qualquer um falhar.
 status=0
 node scripts/a11y/axe.mjs || status=1
 node scripts/a11y/papeis.mjs || status=1   # UX-1, item 8: papel só leitura sem botão de gravar
+node scripts/a11y/reflow.mjs || status=1   # UX-4, item 10: nada corta em 320 px (zoom de 400%)
 exit $status

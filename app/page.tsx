@@ -94,7 +94,7 @@ export default function Home() {
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-8 text-sm text-muted-foreground sm:px-6">
         <span>Centerline · GRC · Tanilo Barbosa</span>
         <span className={cn("inline-flex items-center gap-1.5")}>
-          <ShieldCheck className="size-4" aria-hidden="true" /> MFA, RLS e auditoria append-only
+          <ShieldCheck className="size-4" aria-hidden="true" /> MFA, acesso por papel e trilha que não se apaga
         </span>
       </footer>
     </div>

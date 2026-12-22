@@ -35,7 +35,7 @@ export function RipdCriteriaFields({ values, forcedSensitive = false }: { values
         )}
       </fieldset>
       <p className="text-xs text-muted-foreground">
-        Alto risco = pelo menos um geral <strong>e</strong> pelo menos um específico. O resultado é calculado pelo banco.
+        Alto risco = pelo menos um geral <strong>e</strong> pelo menos um específico. O sistema calcula o resultado; ninguém escolhe à mão.
       </p>
       <div className="space-y-1.5">
         <Label htmlFor="justification">Justificativa</Label>

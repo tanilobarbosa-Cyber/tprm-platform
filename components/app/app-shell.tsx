@@ -147,10 +147,11 @@ export function AppShell({
               <NavList active={active} roleKey={roleKey} />
             </div>
           </details>
-          <Link href="/painel" className="rounded-md md:hidden">
+          <Link href="/painel" className="hidden rounded-md sm:block md:hidden">
             <Brand className="text-sm" />
           </Link>
-          <div className="ml-auto flex items-center gap-3">
+          {/* UX-4, item 10: em 320 px (zoom de 400%) ficam só Menu, sino e Sair (ícone com nome para leitor de tela). */}
+          <div className="ml-auto flex items-center gap-1 sm:gap-3">
             {/* Tour da demo: abre sozinho para o visitante; o admin só o revê (para conferir). */}
             {(roleKey === "visitante" || isAdmin) && <DemoTourLoader autoStart={roleKey === "visitante"} />}
             <NotificationBell />
@@ -160,7 +161,7 @@ export function AppShell({
             </div>
             <span
               aria-hidden="true"
-              className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+              className="hidden size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary sm:flex"
             >
               {user.name.slice(0, 1).toUpperCase()}
             </span>

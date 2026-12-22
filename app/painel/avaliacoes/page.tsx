@@ -126,7 +126,7 @@ export default async function AcompanhamentoPage({
           <Button type="submit" variant="outline">Filtrar</Button>
         </form>
 
-        <Card className="overflow-x-auto p-0">
+        <Card className="relative overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="sr-only">Questionários enviados</caption>
             <thead className="border-b text-left text-muted-foreground">

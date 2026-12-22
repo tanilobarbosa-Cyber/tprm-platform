@@ -160,7 +160,7 @@ export default async function IndicadoresPage() {
                 Críticos fora da meta, do mais grave ao menos grave: primeiro quantos itens críticos estão fora, depois a distância da meta.
               </p>
             </div>
-            <Card className="overflow-x-auto p-0">
+            <Card className="relative overflow-x-auto p-0">
               <ol className="min-w-[640px] divide-y">
                 {urgent.map((r) => {
                   const t = trends.get(r.code);

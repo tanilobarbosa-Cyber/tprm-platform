@@ -62,7 +62,7 @@ export default async function IndicadorDetalhePage({ params }: { params: Promise
         ) : error ? (
           <Card role="alert" className="p-5 text-sm">Não foi possível carregar os itens agora. Recarregue a página.</Card>
         ) : (
-          <Card className="overflow-x-auto p-5">
+          <Card className="relative overflow-x-auto p-5">
             {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {noSource

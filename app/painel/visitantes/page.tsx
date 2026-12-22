@@ -105,7 +105,7 @@ export default async function VisitorsPage({
               </p>
             </Card>
 
-            <Card className="overflow-x-auto p-5">
+            <Card className="relative overflow-x-auto p-5">
               <h2 className="mb-3 font-semibold">Convites e acessos</h2>
               {visitors.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum visitante ainda.</p>

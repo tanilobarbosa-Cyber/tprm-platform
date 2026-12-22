@@ -18,7 +18,7 @@ export function LogoutButton() {
         router.refresh();
       }}
     >
-      <LogOut aria-hidden="true" /> Sair
+      <LogOut aria-hidden="true" /> <span className="sr-only sm:not-sr-only">Sair</span>
     </Button>
   );
 }

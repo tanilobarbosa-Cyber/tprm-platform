@@ -199,7 +199,7 @@ export function QuestionnaireForm(props: {
               <div className="h-full rounded-full bg-primary" style={{ width: `${items.length ? (totalDone / items.length) * 100 : 0}%` }} />
             </div>
           </div>
-          <ol className="flex gap-1 overflow-x-auto text-sm md:flex-col md:overflow-visible">
+          <ol className="flex gap-1 relative overflow-x-auto text-sm md:flex-col md:overflow-visible">
             <li className="shrink-0">
               <a href="#integracao" className="flex justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted">
                 <span>Integração</span>
