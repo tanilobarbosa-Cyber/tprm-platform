@@ -3,7 +3,7 @@ import { BackLink } from "@/components/app/back-link";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { AppShell } from "@/components/app/app-shell";
 import { FlashMessage } from "@/components/vendors/flash";
-import { VendorForm } from "@/components/vendors/vendor-form";
+import { VendorWizard } from "@/components/vendors/vendor-wizard";
 import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../../LogoutButton";
@@ -19,18 +19,22 @@ export default async function NovoFornecedorPage({
 }) {
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
-  const { data: areas } = await supabase.from("business_areas").select("id, name").order("name");
+  const [{ data: areas }, { data: existentes }] = await Promise.all([
+    supabase.from("business_areas").select("id, name").order("name"),
+    // Para o aviso "Já existe um parecido" (só nome e id, no escopo da RLS).
+    supabase.from("vendors").select("id, name").order("name").limit(2000),
+  ]);
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <BackLink href="/painel/fornecedores" label="Voltar para fornecedores" />
           <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: "Novo fornecedor" }]} />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Novo fornecedor</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Use apenas dados fictícios.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Quatro etapas curtas. Use apenas dados fictícios.</p>
         </div>
         <FlashMessage />
-        <VendorForm action={createVendor} submitLabel="Cadastrar fornecedor" showDemo areas={areas ?? []} />
+        <VendorWizard action={createVendor} showDemo areas={areas ?? []} existentes={existentes ?? []} />
       </div>
     </AppShell>
   );
