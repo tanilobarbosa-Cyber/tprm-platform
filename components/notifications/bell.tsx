@@ -1,18 +1,20 @@
-import Link from "next/link";
 import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { markNotificationsRead } from "@/app/notifications-actions";
+import { markNotificationsRead, openNotification } from "@/app/notifications-actions";
 import { cn } from "@/lib/utils";
-import { safeInternalPath } from "@/lib/security/safe-link";
 import { diaHora } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { BellPanel } from "@/components/notifications/bell-panel";
 
 type Item = { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
 type Data = { unread: number; items: Item[] };
 
 const fmt = (d: string) => diaHora(d);
 
-/** Bell with the caller's notifications (staff with MFA or vendor contact). Renders nothing for anyone else. */
+/**
+ * Bell with the caller's notifications (staff with MFA or vendor contact). Renders nothing for anyone else.
+ * UX-3b: opening a notice marks only that one as read; the panel closes like a menu (BellPanel).
+ */
 export async function NotificationBell() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_notifications");
@@ -20,10 +22,10 @@ export async function NotificationBell() {
   if (!n) return null;
 
   return (
-    <details className="relative">
+    <BellPanel>
       <summary
         className="relative flex size-9 cursor-pointer list-none items-center justify-center rounded-full hover:bg-accent [&::-webkit-details-marker]:hidden"
-        aria-label={n.unread ? `Notificações: ${n.unread} não lidas` : "Notificações"}
+        aria-label={n.unread ? `Notificações: ${n.unread} ${n.unread === 1 ? "não lida" : "não lidas"}` : "Notificações"}
       >
         <Bell className="size-5" aria-hidden="true" />
         {n.unread > 0 && (
@@ -44,9 +46,12 @@ export async function NotificationBell() {
         <ul className="max-h-96 divide-y overflow-y-auto">
           {n.items.map((i) => (
             <li key={i.id} className={cn("px-4 py-3 text-sm", !i.read_at && "bg-primary/5")}>
-              <Link href={i.link ? safeInternalPath(i.link) : "#"} className="block hover:underline">
-                <span className={cn(!i.read_at && "font-medium")}>{i.title}</span>
-              </Link>
+              <form action={openNotification.bind(null, i.id)} data-aviso="">
+                <button type="submit" className="block w-full text-left hover:underline">
+                  <span className={cn(!i.read_at && "font-medium")}>{i.title}</span>
+                  {!i.read_at && <span className="sr-only"> (não lida)</span>}
+                </button>
+              </form>
               {i.body && <p className="mt-0.5 text-xs text-muted-foreground">{i.body}</p>}
               <p className="mt-1 text-[11px] text-muted-foreground">{fmt(i.created_at)}</p>
             </li>
@@ -54,6 +59,6 @@ export async function NotificationBell() {
           {n.items.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted-foreground">Nada por aqui.</li>}
         </ul>
       </div>
-    </details>
+    </BellPanel>
   );
 }
