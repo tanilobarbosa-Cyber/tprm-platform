@@ -3,7 +3,9 @@ import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRightLeft, Gauge, Globe, Pencil, Plus, Star, UserRoundCheck } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Gauge, Globe, Pencil, Plus, Send, UserRoundCheck } from "lucide-react";
+import { Abas } from "@/components/ui/abas";
+import { etapas, proximoPasso, type EntradaFicha } from "@/lib/vendors/etapas";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -152,6 +154,9 @@ export default async function FornecedorPage({
     .maybeSingle();
 
   const assessments = await loadVendorAssessments(supabase, id);
+  // UX-7: decisões do ciclo (pendente = exceção esperando CISO ou comitê) para as etapas da ficha.
+  const { data: cicloData } = await supabase.from("vendor_decisions").select("assessment_id, status").eq("vendor_id", id).in("status", ["pendente", "vigente"]);
+  const decisoesCiclo = (cicloData ?? []) as { assessment_id: string; status: string }[];
 
   const { data: riskData } = await supabase
     .from("vendor_risks")
@@ -202,6 +207,7 @@ export default async function FornecedorPage({
     .select("id, assessment_id, control_code, title, description, answer, review, is_blocker, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at")
     .eq("vendor_id", id);
   const findings = (findingData ?? []) as Finding[];
+  const openFindings = findings.filter((f) => f.status !== "encerrado");
   const { data: linkData } = findings.length
     ? await supabase.from("finding_risks").select("finding_id, risk_id").in("finding_id", findings.map((f) => f.id))
     : { data: [] };
@@ -303,6 +309,35 @@ export default async function FornecedorPage({
   // A request past its validity cannot be signed (the database refuses it); the daily job marks it "vencido".
   const pending = acceptances.filter((a) => a.status === "pendente" && a.valid_until >= today);
 
+  // UX-7 (item 16): etapas, próximo passo e abas. A regra fica em lib/vendors/etapas.ts.
+  const ultimaConcluida = assessments.rows.find((r) => r.status === "concluido") ?? null;
+  const entrada: EntradaFicha = {
+    vendorId: id,
+    ultima: assessments.rows[0] ?? null,
+    decididaUltima: !!ultimaConcluida && decisoesCiclo.some((d) => d.assessment_id === ultimaConcluida.id),
+    vigente: decision ? { verdict: decision.verdict, valid_until: decision.valid_until } : null,
+    excecaoPendente: decisoesCiclo.some((d) => d.status === "pendente"),
+    achadosAbertos: openFindings.length,
+    proximaReavaliacao: vendor.next_review_at,
+    hoje: today,
+    staff: canEdit,
+    decide: role === "analyst",
+  };
+  const passos = etapas(entrada);
+  const passo = proximoPasso(entrada);
+  const ESTADO_TEXTO = { feito: "Concluído", agora: "Agora", depois: "Depois" } as const;
+  const sev = (["critico", "alto", "medio", "baixo"] as const).map((s) => ({ s, n: openFindings.filter((f) => f.severity === s).length })).filter((x) => x.n > 0);
+  const proximoAchado = [...openFindings].sort((a, b) => (a.due_date < b.due_date ? -1 : 1))[0] ?? null;
+  const abas = [
+    { id: "resumo", label: "Resumo" },
+    { id: "avaliacoes", label: "Avaliações", count: assessments.rows.length },
+    { id: "achados", label: "Achados", count: openFindings.length },
+    { id: "riscos", label: "Riscos", count: open.length },
+    { id: "privacidade", label: "Privacidade" },
+    ...(showContacts ? [{ id: "contatos", label: "Contatos", count: activeContacts.length }] : []),
+    { id: "historico", label: "Histórico" },
+  ];
+
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
@@ -310,200 +345,90 @@ export default async function FornecedorPage({
           <BackLink href="/painel/fornecedores" label="Voltar para fornecedores" />
           <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: vendor.name }]} />
           <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                 {vendor.name}
                 {vendor.is_demo && <Badge variant="outline">DEMO</Badge>}
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">
                 {[
-                  vendor.synthetic_tax_id && `CNPJ fictício ${vendor.synthetic_tax_id}`,
                   vendor.service_category,
-                  area && `Área: ${area.name}`,
+                  area && `Área ${area.name}`,
+                  `Dono de negócio: ${businessOwner ?? "sem dono definido"}`,
                 ]
                   .filter(Boolean)
-                  .join(" · ")}
+                  .join(". ")}
+                .
               </p>
-              {showContacts && (
-              <p className="mt-1 text-sm">
-                <span className="text-muted-foreground">Acesso ao portal: </span>
-                {activeContacts.length ? (
-                  <>
-                    {activeContacts.map((c, i) => (
-                      <span key={c.id}>
-                        {i > 0 && ", "}
-                        {c.name} <span className="font-mono text-xs">&lt;{c.email}&gt;</span>
-                      </span>
-                    ))}
-                    {canEdit && (
-                      <>
-                        {" · "}
-                        <a href="#contatos" className="text-primary hover:underline">gerenciar</a>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  canEdit ? (
-                    <a href="#contatos" className="text-primary hover:underline">nenhum contato · dar acesso</a>
-                  ) : (
-                    <span>nenhum contato</span>
-                  )
-                )}
-              </p>
-              )}
-              <div className="mt-3 flex flex-wrap gap-2">
-                {vendor.tier ? (
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", TIER_CLASS[vendor.tier])}>
-                    {TIER_LABEL[vendor.tier]} · {vendor.tier_score} pts{vendor.tier === 1 && vendor.tier_score < 10 ? " · piso de Tier 1 (dado sensível em escala ou acesso lógico)" : ""}{vendor.tier_provisional ? " · provisório" : ""}
-                  </span>
-                ) : (
-                  <Badge variant="outline">Sem tiering</Badge>
-                )}
-                {vendor.is_critical ? (
-                  <Badge variant="warning"><Star className="size-3 fill-current" aria-hidden="true" /> Crítico</Badge>
-                ) : vendor.critical_suggested ? (
-                  <Badge variant="outline">Crítico sugerido, falta confirmar</Badge>
-                ) : null}
-                <Badge>{STATUS[vendor.status as keyof typeof STATUS]}</Badge>
-                {/* 059 (C2.2): contratar ou manter ativo exige decisão vigente, não vetada e dentro da validade. */}
-                {(vendor.status === "ativo" || vendor.status === "em_contratacao") && !decisionValid && (
-                  <Badge variant="warning">{decision ? "Decisão vencida ou vetada: reavaliar" : "Sem decisão vigente"}</Badge>
-                )}
-                {vendor.privacy_role ? (
-                  <a href="#tratamento" title="Papel no tratamento de dados pessoais (LGPD)">
-                    <Badge variant="outline">LGPD: {PRIVACY_ROLES[vendor.privacy_role as keyof typeof PRIVACY_ROLES]?.label ?? vendor.privacy_role}</Badge>
-                  </a>
-                ) : vendor.t_data_type === "pessoal" || vendor.t_data_type === "sensivel" ? (
-                  <a href="#tratamento">
-                    <Badge variant="warning">Papel LGPD não classificado</Badge>
-                  </a>
-                ) : null}
-                {ropaOps && ropaOps.length > 0 && (
-                  <a href="#tratamento" title={ropaOps.map((o) => `${o.code} ${o.name}`).join("\n")}>
-                    <Badge variant="outline">
-                      ROPA: {ropaOps.length} {ropaOps.length === 1 ? "operação" : "operações"} ({ropaOps.map((o) => o.code).join(", ")})
-                    </Badge>
-                  </a>
-                )}
-                {vendor.integration_effective === "sim" && (
-                  <Badge variant="outline" title={((vendor.integration_scenarios ?? []) as string[]).map((k) => INTEGRATION_SCENARIOS[k as keyof typeof INTEGRATION_SCENARIOS] ?? k).join(", ")}>
-                    Integra com sistemas internos{vendor.integration_essential ? " (essencial)" : ""}
-                  </Badge>
-                )}
-                {vendor.integration_effective === "nao_sei" && <Badge variant="warning">Integração entre sistemas em aberto</Badge>}
-                {vendor.integration_divergent && <Badge variant="warning">Integração divergente: analista × fornecedor</Badge>}
-                {vendor.solution_type && (
-                  <Badge variant="outline">{SOLUTION_TYPES[vendor.solution_type as keyof typeof SOLUTION_TYPES]}</Badge>
-                )}
-                {((vendor.reg_flags ?? []) as string[]).map((f) => (
-                  <Badge key={f} variant="outline">{REG_FLAG_SHORT[f] ?? f}</Badge>
-                ))}
-              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Link href={`/painel/fornecedores/${id}/perfil-risco`} className={buttonVariants({ variant: "outline" })}>
-                <Gauge aria-hidden="true" /> Perfil de risco
-              </Link>
-              <Link href={`/painel/fornecedores/${id}/rating-externo`} className={buttonVariants({ variant: "outline" })}>
-                <Globe aria-hidden="true" /> Rating externo
-              </Link>
-              <Link href={`/painel/fornecedores/${id}/editar`} className={cn(buttonVariants({ variant: "outline" }), !canEdit && "hidden")}>
-                <Pencil aria-hidden="true" /> Editar
-              </Link>
-              <a href="#novo-risco" className={cn(buttonVariants(), !canEdit && "hidden")}>
-                <Plus aria-hidden="true" /> Novo risco
-              </a>
+            <div className="flex flex-wrap items-start gap-2">
+              {canEdit && (
+                <Link href={`/painel/fornecedores/${id}/editar`} className={buttonVariants({ variant: "outline" })}>
+                  <Pencil aria-hidden="true" /> Editar
+                </Link>
+              )}
+              <details className="relative">
+                <summary className={cn(buttonVariants({ variant: "outline" }), "list-none [&::-webkit-details-marker]:hidden")}>
+                  Mais ações <ChevronDown aria-hidden="true" />
+                </summary>
+                <ul className="absolute right-0 z-30 mt-1 w-60 rounded-md border bg-card p-1 text-sm shadow-md">
+                  <li>
+                    <Link href={`/painel/fornecedores/${id}/perfil-risco`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
+                      <Gauge className="size-4" aria-hidden="true" /> Perfil de risco
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href={`/painel/fornecedores/${id}/rating-externo`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
+                      <Globe className="size-4" aria-hidden="true" /> Rating externo
+                    </Link>
+                  </li>
+                  {canEdit && (
+                    <>
+                      <li>
+                        <Link href={`/painel/questionarios?fornecedor=${id}`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
+                          <Send className="size-4" aria-hidden="true" /> Enviar questionário
+                        </Link>
+                      </li>
+                      <li>
+                        <Link href={`/painel/fornecedores/${id}?aba=riscos#novo-risco`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
+                          <Plus className="size-4" aria-hidden="true" /> Registrar risco
+                        </Link>
+                      </li>
+                    </>
+                  )}
+                </ul>
+              </details>
             </div>
           </div>
         </div>
 
         <FlashMessage ok={sp.ok} showError={sp.sec !== "tratamento"} />
 
-        <OpenAssessmentBanner data={assessments} />
-
-        <Card data-tour="dono-negocio" className="flex flex-wrap items-start justify-between gap-4 p-5">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
-              <UserRoundCheck className="size-4" />
-            </span>
-            <div className="text-sm">
-              <p className="text-xs text-muted-foreground">Dono de negócio</p>
-              <p className="font-semibold">{businessOwner ?? "Sem dono definido"}</p>
-              <p className="text-xs text-muted-foreground">
-                {vendor.owner_transferred_at
-                  ? vendor.owner_change_reason
-                  : request
-                    ? `Herdado da solicitação de ${memberName(request.requester_id) ?? "contratação"} em ${fmt(request.created_at)}`
-                    : area?.manager_id && area.manager_id === vendor.business_owner_id
-                      ? `Gestor da área ${area.name}`
-                      : vendor.owner_change_reason ?? (area ? `Área ${area.name}` : "Defina a área no cadastro")}
-              </p>
-              {vendor.owner_transferred_at && (
-                <Badge variant="warning" className="mt-2">
-                  <ArrowRightLeft className="size-3" aria-hidden="true" /> Dono transferido em {fmt(vendor.owner_transferred_at)}: confirme ou troque
-                </Badge>
-              )}
-              {!vendor.business_owner_id && (
-                <p className="mt-2 text-xs font-medium text-destructive">Sem dono, os riscos novos ficam sem dono e não podem ser aceitos.</p>
-              )}
-            </div>
-          </div>
-          {canEdit && (
-            <details className="w-full text-sm sm:w-80">
-              <summary className="cursor-pointer text-primary">Trocar dono de negócio</summary>
-              <ActionForm action={setBusinessOwner.bind(null, id)} className="mt-2 space-y-2">
-                <Label htmlFor="business_owner_id" className="text-xs">Novo dono</Label>
-                <Select id="business_owner_id" name="business_owner_id" required defaultValue="">
-                  <option value="" disabled>Escolha</option>
-                  {riskOwners.filter((m) => m.user_id !== vendor.business_owner_id).map((m) => (
-                    <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
-                  ))}
-                </Select>
-                <Label htmlFor="owner-reason" className="text-xs">Justificativa (vai para a trilha de auditoria)</Label>
-                <Textarea id="owner-reason" name="reason" required minLength={10} maxLength={500} />
-                <p className="text-xs text-muted-foreground">Os riscos já registrados mantêm o dono atual. Troque um a um se precisar.</p>
-                <Button type="submit" size="sm" variant="outline">Salvar dono</Button>
-              </ActionForm>
-            </details>
-          )}
+        <Card className="p-5">
+          <h2 className="sr-only">Etapas do fornecedor</h2>
+          <ol className="grid gap-4 sm:grid-cols-5">
+            {passos.map((e) => (
+              <li key={e.id} aria-current={e.estado === "agora" ? "step" : undefined} className="min-w-0">
+                <span aria-hidden="true" className={cn("block h-1 rounded-full", e.estado === "depois" ? "bg-border" : "bg-primary")} />
+                <span className="mt-2 block text-sm font-medium">{e.label}</span>
+                <span className={cn("block text-xs", e.estado === "agora" ? "font-medium text-primary-text" : "text-muted-foreground")}>{ESTADO_TEXTO[e.estado]}</span>
+              </li>
+            ))}
+          </ol>
         </Card>
 
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Kpi
-            label="Perfil de risco"
-            value={decision ? `${decision.final_score ?? "–"} · ${decision.grade ?? "–"}` : "–"}
-            note={decision ? `${VERDICT_SHORT[decision.verdict] ?? decision.verdict}${decision.is_exception ? " (exceção)" : ""}${decision.valid_until ? (decision.valid_until < today ? ` · vencida em ${fmt(decision.valid_until)}` : ` · vale até ${fmt(decision.valid_until)}`) : ""}` : "sem decisão registrada"}
-            muted={!decision}
-            warn={decision?.verdict === "vetado"}
-          />
-          <Kpi
-            label="Rating externo"
-            value={lastScan?.score_total != null ? `${lastScan.score_total} · ${lastScan.grade}` : "–"}
-            note={lastScan ? `de fora, em ${fmt(lastScan.scanned_at)}` : "domínio não analisado"}
-            muted={!lastScan}
-          />
-          <Kpi label="Riscos abertos" value={String(open.length)} note={`${plural(high, "alto", "altos")} · ${plural(crit, "crítico", "críticos")}`} warn={crit > 0} />
-          <Kpi label="Riscos com prazo vencido" value={String(overdueRisks)} note="sem aceite formal" warn={overdueRisks > 0} />
-          <Kpi
-            label="Próxima reavaliação"
-            value={fmt(vendor.next_review_at)}
-            note={vendor.tier ? `Tier ${vendor.tier}: a cada ${{ 1: 12, 2: 24, 3: 36 }[vendor.tier as 1 | 2 | 3]} meses` : "responda o tiering"}
-            warn={!!vendor.next_review_at && vendor.next_review_at < today}
-          />
-        </div>
-
-        <nav aria-label="Seções do fornecedor" className="flex flex-wrap gap-x-6 gap-y-2 border-b text-sm">
-          <a href="#riscos" className="border-b-2 border-primary pb-2 font-medium text-primary">Riscos</a>
-          <a href="#avaliacoes" className="pb-2 text-muted-foreground hover:text-foreground">Avaliações</a>
-          <a href="#criticidade" className="pb-2 text-muted-foreground hover:text-foreground">Criticidade</a>
-          <a href="#historico" className="pb-2 text-muted-foreground hover:text-foreground">Histórico</a>
-          <a href="#tratamento" className="pb-2 text-muted-foreground hover:text-foreground">Privacidade</a>
-          {["Arquitetura", "Contrato"].map((t) => (
-            <span key={t} aria-disabled="true" className="pb-2 text-muted-foreground/60">
-              {t} <span className="text-[10px]">em breve</span>
-            </span>
-          ))}
-        </nav>
+        <section aria-labelledby="proximo-passo" className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-foreground p-5 text-background dark:border dark:border-primary dark:bg-card dark:text-foreground">
+          <div className="min-w-0">
+            <p className="text-xs font-medium opacity-80">Próximo passo</p>
+            <h2 id="proximo-passo" className="mt-1 text-lg font-semibold">{passo.titulo}</h2>
+            <p className="mt-1 text-sm opacity-90">{passo.texto}</p>
+          </div>
+          {passo.acao && (
+            <Link href={passo.acao.href} className={buttonVariants()}>
+              {passo.acao.label}
+            </Link>
+          )}
+        </section>
 
         {offboarding && blocking > 0 && (
           <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
@@ -514,479 +439,689 @@ export default async function FornecedorPage({
           </p>
         )}
 
-        <VendorAssessmentsCard data={assessments} vendorId={id} canSend={canEdit} />
-
-        <section id="riscos" aria-labelledby="riscos-title" className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
-          <Card className="p-5">
-            <h2 id="riscos-title" className="mb-4 font-semibold">Matriz de risco</h2>
-            <RiskMatrix risks={open} />
-          </Card>
-
-          <Card className="rola-x relative overflow-x-auto p-5">
-            <h2 className="mb-3 font-semibold">Registro de riscos</h2>
-            <table className="w-full text-sm">
-              <caption className="sr-only">Riscos do fornecedor</caption>
-              <thead className="border-b text-left text-muted-foreground">
-                <tr>
-                  <th scope="col" className="py-2 pr-2 font-medium">#</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Risco</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Inerente → residual · alvo</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Resposta</th>
-                  <th scope="col" className="py-2 pr-2 font-medium">Dono</th>
-                  <th scope="col" className="py-2 font-medium">Prazo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {numbered.map((r) => {
-                  const lvl = riskLevel(r.residual_score);
-                  const acc = acceptances.find((a) => a.risk_id === r.id && (a.status === "pendente" || a.status === "aprovado"));
-                  // Latest acceptance that lapsed (expired or invalidated): the risk is back for review.
-                  const lapsed = !acc ? acceptances.find((a) => a.risk_id === r.id && (a.status === "vencido" || a.status === "invalidado")) : undefined;
-                  return (
-                    <tr key={r.id} id={`risco-${r.n}`} className={cn("scroll-mt-24 border-b align-top last:border-0 target:bg-accent/50", r.status === "encerrado" && "opacity-60")}>
-                      <td className="py-2.5 pr-2 tabular-nums">{r.n}</td>
-                      <td className="py-2.5 pr-2">
-                        <span className="font-medium">{r.title}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}
-                        </span>
-                        {r.status === "encerrado" && r.closure_reason && (
-                          <span className="block max-w-64 text-xs text-muted-foreground">
-                            encerrado em {fmt(r.closed_at)}: {r.closure_reason}
-                            {r.closure_evidence ? ` · evidência: ${r.closure_evidence}` : ""}
-                            {closureFiles.filter((f) => f.risk_id === r.id).map((f) => (
-                              <a key={f.id} href={`/evidencia/${f.id}`} className="block text-primary underline" title={`SHA-256 ${f.sha256}`}>
-                                {f.file_name}
-                              </a>
-                            ))}
-                          </span>
-                        )}
-                        {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && (() => {
-                          const rule = approvalRule(r.residual_score, vendor.is_critical);
-                          return r.risk_owner_id ? (
-                            <details className="mt-1 text-xs">
-                              <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
-                              <ActionForm action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
-                                <p className="text-muted-foreground">
-                                  Alçada: {rule.levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")} · validade máxima {rule.months} meses. Acima do apetite da categoria, o banco exige o comitê (3 meses).
-                                </p>
-                                <Label htmlFor={`j-${r.id}`} className="text-xs">Justificativa (mín. 20 caracteres)</Label>
-                                <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
-                                <Label htmlFor={`c-${r.id}`} className="text-xs">Controles compensatórios e condições (mín. 20 caracteres)</Label>
-                                <Textarea id={`c-${r.id}`} name="compensating_controls" required minLength={20} maxLength={2000} placeholder="Ex.: contingência manual testada; revisão trimestral; multa contratual" />
-                                <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até</Label>
-                                <Input id={`v-${r.id}`} name="valid_until" type="date" required />
-                                <Button type="submit" size="sm" variant="outline">Enviar para a alçada</Button>
-                              </ActionForm>
-                            </details>
-                          ) : (
-                            <span className="mt-1 block text-xs text-muted-foreground">Defina o dono para pedir aceite.</span>
-                          );
-                        })()}
-                      </td>
-                      <td className="py-2.5 pr-2 tabular-nums">
-                        <span className="whitespace-nowrap">
-                          <span className="text-muted-foreground">{r.inherent_score} → </span>
-                          <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
-                            {r.residual_score} · {LEVEL_LABEL[lvl]}
-                          </span>
-                        </span>
-                        {r.target_score != null && (
-                          <span className="block text-xs text-muted-foreground">alvo {r.target_score}{r.target_date ? ` até ${fmt(r.target_date)}` : ""}</span>
-                        )}
-                        {r.status !== "encerrado" && r.next_review_at && (
-                          <span className={cn("block text-xs", r.next_review_at < today ? "font-medium text-destructive" : "text-muted-foreground")}>
-                            revisar até {fmt(r.next_review_at)}
-                          </span>
-                        )}
-                        {(() => {
-                          const linked = findingLinks.filter((l) => l.risk_id === r.id).map((l) => findings.find((f) => f.id === l.finding_id));
-                          return r.status !== "encerrado" && linked.length > 0 && r.residual_score === r.inherent_score &&
-                            linked.every((f) => f && (f.status === "encerrado" || f.status === "descartado")) ? (
-                            <span className="block text-xs font-medium text-warning">achados corrigidos: reveja o residual</span>
-                          ) : null;
-                        })()}
-                        {r.last_review_note && (
-                          <span className="block max-w-56 text-xs text-muted-foreground">última revisão {fmt(r.last_reviewed_at)}: {r.last_review_note}</span>
-                        )}
-                        {(() => {
-                          const rr = riskReviews.find((q) => q.risk_id === r.id);
-                          return rr ? (
-                            <a href="#quedas" className="block max-w-56 text-xs font-medium text-warning">
-                              queda pendente: residual {rr.before_residual} → {rr.res_likelihood * rr.res_impact}, aguarda CISO ou comitê
-                            </a>
-                          ) : null;
-                        })()}
-                        {canEdit && r.status !== "encerrado" && (
-                          <details className="mt-1 text-xs">
-                            <summary className="cursor-pointer text-primary">Revisar risco</summary>
-                            <ActionForm action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
-                              {/* 058 (C2.1): queda de dois níveis ou mais de 8 pontos vira pedido para CISO ou comitê. */}
-                              <p className="text-muted-foreground">Inerente (P × I)</p>
-                              <div className="flex gap-1">
-                                <Input name="likelihood" type="number" min={1} max={5} required defaultValue={r.likelihood} aria-label="Probabilidade inerente" className="h-8 text-xs" />
-                                <Input name="impact" type="number" min={1} max={5} required defaultValue={r.impact} aria-label="Impacto inerente" className="h-8 text-xs" />
-                              </div>
-                              <p className="text-muted-foreground">Residual (P × I, até o inerente)</p>
-                              <div className="flex gap-1">
-                                <Input name="residual_likelihood" type="number" min={1} max={5} required defaultValue={r.residual_likelihood} aria-label="Probabilidade residual" className="h-8 text-xs" />
-                                <Input name="residual_impact" type="number" min={1} max={5} required defaultValue={r.residual_impact} aria-label="Impacto residual" className="h-8 text-xs" />
-                              </div>
-                              <Select name="category" defaultValue={r.category in ACTIVE_RISK_CATEGORIES ? r.category : ""} aria-label="Categoria" className="h-8 text-xs">
-                                {!(r.category in ACTIVE_RISK_CATEGORIES) && <option value="">{RISK_CATEGORIES[r.category]} (manter)</option>}
-                                {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
-                                  <option key={k} value={k}>{l}</option>
-                                ))}
-                              </Select>
-                              <p className="text-muted-foreground">Alvo (opcional) e data</p>
-                              <div className="flex gap-1">
-                                <Input name="target_likelihood" type="number" min={1} max={r.likelihood} defaultValue={r.target_likelihood ?? ""} aria-label="Probabilidade alvo" className="h-8 text-xs" />
-                                <Input name="target_impact" type="number" min={1} max={r.impact} defaultValue={r.target_impact ?? ""} aria-label="Impacto alvo" className="h-8 text-xs" />
-                              </div>
-                              <Input name="target_date" type="date" defaultValue={r.target_date ?? ""} aria-label="Data alvo" className="h-8 text-xs" />
-                              <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
-                              <p className="text-muted-foreground">Queda grande (dois níveis ou mais de 8 pontos) vai para CISO ou comitê aprovar.</p>
-                              <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
-                            </ActionForm>
-                          </details>
-                        )}
-                        {canEdit && r.status !== "encerrado" && (
-                          <details className="mt-1 text-xs">
-                            <summary className="cursor-pointer text-primary">Encerrar risco</summary>
-                            {/* 041 + 046: o banco exige motivo e, em offboarding, o arquivo ou a referência da evidência. */}
-                            <CloseRiskForm vendorId={id} riskId={r.id} offboarding={offboarding} />
-                          </details>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-2">
-                        {RESPONSES[r.response]}
-                        {acc && (
-                          <span className="block text-xs text-muted-foreground">
-                            {acc.status === "pendente" ? `aceite pendente (pedido até ${fmt(acc.valid_until)})` : `aceito até ${fmt(acc.valid_until)}`}
-                          </span>
-                        )}
-                        {lapsed && r.status === "aberto" && (
-                          <span className="block text-xs font-medium text-warning">
-                            {lapsed.status === "vencido" ? "aceite vencido: revisar" : "aceite invalidado (risco piorou): revisar"}
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-2.5 pr-2">
-                        {memberName(r.risk_owner_id) ?? r.owner_name ?? "–"}
-                        {r.owner_transferred_at && r.status !== "encerrado" && (
-                          <span className="block text-xs font-medium text-warning">transferido em {fmt(r.owner_transferred_at)}</span>
-                        )}
-                        {canEdit && r.status !== "encerrado" && r.status !== "aceito" && (
-                          <details className="mt-1 text-xs">
-                            <summary className="cursor-pointer text-primary">{r.risk_owner_id ? "Trocar" : "Definir dono"}</summary>
-                            <ActionForm action={setRiskOwner.bind(null, id, r.id)} className="mt-1 w-48 space-y-1">
-                              <label htmlFor={`o-${r.id}`} className="sr-only">Dono do risco</label>
-                              <Select id={`o-${r.id}`} name="risk_owner_id" className="h-8 py-0 text-xs" required defaultValue="">
-                                <option value="" disabled>Escolha</option>
-                                {riskOwners.filter((m) => m.user_id !== r.risk_owner_id).map((m) => (
-                                  <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
-                                ))}
-                              </Select>
-                              {r.risk_owner_id && (
-                                <Input name="reason" required minLength={10} maxLength={500} placeholder="Justificativa" aria-label="Justificativa da troca" className="h-8 text-xs" />
-                              )}
-                              <Button type="submit" size="sm" variant="outline">Salvar</Button>
-                            </ActionForm>
-                          </details>
-                        )}
-                      </td>
-                      <td className={cn("whitespace-nowrap py-2.5 tabular-nums", r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && "font-medium text-destructive")}>
-                        {fmt(r.due_date)}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {numbered.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-muted-foreground">Nenhum risco registrado.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </Card>
-        </section>
-
-        <FindingsSection
-          vendorId={id}
-          findings={findings}
-          links={findingLinks}
-          risks={numbered}
-          canEdit={canEdit}
-          today={today}
-          actions={actions}
-          files={evidenceFiles}
-          members={members}
-          userId={userId}
-          canException={role === "ciso" || role === "committee"}
-        />
-
-        <ActionsSection
-          vendorId={id}
-          actions={actions}
-          files={evidenceFiles}
-          findings={findings
-            .filter((f) => f.status !== "encerrado" || actions.some((x) => x.finding_id === f.id))
-            .map((f) => ({ id: f.id, label: `Achado: ${f.title}` }))}
-          risks={numbered.map((r) => ({ id: r.id, label: `Risco #${r.n}: ${r.title}` }))}
-          members={members}
-          userId={userId}
-          isStaff={canEdit}
-          today={today}
-          link={actionLink}
-          freshLink={freshPlanLink}
-        />
-
-        {showContacts && <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />}
-
-        {riskReviews.length > 0 && (
-          <Card id="quedas" className="scroll-mt-6 space-y-3 p-5">
-            <div>
-              <h2 className="font-semibold">Quedas de risco aguardando aprovação</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Queda de dois níveis ou mais de 8 pontos só vale com CISO ou comitê. Até lá o risco não muda. Quem pediu não aprova.
-              </p>
-            </div>
-            {riskReviews.map((q) => {
-              const r = numbered.find((x) => x.id === q.risk_id);
-              const after = q.res_likelihood * q.res_impact;
-              return (
-                <div key={q.id} className="space-y-2 rounded-lg border p-4 text-sm">
-                  <p>
-                    <span className="font-medium">#{r?.n} {r?.title}</span> · inerente {q.before_inherent} → {q.likelihood * q.impact} · residual{" "}
-                    {q.before_residual} ({LEVEL_LABEL[riskLevel(q.before_residual)]}) → {after} ({LEVEL_LABEL[riskLevel(after)]})
-                    {r && q.category !== r.category ? ` · categoria → ${ACTIVE_RISK_CATEGORIES[q.category as keyof typeof ACTIVE_RISK_CATEGORIES] ?? q.category}` : ""}
-                  </p>
-                  <p className="text-muted-foreground">{q.note}</p>
-                  <p className="text-xs text-muted-foreground">Pedido por {memberName(q.requested_by) ?? "–"} em {fmt(q.requested_at)}</p>
-                  {canApproveDrop && q.requested_by !== userId ? (
-                    <form className="space-y-2">
-                      <Input name="note" required minLength={10} maxLength={1000} placeholder="Justificativa (vai para a auditoria)" aria-label="Justificativa" className="h-8" />
-                      <div className="flex gap-2">
-                        <Button type="submit" formAction={approveRiskReview.bind(null, id, q.id, true)} size="sm">Aprovar queda</Button>
-                        <Button type="submit" formAction={approveRiskReview.bind(null, id, q.id, false)} size="sm" variant="outline">Recusar</Button>
+        <Abas
+          abas={abas}
+          inicial={sp.aba ?? "resumo"}
+          label="Seções do fornecedor"
+          ancoras={ANCORA_ABA}
+          paineis={{
+            resumo: (
+              <>
+                <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+                  <Card className="p-5">
+                    <h3 className="text-lg font-semibold">Classificação</h3>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Tier</dt>
+                        <dd className="font-semibold">{vendor.tier ? `Tier ${vendor.tier}${vendor.tier_provisional ? " (provisório)" : ""}` : "Sem tiering"}</dd>
                       </div>
-                    </form>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">Aguardando CISO ou comitê.</p>
-                  )}
-                </div>
-              );
-            })}
-          </Card>
-        )}
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Crítico</dt>
+                        <dd className="font-semibold">{vendor.is_critical ? "Sim" : vendor.critical_suggested ? "Sugerido, falta confirmar" : "Não"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Reavaliação</dt>
+                        <dd className="font-semibold">{vendor.tier ? ({ 1: "Anual", 2: "A cada 2 anos", 3: "A cada 3 anos" } as Record<number, string>)[vendor.tier] : "–"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Próxima</dt>
+                        <dd className={cn("font-semibold", !!vendor.next_review_at && vendor.next_review_at < today && "text-destructive")}>{fmt(vendor.next_review_at)}</dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="text-xs text-muted-foreground">Situação</dt>
+                        <dd className="font-semibold">{STATUS[vendor.status as keyof typeof STATUS]}</dd>
+                      </div>
+                    </dl>
+                    {vendor.tier && (
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {TIER_LABEL[vendor.tier]}, {vendor.tier_score} pontos no tiering{vendor.tier === 1 && vendor.tier_score < 10 ? ", pelo piso de Tier 1 (dado sensível em escala ou acesso lógico)" : ""}.
+                      </p>
+                    )}
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {(vendor.status === "ativo" || vendor.status === "em_contratacao") && !decisionValid && (
+                        <Badge variant="warning">{decision ? "Decisão vencida ou vetada: reavaliar" : "Sem decisão vigente"}</Badge>
+                      )}
+                      {vendor.integration_effective === "sim" && (
+                        <Badge variant="outline" title={((vendor.integration_scenarios ?? []) as string[]).map((k) => INTEGRATION_SCENARIOS[k as keyof typeof INTEGRATION_SCENARIOS] ?? k).join(", ")}>
+                          Integra com sistemas internos{vendor.integration_essential ? " (essencial)" : ""}
+                        </Badge>
+                      )}
+                      {vendor.integration_effective === "nao_sei" && <Badge variant="warning">Integração entre sistemas em aberto</Badge>}
+                      {vendor.integration_divergent && <Badge variant="warning">Integração divergente: analista × fornecedor</Badge>}
+                      {vendor.solution_type && <Badge variant="outline">{SOLUTION_TYPES[vendor.solution_type as keyof typeof SOLUTION_TYPES]}</Badge>}
+                      {((vendor.reg_flags ?? []) as string[]).map((f) => (
+                        <Badge key={f} variant="outline">{REG_FLAG_SHORT[f] ?? f}</Badge>
+                      ))}
+                      {vendor.synthetic_tax_id && <Badge variant="outline">CNPJ fictício {vendor.synthetic_tax_id}</Badge>}
+                    </div>
+                  </Card>
 
-        {pending.length > 0 && (
-          <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">
-            <h2 className="font-semibold">Aceites aguardando a alçada</h2>
-            <p className="text-sm text-muted-foreground">
-              Baixo e moderado: dono do risco. Alto: dono + CISO. Crítico ou fornecedor crítico: dono + comitê. Quem registrou o
-              risco ou pediu o aceite não assina, e ninguém assina dois níveis. O banco garante as regras.
-            </p>
-            {pending.map((a) => {
-              const r = numbered.find((x) => x.id === a.risk_id);
-              const mine = a.requested_by === userId || r?.created_by === userId;
-              const signedByMe = approvals.some((x) => x.acceptance_id === a.id && x.approver_id === userId);
-              return (
-                <div key={a.id} className="space-y-3 rounded-lg border p-4">
-                  <div>
-                    <p className="text-sm">
-                      <span className="font-medium">#{r?.n} {r?.title}</span> · residual {r?.residual_score} · válido até {fmt(a.valid_until)}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">{a.justification}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Pedido por {memberName(a.requested_by) ?? "carga de demonstração"}</p>
+                  <Card className="p-5">
+                    <h3 className="text-lg font-semibold">Pontos abertos</h3>
+                    {openFindings.length === 0 ? (
+                      <p className="mt-3 text-sm text-muted-foreground">Nenhum achado aberto.</p>
+                    ) : (
+                      <>
+                        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                          {sev.map(({ s, n }) => (
+                            <li key={s} className="flex items-center gap-2">
+                              <span className={cn("rounded px-1.5 py-0.5 text-xs font-medium", LEVEL_CLASS[s])}>{LEVEL_LABEL[s]}</span>
+                              <span className="tabular-nums">{n}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        {proximoAchado && (
+                          <div className="mt-3 text-sm">
+                            <p className="font-semibold">{proximoAchado.title}</p>
+                            <p className={cn("text-xs", proximoAchado.due_date < today ? "font-medium text-destructive" : "text-muted-foreground")}>
+                              Prazo {fmt(proximoAchado.due_date)}
+                              {proximoAchado.due_date < today ? ", vencido" : ""}
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    <Link href={`/painel/fornecedores/${id}?aba=achados`} className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
+                      Ver achados
+                    </Link>
+                  </Card>
+
+                  <Card className="p-5">
+                    <h3 className="text-lg font-semibold">Dados pessoais</h3>
+                    <dl className="mt-3 space-y-3 text-sm">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Papel no tratamento</dt>
+                        <dd className="font-semibold">
+                          {vendor.privacy_role
+                            ? (PRIVACY_ROLES[vendor.privacy_role as keyof typeof PRIVACY_ROLES]?.label ?? vendor.privacy_role)
+                            : vendor.t_data_type === "pessoal" || vendor.t_data_type === "sensivel"
+                              ? "Não classificado"
+                              : "Não trata dado pessoal"}
+                        </dd>
+                      </div>
+                      {ropaOps && (
+                        <div>
+                          <dt className="text-xs text-muted-foreground">Operações ligadas</dt>
+                          <dd className="font-semibold">{ropaOps.length ? ropaOps.map((o) => o.code).join(", ") : "Nenhuma"}</dd>
+                        </div>
+                      )}
+                    </dl>
+                    <Link href={`/painel/fornecedores/${id}?aba=privacidade`} className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
+                      Ver em Privacidade
+                    </Link>
+                  </Card>
+                </div>
+
+                <Card data-tour="dono-negocio" className="flex flex-wrap items-start justify-between gap-4 p-5">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+                      <UserRoundCheck className="size-4" />
+                    </span>
+                    <div className="text-sm">
+                      <p className="text-xs text-muted-foreground">Dono de negócio</p>
+                      <p className="font-semibold">{businessOwner ?? "Sem dono definido"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {vendor.owner_transferred_at
+                          ? vendor.owner_change_reason
+                          : request
+                            ? `Herdado da solicitação de ${memberName(request.requester_id) ?? "contratação"} em ${fmt(request.created_at)}`
+                            : area?.manager_id && area.manager_id === vendor.business_owner_id
+                              ? `Gestor da área ${area.name}`
+                              : vendor.owner_change_reason ?? (area ? `Área ${area.name}` : "Defina a área no cadastro")}
+                      </p>
+                      {vendor.owner_transferred_at && (
+                        <Badge variant="warning" className="mt-2">
+                          <ArrowRightLeft className="size-3" aria-hidden="true" /> Dono transferido em {fmt(vendor.owner_transferred_at)}: confirme ou troque
+                        </Badge>
+                      )}
+                      {!vendor.business_owner_id && (
+                        <p className="mt-2 text-xs font-medium text-destructive">Sem dono, os riscos novos ficam sem dono e não podem ser aceitos.</p>
+                      )}
+                    </div>
                   </div>
-                  <ol className="grid gap-2 sm:grid-cols-2">
-                    {a.required_levels.map((level) => {
-                      const sig = approvals.find((x) => x.acceptance_id === a.id && x.level === level);
-                      const canSign =
-                        !sig && !mine && !signedByMe &&
-                        ((level === "owner" && r?.risk_owner_id === userId) || (level !== "owner" && role === level));
+                  {canEdit && (
+                    <details className="w-full text-sm sm:w-80">
+                      <summary className="cursor-pointer text-primary">Trocar dono de negócio</summary>
+                      <ActionForm action={setBusinessOwner.bind(null, id)} className="mt-2 space-y-2">
+                        <Label htmlFor="business_owner_id" className="text-xs">Novo dono</Label>
+                        <Select id="business_owner_id" name="business_owner_id" required defaultValue="">
+                          <option value="" disabled>Escolha</option>
+                          {riskOwners.filter((m) => m.user_id !== vendor.business_owner_id).map((m) => (
+                            <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                          ))}
+                        </Select>
+                        <Label htmlFor="owner-reason" className="text-xs">Justificativa (vai para a trilha de auditoria)</Label>
+                        <Textarea id="owner-reason" name="reason" required minLength={10} maxLength={500} />
+                        <p className="text-xs text-muted-foreground">Os riscos já registrados mantêm o dono atual. Troque um a um se precisar.</p>
+                        <Button type="submit" size="sm" variant="outline">Salvar dono</Button>
+                      </ActionForm>
+                    </details>
+                  )}
+                </Card>
+
+                <Card id="criticidade" className="scroll-mt-6 p-5">
+                  <h2 className="font-semibold">Criticidade</h2>
+                  <ul className="mt-3 space-y-1.5 text-sm">
+                    {Object.entries(CRITICALITY).map(([k, l]) => (
+                      <li key={k} className="flex justify-between gap-3 border-b pb-1.5 last:border-0">
+                        <span className="text-muted-foreground">{l}</span>
+                        <span className="font-medium">{vendor[k] ? "Sim" : "Não"}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-3 text-sm">
+                    Sugestão do sistema: <strong>{vendor.critical_suggested ? "crítico" : "não crítico"}</strong>
+                    {vendor.critical_confirmed_at && (
+                      <span className="text-muted-foreground"> · decisão humana em {fmt(vendor.critical_confirmed_at)}</span>
+                    )}
+                  </p>
+                  {vendor.is_critical && !vendor.exit_plan && (
+                    <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
+                  )}
+                  <ActionForm action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
+                    {vendor.is_critical ? (
+                      <>
+                        {/* 059 (C2.2): desmarcar crítico é só de CISO ou comitê; aqui a marca segue. */}
+                        <input type="hidden" name="is_critical" value="on" />
+                        <p className="text-sm font-medium">Fornecedor crítico</p>
+                        <p className="text-xs text-muted-foreground">Só CISO ou comitê desmarca: crítico define a alçada do comitê no aceite e na exceção.</p>
+                      </>
+                    ) : (
+                      <label className="flex items-center gap-2 text-sm font-medium">
+                        <input type="checkbox" name="is_critical" className="size-4" />
+                        Fornecedor crítico (confirmado por mim)
+                      </label>
+                    )}
+                    <div className="space-y-2">
+                      <Label htmlFor="critical_justification">Justificativa (obrigatória ao mudar)</Label>
+                      <Textarea id="critical_justification" name="critical_justification" defaultValue={vendor.critical_justification ?? ""} maxLength={1000} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="exit_plan">Plano de saída</Label>
+                      <Textarea id="exit_plan" name="exit_plan" defaultValue={vendor.exit_plan ?? ""} maxLength={2000} placeholder="Alternativa, prazo de transição, devolução dos dados" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="executive_owner">Dono executivo</Label>
+                      <Input id="executive_owner" name="executive_owner" defaultValue={vendor.executive_owner ?? ""} maxLength={120} />
+                    </div>
+                    <Button type="submit" variant="outline">Salvar criticidade</Button>
+                  </ActionForm>
+                  {vendor.is_critical && (role === "ciso" || role === "committee") && (
+                    <ActionForm action={uncheckCritical.bind(null, id)} className="mt-4 space-y-2 border-t pt-4">
+                      <Label htmlFor="uncheck_justification">Desmarcar crítico (CISO ou comitê)</Label>
+                      <Textarea id="uncheck_justification" name="justification" required minLength={10} maxLength={1000} placeholder="Por que deixou de ser crítico (vai para a auditoria)" />
+                      <Button type="submit" variant="outline">Desmarcar crítico</Button>
+                    </ActionForm>
+                  )}
+                </Card>
+              </>
+            ),
+            avaliacoes: (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Kpi
+                    label="Perfil de risco"
+                    value={decision ? `${decision.final_score ?? "–"} · ${decision.grade ?? "–"}` : "–"}
+                    note={decision ? `${VERDICT_SHORT[decision.verdict] ?? decision.verdict}${decision.is_exception ? " (exceção)" : ""}${decision.valid_until ? (decision.valid_until < today ? ` · vencida em ${fmt(decision.valid_until)}` : ` · vale até ${fmt(decision.valid_until)}`) : ""}` : "sem decisão registrada"}
+                    muted={!decision}
+                    warn={decision?.verdict === "vetado"}
+                  />
+                  <Kpi
+                    label="Rating externo"
+                    value={lastScan?.score_total != null ? `${lastScan.score_total} · ${lastScan.grade}` : "–"}
+                    note={lastScan ? `de fora, em ${fmt(lastScan.scanned_at)}` : "domínio não analisado"}
+                    muted={!lastScan}
+                  />
+                </div>
+                <OpenAssessmentBanner data={assessments} />
+                <VendorAssessmentsCard data={assessments} vendorId={id} canSend={canEdit} />
+              </>
+            ),
+            achados: (
+              <>
+                <FindingsSection
+                  vendorId={id}
+                  findings={findings}
+                  links={findingLinks}
+                  risks={numbered}
+                  canEdit={canEdit}
+                  today={today}
+                  actions={actions}
+                  files={evidenceFiles}
+                  members={members}
+                  userId={userId}
+                  canException={role === "ciso" || role === "committee"}
+                />
+
+                <ActionsSection
+                  vendorId={id}
+                  actions={actions}
+                  files={evidenceFiles}
+                  findings={findings
+                    .filter((f) => f.status !== "encerrado" || actions.some((x) => x.finding_id === f.id))
+                    .map((f) => ({ id: f.id, label: `Achado: ${f.title}` }))}
+                  risks={numbered.map((r) => ({ id: r.id, label: `Risco #${r.n}: ${r.title}` }))}
+                  members={members}
+                  userId={userId}
+                  isStaff={canEdit}
+                  today={today}
+                  link={actionLink}
+                  freshLink={freshPlanLink}
+                />
+              </>
+            ),
+            riscos: (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Kpi label="Riscos abertos" value={String(open.length)} note={`${plural(high, "alto", "altos")} · ${plural(crit, "crítico", "críticos")}`} warn={crit > 0} />
+                  <Kpi label="Riscos com prazo vencido" value={String(overdueRisks)} note="sem aceite formal" warn={overdueRisks > 0} />
+                </div>
+                <section id="riscos" aria-labelledby="riscos-title" className="grid scroll-mt-6 gap-4 lg:grid-cols-[minmax(0,26rem)_1fr]">
+                  <Card className="p-5">
+                    <h2 id="riscos-title" className="mb-4 font-semibold">Matriz de risco</h2>
+                    <RiskMatrix risks={open} />
+                  </Card>
+
+                  <Card className="rola-x relative overflow-x-auto p-5">
+                    <h2 className="mb-3 font-semibold">Registro de riscos</h2>
+                    <table className="w-full text-sm">
+                      <caption className="sr-only">Riscos do fornecedor</caption>
+                      <thead className="border-b text-left text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="py-2 pr-2 font-medium">#</th>
+                          <th scope="col" className="py-2 pr-2 font-medium">Risco</th>
+                          <th scope="col" className="py-2 pr-2 font-medium">Inerente → residual · alvo</th>
+                          <th scope="col" className="py-2 pr-2 font-medium">Resposta</th>
+                          <th scope="col" className="py-2 pr-2 font-medium">Dono</th>
+                          <th scope="col" className="py-2 font-medium">Prazo</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {numbered.map((r) => {
+                          const lvl = riskLevel(r.residual_score);
+                          const acc = acceptances.find((a) => a.risk_id === r.id && (a.status === "pendente" || a.status === "aprovado"));
+                          // Latest acceptance that lapsed (expired or invalidated): the risk is back for review.
+                          const lapsed = !acc ? acceptances.find((a) => a.risk_id === r.id && (a.status === "vencido" || a.status === "invalidado")) : undefined;
+                          return (
+                            <tr key={r.id} id={`risco-${r.n}`} className={cn("scroll-mt-24 border-b align-top last:border-0 target:bg-accent/50", r.status === "encerrado" && "opacity-60")}>
+                              <td className="py-2.5 pr-2 tabular-nums">{r.n}</td>
+                              <td className="py-2.5 pr-2">
+                                <span className="font-medium">{r.title}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                  {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}
+                                </span>
+                                {r.status === "encerrado" && r.closure_reason && (
+                                  <span className="block max-w-64 text-xs text-muted-foreground">
+                                    encerrado em {fmt(r.closed_at)}: {r.closure_reason}
+                                    {r.closure_evidence ? ` · evidência: ${r.closure_evidence}` : ""}
+                                    {closureFiles.filter((f) => f.risk_id === r.id).map((f) => (
+                                      <a key={f.id} href={`/evidencia/${f.id}`} className="block text-primary underline" title={`SHA-256 ${f.sha256}`}>
+                                        {f.file_name}
+                                      </a>
+                                    ))}
+                                  </span>
+                                )}
+                                {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && (() => {
+                                  const rule = approvalRule(r.residual_score, vendor.is_critical);
+                                  return r.risk_owner_id ? (
+                                    <details className="mt-1 text-xs">
+                                      <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
+                                      <ActionForm action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
+                                        <p className="text-muted-foreground">
+                                          Alçada: {rule.levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")} · validade máxima {rule.months} meses. Acima do apetite da categoria, o banco exige o comitê (3 meses).
+                                        </p>
+                                        <Label htmlFor={`j-${r.id}`} className="text-xs">Justificativa (mín. 20 caracteres)</Label>
+                                        <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
+                                        <Label htmlFor={`c-${r.id}`} className="text-xs">Controles compensatórios e condições (mín. 20 caracteres)</Label>
+                                        <Textarea id={`c-${r.id}`} name="compensating_controls" required minLength={20} maxLength={2000} placeholder="Ex.: contingência manual testada; revisão trimestral; multa contratual" />
+                                        <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até</Label>
+                                        <Input id={`v-${r.id}`} name="valid_until" type="date" required />
+                                        <Button type="submit" size="sm" variant="outline">Enviar para a alçada</Button>
+                                      </ActionForm>
+                                    </details>
+                                  ) : (
+                                    <span className="mt-1 block text-xs text-muted-foreground">Defina o dono para pedir aceite.</span>
+                                  );
+                                })()}
+                              </td>
+                              <td className="py-2.5 pr-2 tabular-nums">
+                                <span className="whitespace-nowrap">
+                                  <span className="text-muted-foreground">{r.inherent_score} → </span>
+                                  <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
+                                    {r.residual_score} · {LEVEL_LABEL[lvl]}
+                                  </span>
+                                </span>
+                                {r.target_score != null && (
+                                  <span className="block text-xs text-muted-foreground">alvo {r.target_score}{r.target_date ? ` até ${fmt(r.target_date)}` : ""}</span>
+                                )}
+                                {r.status !== "encerrado" && r.next_review_at && (
+                                  <span className={cn("block text-xs", r.next_review_at < today ? "font-medium text-destructive" : "text-muted-foreground")}>
+                                    revisar até {fmt(r.next_review_at)}
+                                  </span>
+                                )}
+                                {(() => {
+                                  const linked = findingLinks.filter((l) => l.risk_id === r.id).map((l) => findings.find((f) => f.id === l.finding_id));
+                                  return r.status !== "encerrado" && linked.length > 0 && r.residual_score === r.inherent_score &&
+                                    linked.every((f) => f && (f.status === "encerrado" || f.status === "descartado")) ? (
+                                    <span className="block text-xs font-medium text-warning">achados corrigidos: reveja o residual</span>
+                                  ) : null;
+                                })()}
+                                {r.last_review_note && (
+                                  <span className="block max-w-56 text-xs text-muted-foreground">última revisão {fmt(r.last_reviewed_at)}: {r.last_review_note}</span>
+                                )}
+                                {(() => {
+                                  const rr = riskReviews.find((q) => q.risk_id === r.id);
+                                  return rr ? (
+                                    <a href="#quedas" className="block max-w-56 text-xs font-medium text-warning">
+                                      queda pendente: residual {rr.before_residual} → {rr.res_likelihood * rr.res_impact}, aguarda CISO ou comitê
+                                    </a>
+                                  ) : null;
+                                })()}
+                                {canEdit && r.status !== "encerrado" && (
+                                  <details className="mt-1 text-xs">
+                                    <summary className="cursor-pointer text-primary">Revisar risco</summary>
+                                    <ActionForm action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
+                                      {/* 058 (C2.1): queda de dois níveis ou mais de 8 pontos vira pedido para CISO ou comitê. */}
+                                      <p className="text-muted-foreground">Inerente (P × I)</p>
+                                      <div className="flex gap-1">
+                                        <Input name="likelihood" type="number" min={1} max={5} required defaultValue={r.likelihood} aria-label="Probabilidade inerente" className="h-8 text-xs" />
+                                        <Input name="impact" type="number" min={1} max={5} required defaultValue={r.impact} aria-label="Impacto inerente" className="h-8 text-xs" />
+                                      </div>
+                                      <p className="text-muted-foreground">Residual (P × I, até o inerente)</p>
+                                      <div className="flex gap-1">
+                                        <Input name="residual_likelihood" type="number" min={1} max={5} required defaultValue={r.residual_likelihood} aria-label="Probabilidade residual" className="h-8 text-xs" />
+                                        <Input name="residual_impact" type="number" min={1} max={5} required defaultValue={r.residual_impact} aria-label="Impacto residual" className="h-8 text-xs" />
+                                      </div>
+                                      <Select name="category" defaultValue={r.category in ACTIVE_RISK_CATEGORIES ? r.category : ""} aria-label="Categoria" className="h-8 text-xs">
+                                        {!(r.category in ACTIVE_RISK_CATEGORIES) && <option value="">{RISK_CATEGORIES[r.category]} (manter)</option>}
+                                        {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
+                                          <option key={k} value={k}>{l}</option>
+                                        ))}
+                                      </Select>
+                                      <p className="text-muted-foreground">Alvo (opcional) e data</p>
+                                      <div className="flex gap-1">
+                                        <Input name="target_likelihood" type="number" min={1} max={r.likelihood} defaultValue={r.target_likelihood ?? ""} aria-label="Probabilidade alvo" className="h-8 text-xs" />
+                                        <Input name="target_impact" type="number" min={1} max={r.impact} defaultValue={r.target_impact ?? ""} aria-label="Impacto alvo" className="h-8 text-xs" />
+                                      </div>
+                                      <Input name="target_date" type="date" defaultValue={r.target_date ?? ""} aria-label="Data alvo" className="h-8 text-xs" />
+                                      <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
+                                      <p className="text-muted-foreground">Queda grande (dois níveis ou mais de 8 pontos) vai para CISO ou comitê aprovar.</p>
+                                      <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
+                                    </ActionForm>
+                                  </details>
+                                )}
+                                {canEdit && r.status !== "encerrado" && (
+                                  <details className="mt-1 text-xs">
+                                    <summary className="cursor-pointer text-primary">Encerrar risco</summary>
+                                    {/* 041 + 046: o banco exige motivo e, em offboarding, o arquivo ou a referência da evidência. */}
+                                    <CloseRiskForm vendorId={id} riskId={r.id} offboarding={offboarding} />
+                                  </details>
+                                )}
+                              </td>
+                              <td className="py-2.5 pr-2">
+                                {RESPONSES[r.response]}
+                                {acc && (
+                                  <span className="block text-xs text-muted-foreground">
+                                    {acc.status === "pendente" ? `aceite pendente (pedido até ${fmt(acc.valid_until)})` : `aceito até ${fmt(acc.valid_until)}`}
+                                  </span>
+                                )}
+                                {lapsed && r.status === "aberto" && (
+                                  <span className="block text-xs font-medium text-warning">
+                                    {lapsed.status === "vencido" ? "aceite vencido: revisar" : "aceite invalidado (risco piorou): revisar"}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-2.5 pr-2">
+                                {memberName(r.risk_owner_id) ?? r.owner_name ?? "–"}
+                                {r.owner_transferred_at && r.status !== "encerrado" && (
+                                  <span className="block text-xs font-medium text-warning">transferido em {fmt(r.owner_transferred_at)}</span>
+                                )}
+                                {canEdit && r.status !== "encerrado" && r.status !== "aceito" && (
+                                  <details className="mt-1 text-xs">
+                                    <summary className="cursor-pointer text-primary">{r.risk_owner_id ? "Trocar" : "Definir dono"}</summary>
+                                    <ActionForm action={setRiskOwner.bind(null, id, r.id)} className="mt-1 w-48 space-y-1">
+                                      <label htmlFor={`o-${r.id}`} className="sr-only">Dono do risco</label>
+                                      <Select id={`o-${r.id}`} name="risk_owner_id" className="h-8 py-0 text-xs" required defaultValue="">
+                                        <option value="" disabled>Escolha</option>
+                                        {riskOwners.filter((m) => m.user_id !== r.risk_owner_id).map((m) => (
+                                          <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                                        ))}
+                                      </Select>
+                                      {r.risk_owner_id && (
+                                        <Input name="reason" required minLength={10} maxLength={500} placeholder="Justificativa" aria-label="Justificativa da troca" className="h-8 text-xs" />
+                                      )}
+                                      <Button type="submit" size="sm" variant="outline">Salvar</Button>
+                                    </ActionForm>
+                                  </details>
+                                )}
+                              </td>
+                              <td className={cn("whitespace-nowrap py-2.5 tabular-nums", r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && "font-medium text-destructive")}>
+                                {fmt(r.due_date)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {numbered.length === 0 && (
+                          <tr>
+                            <td colSpan={6} className="py-8 text-center text-muted-foreground">Nenhum risco registrado.</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </Card>
+                </section>
+
+                {riskReviews.length > 0 && (
+                  <Card id="quedas" className="scroll-mt-6 space-y-3 p-5">
+                    <div>
+                      <h2 className="font-semibold">Quedas de risco aguardando aprovação</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Queda de dois níveis ou mais de 8 pontos só vale com CISO ou comitê. Até lá o risco não muda. Quem pediu não aprova.
+                      </p>
+                    </div>
+                    {riskReviews.map((q) => {
+                      const r = numbered.find((x) => x.id === q.risk_id);
+                      const after = q.res_likelihood * q.res_impact;
                       return (
-                        <li key={level} className="rounded-md border p-3 text-sm">
-                          <p className="font-medium">{APPROVAL_LEVEL[level]}</p>
-                          {sig ? (
-                            <p className="text-xs text-muted-foreground">
-                              {sig.decision === "aprovado" ? "Aprovado" : "Rejeitado"} por {memberName(sig.approver_id) ?? "–"} em {fmt(sig.decided_at)}
-                            </p>
-                          ) : canSign ? (
-                            <ActionForm action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
-                              <Input name="note" placeholder="Observação (obrigatória para rejeitar)" className="h-8" aria-label="Observação" maxLength={1000} />
+                        <div key={q.id} className="space-y-2 rounded-lg border p-4 text-sm">
+                          <p>
+                            <span className="font-medium">#{r?.n} {r?.title}</span> · inerente {q.before_inherent} → {q.likelihood * q.impact} · residual{" "}
+                            {q.before_residual} ({LEVEL_LABEL[riskLevel(q.before_residual)]}) → {after} ({LEVEL_LABEL[riskLevel(after)]})
+                            {r && q.category !== r.category ? ` · categoria → ${ACTIVE_RISK_CATEGORIES[q.category as keyof typeof ACTIVE_RISK_CATEGORIES] ?? q.category}` : ""}
+                          </p>
+                          <p className="text-muted-foreground">{q.note}</p>
+                          <p className="text-xs text-muted-foreground">Pedido por {memberName(q.requested_by) ?? "–"} em {fmt(q.requested_at)}</p>
+                          {canApproveDrop && q.requested_by !== userId ? (
+                            <form className="space-y-2">
+                              <Input name="note" required minLength={10} maxLength={1000} placeholder="Justificativa (vai para a auditoria)" aria-label="Justificativa" className="h-8" />
                               <div className="flex gap-2">
-                                <Button type="submit" name="decision" value="aprovado" size="sm">Aprovar</Button>
-                                <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline">Rejeitar</Button>
+                                <Button type="submit" formAction={approveRiskReview.bind(null, id, q.id, true)} size="sm">Aprovar queda</Button>
+                                <Button type="submit" formAction={approveRiskReview.bind(null, id, q.id, false)} size="sm" variant="outline">Recusar</Button>
                               </div>
-                            </ActionForm>
+                            </form>
                           ) : (
-                            <p className="text-xs text-muted-foreground">
-                              Aguardando{level === "owner" && r?.risk_owner_id ? `: ${memberName(r.risk_owner_id) ?? "dono do risco"}` : ""}
-                            </p>
+                            <p className="text-xs text-muted-foreground">Aguardando CISO ou comitê.</p>
                           )}
-                        </li>
+                        </div>
                       );
                     })}
+                  </Card>
+                )}
+
+                {pending.length > 0 && (
+                  <Card id="aceites" className="scroll-mt-6 space-y-3 p-5">
+                    <h2 className="font-semibold">Aceites aguardando a alçada</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Baixo e moderado: dono do risco. Alto: dono + CISO. Crítico ou fornecedor crítico: dono + comitê. Quem registrou o
+                      risco ou pediu o aceite não assina, e ninguém assina dois níveis. O banco garante as regras.
+                    </p>
+                    {pending.map((a) => {
+                      const r = numbered.find((x) => x.id === a.risk_id);
+                      const mine = a.requested_by === userId || r?.created_by === userId;
+                      const signedByMe = approvals.some((x) => x.acceptance_id === a.id && x.approver_id === userId);
+                      return (
+                        <div key={a.id} className="space-y-3 rounded-lg border p-4">
+                          <div>
+                            <p className="text-sm">
+                              <span className="font-medium">#{r?.n} {r?.title}</span> · residual {r?.residual_score} · válido até {fmt(a.valid_until)}
+                            </p>
+                            <p className="mt-1 text-sm text-muted-foreground">{a.justification}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">Pedido por {memberName(a.requested_by) ?? "carga de demonstração"}</p>
+                          </div>
+                          <ol className="grid gap-2 sm:grid-cols-2">
+                            {a.required_levels.map((level) => {
+                              const sig = approvals.find((x) => x.acceptance_id === a.id && x.level === level);
+                              const canSign =
+                                !sig && !mine && !signedByMe &&
+                                ((level === "owner" && r?.risk_owner_id === userId) || (level !== "owner" && role === level));
+                              return (
+                                <li key={level} className="rounded-md border p-3 text-sm">
+                                  <p className="font-medium">{APPROVAL_LEVEL[level]}</p>
+                                  {sig ? (
+                                    <p className="text-xs text-muted-foreground">
+                                      {sig.decision === "aprovado" ? "Aprovado" : "Rejeitado"} por {memberName(sig.approver_id) ?? "–"} em {fmt(sig.decided_at)}
+                                    </p>
+                                  ) : canSign ? (
+                                    <ActionForm action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
+                                      <Input name="note" placeholder="Observação (obrigatória para rejeitar)" className="h-8" aria-label="Observação" maxLength={1000} />
+                                      <div className="flex gap-2">
+                                        <Button type="submit" name="decision" value="aprovado" size="sm">Aprovar</Button>
+                                        <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline">Rejeitar</Button>
+                                      </div>
+                                    </ActionForm>
+                                  ) : (
+                                    <p className="text-xs text-muted-foreground">
+                                      Aguardando{level === "owner" && r?.risk_owner_id ? `: ${memberName(r.risk_owner_id) ?? "dono do risco"}` : ""}
+                                    </p>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ol>
+                        </div>
+                      );
+                    })}
+                  </Card>
+                )}
+
+                {canEdit && (
+                <Card id="novo-risco" className="scroll-mt-6 p-5">
+                  <h2 className="font-semibold">Registrar risco</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Probabilidade × impacto de 1 a 5. O residual considera os controles existentes e não pode ser maior que o inerente.
+                  </p>
+                  <ActionForm action={addRisk.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="title">Risco</Label>
+                      <Input id="title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: chave de API sem rotação" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="category">Categoria</Label>
+                      <Select id="category" name="category" required>
+                        {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
+                          <option key={k} value={k}>{l}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="response">Resposta</Label>
+                      <Select id="response" name="response">
+                        <option value="tratar">Tratar</option>
+                        <option value="transferir">Transferir</option>
+                        <option value="evitar">Evitar</option>
+                      </Select>
+                    </div>
+                    <Scale id="likelihood" label="Probabilidade inerente" />
+                    <Scale id="impact" label="Impacto inerente" />
+                    <Scale id="residual_likelihood" label="Probabilidade residual" />
+                    <Scale id="residual_impact" label="Impacto residual" />
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="existing_controls">Controles existentes</Label>
+                      <Textarea id="existing_controls" name="existing_controls" maxLength={2000} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="risk_owner_id">Dono do risco</Label>
+                      <Select id="risk_owner_id" name="risk_owner_id" defaultValue="">
+                        <option value="">{businessOwner ? `Herdar do fornecedor: ${businessOwner}` : "Herdar do fornecedor (sem dono)"}</option>
+                        {riskOwners.map((m) => (
+                          <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="due_date">Prazo</Label>
+                      <Input id="due_date" name="due_date" type="date" />
+                    </div>
+                    <div className="flex justify-end sm:col-span-2 lg:col-span-4">
+                      <Button type="submit">Registrar risco</Button>
+                    </div>
+                  </ActionForm>
+                </Card>
+                )}
+              </>
+            ),
+            privacidade: (
+              <PrivacyRoleCard
+                action={setPrivacyRole.bind(null, id)}
+                role={vendor.privacy_role}
+                parent={privacyParent && { id: privacyParent.id, name: privacyParent.name }}
+                note={vendor.privacy_role_note}
+                setAt={vendor.privacy_role_at}
+                dataType={vendor.t_data_type}
+                suboperators={suboperators.map((r) => ({ id: r.id, name: r.name }))}
+                operators={operators.map((r) => ({ id: r.id, name: r.name }))}
+                canEdit={canEditPrivacy}
+                ropaOps={ropaOps}
+                showError={sp.sec === "tratamento"}
+                saved={sp.ok === "papel_tratamento"}
+              />
+            ),
+            contatos: showContacts ? (
+              <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />
+            ) : null,
+            historico: (
+              <Card id="historico" className="scroll-mt-6 p-5">
+                <h2 className="font-semibold">Histórico (trilha de auditoria)</h2>
+                {!canReadAuditLog(role) ? (
+                  <p className="mt-3 text-sm text-muted-foreground">A trilha de auditoria é visível apenas para administradores e auditores.</p>
+                ) : audit.length === 0 ? (
+                  <p className="mt-3 text-sm text-muted-foreground">Sem registros.</p>
+                ) : (
+                  <ol className="mt-3 space-y-2 text-sm">
+                    {audit.map((e) => (
+                      <li key={e.id} className="border-b pb-2 last:border-0">
+                        <span className="font-medium">{describe(e)}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {diaHora(e.at)} · {e.actor_id ? (e.actor_id === userId ? "você" : memberName(e.actor_id) ?? "outro usuário") : "carga de demonstração"}
+                        </span>
+                      </li>
+                    ))}
                   </ol>
-                </div>
-              );
-            })}
-          </Card>
-        )}
-
-        {canEdit && (
-        <Card id="novo-risco" className="scroll-mt-6 p-5">
-          <h2 className="font-semibold">Registrar risco</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Probabilidade × impacto de 1 a 5. O residual considera os controles existentes e não pode ser maior que o inerente.
-          </p>
-          <ActionForm action={addRisk.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="title">Risco</Label>
-              <Input id="title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: chave de API sem rotação" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="category">Categoria</Label>
-              <Select id="category" name="category" required>
-                {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
-                  <option key={k} value={k}>{l}</option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="response">Resposta</Label>
-              <Select id="response" name="response">
-                <option value="tratar">Tratar</option>
-                <option value="transferir">Transferir</option>
-                <option value="evitar">Evitar</option>
-              </Select>
-            </div>
-            <Scale id="likelihood" label="Probabilidade inerente" />
-            <Scale id="impact" label="Impacto inerente" />
-            <Scale id="residual_likelihood" label="Probabilidade residual" />
-            <Scale id="residual_impact" label="Impacto residual" />
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="existing_controls">Controles existentes</Label>
-              <Textarea id="existing_controls" name="existing_controls" maxLength={2000} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="risk_owner_id">Dono do risco</Label>
-              <Select id="risk_owner_id" name="risk_owner_id" defaultValue="">
-                <option value="">{businessOwner ? `Herdar do fornecedor: ${businessOwner}` : "Herdar do fornecedor (sem dono)"}</option>
-                {riskOwners.map((m) => (
-                  <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
-                ))}
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="due_date">Prazo</Label>
-              <Input id="due_date" name="due_date" type="date" />
-            </div>
-            <div className="flex justify-end sm:col-span-2 lg:col-span-4">
-              <Button type="submit">Registrar risco</Button>
-            </div>
-          </ActionForm>
-        </Card>
-        )}
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card id="criticidade" className="scroll-mt-6 p-5">
-            <h2 className="font-semibold">Criticidade</h2>
-            <ul className="mt-3 space-y-1.5 text-sm">
-              {Object.entries(CRITICALITY).map(([k, l]) => (
-                <li key={k} className="flex justify-between gap-3 border-b pb-1.5 last:border-0">
-                  <span className="text-muted-foreground">{l}</span>
-                  <span className="font-medium">{vendor[k] ? "Sim" : "Não"}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-sm">
-              Sugestão do sistema: <strong>{vendor.critical_suggested ? "crítico" : "não crítico"}</strong>
-              {vendor.critical_confirmed_at && (
-                <span className="text-muted-foreground"> · decisão humana em {fmt(vendor.critical_confirmed_at)}</span>
-              )}
-            </p>
-            {vendor.is_critical && !vendor.exit_plan && (
-              <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
-            )}
-            <ActionForm action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
-              {vendor.is_critical ? (
-                <>
-                  {/* 059 (C2.2): desmarcar crítico é só de CISO ou comitê; aqui a marca segue. */}
-                  <input type="hidden" name="is_critical" value="on" />
-                  <p className="text-sm font-medium">Fornecedor crítico</p>
-                  <p className="text-xs text-muted-foreground">Só CISO ou comitê desmarca: crítico define a alçada do comitê no aceite e na exceção.</p>
-                </>
-              ) : (
-                <label className="flex items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" name="is_critical" className="size-4" />
-                  Fornecedor crítico (confirmado por mim)
-                </label>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="critical_justification">Justificativa (obrigatória ao mudar)</Label>
-                <Textarea id="critical_justification" name="critical_justification" defaultValue={vendor.critical_justification ?? ""} maxLength={1000} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="exit_plan">Plano de saída</Label>
-                <Textarea id="exit_plan" name="exit_plan" defaultValue={vendor.exit_plan ?? ""} maxLength={2000} placeholder="Alternativa, prazo de transição, devolução dos dados" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="executive_owner">Dono executivo</Label>
-                <Input id="executive_owner" name="executive_owner" defaultValue={vendor.executive_owner ?? ""} maxLength={120} />
-              </div>
-              <Button type="submit" variant="outline">Salvar criticidade</Button>
-            </ActionForm>
-            {vendor.is_critical && (role === "ciso" || role === "committee") && (
-              <ActionForm action={uncheckCritical.bind(null, id)} className="mt-4 space-y-2 border-t pt-4">
-                <Label htmlFor="uncheck_justification">Desmarcar crítico (CISO ou comitê)</Label>
-                <Textarea id="uncheck_justification" name="justification" required minLength={10} maxLength={1000} placeholder="Por que deixou de ser crítico (vai para a auditoria)" />
-                <Button type="submit" variant="outline">Desmarcar crítico</Button>
-              </ActionForm>
-            )}
-          </Card>
-
-          <PrivacyRoleCard
-            action={setPrivacyRole.bind(null, id)}
-            role={vendor.privacy_role}
-            parent={privacyParent && { id: privacyParent.id, name: privacyParent.name }}
-            note={vendor.privacy_role_note}
-            setAt={vendor.privacy_role_at}
-            dataType={vendor.t_data_type}
-            suboperators={suboperators.map((r) => ({ id: r.id, name: r.name }))}
-            operators={operators.map((r) => ({ id: r.id, name: r.name }))}
-            canEdit={canEditPrivacy}
-            ropaOps={ropaOps}
-            showError={sp.sec === "tratamento"}
-            saved={sp.ok === "papel_tratamento"}
-          />
-
-          <Card id="historico" className="scroll-mt-6 p-5">
-            <h2 className="font-semibold">Histórico (trilha de auditoria)</h2>
-            {!canReadAuditLog(role) ? (
-              <p className="mt-3 text-sm text-muted-foreground">A trilha de auditoria é visível apenas para administradores e auditores.</p>
-            ) : audit.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">Sem registros.</p>
-            ) : (
-              <ol className="mt-3 space-y-2 text-sm">
-                {audit.map((e) => (
-                  <li key={e.id} className="border-b pb-2 last:border-0">
-                    <span className="font-medium">{describe(e)}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {diaHora(e.at)} · {e.actor_id ? (e.actor_id === userId ? "você" : memberName(e.actor_id) ?? "outro usuário") : "carga de demonstração"}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
-        </div>
+                )}
+              </Card>
+            ),
+          }}
+        />
       </div>
     </AppShell>
   );
 }
+
+/** Links antigos da ficha (#âncora em e-mails, avisos e outras telas) e a aba de cada um (UX-7). */
+const ANCORA_ABA: Record<string, string> = {
+  "dono-negocio": "resumo",
+  criticidade: "resumo",
+  avaliacoes: "avaliacoes",
+  achados: "achados",
+  plano: "achados",
+  riscos: "riscos",
+  quedas: "riscos",
+  aceites: "riscos",
+  "novo-risco": "riscos",
+  tratamento: "privacidade",
+  contatos: "contatos",
+  historico: "historico",
+};
 
 const VERDICT_SHORT: Record<string, string> = {
   aprovado: "Aprovado",
