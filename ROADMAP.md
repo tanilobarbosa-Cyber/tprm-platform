@@ -430,6 +430,11 @@ A mesma base (biblioteca de controles, trilha de auditoria, IA com revisão huma
      - Depois da demo: prioridades 2 e 3, uma tela por PR.
      - Aceite: o de cada fatia, mais o de 20/12: nome, símbolo e cores trocados; visitante não vê "em breve" nem botões que não pode usar; rotas com carregamento, erro e 404; aviso de privacidade da demo no login; prints refeitos.
    - **Tela nova, desde já:** segue [`docs/padrao-de-telas.md`](docs/padrao-de-telas.md), com desenho aprovado antes do código. O teste `tests/ux-padrao.test.mjs` barra no PR o que foge do padrão.
+6. **Depois da demo, primeiro item: módulo de incidentes de privacidade** (decisão de Tanilo em 22/12/2026; fecha a lacuna `CM.AW-P7` de [`docs/propostas/modulo-privacidade-nist-pf11.md`](docs/propostas/modulo-privacidade-nist-pf11.md)). Base: Resolução CD/ANPD nº 15/2024 e LGPD art. 48. Conferir com o mercado antes de desenhar.
+   - Triagem guiada, um passo por pergunta: incidente confirmado? há dado pessoal? somos controlador ou operador? pode afetar significativamente os titulares? envolve categoria da ANPD (dado sensível; criança, adolescente ou idoso; financeiro; autenticação; sigilo; larga escala)? O resultado (comunicar ou não) fica gravado com o motivo.
+   - Prazo de 3 dias úteis contado a partir do conhecimento, com aviso no sino e por e-mail ao Encarregado (mesmo mecanismo da UX-3), e registro da comunicação à ANPD e aos titulares (individual ou ampla).
+   - Lado TPRM: quando o fornecedor é o operador, o incidente nasce na ficha dele, e o nosso prazo começa quando ele nos avisa. O checklist de contratação pede prazo de aviso bem menor que 3 dias úteis (por exemplo, 24 a 48 horas), e um incidente no fornecedor dispara reavaliação (I8).
+   - **Trilha de auditoria:** todo incidente vira registro imutável guardado por 5 anos, **inclusive os não comunicados**, com a avaliação e o motivo. Indicadores "Incidente comunicado à ANPD no prazo" e "Violações de fornecedor sem decisão" (meta 0).
 
 ## Riscos do roadmap
 

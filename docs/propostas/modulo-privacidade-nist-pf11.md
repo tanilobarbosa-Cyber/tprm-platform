@@ -140,7 +140,7 @@ Os IDs abaixo foram lidos no PDF do CSWP 40. Antes de carregar na biblioteca, co
 | `CT.DM-P9` Logs com minimização | art. 6º III, 46 | — | art. 5(1)(c), 32 | — | Trilha de auditoria append-only da plataforma | **Parcial** (minimização dos logs não documentada) |
 | `CT.DP-P` Desassociação | art. 12, 13 | — | art. 4(5), 25 | — | Pergunta ao fornecedor | **Parcial** |
 | `CM.AW-P4` Registro de compartilhamento | art. 9º V, 18 VII | — | art. 30(1)(d) | Suboperadores | Inventário de fornecedores mostra quem recebe dado pessoal | **Parcial** |
-| `CM.AW-P7` Violação | art. 48 | Res. 15/2024 (3 dias úteis) | art. 33, 34 | Aviso do operador sem demora | Régua de incidentes do I8, não iniciada | **Lacuna** |
+| `CM.AW-P7` Violação | art. 48 | Res. 15/2024 (3 dias úteis) | art. 33, 34 | Aviso do operador sem demora | Régua de incidentes do I8, não iniciada; primeiro item depois da demo (ROADMAP, etapa 6) | **Lacuna** |
 | Sem par direto (`GV.PO-P5` + `GV.DE-P`) | art. 33–36 (transferência internacional) | Res. 19/2024 | art. 44–49 | Cláusulas-padrão | **Bloqueio** de transferência sem mecanismo do art. 33 (018), na demo | **Atende** |
 | `PR.*` Protect-P | art. 46, 47 | — | art. 32 | Medidas técnicas | Domínios de segurança do questionário; MFA, RLS e trilha na própria plataforma | **Atende** (via CSF 2.0) |
 
