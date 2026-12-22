@@ -71,6 +71,10 @@ const OK: Record<string, string> = {
   obrigatorio_decidido: "Decisão registrada na trilha de auditoria.",
   obrigatorio_retirado: "Controle obrigatório retirado. Questionários já montados mantêm a marca que tinham.",
   obrigatorio_nenhum: "Decisão registrada: a empresa não exige controles obrigatórios por enquanto.",
+  modelo_proposto: "Proposta de versão nova enviada ao comitê. O modelo em uso só muda depois da aprovação.",
+  modelo_aprovado: "Versão nova aprovada e já em uso. A anterior ficou no histórico; decisões já gravadas não mudam.",
+  modelo_recusado: "Proposta recusada. O modelo em uso não mudou e o parecer ficou na trilha.",
+  modelo_cancelado: "Proposta cancelada. O motivo ficou na trilha.",
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 

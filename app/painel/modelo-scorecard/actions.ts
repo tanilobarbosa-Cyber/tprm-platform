@@ -1,0 +1,65 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
+import { changesFromForm, type ModelConfig } from "@/lib/vendors/model-proposal";
+
+// D1 2.4 (migração 067): o CISO propõe uma versão nova do modelo e o comitê aprova ou recusa.
+// O banco confere papel, MFA, segregação de funções e as regras do modelo; aqui só montamos o pedido.
+// Tudo vai para a trilha de auditoria pelos gatilhos das tabelas.
+const BACK = "/painel/modelo-scorecard";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function go(kind: "erro" | "ok", msg: string): never {
+  redirect(`${BACK}?${kind}=${encodeURIComponent(msg)}#proposta`);
+}
+
+export async function proposeModel(fd: FormData) {
+  const { supabase } = await requireStaff();
+  const { data: vig } = await supabase.from("scorecard_models").select("config").eq("status", "vigente").maybeSingle();
+  if (!vig?.config) go("erro", "Não há versão vigente do modelo registrada.");
+  const changes = changesFromForm(vig.config as ModelConfig, (n) => (fd.get(n) as string | null) ?? null);
+  if (Object.keys(changes).length === 0) go("erro", "Nada mudou em relação à versão vigente.");
+  const { error } = await supabase.rpc("propose_scorecard_model", {
+    p_changes: changes,
+    p_reason: String(fd.get("reason") ?? "").trim().slice(0, 1000),
+  });
+  if (error) {
+    console.error("[modelo] propor", error.message);
+    go("erro", friendlyDbError(error.message));
+  }
+  revalidatePath(BACK);
+  go("ok", "modelo_proposto");
+}
+
+export async function decideModel(id: string, approve: boolean, fd: FormData) {
+  if (!UUID.test(id)) redirect(BACK);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("decide_scorecard_model", {
+    p_id: id,
+    p_approve: approve,
+    p_note: String(fd.get("note") ?? "").trim().slice(0, 1000),
+  });
+  if (error) {
+    console.error("[modelo] decidir", error.message);
+    go("erro", friendlyDbError(error.message));
+  }
+  revalidatePath(BACK);
+  go("ok", approve ? "modelo_aprovado" : "modelo_recusado");
+}
+
+export async function cancelModelProposal(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect(BACK);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("cancel_scorecard_model_proposal", {
+    p_id: id,
+    p_note: String(fd.get("note") ?? "").trim().slice(0, 1000),
+  });
+  if (error) {
+    console.error("[modelo] cancelar", error.message);
+    go("erro", friendlyDbError(error.message));
+  }
+  revalidatePath(BACK);
+  go("ok", "modelo_cancelado");
+}
