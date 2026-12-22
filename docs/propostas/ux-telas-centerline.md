@@ -84,6 +84,17 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-10 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 20 Cadastro em etapas | [GOV.UK Design System, páginas de pergunta](https://design-system.service.gov.uk/patterns/question-pages/) e [conferir respostas](https://design-system.service.gov.uk/patterns/check-answers/) (poucas perguntas por vez, revisão com "Alterar" antes de enviar); [ServiceNow TPRM, questionário de risco inerente](https://www.servicenow.com/community/grc-articles/third-party-risk-management-gt-inherent-risk-questionnaires-irqs/ta-p/3305039) (o tier sai das respostas do intake) | Quatro etapas: quem é o fornecedor; dado pessoal, acesso, volume e integração; dependência do negócio e regulação; conferir. Perguntas em botões de opção com o rótulo inteiro clicável; "Continuar" confere só os campos da etapa; a última etapa lista tudo com "Alterar" |
+| Tier enquanto responde | Mesmo princípio do ServiceNow (classificação calculada do questionário inerente) | Prévia do tier ao lado, com o motivo em uma frase e o que o tier exige (questionário, parecer, reavaliação). O piso de Tier 1 da 052 já aparece antes da última resposta; o tier gravado é o do banco |
+| 21 Aviso de repetido | Prática comum de deduplicação no cadastro de terceiros (fornecedor duplicado espalha avaliação e achados) | Compara o nome sem acento, caixa e sufixo (Ltda, S.A.) com os cadastros que a pessoa vê, com até 2 letras de diferença, e mostra o link para abrir o existente. Só aviso: nomes parecidos podem ser empresas diferentes |
+| Rascunho | [WCAG 2.2, 3.3.7 Entrada redundante](https://www.w3.org/WAI/WCAG22/Understanding/redundant-entry.html) e GOV.UK "keep what the user entered" | O que foi preenchido fica no armazenamento desta aba do navegador e volta ao recarregar; sai ao cadastrar, ao descartar ou ao fechar a aba. Nunca vai para o servidor |
+
+Resultado: no caminho certo. Diferenças em relação à página 7, com motivo: (1) o topo segue o da UX-4 (fica para a UX-17); (2) as quatro perguntas de tiering ficaram como no desenho, mas "Quanto o negócio depende dele?" foi para a etapa 3, junto da criticidade, porque é continuidade; (3) "Sim" na integração abre os cenários e a marcação de essencial, que o desenho não mostra e o banco usa para o nível de acesso; (4) as faixas de volume ficam na dica embaixo ("Poucas é menos de 1 mil titulares..."), para os botões não quebrarem linha; (5) o rascunho é da aba do navegador, não do servidor, para não guardar cadastro pela metade no banco; (6) a edição de um fornecedor continua com o formulário completo, porque ali a pessoa muda um campo e salva.
+
 ## Conferência com o mercado da UX-9 (22/12/2026)
 
 | Item | Referência | O que fizemos |
