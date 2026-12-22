@@ -17,6 +17,8 @@ A coluna `audit_log.ip_hash` existe desde a 001, mas **nenhuma rotina a preenche
 
 Fora dessa lista, `assessment_answers` tem gatilho próprio desde a 006 (`assessment_answers_audit`), que grava cada resposta do fornecedor com a identidade do portal. Desde a U1 (21/12/2026) o questionário salva sozinho, pergunta por pergunta: cada mudança de resposta e cada pausa de digitação de 1,2 s vira uma linha na trilha. O volume sobe, mas a trilha passa a mostrar a ordem real em que o fornecedor respondeu. Desde a U2 (migração 061) a linha guarda também a resposta da pergunta de entrada (`gate_answer`) e o detalhe em texto (`detail`): um N/A que nasceu de entrada "Não" fica distinguível de um N/A escolhido, e a justificativa automática diz qual pergunta o fechou.
 
+**Migração 072 (22/12/2026):** a trilha de `scorecard_models` grava a versão e a de `indicator_targets` grava o código como `entity_id` (antes ficava vazio, porque essas tabelas não têm coluna `id`). `TRUNCATE` apaga linhas sem passar pelos gatilhos de linha, então nenhum papel da API tem esse privilégio, e as tabelas sensíveis (Privacidade, modelo do scorecard, parâmetros e `access_log`) recusam `TRUNCATE` até para o dono do banco, como já fazia a `audit_log`.
+
 Consulta usada (rode no SQL Editor para conferir de novo):
 
 ```sql
