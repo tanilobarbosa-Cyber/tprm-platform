@@ -26,7 +26,7 @@ export default async function NovaOperacaoPage({ searchParams }: { searchParams:
           <h1 className="text-2xl font-semibold tracking-tight">Nova operação de tratamento</h1>
           <p className="mt-1 text-sm text-muted-foreground">O código ROPA-NNN é gerado pelo banco. Use só dados fictícios.</p>
         </div>
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
         {canEditRopa(role) ? (
           <Card className="p-5">
             <RopaForm action={createActivity} areas={areas ?? []} submitLabel="Registrar operação" />

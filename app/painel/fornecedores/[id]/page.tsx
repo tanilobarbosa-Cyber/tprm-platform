@@ -46,6 +46,7 @@ import { LogoutButton } from "../../LogoutButton";
 import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
 import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
+import { dia, diaHora } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -115,7 +116,7 @@ type Member = { user_id: string; display_name: string; role: string; area_id: st
 
 type AuditRow = { id: number; at: string; actor_id: string | null; action: string; entity: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null };
 
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function FornecedorPage({
@@ -414,7 +415,7 @@ export default async function FornecedorPage({
           </div>
         </div>
 
-        <FlashMessage erro={sp.sec === "tratamento" ? undefined : sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} showError={sp.sec !== "tratamento"} />
 
         <OpenAssessmentBanner data={assessments} />
 
@@ -956,7 +957,7 @@ export default async function FornecedorPage({
             operators={operators.map((r) => ({ id: r.id, name: r.name }))}
             canEdit={canEditPrivacy}
             ropaOps={ropaOps}
-            error={sp.sec === "tratamento" ? sp.erro : undefined}
+            showError={sp.sec === "tratamento"}
             saved={sp.ok === "papel_tratamento"}
           />
 
@@ -972,7 +973,7 @@ export default async function FornecedorPage({
                   <li key={e.id} className="border-b pb-2 last:border-0">
                     <span className="font-medium">{describe(e)}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {new Date(e.at).toLocaleString("pt-BR")} · {e.actor_id ? (e.actor_id === userId ? "você" : memberName(e.actor_id) ?? "outro usuário") : "carga de demonstração"}
+                      {diaHora(e.at)} · {e.actor_id ? (e.actor_id === userId ? "você" : memberName(e.actor_id) ?? "outro usuário") : "carga de demonstração"}
                     </span>
                   </li>
                 ))}

@@ -13,6 +13,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { decideAppetite, proposeAppetite } from "../actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Apetite de risco" };
@@ -40,7 +41,7 @@ const STATUS_LABEL: Record<Appetite["status"], string> = {
   recusado: "Recusado",
 };
 
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 export default async function ApetitePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -79,7 +80,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
           </p>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <Card className="overflow-x-auto p-0">
           <table className="w-full text-sm">

@@ -12,6 +12,7 @@ import { vendorSaveAnswer, vendorSaveIntegration, vendorSubmitAssessment } from 
 import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
 import { MISSING_LABEL, buildSections, missingFor, pendingList, sectionProgress, type ReviewAnswer } from "@/lib/vendors/questionnaire-review";
 import { cn } from "@/lib/utils";
+import { dia, hora } from "@/lib/datas";
 
 export type QItem = {
   position: number;
@@ -29,9 +30,9 @@ const EMPTY: Draft = { answer: "", comment: "", evidence: "", na: "", gate: "", 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 const TYPING_DELAY_MS = 1200;
-const time = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const time = (iso: string) => hora(iso);
 const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+const day = (iso: string) => dia(iso);
 
 /**
  * Vendor questionnaire (U1, mockups approved on 20/12/2026). Shows only the

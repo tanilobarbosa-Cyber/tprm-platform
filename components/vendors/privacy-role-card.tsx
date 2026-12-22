@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { FlashError } from "@/components/ui/flash-error";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { PRIVACY_ROLES } from "@/lib/vendors/labels";
+import { dia } from "@/lib/datas";
 
 type Ref = { id: string; name: string };
 
@@ -24,7 +26,7 @@ export function PrivacyRoleCard({
   operators,
   canEdit,
   ropaOps = null,
-  error,
+  showError,
   saved,
 }: {
   action: (fd: FormData) => Promise<void>;
@@ -39,20 +41,16 @@ export function PrivacyRoleCard({
   /** ROPA operations with this vendor (036); null when the role does not read the ROPA. */
   ropaOps?: { id: string; code: string; name: string; status: string }[] | null;
   /** Database refusal for this card; shown here so it is not missed at the top of the page. */
-  error?: string;
+  /** Mostra aqui o erro da última ação (lib/flash.ts), em vez do topo da página. */
+  showError?: boolean;
   saved?: boolean;
 }) {
   const current = role ? PRIVACY_ROLES[role] : null;
   return (
     <Card id="tratamento" className="scroll-mt-6 p-5">
       <h2 className="font-semibold">Papel no tratamento de dados pessoais</h2>
-      {error && (
-        <Alert variant="destructive" role="alert" className="mt-3">
-          <CircleAlert aria-hidden="true" />
-          <span>Não salvo: {error.slice(0, 300)}</span>
-        </Alert>
-      )}
-      {!error && saved && (
+      {showError && <FlashError key={crypto.randomUUID()} prefix="Não salvo: " className="mt-3" />}
+      {saved && (
         <Alert variant="info" role="status" className="mt-3">
           <CircleCheck aria-hidden="true" />
           <span>Papel salvo e registrado na trilha de auditoria.</span>
@@ -72,7 +70,7 @@ export function PrivacyRoleCard({
             )}
           </p>
           <p className="text-muted-foreground">{current.hint}</p>
-          {setAt && <p className="text-xs text-muted-foreground">Definido em {new Date(setAt).toLocaleDateString("pt-BR")}{note ? ` · motivo: ${note}` : ""}</p>}
+          {setAt && <p className="text-xs text-muted-foreground">Definido em {dia(setAt)}{note ? ` · motivo: ${note}` : ""}</p>}
         </div>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">

@@ -92,6 +92,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: relatorio-acessibilidade
-          path: a11y-relatorio.md
+          path: |
+            a11y-relatorio.md
+            papeis-relatorio.md
           if-no-files-found: ignore
 

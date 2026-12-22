@@ -187,7 +187,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
           </Card>
         )}
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         {flowReady ? (
           <Card id="proposta" className="space-y-4 p-5">

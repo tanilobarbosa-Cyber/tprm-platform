@@ -24,4 +24,10 @@ run supabase/seed/demo_areas.sql
 run supabase/seed/demo_ajuste_gestores.sql
 run supabase/seed/demo_ropa.sql
 run supabase/seed/demo_historia.sql
+# Visitante da demo (papel só leitura, 027), para o teste de papel na tela (UX-1, item 8).
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+insert into public.profiles (user_id, role, display_name, access_expires_at)
+select id, 'visitante', 'Visitante (fictício)', now() + interval '1 day' from auth.users where email = 'visitante@example.com'
+on conflict (user_id) do update set role = 'visitante', access_expires_at = excluded.access_expires_at;
+SQL
 echo "Supabase local pronto para o teste de acessibilidade."

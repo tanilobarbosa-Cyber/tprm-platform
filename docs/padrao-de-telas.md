@@ -27,7 +27,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 
 **Segurança e trilha**
 - [ ] Botão que o papel não pode usar não aparece. Quem barra de verdade continua sendo o banco.
-- [ ] Mensagem na tela vem de uma lista fixa no código, escolhida por um código. Nunca de texto recebido.
+- [ ] Mensagem na tela vem de uma lista fixa no código, escolhida por um código. Nunca de texto recebido. Erro de ação: `redirectWithError` (`lib/flash.ts`) na ação e `FlashMessage` ou `FlashError` na tela; nunca `?erro=`.
 - [ ] Devolver, recusar, rebaixar e aceitar exigem motivo, e o motivo vai para a trilha.
 - [ ] A tela de acesso não revela se um e-mail está cadastrado.
 - [ ] E-mail não leva código no assunto e não aprova nada por link. A aprovação é dentro da plataforma, com login.
@@ -37,7 +37,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 - [ ] Palavras de quem usa. Sem nome de tabela, de migração ou de ferramenta.
 - [ ] A mensagem diz o que aconteceu e o próximo passo.
 - [ ] "Terceiros" é o módulo, "fornecedor" é o cadastro.
-- [ ] Data e hora no horário de Brasília (`timeZone: "America/Sao_Paulo"`). Data sem hora, como um prazo, não é convertida: use `timeZone: "UTC"`, senão aparece um dia antes.
+- [ ] Data e hora com `dia()`, `diaHora()` ou `hora()` de `lib/datas.ts`: horário de Brasília, e data sem hora (prazo, validade) no mesmo dia do calendário. Não chame `toLocaleDateString` direto.
 
 **Acessibilidade (WCAG 2.2 AA)**
 - [ ] Contraste de 4,5:1 no texto, e nada depende só da cor.
@@ -60,6 +60,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 | `termo-tecnico` | "migração 055", "SQL Editor", "RLS" e parecidos no texto da tela |
 | `cor-fora-do-token` | Cor escrita direto na tela |
 | Inventário | Página nova fora da tabela deste guia |
+| `tests/flash-sem-url.test.mjs` | Ação que põe texto de erro na URL ou tela que lê `?erro=` |
 
 É uma catraca: o que já existia está em `tests/ux-padrao.base.json` e só pode diminuir. Arquivo novo começa com zero. Quem corrige uma tela diminui o número na base. Aumentar a base é exceção e precisa de motivo no PR.
 
@@ -77,6 +78,8 @@ Falha em violação **grave** (serious ou critical) das regras WCAG 2.2 A e AA. 
 
 O modo local só liga com `NEXT_PUBLIC_TPRM_LOCAL_SUPABASE=1`, fora da Vercel e só em `http://127.0.0.1` (teste `tests/a11y-local.test.mjs`). Não há segredo real no GitHub: as chaves são as de exemplo do Supabase local.
 
+**Teste de papel na tela (UX-1b):** no mesmo job, `scripts/a11y/papeis.mjs` entra como visitante, auditor, dono do risco, CISO, comitê e Encarregado, abre as telas do menu e as fichas e lista os botões de formulários que gravam. Papel só leitura (visitante e auditor) com qualquer botão de gravar falha o PR. Os outros papéis vão para o relatório `papeis-relatorio.md`, para conferir com `docs/rbac.md`. O banco continua sendo quem barra.
+
 Para rodar na sua máquina: `npx supabase start`, depois `bash scripts/a11y/preparar.sh` e `bash scripts/a11y/rodar.sh` (precisa de Docker).
 
 ## Componentes de aviso, erro e estado
@@ -87,7 +90,7 @@ Ficam em `components/ui/`. Use estes, não crie outro dentro da página.
 |---|---|---|
 | Deu certo | `FlashMessage` (`ok=`) ou `Alert variant="success" role="status"` | Diz o que foi gravado e onde ficou registrado |
 | Precisa de atenção, nada se perdeu | `Alert variant="warning"` | Diz o que fazer |
-| Falhou | `Alert variant="destructive" role="alert"` | Diz o que aconteceu e o próximo passo |
+| Falhou | `Alert variant="destructive" role="alert"`; erro de ação: `FlashError` (lê o cookie de `lib/flash.ts` e mostra uma vez) | Diz o que aconteceu e o próximo passo |
 | Campo com erro | `FieldError` + `fieldErrorProps` no campo | Embaixo do campo, ligado por `aria-describedby` |
 | Dois ou mais erros | `ErrorSummary` no topo do formulário | Recebe o foco; cada item leva ao campo |
 | Ação sem volta | `ConfirmSubmit` dentro do `<form>` | Diz a consequência; botão com o nome da ação; `confirmVariant="destructive"` só quando apaga, recusa ou corta acesso |

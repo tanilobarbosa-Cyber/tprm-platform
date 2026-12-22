@@ -16,6 +16,7 @@ import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../../LogoutButton";
 import { concludeScreening, updateScreening } from "../actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Triagem de RIPD" };
@@ -89,7 +90,7 @@ export default async function RipdDetailPage({
           </div>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Critérios (Resolução CD/ANPD nº 2/2022, art. 4º)</h2>
@@ -108,7 +109,7 @@ export default async function RipdDetailPage({
           <p className="mt-3 whitespace-pre-line text-sm"><span className="text-muted-foreground">Justificativa:</span> {s.justification}</p>
           {s.dpo_opinion && (
             <p className="mt-3 whitespace-pre-line text-sm">
-              <span className="text-muted-foreground">Parecer do Encarregado ({s.concluded_at ? new Date(s.concluded_at).toLocaleDateString("pt-BR") : ""}):</span>{" "}
+              <span className="text-muted-foreground">Parecer do Encarregado ({s.concluded_at ? dia(s.concluded_at) : ""}):</span>{" "}
               {s.dpo_opinion}
             </p>
           )}

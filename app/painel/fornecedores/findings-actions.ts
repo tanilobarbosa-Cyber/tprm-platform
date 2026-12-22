@@ -4,6 +4,7 @@ import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, FINDING_STATUS, LEVEL_LABEL } from "@/lib/vendors/labels";
 import { createHash } from "node:crypto";
@@ -26,23 +27,24 @@ function int15(fd: FormData, key: string): number {
   return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 1;
 }
 
-function back(vendorId: string, kind: "erro" | "ok", msg: string, anchor = "achados"): never {
-  redirect(`/painel/fornecedores/${vendorId}?${kind}=${encodeURIComponent(msg)}#${anchor}`);
+async function back(vendorId: string, kind: "erro" | "ok", msg: string, anchor = "achados"): Promise<never> {
+  if (kind === "erro") return redirectWithError(`/painel/fornecedores/${vendorId}#${anchor}`, msg);
+  redirect(`/painel/fornecedores/${vendorId}?ok=${encodeURIComponent(msg)}#${anchor}`);
 }
 
 function check(vendorId: string, findingId?: string) {
   if (!UUID.test(vendorId) || (findingId !== undefined && !UUID.test(findingId))) redirect("/painel/fornecedores");
 }
 
-function done(vendorId: string, ok: string): never {
+async function done(vendorId: string, ok: string): Promise<never> {
   revalidatePath(`/painel/fornecedores/${vendorId}`);
-  back(vendorId, "ok", ok);
+  return back(vendorId, "ok", ok);
 }
 
 export async function addFinding(vendorId: string, fd: FormData) {
   check(vendorId);
   const severity = text(fd, "severity", 10);
-  if (!(severity in LEVEL_LABEL)) back(vendorId, "erro", "Escolha a severidade.");
+  if (!(severity in LEVEL_LABEL)) return back(vendorId, "erro", "Escolha a severidade.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.from("findings").insert({
     vendor_id: vendorId,
@@ -52,30 +54,30 @@ export async function addFinding(vendorId: string, fd: FormData) {
   });
   if (error) {
     console.error("[findings] add", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "achado");
+  return done(vendorId, "achado");
 }
 
 export async function setFindingStatus(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const status = text(fd, "status", 20);
-  if (!(status in FINDING_STATUS)) back(vendorId, "erro", "Status inválido.");
+  if (!(status in FINDING_STATUS)) return back(vendorId, "erro", "Status inválido.");
   const { supabase } = await requireStaff();
   const patch: Record<string, string> = { status };
   if (status === "encerrado") patch.closure_note = text(fd, "closure_note", 1000);
   const { error } = await supabase.from("findings").update(patch).eq("id", findingId).eq("vendor_id", vendorId);
   if (error) {
     console.error("[findings] status", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "achado_status");
+  return done(vendorId, "achado_status");
 }
 
 export async function changeFindingSeverity(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const severity = text(fd, "severity", 10);
-  if (!(severity in LEVEL_LABEL)) back(vendorId, "erro", "Escolha a severidade.");
+  if (!(severity in LEVEL_LABEL)) return back(vendorId, "erro", "Escolha a severidade.");
   const { supabase } = await requireStaff();
   const { error } = await supabase
     .from("findings")
@@ -84,9 +86,9 @@ export async function changeFindingSeverity(vendorId: string, findingId: string,
     .eq("vendor_id", vendorId);
   if (error) {
     console.error("[findings] severity", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "severidade");
+  return done(vendorId, "severidade");
 }
 
 /** 060 (C2.3): CISO or committee lowers or discards a finding beyond the analyst's limits (blocker, or more than one level). */
@@ -94,7 +96,7 @@ export async function decideFindingException(vendorId: string, findingId: string
   check(vendorId, findingId);
   const discard = fd.get("discard") === "on";
   const severity = text(fd, "severity", 10);
-  if (!discard && !(severity in LEVEL_LABEL)) back(vendorId, "erro", "Escolha a severidade.");
+  if (!discard && !(severity in LEVEL_LABEL)) return back(vendorId, "erro", "Escolha a severidade.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("decide_finding_exception", {
     p_finding: findingId,
@@ -104,28 +106,28 @@ export async function decideFindingException(vendorId: string, findingId: string
   });
   if (error) {
     console.error("[findings] exception", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, discard ? "achado_status" : "severidade");
+  return done(vendorId, discard ? "achado_status" : "severidade");
 }
 
 export async function extendFinding(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const due = text(fd, "due_date", 10);
-  if (!DATE.test(due)) back(vendorId, "erro", "Informe o novo prazo.");
+  if (!DATE.test(due)) return back(vendorId, "erro", "Informe o novo prazo.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("extend_finding", { p_finding: findingId, p_due: due, p_reason: text(fd, "reason", 500) });
   if (error) {
     console.error("[findings] extend", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "achado_prorrogado");
+  return done(vendorId, "achado_prorrogado");
 }
 
 export async function promoteFinding(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const category = text(fd, "category", 20);
-  if (!category || !(category in ACTIVE_RISK_CATEGORIES)) back(vendorId, "erro", "Escolha a categoria do risco.");
+  if (!category || !(category in ACTIVE_RISK_CATEGORIES)) return back(vendorId, "erro", "Escolha a categoria do risco.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("promote_finding", {
     p_finding: findingId,
@@ -135,22 +137,22 @@ export async function promoteFinding(vendorId: string, findingId: string, fd: Fo
   });
   if (error) {
     console.error("[findings] promote", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "promovido");
+  return done(vendorId, "promovido");
 }
 
 export async function linkFindingRisk(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const riskId = text(fd, "risk_id", 36);
-  if (!UUID.test(riskId)) back(vendorId, "erro", "Escolha o risco.");
+  if (!UUID.test(riskId)) return back(vendorId, "erro", "Escolha o risco.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.from("finding_risks").insert({ finding_id: findingId, risk_id: riskId });
   if (error) {
     console.error("[findings] link", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "vinculado");
+  return done(vendorId, "vinculado");
 }
 
 // ---------------------------------------------------------------------
@@ -164,7 +166,7 @@ export async function addAction(vendorId: string, fd: FormData) {
   check(vendorId);
   const target = text(fd, "target", 40);
   const [kind, targetId] = target.split(":");
-  if (!["f", "r"].includes(kind) || !UUID.test(targetId ?? "")) back(vendorId, "erro", "Escolha o achado ou risco da ação.");
+  if (!["f", "r"].includes(kind) || !UUID.test(targetId ?? "")) return back(vendorId, "erro", "Escolha o achado ou risco da ação.");
   const party = text(fd, "owner_party", 12) === "interno" ? "interno" : "fornecedor";
   const owner = text(fd, "owner_id", 36);
   const due = text(fd, "due_date", 10);
@@ -180,16 +182,16 @@ export async function addAction(vendorId: string, fd: FormData) {
   });
   if (error) {
     console.error("[actions] add", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "acao");
+  return done(vendorId, "acao");
 }
 
 export async function moveAction(vendorId: string, actionId: string, fd: FormData) {
   sendEmailsSoon();
   check(vendorId, actionId);
   const status = text(fd, "status", 25) as (typeof ACTION_NEXT)[number];
-  if (!ACTION_NEXT.includes(status)) back(vendorId, "erro", "Status inválido.");
+  if (!ACTION_NEXT.includes(status)) return back(vendorId, "erro", "Status inválido.");
   const patch: Record<string, unknown> = { status };
   if (fd.has("evidence_note")) patch.evidence_note = text(fd, "evidence_note", 2000);
   if (fd.has("validation_note")) patch.validation_note = text(fd, "validation_note", 1000);
@@ -205,9 +207,9 @@ export async function moveAction(vendorId: string, actionId: string, fd: FormDat
   const { error } = await supabase.from("remediation_actions").update(patch).eq("id", actionId).eq("vendor_id", vendorId);
   if (error) {
     console.error("[actions] move", error.message);
-    back(vendorId, "erro", friendlyDbError(error.message));
+    return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  done(vendorId, "acao_status");
+  return done(vendorId, "acao_status");
 }
 
 export async function reviewRisk(vendorId: string, riskId: string, fd: FormData) {
@@ -234,7 +236,7 @@ export async function reviewRisk(vendorId: string, riskId: string, fd: FormData)
   });
   if (error) {
     console.error("[risks] review", error.message);
-    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#riscos`);
+    return redirectWithError(`/painel/fornecedores/${vendorId}#riscos`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   // null = big drop: the database saved a pending request and changed nothing (CISO or committee decides).
@@ -252,7 +254,7 @@ export async function approveRiskReview(vendorId: string, requestId: string, app
   });
   if (error) {
     console.error("[risks] approve review", error.message);
-    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error.message))}#quedas`);
+    return redirectWithError(`/painel/fornecedores/${vendorId}#quedas`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   revalidatePath("/painel/riscos/aceites");
@@ -270,7 +272,7 @@ export async function sendActionLink(vendorId: string) {
   const { data: token, error } = await supabase.rpc("send_action_link", { p_vendor: vendorId });
   if (error || typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
     console.error("[actions] link", error?.message);
-    redirect(`/painel/fornecedores/${vendorId}?erro=${encodeURIComponent(friendlyDbError(error?.message))}#plano`);
+    return redirectWithError(`/painel/fornecedores/${vendorId}#plano`, friendlyDbError(error?.message));
   }
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -290,8 +292,8 @@ export async function revokeActionLink(vendorId: string) {
   check(vendorId);
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("revoke_action_link", { p_vendor: vendorId });
-  if (error) back(vendorId, "erro", friendlyDbError(error.message), "plano");
-  done(vendorId, "plano_revogado");
+  if (error) return back(vendorId, "erro", friendlyDbError(error.message), "plano");
+  return done(vendorId, "plano_revogado");
 }
 
 export async function setActionVisibility(vendorId: string, actionId: string, visible: boolean) {
@@ -303,8 +305,8 @@ export async function setActionVisibility(vendorId: string, actionId: string, vi
     .update({ visible_to_vendor: visible })
     .eq("id", actionId)
     .eq("vendor_id", vendorId);
-  if (error) back(vendorId, "erro", friendlyDbError(error.message), "plano");
-  done(vendorId, "acao_status");
+  if (error) return back(vendorId, "erro", friendlyDbError(error.message), "plano");
+  return done(vendorId, "acao_status");
 }
 
 // 041 + 046: closes a risk with reason and evidence (text reference and/or one file). Only

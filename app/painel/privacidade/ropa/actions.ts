@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { DATA_CATEGORIES, DATA_SUBJECTS, LEGAL_BASES, ROPA_STATUS, canEditRopa } from "@/lib/privacy/ropa";
 import type { RopaFormState, RopaValues } from "@/lib/privacy/ropa";
@@ -9,8 +10,8 @@ import type { RopaFormState, RopaValues } from "@/lib/privacy/ropa";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PATH = "/painel/privacidade/ropa";
 
-function fail(path: string, message: string): never {
-  redirect(`${path}?erro=${encodeURIComponent(message)}`);
+async function fail(path: string, message: string): Promise<never> {
+  return redirectWithError(path, message);
 }
 
 const text = (fd: FormData, key: string, max: number) => String(fd.get(key) ?? "").trim().slice(0, max);
@@ -20,7 +21,7 @@ const pick = <T extends Record<string, string>>(fd: FormData, key: string, allow
 /** Analyst or Encarregado only. The database repeats it (can_edit_ropa(), RLS of migration 036). */
 async function requireEditor(back: string) {
   const ctx = await requireStaff();
-  if (!canEditRopa(ctx.role)) fail(back, "Somente analista ou Encarregado edita o inventário (ROPA).");
+  if (!canEditRopa(ctx.role)) return fail(back, "Somente analista ou Encarregado edita o inventário (ROPA).");
   return ctx;
 }
 
@@ -111,13 +112,13 @@ export async function linkVendor(id: string, fd: FormData) {
   const back = `${PATH}/${id}`;
   const { supabase } = await requireEditor(back);
   const vendor_id = text(fd, "vendor_id", 36);
-  if (!UUID.test(vendor_id)) fail(back, "Escolha o fornecedor.");
+  if (!UUID.test(vendor_id)) return fail(back, "Escolha o fornecedor.");
   const { error } = await supabase
     .from("processing_activity_vendors")
     .insert({ activity_id: id, vendor_id, shared_data: text(fd, "shared_data", 500) || null });
   if (error) {
     console.error("[ropa] link", error.message);
-    fail(back, error.message.includes("duplicate key") ? "Este fornecedor já está na operação." : friendlyDbError(error.message));
+    return fail(back, error.message.includes("duplicate key") ? "Este fornecedor já está na operação." : friendlyDbError(error.message));
   }
   revalidatePath(back);
   redirect(`${back}?ok=ropa_fornecedor`);
@@ -129,7 +130,7 @@ export async function endVendorLink(id: string, vendorId: string, fd: FormData) 
   const back = `${PATH}/${id}`;
   const { supabase } = await requireEditor(back);
   const reason = text(fd, "end_reason", 500);
-  if (reason.length < 10) fail(back, "Informe o motivo para retirar o fornecedor (mínimo 10 caracteres).");
+  if (reason.length < 10) return fail(back, "Informe o motivo para retirar o fornecedor (mínimo 10 caracteres).");
   const { data, error } = await supabase
     .from("processing_activity_vendors")
     .update({ ended_at: new Date().toISOString(), end_reason: reason })
@@ -139,9 +140,9 @@ export async function endVendorLink(id: string, vendorId: string, fd: FormData) 
     .select("id");
   if (error) {
     console.error("[ropa] end link", error.message);
-    fail(back, friendlyDbError(error.message));
+    return fail(back, friendlyDbError(error.message));
   }
-  if (!data?.length) fail(back, "Você não tem permissão para esta ação.");
+  if (!data?.length) return fail(back, "Você não tem permissão para esta ação.");
   revalidatePath(back);
   redirect(`${back}?ok=ropa_fornecedor_removido`);
 }

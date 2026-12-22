@@ -25,6 +25,7 @@ export const EMAILS = [
   "comite@example.com",
   "encarregado@example.com",
   "auditor@example.com",
+  "visitante@example.com",
 ];
 
 async function call(path, { token = service, method = "POST", body } = {}) {

@@ -7,6 +7,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { APPROVAL_LEVEL, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Aceites de risco" };
@@ -102,7 +103,7 @@ export default async function AceitesPage() {
                     {d.vendor_risks?.title ?? "Risco"}
                   </Link>{" "}
                   <span className="text-muted-foreground">
-                    residual {d.before_residual} → {d.res_likelihood * d.res_impact} · pedido em {new Date(d.requested_at).toLocaleDateString("pt-BR")}
+                    residual {d.before_residual} → {d.res_likelihood * d.res_impact} · pedido em {dia(d.requested_at)}
                   </span>
                 </li>
               ))}
@@ -145,7 +146,7 @@ export default async function AceitesPage() {
                     </td>
                     <td className="px-4 py-3">{APPROVAL_LEVEL[i.level]}</td>
                     <td className="px-4 py-3 tabular-nums">
-                      {a?.valid_until ? new Date(a.valid_until + "T00:00:00").toLocaleDateString("pt-BR") : "–"}
+                      {a?.valid_until ? dia(a.valid_until) : "–"}
                     </td>
                   </tr>
                 );
@@ -187,7 +188,7 @@ export default async function AceitesPage() {
                     </td>
                     <td className="px-4 py-3 text-xs">{a.required_levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")}</td>
                     <td className={cn("px-4 py-3 text-xs", expired && "font-medium text-destructive")}>{expired ? "Vencido (aguarda rotina)" : ACC_STATUS[a.status] ?? a.status}</td>
-                    <td className="px-4 py-3 text-xs tabular-nums">{new Date(a.valid_until + "T00:00:00").toLocaleDateString("pt-BR")}</td>
+                    <td className="px-4 py-3 text-xs tabular-nums">{dia(a.valid_until)}</td>
                     <td className="px-4 py-3 text-xs">
                       {letter ? (
                         <Link href={`/painel/riscos/aceites/${a.id}/carta`} className="font-medium text-primary hover:underline">Ver carta</Link>

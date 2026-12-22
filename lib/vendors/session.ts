@@ -31,6 +31,8 @@ export async function requireStaff() {
 export function friendlyDbError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
   const ours = [
+    "Para devolver ao fornecedor",
+    "Motivo da devolução",
     "Justificativa obrigatória",
     "Papel no tratamento",
     "Somente analista, admin ou Encarregado",

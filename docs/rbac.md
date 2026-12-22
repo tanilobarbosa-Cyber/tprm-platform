@@ -6,7 +6,7 @@
 
 ## 1. Princípios
 
-1. **O banco é a fonte da verdade.** Toda permissão é aplicada por RLS ou por uma função `security definer` que confere o papel. A interface só esconde o que o banco recusaria; esconder não é controle.
+1. **O banco é a fonte da verdade.** Toda permissão é aplicada por RLS ou por uma função `security definer` que confere o papel. A interface só esconde o que o banco recusaria; esconder não é controle. Desde a UX-1b, o teste de papel na tela (`scripts/a11y/papeis.mjs`, job `acessibilidade`) prova em todo PR que visitante e auditor não veem botão de gravar.
 2. **Mínimo privilégio e negado por padrão.** Tabela nova nasce sem política de leitura ampla. Abrir é uma decisão registrada nesta matriz.
 3. **MFA em tudo.** `is_member()`, `is_staff()` e `is_admin()` exigem sessão `aal2`.
 4. **Segregação de funções.** Quem registra um risco ou pede o aceite não assina o aceite. O admin é papel **técnico**: configura a plataforma, mas não propõe apetite nem decide risco de negócio.

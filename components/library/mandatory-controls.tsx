@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { MANDATORY_EFFECT_HINT, MANDATORY_EFFECTS, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { deactivateMandatory, decideMandatory, declareNoMandatory, proposeMandatory } from "@/app/painel/biblioteca/actions";
+import { dia } from "@/lib/datas";
 
 export type MandatoryRow = {
   id: string;
@@ -26,7 +27,7 @@ export type MandatoryRow = {
 
 export type MandatoryGap = { vendor_id: string; vendor_name: string; is_critical: boolean; control_code: string; effect: string; due_date: string | null };
 
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 function scope(m: MandatoryRow): string {
   const parts: string[] = [];
@@ -55,7 +56,7 @@ export function MandatoryControls({
   noneAt: string | null;
   noneNote: string | null;
   controlCodes: { code: string; title: string }[];
-  flash?: { erro?: string; ok?: string };
+  flash?: { ok?: string };
 }) {
   const live = rows.filter((r) => r.status === "aprovado");
   const pending = rows.filter((r) => r.status === "proposto");
@@ -73,7 +74,7 @@ export function MandatoryControls({
         </p>
       </div>
 
-      {flash && <FlashMessage erro={flash.erro} ok={flash.ok} />}
+      {flash && <FlashMessage ok={flash.ok} />}
 
       {live.length === 0 && (
         <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">

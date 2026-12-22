@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { InviteLogin } from "@/components/portal/invite-login";
 import { createAnonClient } from "@/lib/supabase/anon";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 // O token está na URL: sem indexação e sem enviar a URL como Referer para outros sites.
@@ -22,7 +23,7 @@ export default async function PortalInvitePage({ params }: { params: Promise<{ t
       valid={valid}
       title="Entrar para responder"
       vendor={inv?.vendor}
-      detail={inv ? `prazo ${new Date(inv.due_date + "T00:00:00").toLocaleDateString("pt-BR")}` : undefined}
+      detail={inv ? `prazo ${dia(inv.due_date)}` : undefined}
       emailHint={inv?.email_hint}
       contactHasPortal={inv?.contact_has_portal ?? true}
       redirectTo={valid ? `/fornecedor/questionario/${inv!.assessment_id}` : "/fornecedor"}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { SOLUTION_TYPES } from "@/lib/vendors/labels";
 
@@ -13,8 +14,8 @@ function text(fd: FormData, key: string, max = 200): string | null {
   return v ? v.slice(0, max) : null;
 }
 
-function fail(message: string): never {
-  redirect(`${PATH}?erro=${encodeURIComponent(message)}`);
+async function fail(message: string): Promise<never> {
+  return redirectWithError(PATH, message);
 }
 
 /** Any active member can ask for a new vendor. requester_id and status are forced by the database. */
@@ -23,7 +24,7 @@ export async function createRequest(fd: FormData) {
   const area = String(fd.get("area_id") ?? "");
   const solution = String(fd.get("solution_type") ?? "");
   const date = text(fd, "expected_start", 10);
-  if (!UUID.test(area)) fail("Escolha a área contratante.");
+  if (!UUID.test(area)) return fail("Escolha a área contratante.");
   const { error } = await supabase.from("vendor_requests").insert({
     area_id: area,
     vendor_name: text(fd, "vendor_name"),
@@ -35,7 +36,7 @@ export async function createRequest(fd: FormData) {
   });
   if (error) {
     console.error("[requests] create", error.message);
-    fail(friendlyDbError(error.message));
+    return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
   redirect(`${PATH}?ok=solicitacao`);
@@ -48,7 +49,7 @@ export async function startAssessment(requestId: string) {
   const { data, error } = await supabase.rpc("start_vendor_assessment", { p_request: requestId });
   if (error || !data) {
     console.error("[requests] start", error?.message);
-    fail(friendlyDbError(error?.message));
+    return fail(friendlyDbError(error?.message));
   }
   revalidatePath(PATH);
   revalidatePath("/painel/fornecedores");
@@ -65,7 +66,7 @@ export async function refuseRequest(requestId: string, fd: FormData) {
     .select("id");
   if (error || !data?.length) {
     console.error("[requests] refuse", error?.message);
-    fail(error ? friendlyDbError(error.message) : "Você não tem permissão para esta ação.");
+    return fail(error ? friendlyDbError(error.message) : "Você não tem permissão para esta ação.");
   }
   revalidatePath(PATH);
   redirect(`${PATH}?ok=recusada`);

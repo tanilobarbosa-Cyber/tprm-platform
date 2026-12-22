@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/vendors/session";
 import { APPROVAL_LEVEL, LEVEL_LABEL, RISK_CATEGORIES, RISK_SOURCES, ROLE_LABEL, type RiskLevel } from "@/lib/vendors/labels";
 import { PrintButton } from "./print-button";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Carta de aceite de risco" };
@@ -38,7 +39,7 @@ type Snapshot = {
   signatures: Sig[];
 };
 
-const d = (v: string) => new Date(v.length === 10 ? v + "T00:00:00" : v).toLocaleDateString("pt-BR");
+const d = (v: string) => dia(v);
 const dt = (v: string) => new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 export default async function CartaPage({ params }: { params: Promise<{ id: string }> }) {

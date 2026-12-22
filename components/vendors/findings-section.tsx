@@ -19,6 +19,7 @@ import { ACTIVE_RISK_CATEGORIES, FINDING_ORIGIN, FINDING_STATUS, LEVEL_CLASS, LE
 import { cn } from "@/lib/utils";
 import { ActionItem, NewActionForm, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
+import { dia } from "@/lib/datas";
 
 export type Finding = {
   id: string;
@@ -48,7 +49,7 @@ const ACTION_DONE = ["concluida", "cancelada"];
 const SEV_ORDER: Record<RiskLevel, number> = { critico: 0, alto: 1, medio: 2, baixo: 3 };
 // Module level: the sort below calls it, so it must exist before the component body runs.
 const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 /**
  * Findings (achados) of a vendor: from questionnaire answers (rule v1) or manual; due date by SLA.

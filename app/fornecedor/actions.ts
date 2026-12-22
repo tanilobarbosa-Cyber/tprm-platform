@@ -3,6 +3,7 @@
 import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_PATH, sniffType } from "@/lib/evidence/rules";
@@ -26,7 +27,7 @@ export async function vendorSubmitEvidence(actionId: string, fd: FormData) {
     p_evidence: String(fd.get("evidence") ?? "").slice(0, 2000),
     p_comment: String(fd.get("comment") ?? "").slice(0, 1000),
   });
-  if (error) redirect(`/fornecedor?erro=${encodeURIComponent(vendorError(error.message))}#acoes`);
+  if (error) return redirectWithError("/fornecedor#acoes", vendorError(error.message));
   revalidatePath("/fornecedor");
   redirect("/fornecedor?ok=evidencia#acoes");
 }

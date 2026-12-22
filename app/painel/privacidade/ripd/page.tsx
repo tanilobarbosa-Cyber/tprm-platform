@@ -52,7 +52,7 @@ export default async function RipdPage({ searchParams }: { searchParams: Promise
             {ropaLink && " Para abrir uma triagem, vá à operação no Inventário (ROPA)."}
           </p>
         </div>
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
         {!canSeeRipd(role) ? (
           <Card className="p-5 text-sm">Seu papel não lê as triagens de RIPD.</Card>
         ) : (

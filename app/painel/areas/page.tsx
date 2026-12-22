@@ -13,6 +13,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../LogoutButton";
 import { createArea, deactivateMember, setAreaManager, setMemberArea } from "./actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Áreas e pessoas" };
@@ -53,7 +54,7 @@ export default async function AreasPage({
         </div>
 
         <ReadOnlyNotice role={role} />
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <Card className="overflow-x-auto p-5">
           <h2 className="mb-3 font-semibold">Áreas</h2>
@@ -92,7 +93,7 @@ export default async function AreasPage({
                       )}
                       {a.manager_changed_at && a.manager_change_reason && (
                         <span className="mt-1 block max-w-80 text-xs text-muted-foreground">
-                          {new Date(a.manager_changed_at).toLocaleDateString("pt-BR")}: {a.manager_change_reason}
+                          {dia(a.manager_changed_at)}: {a.manager_change_reason}
                         </span>
                       )}
                     </td>

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CircleAlert, CircleCheck, ClipboardList, FileDown, LogOut, ShieldCheck, Wrench } from "lucide-react";
+import { CircleCheck, ClipboardList, FileDown, LogOut, ShieldCheck, Wrench } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { FlashError } from "@/components/ui/flash-error";
 import { Badge } from "@/components/ui/badge";
 import { Brand } from "@/components/brand";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "@/components/notifications/bell";
 import { cn } from "@/lib/utils";
 import { vendorSignOut } from "./actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Portal do fornecedor", robots: { index: false, follow: false } };
@@ -30,7 +32,7 @@ type A = {
 };
 type Dashboard = { vendor: string; contact: string; questionnaires: Q[]; actions: A[] };
 
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 const Q_STATUS: Record<string, { label: string; todo: boolean }> = {
   enviado: { label: "A responder", todo: true },
@@ -97,9 +99,7 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
               <h1 className="text-2xl font-semibold tracking-tight">{d.vendor}</h1>
             </div>
 
-            {sp.erro && (
-              <Alert variant="destructive" role="alert"><CircleAlert aria-hidden="true" /><span>{sp.erro.slice(0, 300)}</span></Alert>
-            )}
+            <FlashError key={crypto.randomUUID()} />
             {sp.ok && (
               <Alert variant="info" role="status"><CircleCheck aria-hidden="true" /><span>Evidência enviada. O analista vai validar.</span></Alert>
             )}

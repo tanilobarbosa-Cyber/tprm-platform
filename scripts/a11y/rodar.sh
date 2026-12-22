@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Teste de acessibilidade completo (UX-0b), igual ao do CI:
 #   1) npx supabase start (migrações)   2) scripts/a11y/preparar.sh (usuários e cargas)
-#   3) este script: build apontado para o Supabase local, sobe o app e roda o axe.
+#   3) este script: build apontado para o Supabase local, sobe o app, roda o axe e o teste de papel na tela.
 # Só Supabase local e dados sintéticos; nada de homologação ou produção.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -15,4 +15,8 @@ APP=$!
 trap 'kill $APP 2>/dev/null || true' EXIT
 for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3000/login && break; sleep 1; done
 
-node scripts/a11y/axe.mjs
+# Os dois rodam sempre; o script falha se qualquer um falhar.
+status=0
+node scripts/a11y/axe.mjs || status=1
+node scripts/a11y/papeis.mjs || status=1   # UX-1, item 8: papel só leitura sem botão de gravar
+exit $status

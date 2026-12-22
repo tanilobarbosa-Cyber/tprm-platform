@@ -131,20 +131,8 @@ where id in (
   order by name limit 3
 );
 
--- Two accepted risks and one pending acceptance (trusted SQL Editor path).
-with low as (
-  select r.id from public.vendor_risks r join public.vendors v on v.id = r.vendor_id
-  where v.is_demo and r.residual_score between 3 and 9 and r.status <> 'encerrado'
-  order by r.residual_score, r.title limit 3
-), numbered as (select id, row_number() over () as n from low)
-insert into public.risk_acceptances (risk_id, justification, valid_until, status, decided_at, decision_note)
-select id,
-       'Risco residual baixo e custo de tratamento desproporcional (justificativa fictícia).',
-       current_date + 180,
-       case when n < 3 then 'aprovado' else 'pendente' end,
-       case when n < 3 then now() end,
-       case when n < 3 then 'Aprovado pelo gestor fictício.' end
-from numbered;
+-- Risk acceptances: created and signed through the real flow in demo_historia.sql, after the
+-- demo users and risk owners exist, so every approved letter carries its signatures (UX-1, item 14).
 
 -- Integração entre sistemas (migração 030): same rule as the migration's
 -- backfill, so the demo tiers do not change (nenhum -> nao; dados/logico -> sim).

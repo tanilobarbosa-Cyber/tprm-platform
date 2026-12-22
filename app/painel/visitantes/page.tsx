@@ -62,7 +62,7 @@ export default async function VisitorsPage({
           </p>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         {admin && newest && (
           <Card className="border-primary/40 bg-primary/5 p-5">

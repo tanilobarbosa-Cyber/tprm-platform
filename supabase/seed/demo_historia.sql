@@ -41,10 +41,82 @@ select 'de5a0000-0000-4000-8000-000000000001', v.id,
  where v.is_demo and v.name = 'Xi Data Center S.A.'
 on conflict (id) do nothing;
 
+
+-- 3. Aceites de risco pela alçada (UX-1, item 14) -------------------------------------------------
+-- Três pedidos de aceite em riscos residuais baixos, feitos pelo analista fictício pelo fluxo real
+-- (o gatilho calcula a alçada e a validade máxima). Dois são assinados por quem a alçada exige
+-- (dono do risco, CISO, comitê) em acceptance_approvals: o gatilho confere a segregação, aprova e
+-- gera a carta com as assinaturas. O terceiro fica pendente para o tour. Antes a carga gravava
+-- "aprovado" direto e a carta saía sem nenhuma assinatura. Idempotente: só cria se a demo não
+-- tiver nenhum aceite.
+do $sig$
+declare
+  r record;
+  v_level text;
+  v_signer uuid;
+  v_analyst uuid := (select user_id from public.profiles where role = 'analyst' and is_active order by created_at limit 1);
+  v_n int := 0;
+  v_id uuid;
+  v_levels text[];
+begin
+  if exists (select 1 from public.risk_acceptances ra join public.vendor_risks rk on rk.id = ra.risk_id
+               join public.vendors vd on vd.id = rk.vendor_id where vd.is_demo) then
+    return;
+  end if;
+  if v_analyst is null then
+    raise exception 'Carga da demo: falta o analista fictício (rode demo_roles.sql antes)';
+  end if;
+  for r in
+    select vr.id, vr.risk_owner_id
+      from public.vendor_risks vr join public.vendors v on v.id = vr.vendor_id
+     where v.is_demo and vr.residual_score between 3 and 9 and vr.status <> 'encerrado'
+       and vr.risk_owner_id is not null and vr.risk_owner_id <> v_analyst
+       and vr.created_by is distinct from vr.risk_owner_id
+     order by vr.residual_score, vr.title
+     limit 3
+  loop
+    v_n := v_n + 1;
+    -- Pedido pelo analista fictício, com MFA, como na tela.
+    perform set_config('request.jwt.claims', json_build_object('sub', v_analyst, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    perform set_config('request.jwt.claim.sub', v_analyst::text, true);
+    insert into public.risk_acceptances (risk_id, justification, compensating_controls, valid_until)
+    values (r.id, 'Risco residual baixo e custo de tratamento desproporcional (justificativa fictícia).',
+            'Revisão trimestral do acesso e alerta de uso fora do horário (controles fictícios).',
+            current_date + 80)
+    returning id, required_levels into v_id, v_levels;
+    continue when v_n = 3;
+    foreach v_level in array v_levels loop
+      v_signer := case v_level
+        when 'owner' then r.risk_owner_id
+        when 'ciso' then (select user_id from public.profiles where role = 'ciso' and is_active order by created_at limit 1)
+        when 'committee' then (select user_id from public.profiles where role = 'committee' and is_active order by created_at limit 1)
+      end;
+      if v_signer is null then
+        raise exception 'Carga da demo: falta quem assine o nível % (rode demo_roles.sql e demo_areas.sql antes)', v_level;
+      end if;
+      perform set_config('request.jwt.claims', json_build_object('sub', v_signer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      perform set_config('request.jwt.claim.sub', v_signer::text, true);
+      insert into public.acceptance_approvals (acceptance_id, level, decision, note)
+      values (v_id, v_level, 'aprovado', 'Aprovado na carga da demo pela alçada (assinatura fictícia).');
+    end loop;
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+end;
+$sig$;
+
 commit;
 
 -- Conferência: a história pronta para o tour (uma consulta só, como pede o SQL Editor).
-select 'Xi: dono do negócio' as item,
+select 'Aceites aprovados com todas as assinaturas da alçada' as item,
+       (select count(*) filter (where cardinality(a.required_levels) = (select count(*) from public.acceptance_approvals x
+                                   where x.acceptance_id = a.id and x.decision = 'aprovado'))::text
+               || ' de ' || count(*)::text
+          from public.risk_acceptances a join public.vendor_risks r on r.id = a.risk_id
+          join public.vendors v on v.id = r.vendor_id
+         where v.is_demo and a.status = 'aprovado') as situacao
+union all
+select 'Xi: dono do negócio',
        coalesce((select p.display_name from public.vendors v join public.profiles p on p.user_id = v.business_owner_id
                   where v.is_demo and v.name = 'Xi Data Center S.A.'), 'FALTA') as situacao
 union all

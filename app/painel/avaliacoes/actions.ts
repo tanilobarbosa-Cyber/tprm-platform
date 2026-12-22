@@ -4,6 +4,7 @@ import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -13,8 +14,9 @@ function text(fd: FormData, key: string, max = 200): string {
   return String(fd.get(key) ?? "").trim().slice(0, max);
 }
 
-function go(path: string, kind: "erro" | "ok", msg: string): never {
-  redirect(`${path}?${kind}=${encodeURIComponent(msg)}`);
+async function go(path: string, kind: "erro" | "ok", msg: string): Promise<never> {
+  if (kind === "erro") return redirectWithError(path, msg);
+  redirect(`${path}?ok=${encodeURIComponent(msg)}`);
 }
 
 export async function createAssessment(questionnaireId: string, fd: FormData) {
@@ -22,8 +24,8 @@ export async function createAssessment(questionnaireId: string, fd: FormData) {
   const back = `/painel/questionarios/${questionnaireId}`;
   const vendor = text(fd, "vendor_id", 36);
   const due = text(fd, "due_date", 10);
-  if (!UUID.test(vendor)) go(back, "erro", "Escolha o fornecedor.");
-  if (!DATE.test(due)) go(back, "erro", "Informe o prazo.");
+  if (!UUID.test(vendor)) return go(back, "erro", "Escolha o fornecedor.");
+  if (!DATE.test(due)) return go(back, "erro", "Informe o prazo.");
   const { supabase } = await requireStaff();
   const { data, error } = await supabase
     .from("assessments")
@@ -38,7 +40,7 @@ export async function createAssessment(questionnaireId: string, fd: FormData) {
     .single();
   if (error || !data) {
     console.error("[assessments] create", error?.message);
-    go(back, "erro", friendlyDbError(error?.message));
+    return go(back, "erro", friendlyDbError(error?.message));
   }
   revalidatePath("/painel/avaliacoes");
   redirect(`/painel/avaliacoes/${data.id}?ok=avaliacao_criada`);
@@ -56,7 +58,7 @@ export async function sendAssessment(id: string) {
   const { data: token, error } = await supabase.rpc("send_assessment", { p_assessment: id });
   if (error || typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token)) {
     console.error("[assessments] send", error?.message);
-    go(back, "erro", friendlyDbError(error?.message));
+    return go(back, "erro", friendlyDbError(error?.message));
   }
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
@@ -81,9 +83,9 @@ export async function extendAssessment(id: string, fd: FormData) {
     p_due: text(fd, "due_date", 10),
     p_reason: text(fd, "reason", 500),
   });
-  if (error) go(back, "erro", friendlyDbError(error.message));
+  if (error) return go(back, "erro", friendlyDbError(error.message));
   revalidatePath(back);
-  go(back, "ok", "prorrogada");
+  return go(back, "ok", "prorrogada");
 }
 
 export async function cancelAssessment(id: string, fd: FormData) {
@@ -91,20 +93,36 @@ export async function cancelAssessment(id: string, fd: FormData) {
   const back = `/painel/avaliacoes/${id}`;
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("cancel_assessment", { p_assessment: id, p_reason: text(fd, "reason", 500) });
-  if (error) go(back, "erro", friendlyDbError(error.message));
+  if (error) return go(back, "erro", friendlyDbError(error.message));
   revalidatePath(back);
-  go(back, "ok", "cancelada");
+  return go(back, "ok", "cancelada");
 }
 
-export async function reviewAssessment(id: string, step: "iniciar" | "concluir" | "devolver") {
+export async function reviewAssessment(id: string, step: "iniciar" | "concluir") {
   sendEmailsSoon();
-  if (!UUID.test(id) || !["iniciar", "concluir", "devolver"].includes(step)) redirect("/painel/avaliacoes");
+  if (!UUID.test(id) || !["iniciar", "concluir"].includes(step)) redirect("/painel/avaliacoes");
   const back = `/painel/avaliacoes/${id}`;
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("review_assessment", { p_assessment: id, p_step: step });
-  if (error) go(back, "erro", friendlyDbError(error.message));
+  if (error) return go(back, "erro", friendlyDbError(error.message));
   revalidatePath(back);
-  go(back, "ok", `revisao_${step}`);
+  return go(back, "ok", `revisao_${step}`);
+}
+
+/**
+ * Devolve ao fornecedor com motivo obrigatório (migração 076): o motivo vai para a
+ * trilha (assessments.return_reason), para o aviso e o e-mail do fornecedor e para
+ * o topo do questionário dele.
+ */
+export async function returnAssessment(id: string, fd: FormData) {
+  sendEmailsSoon();
+  if (!UUID.test(id)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("return_assessment", { p_assessment: id, p_reason: text(fd, "reason", 1000) });
+  if (error) return go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  return go(back, "ok", "revisao_devolver");
 }
 
 /** Concluir with the system-integration question still open: the reason goes to the audit trail (migration 030). */
@@ -113,11 +131,11 @@ export async function concludeWithOpenIntegration(id: string, fd: FormData) {
   const back = `/painel/avaliacoes/${id}`;
   const { supabase } = await requireStaff();
   const { error: e1 } = await supabase.rpc("ack_integration_open", { p_assessment: id, p_reason: text(fd, "reason", 1000) });
-  if (e1) go(back, "erro", friendlyDbError(e1.message));
+  if (e1) return go(back, "erro", friendlyDbError(e1.message));
   const { error } = await supabase.rpc("review_assessment", { p_assessment: id, p_step: "concluir" });
-  if (error) go(back, "erro", friendlyDbError(error.message));
+  if (error) return go(back, "erro", friendlyDbError(error.message));
   revalidatePath(back);
-  go(back, "ok", "revisao_concluir");
+  return go(back, "ok", "revisao_concluir");
 }
 
 /** Opens the register risk that goes through the existing acceptance flow (migration 031). */
@@ -126,7 +144,7 @@ export async function openMandatoryRisk(id: string, position: number) {
   const back = `/painel/avaliacoes/${id}`;
   const { supabase } = await requireStaff();
   const { data: riskId, error } = await supabase.rpc("open_mandatory_risk", { p_assessment: id, p_position: position });
-  if (error || !riskId) go(back, "erro", friendlyDbError(error?.message));
+  if (error || !riskId) return go(back, "erro", friendlyDbError(error?.message));
   const { data: a } = await supabase.from("assessments").select("vendor_id").eq("id", id).maybeSingle();
   revalidatePath(back);
   redirect(`/painel/fornecedores/${a?.vendor_id}?ok=risco#riscos`);

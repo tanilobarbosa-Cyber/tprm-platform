@@ -14,6 +14,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { DOMAIN, ROLE_LABEL, SECTORS, SOLUTION_TYPES, suggestFrameworks } from "@/lib/vendors/labels";
 import { LogoutButton } from "../LogoutButton";
 import { createQuestionnaire } from "./actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionários" };
@@ -92,7 +93,7 @@ export default async function QuestionariosPage({
         </div>
 
         <ReadOnlyNotice role={role} />
-        <FlashMessage erro={one("erro")} ok={one("ok")} />
+        <FlashMessage ok={one("ok")} />
 
         <Card className="p-5">
           <form className="grid gap-5 lg:grid-cols-[1fr_16rem]">
@@ -254,7 +255,7 @@ export default async function QuestionariosPage({
                   <td className="py-2.5 pr-3 text-xs">
                     {s.tier ? `Tier ${s.tier}` : "todos"} · {s.solution_type ? SOLUTION_TYPES[s.solution_type as keyof typeof SOLUTION_TYPES] : "qualquer"}
                   </td>
-                  <td className="py-2.5 tabular-nums">{new Date(s.created_at).toLocaleDateString("pt-BR")}</td>
+                  <td className="py-2.5 tabular-nums">{dia(s.created_at)}</td>
                 </tr>
               ))}
               {saved.length === 0 && (
