@@ -56,7 +56,7 @@ Uma frente, a D1, entregue em fatias (seção 6). D2 e D3 foram cortadas (DP-01 
 - **faixas** de conceito (A a E) e de veredito;
 - **bloqueadores** (controle que força "vetado", com tier e dado sensível);
 - **desconto para "Sim" sem evidência**: a resposta "Sim" com parecer "só declara" ou "insuficiente" vale menos que 100 (padrão sugerido: 50, configurável). Hoje vale 100 e só baixa a confiança;
-- **perfis de peso por tipo de fornecedor** (segunda etapa da D1): por exemplo, SaaS com dado sensível pesa mais Privacidade, Desenvolvimento e Vulnerabilidades; consultoria sem acesso a dado pesa mais Pessoas e Governança. Sem perfil, vale o modelo geral.
+- ~~**perfis de peso por tipo de fornecedor**~~ (cancelado em 22/12/2026; ver a etapa 4 do ROADMAP: o tipo já escolhe as perguntas, o domínio sem nota sai da conta e a ficha mostra o peso que valeu) (segunda etapa da D1): por exemplo, SaaS com dado sensível pesa mais Privacidade, Desenvolvimento e Vulnerabilidades; consultoria sem acesso a dado pesa mais Pessoas e Governança. Sem perfil, vale o modelo geral.
 
 **Quem e como:**
 - o **CISO edita** uma proposta de versão, com motivo obrigatório, e é o **dono do modelo**;
@@ -135,7 +135,7 @@ Cada item vira teste SQL em `supabase/tests/`, como nas migrações anteriores.
 3. Pesos por domínio somam 100 em toda versão; faixas sempre em ordem.
 4. Toda decisão nova grava `model_version` e `config_sha256`; ativar outra versão depois não altera decisão anterior nem a ficha dela.
 5. "Sim" com parecer "só declara" ou "insuficiente" vale o desconto configurado (teste com o padrão 50).
-6. Perfil por tipo de fornecedor, quando existir, substitui só os pesos que define; sem perfil, vale o modelo geral.
+6. ~~Perfil por tipo de fornecedor~~ (cancelado em 22/12/2026): o tipo de solução escolhe as perguntas; o domínio sem nota sai da conta e o peso se divide entre os outros, e a ficha mostra o peso que valeu.
 7. A ficha da decisão mostra os pesos da foto, não os de hoje (decidir, ativar outra versão, conferir a ficha).
 
 **Geral**
@@ -155,8 +155,8 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.4b *(feita na migração 069)* | **Régua única** (DP-03): o conceito A, B e C começa na nota de aprovado, condicional B e condicional A; o banco recusa proposta fora disso; a tela marca a régua pendente. Na demo, a M-2026-03 traz A 86, B 71, C 51, D 31 | Proposta desalinhada é recusada com os números; a M-2026-03 aprovada não muda nenhum veredito |
 | 2.6 *(feita na migração 070)* | **Parâmetros na versão do modelo:** a proposta muda o valor do "Sim" sem evidência (padrão 50, de 0 a 75), o mínimo de evidência (60) e a cobertura mínima (70), estes de 50 a 100 | Fora do limite é recusado; aprovada, o valor vai para `org_settings` dentro da trava e entra no hash da versão |
 | 2.7 *(em PR, migração 071)* | **Indicador TPRM-11 "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0). Revisão = versão nova aprovada ou "revisado, sem mudança" registrado pelo comitê | Aparece vermelho quando a revisão vence; entra no CSV e na foto diária; revisão sem mudança zera o prazo |
-| 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
-| 4.2 | Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
+| 4.1 | ~~cancelada em 22/12/2026~~ **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
+| 4.2 | ~~cancelada em 22/12/2026~~ Cálculo usa o perfil do tipo de solução; a ficha mostra qual perfil valeu | Sem perfil, vale o modelo geral; teste com dois tipos de fornecedor |
 
 ### 6.1 Conferência com o mercado antes de cada fatia
 

@@ -168,3 +168,20 @@ test("2.4: a migração 067 só deixa CISO propor e comitê decidir, e ninguém 
   assert.match(m, /grant select on public\.scorecard_model_proposals to authenticated/);
   assert.doesNotMatch(m, /grant (insert|update|delete)[^;]*scorecard_model_proposals/);
 });
+
+test("peso que valeu: só domínios com nota dividem o peso (etapa 4 cancelada)", async () => {
+  const { effectiveWeights } = await import("../lib/vendors/decision-sheet.ts");
+  const w = effectiveWeights([
+    { domain: "acesso", weight: 12, score: 80 },
+    { domain: "pessoas", weight: 4, score: 100 },
+    { domain: "governanca", weight: 8, score: 60 },
+    { domain: "desenvolvimento", weight: 4, score: null },
+    { domain: "ia", weight: 0, score: 90 },
+  ]);
+  assert.equal(w.acesso, 50);
+  assert.ok(Math.abs(w.pessoas - 100 / 6) < 1e-9);
+  assert.ok(Math.abs(w.governanca - 100 / 3) < 1e-9);
+  assert.equal(w.desenvolvimento, null);
+  assert.equal(w.ia, null);
+  assert.deepEqual(effectiveWeights([{ domain: "x", weight: 5, score: null }]), { x: null });
+});
