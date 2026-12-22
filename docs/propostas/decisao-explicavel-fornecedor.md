@@ -136,7 +136,7 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.2 *(feita na migração 065)* | **Versão e hash na decisão:** versão inicial M-2026-01 com os pesos atuais; cada decisão nova grava `model_version`, `config_sha256` e a foto completa (bloqueios vigentes, todas as respostas, versão e fonte do rating externo) | Decisão nova sai com versão e hash; decisões antigas ficam como "anterior ao versionamento" |
 | 2.3 *(feita na migração 066)* | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
 | 2.4 *(em PR, migração 067)* | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
-| 2.5 | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
+| 2.5 *(em PR, migração 068)* | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
 | 2.6 | **Desconto para "Sim" sem evidência** como parâmetro do modelo (padrão 50) | "Sim" com parecer "só declara" ou "insuficiente" vale o desconto da versão vigente |
 | 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
 | 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
@@ -182,6 +182,16 @@ Conclusão: no caminho certo. Duas diferenças conscientes: a ficha não recalcu
 **Correção sobre a SR 11-7:** em abril de 2026 as agências americanas publicaram um guia revisado que substitui a SR 11-7. Ele estreita a definição de "modelo" e deixa de fora processos determinísticos baseados em regras, como este scorecard. Por isso a SR 11-7 e o guia novo servem aqui como boa prática, não como exigência; a referência da fatia 2.2 continua válida nesse sentido.
 
 Conclusão: no caminho certo. Duas diferenças conscientes: (a) a proposta muda pesos dos domínios e faixas; bloqueios e parâmetros (mínimo de evidência, desconto, cobertura) seguem iguais à versão de partida e entram no fluxo quando forem editáveis; (b) ainda não há análise de impacto antes de aprovar (quantos fornecedores mudariam de veredito com a versão nova). Depois da aprovação, o quadro "Decisões afetadas pela regra atual" já mostra o efeito. A régua única de conceito e veredito e as faixas por tier (U4 e U9 da revisão independente) mudam a regra de cálculo, não só os números, e foram propostas como fatia própria.
+
+**Fatia 2.5 (migração 068), conferida em 22/12/2026:**
+
+| O que o mercado e a auditoria esperam | Como a 2.5 atende |
+|---|---|
+| Mudança em produção só pelo processo de mudança aprovado, sem atalho (ISO/IEC 27001:2022, A.8.32 gestão de mudanças) | As tabelas do modelo recusam qualquer gravação fora da aprovação do comitê, também pelo SQL Editor e pela chave de serviço |
+| Acesso privilegiado restrito e controlado; o administrador do sistema não altera regra de negócio sozinho (A.8.2 e A.5.3 segregação de funções) | Nem o dono do banco grava direto; a única porta é `decide_scorecard_model`, que exige comitê com MFA e proposta de outra pessoa |
+| Quando não dá para impedir o superusuário, detectar e registrar o que ele fez (A.8.15 registros e A.8.16 monitoração) | Desligar a trava é ato deliberado e fica visível: hash que não confere na tela e na prova, marca em cada decisão nova (065) e trilha das linhas alteradas |
+
+Conclusão: no caminho certo, com um risco residual aceito e escrito. No plano gratuito do Supabase o dono do projeto sempre consegue desligar um gatilho; fechar isso de vez pede tirar esse acesso do dia a dia ou monitoração externa do banco, fora do escopo do portfólio. Migração futura que mude o modelo (a 2.4b) liga a marca dentro dela e registra a versão nova junto.
 
 ## 7. Exemplo sintético
 

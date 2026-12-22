@@ -45,7 +45,9 @@ type ModelVersion = { version: string; config: ModelConfig; config_sha256: strin
 const VERDICT_SHORT: Record<string, string> = { aprovado: "Aprovado", condicional_b: "Condicional B", condicional_a: "Condicional A", vetado: "Vetado" };
 const diffLabel = (section: string, key: string) =>
   section === "domains" ? `Peso de ${DOMAIN[key] ?? key}` : section === "grades" ? `Conceito ${key} a partir de` : `${VERDICT_SHORT[key] ?? key} a partir de`;
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–");
+// Sempre no horário de Brasília: a página é montada no servidor (UTC). Achado da homologação da 067.
+const TZ = "America/Sao_Paulo";
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: TZ }) : "–");
 
 /**
  * Configurações › Modelo do scorecard (fatia 2.1 do ROADMAP, decisão D1).
@@ -129,7 +131,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
             fornecedor. A decisão final continua humana: o analista revisa e o aprovador assina.
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            {changed ? `Última mudança no modelo: ${new Date(changed).toLocaleString("pt-BR")}.` : "Sem data de mudança registrada."}
+            {changed ? `Última mudança no modelo: ${new Date(changed).toLocaleString("pt-BR", { timeZone: TZ })}.` : "Sem data de mudança registrada."}
           </p>
         </div>
 
@@ -137,7 +139,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
           <Card className={cn("p-5 text-sm", !model.matches && "border-destructive/40 bg-destructive/5")}>
             <h2 className="font-semibold">Versão do modelo</h2>
             <p className="mt-1">
-              Versão vigente <span className="font-semibold">{model.version}</span>, desde {new Date(model.valid_from).toLocaleDateString("pt-BR")}.
+              Versão vigente <span className="font-semibold">{model.version}</span>, desde {new Date(model.valid_from).toLocaleDateString("pt-BR", { timeZone: TZ })}.
               Hash registrado <code className="rounded bg-muted px-1">{shortHash(model.registered_sha256)}</code>.
             </p>
             {model.matches ? (
@@ -164,9 +166,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               <h2 className="font-semibold">Mudar o modelo</h2>
               <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
                 O CISO propõe uma versão nova com o motivo; o comitê aprova ou recusa, e quem propôs nunca decide. Aprovada, ela passa a valer
-                para as decisões seguintes; as decisões já gravadas guardam a versão que usaram. A trava que impede mudança direta no banco
-                chega na próxima etapa do{" "}
-                <Link href="https://github.com/tanilobarbosa-Cyber/tprm-platform/blob/main/ROADMAP.md" className="underline">ROADMAP</Link>.
+                para as decisões seguintes; as decisões já gravadas guardam a versão que usaram. Mudança direta no banco é recusada.
               </p>
             </div>
 
