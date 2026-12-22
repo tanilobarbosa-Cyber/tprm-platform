@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 const OK: Record<string, string> = {
   criado: "Fornecedor cadastrado. O tier foi calculado pelo banco.",
   salvo: "Alterações salvas e registradas na trilha de auditoria.",
+  sem_mudanca: "Nada mudou: nenhum campo foi alterado, então nada foi gravado na trilha de auditoria.",
   criticidade: "Criticidade atualizada e registrada na auditoria.",
   critico_desmarcado: "Fornecedor deixou de ser crítico. Quem desmarcou e o motivo ficaram na trilha.",
   papel_tratamento: "Papel no tratamento salvo e registrado na trilha de auditoria.",
