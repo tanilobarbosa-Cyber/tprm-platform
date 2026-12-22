@@ -20,6 +20,7 @@ import {
   type RiskLevel,
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Registro de riscos" };
@@ -214,7 +215,7 @@ export default async function RiscosPage({
                     {RISK_STATUS[r.status]}
                     {r.acceptance_status === "aprovado" && r.acceptance_valid_until && (
                       <span className={cn("block", r.acceptance_valid_until < today ? "font-medium text-destructive" : "text-muted-foreground")}>
-                        aceito até {new Date(r.acceptance_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}
+                        aceito até {dia(r.acceptance_valid_until)}
                       </span>
                     )}
                     {r.acceptance_status === "pendente" && <span className="block text-muted-foreground">aceite pendente</span>}

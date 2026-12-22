@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { SOLUTION_TYPES } from "@/lib/vendors/labels";
 
@@ -19,9 +20,9 @@ export async function createQuestionnaire(fd: FormData) {
   const back = String(fd.get("back") ?? "/painel/questionarios").startsWith("/painel/questionarios")
     ? String(fd.get("back"))
     : "/painel/questionarios";
-  const fail = (m: string): never => redirect(`${back}${back.includes("?") ? "&" : "?"}erro=${encodeURIComponent(m)}`);
-  if (name.length < 3) fail("Dê um nome ao questionário (mínimo 3 caracteres).");
-  if (!frameworks.length) fail("Escolha pelo menos um framework.");
+  const fail = (m: string): Promise<never> => redirectWithError(back, m);
+  if (name.length < 3) return fail("Dê um nome ao questionário (mínimo 3 caracteres).");
+  if (!frameworks.length) return fail("Escolha pelo menos um framework.");
 
   const { data, error } = await supabase.rpc("create_questionnaire", {
     p_name: name,
@@ -33,7 +34,7 @@ export async function createQuestionnaire(fd: FormData) {
   });
   if (error || !data) {
     console.error("[questionnaire] create", error?.message);
-    fail(friendlyDbError(error?.message));
+    return fail(friendlyDbError(error?.message));
   }
   revalidatePath("/painel/questionarios");
   redirect(`/painel/questionarios/${data}?ok=questionario`);

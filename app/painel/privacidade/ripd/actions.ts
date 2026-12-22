@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { RIPD_CRITERIA, canConcludeRipd, canFillRipd } from "@/lib/privacy/ripd";
 
@@ -9,8 +10,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PATH = "/painel/privacidade/ripd";
 const ROPA = "/painel/privacidade/ropa";
 
-function fail(path: string, message: string, hash = ""): never {
-  redirect(`${path}?erro=${encodeURIComponent(message)}${hash}`);
+async function fail(path: string, message: string, hash = ""): Promise<never> {
+  return redirectWithError(`${path}${hash}`, message);
 }
 
 function readCriteria(fd: FormData) {
@@ -25,7 +26,7 @@ export async function createScreening(activityId: string, fd: FormData) {
   if (!UUID.test(activityId)) redirect(ROPA);
   const back = `${ROPA}/${activityId}`;
   const { supabase, role } = await requireStaff();
-  if (!canFillRipd(role)) fail(back, "Somente analista, Encarregado ou dono de risco da área preenche a triagem.", "#ripd");
+  if (!canFillRipd(role)) return fail(back, "Somente analista, Encarregado ou dono de risco da área preenche a triagem.", "#ripd");
   const { data, error } = await supabase
     .from("ripd_screenings")
     // code, activity_code, activity_name and area_id are overwritten by the trigger.
@@ -37,7 +38,7 @@ export async function createScreening(activityId: string, fd: FormData) {
     const msg = error?.message?.includes("ripd_screenings_one_draft")
       ? "Já existe uma triagem em rascunho para esta operação: continue nela."
       : friendlyDbError(error?.message);
-    fail(back, msg, "#ripd");
+    return fail(back, msg, "#ripd");
   }
   revalidatePath(back);
   redirect(`${PATH}/${data.id}?ok=ripd_criada`);
@@ -47,14 +48,14 @@ export async function updateScreening(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect(PATH);
   const back = `${PATH}/${id}`;
   const { supabase, role } = await requireStaff();
-  if (!canFillRipd(role)) fail(back, "Somente analista, Encarregado ou dono de risco da área edita a triagem.");
+  if (!canFillRipd(role)) return fail(back, "Somente analista, Encarregado ou dono de risco da área edita a triagem.");
   const { data, error } = await supabase.from("ripd_screenings").update(readCriteria(fd)).eq("id", id).select("id");
   if (error) {
     console.error("[ripd] update", error.message);
-    fail(back, friendlyDbError(error.message));
+    return fail(back, friendlyDbError(error.message));
   }
   // RLS hides the row (concluded, other area, wrong role): zero rows is a refusal, not a success.
-  if (!data?.length) fail(back, "Você não tem permissão para esta ação, ou a triagem já foi concluída.");
+  if (!data?.length) return fail(back, "Você não tem permissão para esta ação, ou a triagem já foi concluída.");
   revalidatePath(back);
   redirect(`${back}?ok=ripd_salva`);
 }
@@ -64,7 +65,7 @@ export async function concludeScreening(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect(PATH);
   const back = `${PATH}/${id}`;
   const { supabase, role } = await requireStaff();
-  if (!canConcludeRipd(role)) fail(back, "Só o Encarregado conclui a triagem.");
+  if (!canConcludeRipd(role)) return fail(back, "Só o Encarregado conclui a triagem.");
   const num = (k: string) => {
     const n = Number(fd.get(k));
     return Number.isInteger(n) && n >= 1 && n <= 5 ? n : null;
@@ -77,7 +78,7 @@ export async function concludeScreening(id: string, fd: FormData) {
   });
   if (error) {
     console.error("[ripd] conclude", error.message);
-    fail(back, friendlyDbError(error.message));
+    return fail(back, friendlyDbError(error.message));
   }
   revalidatePath(back);
   revalidatePath(PATH);

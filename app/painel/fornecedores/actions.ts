@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { CRITICALITY, INTEGRATION_ANSWERS, PRIVACY_ROLES, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
 
@@ -22,8 +23,8 @@ function int15(fd: FormData, key: string): number {
   return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 1;
 }
 
-function fail(path: string, message: string): never {
-  redirect(`${path}${path.includes("?") ? "&" : "?"}erro=${encodeURIComponent(message)}`);
+async function fail(path: string, message: string): Promise<never> {
+  return redirectWithError(path, message);
 }
 
 function vendorFields(fd: FormData) {
@@ -54,7 +55,7 @@ function vendorFields(fd: FormData) {
 export async function createVendor(fd: FormData) {
   const { supabase, userId } = await requireStaff();
   const fields = vendorFields(fd);
-  if (!fields.name || !fields.service_category) fail("/painel/fornecedores/novo", "Nome e categoria são obrigatórios.");
+  if (!fields.name || !fields.service_category) return fail("/painel/fornecedores/novo", "Nome e categoria são obrigatórios.");
 
   const { data, error } = await supabase
     .from("vendors")
@@ -64,7 +65,7 @@ export async function createVendor(fd: FormData) {
 
   if (error || !data) {
     console.error("[vendors] create", error?.message);
-    fail("/painel/fornecedores/novo", friendlyDbError(error?.message));
+    return fail("/painel/fornecedores/novo", friendlyDbError(error?.message));
   }
   revalidatePath("/painel/fornecedores");
   redirect(`/painel/fornecedores/${data.id}?ok=criado`);
@@ -74,7 +75,7 @@ export async function updateVendor(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect("/painel/fornecedores");
   const { supabase } = await requireStaff();
   const fields = vendorFields(fd);
-  if (!fields.name || !fields.service_category) fail(`/painel/fornecedores/${id}/editar`, "Nome e categoria são obrigatórios.");
+  if (!fields.name || !fields.service_category) return fail(`/painel/fornecedores/${id}/editar`, "Nome e categoria são obrigatórios.");
 
   // Desde a migração 075 o banco não grava na trilha nem mexe no updated_at quando nada mudou;
   // comparar o updated_at antes e depois diz à pessoa se houve mudança.
@@ -82,7 +83,7 @@ export async function updateVendor(id: string, fd: FormData) {
   const { data: after, error } = await supabase.from("vendors").update(fields).eq("id", id).select("updated_at").maybeSingle();
   if (error) {
     console.error("[vendors] update", error.message);
-    fail(`/painel/fornecedores/${id}/editar`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${id}/editar`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   const unchanged = before?.updated_at && after?.updated_at === before.updated_at;
@@ -103,7 +104,7 @@ export async function setCritical(id: string, fd: FormData) {
     .eq("id", id);
   if (error) {
     console.error("[vendors] critical", error.message);
-    fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   redirect(`/painel/fornecedores/${id}?ok=criticidade`);
@@ -119,7 +120,7 @@ export async function uncheckCritical(id: string, fd: FormData) {
   });
   if (error) {
     console.error("[vendors] uncheck critical", error.message);
-    fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   redirect(`/painel/fornecedores/${id}?ok=critico_desmarcado`);
@@ -139,7 +140,7 @@ export async function setPrivacyRole(id: string, fd: FormData) {
   if (error) {
     console.error("[vendors] privacy role", error.message);
     // Error shown inside the card (sec=tratamento) and the page lands on it, not on the top banner.
-    redirect(`/painel/fornecedores/${id}?sec=tratamento&erro=${encodeURIComponent(friendlyDbError(error.message))}#tratamento`);
+    return redirectWithError(`/painel/fornecedores/${id}?sec=tratamento#tratamento`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   redirect(`/painel/fornecedores/${id}?ok=papel_tratamento#tratamento`);
@@ -167,7 +168,7 @@ export async function addRisk(vendorId: string, fd: FormData) {
   });
   if (error) {
     console.error("[risks] add", error.message);
-    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=risco#riscos`);
@@ -184,7 +185,7 @@ export async function requestAcceptance(vendorId: string, riskId: string, fd: Fo
   });
   if (error) {
     console.error("[acceptance] request", error.message);
-    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=aceite#riscos`);
@@ -193,7 +194,7 @@ export async function requestAcceptance(vendorId: string, riskId: string, fd: Fo
 export async function setRiskOwner(vendorId: string, riskId: string, fd: FormData) {
   if (!UUID.test(vendorId) || !UUID.test(riskId)) redirect("/painel/fornecedores");
   const owner = String(fd.get("risk_owner_id") ?? "");
-  if (!UUID.test(owner)) fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono do risco.");
+  if (!UUID.test(owner)) return fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono do risco.");
   const { supabase } = await requireStaff();
   // Reason is required by the database when an existing owner is replaced; it goes to the audit trail.
   const { error } = await supabase
@@ -202,7 +203,7 @@ export async function setRiskOwner(vendorId: string, riskId: string, fd: FormDat
     .eq("id", riskId);
   if (error) {
     console.error("[risks] owner", error.message);
-    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=dono#riscos`);
@@ -211,7 +212,7 @@ export async function setRiskOwner(vendorId: string, riskId: string, fd: FormDat
 export async function setBusinessOwner(vendorId: string, fd: FormData) {
   if (!UUID.test(vendorId)) redirect("/painel/fornecedores");
   const owner = String(fd.get("business_owner_id") ?? "");
-  if (!UUID.test(owner)) fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono de negócio.");
+  if (!UUID.test(owner)) return fail(`/painel/fornecedores/${vendorId}`, "Escolha o dono de negócio.");
   const { supabase } = await requireStaff();
   const { error } = await supabase
     .from("vendors")
@@ -219,7 +220,7 @@ export async function setBusinessOwner(vendorId: string, fd: FormData) {
     .eq("id", vendorId);
   if (error) {
     console.error("[vendors] owner", error.message);
-    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   redirect(`/painel/fornecedores/${vendorId}?ok=dono`);
@@ -240,7 +241,7 @@ export async function signApproval(vendorId: string, acceptanceId: string, level
   });
   if (error) {
     console.error("[acceptance] sign", error.message);
-    fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
+    return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
   revalidatePath("/painel/aprovacoes");
@@ -249,11 +250,11 @@ export async function signApproval(vendorId: string, acceptanceId: string, level
 
 export async function purgeDemo() {
   const { supabase, role } = await requireStaff();
-  if (role !== "admin") fail("/painel/fornecedores", "Somente admin pode limpar os dados de demonstração.");
+  if (role !== "admin") return fail("/painel/fornecedores", "Somente admin pode limpar os dados de demonstração.");
   const { error } = await supabase.rpc("purge_demo_data");
   if (error) {
     console.error("[vendors] purge", error.message);
-    fail("/painel/fornecedores", friendlyDbError(error.message));
+    return fail("/painel/fornecedores", friendlyDbError(error.message));
   }
   revalidatePath("/painel/fornecedores");
   redirect("/painel/fornecedores?ok=limpo");

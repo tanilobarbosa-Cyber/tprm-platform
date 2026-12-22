@@ -2,18 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { SECTORS } from "@/lib/vendors/labels";
 
 /** Admin only (the database enforces it too): change the company sector, with a reason that goes to the audit trail. */
 export async function setOrgSector(fd: FormData) {
   const { supabase, role } = await requireStaff();
-  const fail = (m: string): never => redirect(`/painel/biblioteca?erro=${encodeURIComponent(m)}#setor`);
-  if (role !== "admin") fail("Somente admin altera o setor da empresa.");
+  const fail = (m: string): Promise<never> => redirectWithError("/painel/biblioteca#setor", m);
+  if (role !== "admin") return fail("Somente admin altera o setor da empresa.");
   const sector = String(fd.get("sector") ?? "");
   const reason = String(fd.get("reason") ?? "").trim().slice(0, 500);
-  if (!(sector in SECTORS)) fail("Escolha um setor válido.");
-  if (reason.length < 10) fail("Informe o motivo da troca de setor (mínimo 10 caracteres).");
+  if (!(sector in SECTORS)) return fail("Escolha um setor válido.");
+  if (reason.length < 10) return fail("Informe o motivo da troca de setor (mínimo 10 caracteres).");
 
   const { data, error } = await supabase
     .from("org_settings")
@@ -22,7 +23,7 @@ export async function setOrgSector(fd: FormData) {
     .select("sector");
   if (error || !data?.length) {
     console.error("[org] sector", error?.message);
-    fail(friendlyDbError(error?.message));
+    return fail(friendlyDbError(error?.message));
   }
   revalidatePath("/painel/biblioteca");
   revalidatePath("/painel/questionarios");
@@ -39,14 +40,15 @@ export async function setOrgSector(fd: FormData) {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MANDATORY_BACK = "/painel/biblioteca";
 
-function mandatoryGo(kind: "erro" | "ok", msg: string): never {
-  redirect(`${MANDATORY_BACK}?sec=obrigatorios&${kind}=${encodeURIComponent(msg)}#obrigatorios`);
+async function mandatoryGo(kind: "erro" | "ok", msg: string): Promise<never> {
+  if (kind === "erro") return redirectWithError(`${MANDATORY_BACK}?sec=obrigatorios#obrigatorios`, msg);
+  redirect(`${MANDATORY_BACK}?sec=obrigatorios&ok=${encodeURIComponent(msg)}#obrigatorios`);
 }
 
 export async function proposeMandatory(fd: FormData) {
   const { supabase } = await requireStaff();
   const effect = String(fd.get("effect") ?? "");
-  if (!["eliminatorio", "exige_aceite"].includes(effect)) mandatoryGo("erro", "Escolha o efeito.");
+  if (!["eliminatorio", "exige_aceite"].includes(effect)) return mandatoryGo("erro", "Escolha o efeito.");
   const tiers = fd.getAll("tiers").map(Number).filter((n) => [1, 2, 3].includes(n));
   const { error } = await supabase.rpc("propose_mandatory_control", {
     p_control_code: String(fd.get("control_code") ?? "").trim().slice(0, 20),
@@ -59,10 +61,10 @@ export async function proposeMandatory(fd: FormData) {
   });
   if (error) {
     console.error("[mandatory]", error.message);
-    mandatoryGo("erro", friendlyDbError(error.message));
+    return mandatoryGo("erro", friendlyDbError(error.message));
   }
   revalidatePath(MANDATORY_BACK);
-  mandatoryGo("ok", "obrigatorio_proposto");
+  return mandatoryGo("ok", "obrigatorio_proposto");
 }
 
 export async function decideMandatory(id: string, approve: boolean, fd: FormData) {
@@ -75,10 +77,10 @@ export async function decideMandatory(id: string, approve: boolean, fd: FormData
   });
   if (error) {
     console.error("[mandatory]", error.message);
-    mandatoryGo("erro", friendlyDbError(error.message));
+    return mandatoryGo("erro", friendlyDbError(error.message));
   }
   revalidatePath(MANDATORY_BACK);
-  mandatoryGo("ok", "obrigatorio_decidido");
+  return mandatoryGo("ok", "obrigatorio_decidido");
 }
 
 export async function deactivateMandatory(id: string, fd: FormData) {
@@ -90,10 +92,10 @@ export async function deactivateMandatory(id: string, fd: FormData) {
   });
   if (error) {
     console.error("[mandatory]", error.message);
-    mandatoryGo("erro", friendlyDbError(error.message));
+    return mandatoryGo("erro", friendlyDbError(error.message));
   }
   revalidatePath(MANDATORY_BACK);
-  mandatoryGo("ok", "obrigatorio_retirado");
+  return mandatoryGo("ok", "obrigatorio_retirado");
 }
 
 export async function declareNoMandatory(fd: FormData) {
@@ -103,8 +105,8 @@ export async function declareNoMandatory(fd: FormData) {
   });
   if (error) {
     console.error("[mandatory]", error.message);
-    mandatoryGo("erro", friendlyDbError(error.message));
+    return mandatoryGo("erro", friendlyDbError(error.message));
   }
   revalidatePath(MANDATORY_BACK);
-  mandatoryGo("ok", "obrigatorio_nenhum");
+  return mandatoryGo("ok", "obrigatorio_nenhum");
 }

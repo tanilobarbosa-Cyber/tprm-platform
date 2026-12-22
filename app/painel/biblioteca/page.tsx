@@ -16,6 +16,7 @@ import { setOrgSector } from "./actions";
 import { MandatoryControls, type MandatoryGap, type MandatoryRow } from "@/components/library/mandatory-controls";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biblioteca de controles" };
@@ -71,7 +72,7 @@ export default async function BibliotecaPage({
   const gaps = (gp ?? []) as MandatoryGap[];
   const sector = (org?.sector as string | undefined) ?? "geral";
   const sectorFw = sector === "geral" ? [] : ((fw ?? []) as Framework[]).filter((f) => (f.sectors ?? []).includes(sector));
-  const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
+  const fmtDate = (d: string) => dia(d.slice(0, 10));
   const frameworks = (fw ?? []) as Framework[];
   const reqs = (rq ?? []) as Requirement[];
   const mappings = (mp ?? []) as Mapping[];
@@ -112,7 +113,7 @@ export default async function BibliotecaPage({
         </div>
 
         <ReadOnlyNotice role={role} />
-        {sp.sec !== "obrigatorios" && <FlashMessage erro={sp.erro} ok={sp.ok} />}
+        {sp.sec !== "obrigatorios" && <FlashMessage ok={sp.ok} />}
 
         <Card id="setor" className="grid gap-4 p-5 lg:grid-cols-[1fr_22rem]">
           <div>
@@ -175,7 +176,7 @@ export default async function BibliotecaPage({
           userId={userId}
           noneAt={(org?.mandatory_none_at as string | null | undefined) ?? null}
           noneNote={(org?.mandatory_none_note as string | null | undefined) ?? null}
-          flash={sp.sec === "obrigatorios" ? { erro: sp.erro, ok: sp.ok } : undefined}
+          flash={sp.sec === "obrigatorios" ? { ok: sp.ok } : undefined}
           controlCodes={((ct ?? []) as Control[]).filter((c) => c.active).map((c) => ({ code: c.code, title: c.title }))}
         />
 

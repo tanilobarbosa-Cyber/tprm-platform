@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { addVendorContact, deactivateVendorContact } from "@/app/painel/fornecedores/contacts-actions";
+import { diaHora } from "@/lib/datas";
 
 export type VendorContact = {
   id: string;
@@ -15,7 +16,7 @@ export type VendorContact = {
   deactivated_at: string | null;
 };
 
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–");
+const fmt = (d: string | null) => (d ? diaHora(d) : "–");
 
 /** People of the vendor who can sign in to the portal (code by e-mail). */
 export function ContactsCard({ vendorId, contacts, canEdit, isDemo }: { vendorId: string; contacts: VendorContact[]; canEdit: boolean; isDemo: boolean }) {

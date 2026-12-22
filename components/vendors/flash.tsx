@@ -1,4 +1,5 @@
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleCheck } from "lucide-react";
+import { FlashError } from "@/components/ui/flash-error";
 import { Alert } from "@/components/ui/alert";
 
 const OK: Record<string, string> = {
@@ -39,7 +40,7 @@ const OK: Record<string, string> = {
   cancelada: "Avaliação cancelada. O link do fornecedor parou de funcionar.",
   revisao_iniciar: "Revisão iniciada. O link do fornecedor foi revogado.",
   revisao_concluir: "Avaliação concluída. Respostas \"Não\" e \"Parcial\" viraram achados com prazo pelo SLA, na página do fornecedor.",
-  revisao_devolver: "Devolvida ao fornecedor. Gere um novo link para ele corrigir.",
+  revisao_devolver: "Devolvida ao fornecedor com o motivo. Os contatos ativos dele recebem o aviso no portal e por e-mail, e o motivo ficou na trilha de auditoria.",
   limpo: "Dados de demonstração removidos.",
   achado: "Achado registrado. O prazo veio do SLA da severidade.",
   achado_status: "Status do achado atualizado e registrado na auditoria.",
@@ -80,22 +81,22 @@ const OK: Record<string, string> = {
   setor: "Setor atualizado. O motivo ficou na trilha de auditoria; os questionários novos já sugerem as normas dele.",
 };
 
-export function FlashMessage({ erro, ok }: { erro?: string; ok?: string }) {
-  if (erro) {
-    return (
-      <Alert variant="destructive" role="alert">
-        <CircleAlert aria-hidden="true" />
-        <span>{erro.slice(0, 300)}</span>
-      </Alert>
-    );
-  }
-  if (ok && OK[ok]) {
-    return (
-      <Alert variant="success" role="status">
-        <CircleCheck aria-hidden="true" />
-        <span>{OK[ok]}</span>
-      </Alert>
-    );
-  }
-  return null;
+/**
+ * Retorno de uma ação. O sucesso vem por código da lista OK acima (texto da URL nunca
+ * aparece). O erro não passa mais pela URL: vem do cookie gravado pela ação
+ * (lib/flash.ts) e é mostrado uma vez por FlashError (UX-1, item 6).
+ * showError=false quando outra parte da página mostra o erro (ex.: card de tratamento).
+ */
+export function FlashMessage({ ok, showError = true }: { ok?: string; showError?: boolean }) {
+  return (
+    <>
+      {showError && <FlashError key={crypto.randomUUID()} />}
+      {ok && OK[ok] && (
+        <Alert variant="success" role="status">
+          <CircleCheck aria-hidden="true" />
+          <span>{OK[ok]}</span>
+        </Alert>
+      )}
+    </>
+  );
 }

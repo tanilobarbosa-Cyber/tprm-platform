@@ -4,6 +4,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, effectiveStatus } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { dia } from "@/lib/datas";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type Row = {
@@ -18,7 +19,7 @@ type Row = {
 };
 type Delivery = { contact_name: string; email_status: string | null; read_at: string | null };
 
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 /**
  * "Avaliações" tab of the vendor page: every questionnaire sent to this

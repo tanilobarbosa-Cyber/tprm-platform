@@ -29,6 +29,7 @@ import {
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../LogoutButton";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Indicadores" };
@@ -93,7 +94,7 @@ export default async function IndicadoresPage() {
             <Breadcrumbs items={[{ label: "Indicadores" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Indicadores</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {refDate && <>Referência {new Date(`${refDate}T12:00:00`).toLocaleDateString("pt-BR")} · </>}
+              {refDate && <>Referência {dia(refDate)} · </>}
               {scope === "minhas_areas" ? "só o seu escopo" : "empresa inteira"} · fichas ISO/IEC 27004 e NIST SP 800-55
             </p>
           </div>

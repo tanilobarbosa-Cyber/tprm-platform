@@ -66,7 +66,7 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
           )}
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         {!canSeeRopa(role) ? (
           <RopaNoAccess />

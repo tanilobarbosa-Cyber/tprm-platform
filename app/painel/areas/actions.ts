@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PATH = "/painel/areas";
 
-function fail(message: string): never {
-  redirect(`${PATH}?erro=${encodeURIComponent(message)}`);
+async function fail(message: string): Promise<never> {
+  return redirectWithError(PATH, message);
 }
 
 function uuidOrNull(fd: FormData, key: string): string | null {
@@ -19,18 +20,18 @@ function uuidOrNull(fd: FormData, key: string): string | null {
 /** Every action here is admin only; the database checks it again (RLS / is_admin()). */
 async function requireAdmin() {
   const ctx = await requireStaff();
-  if (ctx.role !== "admin") fail("Somente admin pode alterar áreas e pessoas.");
+  if (ctx.role !== "admin") return fail("Somente admin pode alterar áreas e pessoas.");
   return ctx;
 }
 
 export async function createArea(fd: FormData) {
   const { supabase } = await requireAdmin();
   const name = String(fd.get("name") ?? "").trim().slice(0, 100);
-  if (name.length < 2) fail("Informe o nome da área.");
+  if (name.length < 2) return fail("Informe o nome da área.");
   const { error } = await supabase.from("business_areas").insert({ name, manager_id: uuidOrNull(fd, "manager_id") });
   if (error) {
     console.error("[areas] create", error.message);
-    fail(friendlyDbError(error.message));
+    return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
   redirect(`${PATH}?ok=area`);
@@ -49,7 +50,7 @@ export async function setAreaManager(areaId: string, fd: FormData) {
   });
   if (error) {
     console.error("[areas] manager", error.message);
-    fail(friendlyDbError(error.message));
+    return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
   redirect(`${PATH}?ok=gestor`);
@@ -61,7 +62,7 @@ export async function setMemberArea(userId: string, fd: FormData) {
   const { error } = await supabase.rpc("set_member_area", { p_user: userId, p_area: uuidOrNull(fd, "area_id") });
   if (error) {
     console.error("[areas] member", error.message);
-    fail(friendlyDbError(error.message));
+    return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
   redirect(`${PATH}?ok=pessoa`);
@@ -70,12 +71,12 @@ export async function setMemberArea(userId: string, fd: FormData) {
 /** Offboarding: the database moves vendors and open risks to the area manager and flags them. */
 export async function deactivateMember(userId: string, fd: FormData) {
   if (!UUID.test(userId)) redirect(PATH);
-  if (fd.get("confirm") !== "on") fail("Marque a confirmação para desativar.");
+  if (fd.get("confirm") !== "on") return fail("Marque a confirmação para desativar.");
   const { supabase } = await requireAdmin();
   const { error } = await supabase.rpc("deactivate_member", { p_user: userId });
   if (error) {
     console.error("[areas] deactivate", error.message);
-    fail(friendlyDbError(error.message));
+    return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
   revalidatePath("/painel/fornecedores");

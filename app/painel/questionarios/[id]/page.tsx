@@ -16,6 +16,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { DOMAIN, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { LogoutButton } from "../../LogoutButton";
 import { createAssessment } from "../../avaliacoes/actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionário" };
@@ -64,14 +65,14 @@ export default async function QuestionarioPage({
               q.tier ? `Tier ${q.tier}` : "Todos os tiers",
               q.solution_type ? SOLUTION_TYPES[q.solution_type as keyof typeof SOLUTION_TYPES] : null,
               `${items.length} perguntas`,
-              `criado em ${new Date(q.created_at).toLocaleDateString("pt-BR")}`,
+              `criado em ${dia(q.created_at)}`,
             ]
               .filter(Boolean)
               .join(" · ")}
           </p>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         {staff && (
           <Card className="p-5">

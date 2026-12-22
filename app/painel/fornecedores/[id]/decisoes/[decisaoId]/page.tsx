@@ -11,12 +11,13 @@ import { effectiveWeights, personLine, sheetWarnings, type DecisionSheet } from 
 import { shortHash } from "@/lib/vendors/scorecard-model";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../../LogoutButton";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ficha da decisão" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const day = (d: string | null | undefined) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const day = (d: string | null | undefined) => (d ? dia(d) : "–");
 const when = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "–");
 const SEVERITY: Record<string, string> = { critico: "Crítico", alto: "Alto", medio: "Médio", baixo: "Baixo" };
 

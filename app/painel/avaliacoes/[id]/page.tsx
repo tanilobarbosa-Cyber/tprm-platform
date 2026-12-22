@@ -19,13 +19,14 @@ import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effec
 import { reviewAnswer } from "../../fornecedores/risk-profile-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { cancelAssessment, concludeWithOpenIntegration, extendAssessment, openMandatoryRisk, reviewAssessment, sendAssessment } from "../actions";
+import { cancelAssessment, concludeWithOpenIntegration, extendAssessment, openMandatoryRisk, reviewAssessment, returnAssessment, sendAssessment } from "../actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Avaliação" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 type Item = { position: number; domain: string; code: string; question: string; refs: string[]; weight: number; gate_question: string | null; detail_label: string | null };
 type Review = { position: number; verdict: string; note: string | null; reviewed_at: string };
 type Answer = {
@@ -109,7 +110,7 @@ export default async function AvaliacaoPage({
           </p>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         {link && (
           <Card className="space-y-3 border-primary p-5">
@@ -236,8 +237,18 @@ export default async function AvaliacaoPage({
                   {a.status === "em_revisao" && !integrationOpen && (
                     <form action={reviewAssessment.bind(null, id, "concluir")}><Button type="submit" size="sm">Concluir</Button></form>
                   )}
-                  <form action={reviewAssessment.bind(null, id, "devolver")}><Button type="submit" size="sm" variant="outline">Devolver ao fornecedor</Button></form>
                 </div>
+                <details className="rounded-md border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">Devolver ao fornecedor</summary>
+                  <form action={returnAssessment.bind(null, id)} className="mt-3 space-y-2">
+                    <label htmlFor="return-reason" className="text-sm font-medium">O que o fornecedor deve corrigir</label>
+                    <Textarea id="return-reason" name="reason" required minLength={10} maxLength={1000} rows={3} aria-describedby="return-reason-help" />
+                    <p id="return-reason-help" className="text-xs text-muted-foreground">
+                      O fornecedor recebe este texto no portal e por e-mail, e ele fica na trilha de auditoria. Não escreva dado pessoal.
+                    </p>
+                    <Button type="submit" size="sm" variant="outline">Devolver com este motivo</Button>
+                  </form>
+                </details>
                 {a.status === "em_revisao" && integrationOpen && (
                   <form action={concludeWithOpenIntegration.bind(null, id)} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
                     <p className="text-sm">

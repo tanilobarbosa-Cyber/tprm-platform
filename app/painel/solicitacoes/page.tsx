@@ -13,8 +13,10 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { REQUEST_STATUS, REQUEST_STATUS_CLASS, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { isReadOnlyRole } from "@/lib/rbac";
 import { LogoutButton } from "../LogoutButton";
 import { createRequest, refuseRequest, startAssessment } from "./actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Solicitações" };
@@ -37,7 +39,7 @@ type Req = {
 };
 type Member = { user_id: string; display_name: string; role: string; area_id: string | null };
 
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 export default async function SolicitacoesPage({
   searchParams,
@@ -47,6 +49,7 @@ export default async function SolicitacoesPage({
   const sp = await searchParams;
   const { supabase, userId, name, role } = await requireStaff();
   const staff = role === "admin" || role === "analyst";
+  const readOnly = isReadOnlyRole(role);
 
   // RLS: staff see every request; everyone else sees only their own.
   const [{ data: reqData }, { data: areaData }, { data: memberData }] = await Promise.all([
@@ -74,9 +77,11 @@ export default async function SolicitacoesPage({
           </p>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,24rem)_1fr]">
+        <div className={cn("grid gap-4", !readOnly && "lg:grid-cols-[minmax(0,24rem)_1fr]")}>
+          {/* UX-1, item 8: papel só leitura (auditor) não vê o formulário; o banco recusaria (block_visitor_writes). */}
+          {!readOnly && (
           <Card className="h-fit p-5">
             <h2 className="font-semibold">Nova solicitação</h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -131,6 +136,7 @@ export default async function SolicitacoesPage({
               <Button type="submit" className="w-full">Enviar solicitação</Button>
             </form>
           </Card>
+          )}
 
           <Card className="overflow-x-auto p-5">
             <div className="mb-3 flex items-baseline justify-between gap-3">

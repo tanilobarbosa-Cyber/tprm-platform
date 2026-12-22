@@ -18,12 +18,13 @@ import { cn } from "@/lib/utils";
 import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-model";
 import { LogoutButton } from "../../../LogoutButton";
 import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Perfil de risco" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fmt = (d: string | null | undefined) => (d ? new Date(d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null | undefined) => (d ? dia(d) : "–");
 
 type VerdictCfg = { min: number; label: string; rank: number; requires_plan: boolean };
 type Scorecard = {
@@ -125,7 +126,7 @@ export default async function PerfilRiscoPage({
             veredito calculado e a decisão. Quem decide o veredito é a avaliação do questionário; o rating externo é um sinal de alerta.
           </p>
         </div>
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
         {children}
       </div>
     </AppShell>
@@ -560,8 +561,8 @@ function DecisionCard({ d, vLabel, modelReady = false }: { d: Decision; vLabel: 
       </p>
       <p>{d.justification}</p>
       {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}
-      {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {new Date(d.exception_valid_until + "T00:00:00").toLocaleDateString("pt-BR")}.</p>}
-      {d.valid_until && <p className="text-muted-foreground">Decisão vale até {new Date(d.valid_until + "T00:00:00").toLocaleDateString("pt-BR")} (próxima reavaliação).</p>}
+      {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {dia(d.exception_valid_until)}.</p>}
+      {d.valid_until && <p className="text-muted-foreground">Decisão vale até {dia(d.valid_until)} (próxima reavaliação).</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
       <p className="text-xs">
         <Link href={`/painel/fornecedores/${d.vendor_id}/decisoes/${d.id}`} className="text-primary hover:underline">Ver a ficha da decisão</Link>

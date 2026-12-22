@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { changesFromForm, type ModelConfig } from "@/lib/vendors/model-proposal";
 
@@ -11,26 +12,27 @@ import { changesFromForm, type ModelConfig } from "@/lib/vendors/model-proposal"
 const BACK = "/painel/modelo-scorecard";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function go(kind: "erro" | "ok", msg: string): never {
-  redirect(`${BACK}?${kind}=${encodeURIComponent(msg)}#proposta`);
+async function go(kind: "erro" | "ok", msg: string): Promise<never> {
+  if (kind === "erro") return redirectWithError(`${BACK}#proposta`, msg);
+  redirect(`${BACK}?ok=${encodeURIComponent(msg)}#proposta`);
 }
 
 export async function proposeModel(fd: FormData) {
   const { supabase } = await requireStaff();
   const { data: vig } = await supabase.from("scorecard_models").select("config").eq("status", "vigente").maybeSingle();
-  if (!vig?.config) go("erro", "Não há versão vigente do modelo registrada.");
+  if (!vig?.config) return go("erro", "Não há versão vigente do modelo registrada.");
   const changes = changesFromForm(vig.config as ModelConfig, (n) => (fd.get(n) as string | null) ?? null);
-  if (Object.keys(changes).length === 0) go("erro", "Nada mudou em relação à versão vigente.");
+  if (Object.keys(changes).length === 0) return go("erro", "Nada mudou em relação à versão vigente.");
   const { error } = await supabase.rpc("propose_scorecard_model", {
     p_changes: changes,
     p_reason: String(fd.get("reason") ?? "").trim().slice(0, 1000),
   });
   if (error) {
     console.error("[modelo] propor", error.message);
-    go("erro", friendlyDbError(error.message));
+    return go("erro", friendlyDbError(error.message));
   }
   revalidatePath(BACK);
-  go("ok", "modelo_proposto");
+  return go("ok", "modelo_proposto");
 }
 
 export async function decideModel(id: string, approve: boolean, fd: FormData) {
@@ -43,10 +45,10 @@ export async function decideModel(id: string, approve: boolean, fd: FormData) {
   });
   if (error) {
     console.error("[modelo] decidir", error.message);
-    go("erro", friendlyDbError(error.message));
+    return go("erro", friendlyDbError(error.message));
   }
   revalidatePath(BACK);
-  go("ok", approve ? "modelo_aprovado" : "modelo_recusado");
+  return go("ok", approve ? "modelo_aprovado" : "modelo_recusado");
 }
 
 export async function cancelModelProposal(id: string, fd: FormData) {
@@ -58,10 +60,10 @@ export async function cancelModelProposal(id: string, fd: FormData) {
   });
   if (error) {
     console.error("[modelo] cancelar", error.message);
-    go("erro", friendlyDbError(error.message));
+    return go("erro", friendlyDbError(error.message));
   }
   revalidatePath(BACK);
-  go("ok", "modelo_cancelado");
+  return go("ok", "modelo_cancelado");
 }
 
 // D1 2.7 (migração 071): o comitê registra a revisão periódica do modelo vigente, sem mudança.
@@ -72,8 +74,8 @@ export async function reviewModel(fd: FormData) {
   });
   if (error) {
     console.error("[modelo] revisar", error.message);
-    go("erro", friendlyDbError(error.message));
+    return go("erro", friendlyDbError(error.message));
   }
   revalidatePath(BACK);
-  go("ok", "modelo_revisado");
+  return go("ok", "modelo_revisado");
 }

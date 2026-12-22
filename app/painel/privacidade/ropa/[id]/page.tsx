@@ -22,6 +22,7 @@ import { endVendorLink, linkVendor, updateActivity } from "../actions";
 import { createScreening } from "../../ripd/actions";
 import { RipdCriteriaFields } from "@/components/privacy/ripd-criteria";
 import { RIPD_RESULT, RIPD_STATUS, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
+import { dia, diaHora } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Operação de tratamento" };
@@ -162,7 +163,7 @@ export default async function OperacaoPage({
           </div>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Resumo</h2>
@@ -187,7 +188,7 @@ export default async function OperacaoPage({
             <dt className="text-muted-foreground">Retenção</dt><dd>{a.retention}</dd>
             <dt className="text-muted-foreground">Medidas de segurança</dt><dd className="whitespace-pre-line">{a.security_measures || "—"}</dd>
             <dt className="text-muted-foreground">Última revisão</dt>
-            <dd>{a.reviewed_at ? new Date(`${a.reviewed_at}T12:00:00`).toLocaleDateString("pt-BR") : "ainda não revisada"}</dd>
+            <dd>{a.reviewed_at ? dia(a.reviewed_at) : "ainda não revisada"}</dd>
           </dl>
         </Card>
 
@@ -232,7 +233,7 @@ export default async function OperacaoPage({
               <ul className="mt-2 space-y-1 text-muted-foreground">
                 {endedLinks.map((l) => (
                   <li key={l.id}>
-                    {l.vendors?.name ?? "Fornecedor"} · em {new Date(l.ended_at as string).toLocaleDateString("pt-BR")} · motivo: {l.end_reason}
+                    {l.vendors?.name ?? "Fornecedor"} · em {dia(l.ended_at as string)} · motivo: {l.end_reason}
                   </li>
                 ))}
               </ul>
@@ -277,7 +278,7 @@ export default async function OperacaoPage({
                     </Badge>
                     {s.risk_id && <Link href="/painel/riscos" className="text-xs text-primary hover:underline">risco aberto no registro</Link>}
                     <span className="text-xs text-muted-foreground">
-                      {s.concluded_at ? `concluída em ${new Date(s.concluded_at).toLocaleDateString("pt-BR")}` : `aberta em ${new Date(s.created_at).toLocaleDateString("pt-BR")}`}
+                      {s.concluded_at ? `concluída em ${dia(s.concluded_at)}` : `aberta em ${dia(s.created_at)}`}
                     </span>
                   </li>
                 ))}
@@ -321,7 +322,7 @@ export default async function OperacaoPage({
               <ul className="space-y-1 text-sm">
                 {audit.map((r) => (
                   <li key={r.id}>
-                    {new Date(r.at).toLocaleString("pt-BR")} · {ENTITY[r.entity] ?? r.entity} · {r.action}
+                    {diaHora(r.at)} · {ENTITY[r.entity] ?? r.entity} · {r.action}
                   </li>
                 ))}
               </ul>

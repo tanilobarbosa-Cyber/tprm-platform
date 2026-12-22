@@ -10,6 +10,7 @@ import { addAction, moveAction, revokeActionLink, sendActionLink, setActionVisib
 import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { dia } from "@/lib/datas";
 
 export type RemediationAction = {
   id: string;
@@ -37,7 +38,7 @@ export type ActionLink = { expires_at: string; last_used_at: string | null; crea
 type Ref = { id: string; label: string };
 type Member = { user_id: string; display_name: string; is_active: boolean };
 
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 const DONE = ["concluida", "cancelada"];
 
 /** One action: evidence, files with hash, validation (checklist) and the buttons the caller may use. Rules in migrations 009 and 016. */

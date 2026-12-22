@@ -17,6 +17,7 @@ import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LEVEL_CLASS, LEVEL_LABEL, riskLevel, STATUS, TIER_CLASS, TIER_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 
@@ -104,7 +105,7 @@ export default async function FornecedoresPage({
           )}
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label="Fornecedores" value={total} />
@@ -246,7 +247,7 @@ export default async function FornecedoresPage({
                       )}
                     </td>
                     <td className={cn("whitespace-nowrap px-4 py-3 tabular-nums", r.next_review_at && r.next_review_at < today && "font-medium text-destructive")}>
-                      {r.next_review_at ? new Date(r.next_review_at + "T00:00:00").toLocaleDateString("pt-BR") : "–"}
+                      {r.next_review_at ? dia(r.next_review_at) : "–"}
                     </td>
                   </tr>
                 );

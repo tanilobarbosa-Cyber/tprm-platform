@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { redirectWithError } from "@/lib/flash";
 import { sendEmailsSoon } from "@/lib/email/outbox";
 import { createClient } from "@/lib/supabase/server";
 import { ANSWER_EVIDENCE_PATH, EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, sniffType } from "@/lib/evidence/rules";
@@ -71,10 +72,10 @@ export async function vendorSubmitAssessment(assessmentId: string, fd: FormData)
   sendEmailsSoon();
   if (!UUID.test(assessmentId)) redirect("/fornecedor");
   const base = `/fornecedor/questionario/${assessmentId}`;
-  if (fd.get("declaro") !== "sim") redirect(`${base}?erro=${encodeURIComponent("Marque a declaração antes de enviar.")}#revisar`);
+  if (fd.get("declaro") !== "sim") return redirectWithError(`${base}#revisar`, "Marque a declaração antes de enviar.");
   const supabase = await createClient();
   const { error } = await supabase.rpc("vendor_assessment_submit", { p_assessment: assessmentId });
-  if (error) redirect(`${base}?erro=${encodeURIComponent(questionnaireError(error.message))}#revisar`);
+  if (error) return redirectWithError(`${base}#revisar`, questionnaireError(error.message));
   revalidatePath(base);
   redirect(`${base}?ok=enviado`);
 }

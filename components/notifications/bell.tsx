@@ -4,11 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { markNotificationsRead } from "@/app/notifications-actions";
 import { cn } from "@/lib/utils";
 import { safeInternalPath } from "@/lib/security/safe-link";
+import { diaHora } from "@/lib/datas";
 
 type Item = { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
 type Data = { unread: number; items: Item[] };
 
-const fmt = (d: string) => new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const fmt = (d: string) => diaHora(d);
 
 /** Bell with the caller's notifications (staff with MFA or vendor contact). Renders nothing for anyone else. */
 export async function NotificationBell() {

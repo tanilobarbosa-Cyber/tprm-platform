@@ -15,6 +15,7 @@ import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../LogoutButton";
 import { runExternalScan, setVendorDomain } from "../../external-rating-actions";
+import { diaHora } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 // The manual run collects public data (DNS, one HTTPS request, crt.sh): give it time.
@@ -22,7 +23,7 @@ export const maxDuration = 60;
 export const metadata: Metadata = { title: "Rating externo" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fmt = (d: string) => new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+const fmt = (d: string) => diaHora(d);
 
 type ExtFinding = { category: string; severity: "alto" | "medio" | "baixo"; title: string; recommendation: string };
 type Scan = {
@@ -111,7 +112,7 @@ export default async function RatingExternoPage({
           </p>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="space-y-3 p-5 lg:col-span-2">

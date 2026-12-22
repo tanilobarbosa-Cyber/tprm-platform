@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
+import { dia } from "@/lib/datas";
 import { ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, effectiveStatus, ROLE_LABEL, TIER_CLASS, TIER_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
@@ -28,7 +29,7 @@ type Row = {
   is_demo: boolean;
 };
 
-const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
+const fmt = (d: string | null) => (d ? dia(d) : "–");
 
 export default async function AcompanhamentoPage({
   searchParams,
@@ -84,7 +85,7 @@ export default async function AcompanhamentoPage({
           </Link>
         </div>
 
-        <FlashMessage erro={sp.erro} ok={sp.ok} />
+        <FlashMessage ok={sp.ok} />
 
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {[

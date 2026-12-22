@@ -3,18 +3,20 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, CircleAlert, CircleCheck, ShieldCheck } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { FlashError } from "@/components/ui/flash-error";
 import { Brand } from "@/components/brand";
 import { Card } from "@/components/ui/card";
 import { QuestionnaireForm } from "@/components/portal/questionnaire-form";
 import type { AnswerFile } from "@/lib/evidence/rules";
 import { createClient } from "@/lib/supabase/server";
 import { ANSWER_LABEL, DOMAIN, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS } from "@/lib/vendors/labels";
+import { dia } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionário de segurança", robots: { index: false, follow: false } };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const fmt = (d: string) => new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR");
+const fmt = (d: string) => dia(d);
 
 type Q = {
   id: string;
@@ -24,6 +26,8 @@ type Q = {
   due_date: string;
   status: string;
   editable: boolean;
+  /** Motivo da última devolução pelo analista (migração 076); só vem enquanto o questionário está aberto. */
+  return_reason?: string | null;
   items: {
     position: number;
     domain: string;
@@ -92,10 +96,13 @@ export default async function VendorQuestionnairePage({
           </p>
         </div>
 
-        {sp.erro && (
-          <Alert variant="destructive" role="alert">
+        <FlashError key={crypto.randomUUID()} />
+        {q.return_reason && (
+          <Alert variant="warning" role="status">
             <CircleAlert aria-hidden="true" />
-            <span>{sp.erro.slice(0, 300)}</span>
+            <span>
+              <strong>O analista devolveu este questionário para correção.</strong> Motivo: {q.return_reason.slice(0, 1000)}
+            </span>
           </Alert>
         )}
         {(sp.ok || readOnly) && (

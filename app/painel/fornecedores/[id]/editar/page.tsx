@@ -39,7 +39,7 @@ export default async function EditarFornecedorPage({
           <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: data.name, href: `/painel/fornecedores/${id}` }, { label: "Editar" }]} />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Editar fornecedor</h1>
         </div>
-        <FlashMessage erro={sp.erro} />
+        <FlashMessage />
         <VendorForm action={updateVendor.bind(null, id)} values={data as VendorValues} submitLabel="Salvar alterações" areas={areas ?? []} />
       </div>
     </AppShell>

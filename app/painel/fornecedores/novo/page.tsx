@@ -29,7 +29,7 @@ export default async function NovoFornecedorPage({
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Novo fornecedor</h1>
           <p className="mt-1 text-sm text-muted-foreground">Use apenas dados fictícios.</p>
         </div>
-        <FlashMessage erro={sp.erro} />
+        <FlashMessage />
         <VendorForm action={createVendor} submitLabel="Cadastrar fornecedor" showDemo areas={areas ?? []} />
       </div>
     </AppShell>
