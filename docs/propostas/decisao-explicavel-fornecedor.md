@@ -240,6 +240,8 @@ Conclusão: no caminho certo. Decisão de Tanilo em 21/12/2026: abrir os três p
 
 Conclusão: no caminho certo. Decisão de Tanilo em 21/12/2026: revisão sem mudança conta, para não forçar mudança só para o indicador ficar verde.
 
+A 2.7 foi homologada em 22/12/2026 e fechou a D1. A conferência de mercado da etapa seguinte (5.0, revisão externa do código) está no [briefing](../homologacao/2026-12-22-5.0-briefing-revisao-externa.md).
+
 ## 7. Exemplo sintético
 
 > Fornecedor fictício **Ômega Nuvem Sintética Ltda.** (tier 1), avaliação concluída em 10/12/2026, nota 64, conceito C, modelo M-2026-01. Achado aberto: TP-INC-02 ("Não" para aviso de incidente em prazo definido), que aciona bloqueio e veredito vetado; a analista registra "vetado" com justificativa. Em fevereiro o comitê aprova o modelo M-2027-01 (Incidentes de 12 para 14). Na auditoria de março, a ficha da decisão de 10/12 continua mostrando M-2026-01, os pesos daquele dia, o rating externo de 08/12/2026, o bloqueio acionado e quem decidiu, com o aviso de que o modelo vigente mudou. O fornecedor corrige a cláusula, recebe nova avaliação e a nova decisão sai "condicional A"; a antiga fica como "substituída".
