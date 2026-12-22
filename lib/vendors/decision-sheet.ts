@@ -76,3 +76,19 @@ export function personLine(p: SheetPerson, roleLabel: Record<string, string>): s
   const role = p.role ? ` (${roleLabel[p.role] ?? p.role})` : "";
   return `${p.name ?? "pessoa sem nome"}${role}${p.frozen ? "" : " · nome atual"}`;
 }
+
+/**
+ * Peso que valeu de cada domínio na foto da decisão (etapa 4 cancelada em 22/12/2026).
+ *
+ * O cálculo (`scorecard_compute`) faz a média ponderada só dos domínios com nota: domínio sem resposta
+ * com nota (N/A ou em branco) sai da conta e o peso dele se espalha, na mesma proporção, entre os
+ * outros. Domínio sem pergunta para o tipo de solução nem entra na foto. Por isso o peso nominal sozinho
+ * não explica a nota; a ficha mostra também a fatia real de cada domínio. Só lê a foto, nunca recalcula.
+ */
+export function effectiveWeights(domains: { domain: string; weight: number; score: number | null }[]): Record<string, number | null> {
+  const counted = domains.filter((d) => d.score !== null && d.weight > 0);
+  const total = counted.reduce((s, d) => s + d.weight, 0);
+  return Object.fromEntries(
+    domains.map((d) => [d.domain, total > 0 && d.score !== null && d.weight > 0 ? (100 * d.weight) / total : null]),
+  );
+}

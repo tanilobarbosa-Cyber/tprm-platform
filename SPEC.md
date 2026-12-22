@@ -220,7 +220,7 @@ Pesos por domínio somam 100. A tabela do MVP tinha 8 domínios; **o banco usa 1
 | Saída | segurança | 4 | **3** |
 | IA | segurança | 4 | **3** |
 
-**Planejado (aprovado em 16/12/2026, não implementado):** modelo do scorecard configurável e versionado na tela Configurações › Modelo do scorecard (CISO propõe, comitê aprova, hash da versão gravado em cada decisão) (o desconto para "Sim" sem evidência já entrou na migração 056 como parâmetro fixo), indicador "modelo sem revisão há mais de 12 meses" e perfis de peso por tipo de fornecedor. Sem canal de contestação pelo fornecedor (DP-01) e sem indicadores de concordância com o modelo (DP-02). Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md).
+**Planejado (aprovado em 16/12/2026, não implementado):** modelo do scorecard configurável e versionado na tela Configurações › Modelo do scorecard (CISO propõe, comitê aprova, hash da versão gravado em cada decisão) (o desconto para "Sim" sem evidência já entrou na migração 056 como parâmetro fixo), indicador "modelo sem revisão há mais de 12 meses" (os perfis de peso por tipo de fornecedor foram cancelados em 22/12/2026: o tipo já escolhe as perguntas e o domínio sem nota sai da conta; a ficha mostra o peso que valeu). Sem canal de contestação pelo fornecedor (DP-01) e sem indicadores de concordância com o modelo (DP-02). Detalhes em [`docs/propostas/decisao-explicavel-fornecedor.md`](docs/propostas/decisao-explicavel-fornecedor.md).
 
 **Avaliação do questionário e perfil de risco (migrações 018 e 019), lado a lado:**
 
@@ -432,6 +432,7 @@ Saída em JSON validado (schema), com justificativa curta e confiança. **A IA n
 | Versão | Data | Mudança |
 |---|---|---|
 | 1.0 | 2026-12-05 | Primeira versão aprovada por Tanilo |
+| 1.89 | 2026-12-22 | Etapa 4 (perfis de peso) cancelada; a ficha da decisão mostra o peso que valeu de cada domínio, lido só da foto. Homologação da 074 registrada |
 | 1.88 | 2026-12-22 | Etapa 3, PRIV-01 fase 2 (migração 074): `lia_ref` (referência ao teste de balanceamento) e `consent_evidence` (coleta e revogação) na operação do ROPA, só para a base correspondente; PRIV-01 v2 em percentual com meta 0 e recorte crítico. Homologação da 073 registrada |
 | 1.87 | 2026-12-22 | Etapa 5.0a (aplicação, migração 073): a evidência só é registrada com recibo assinado pelo servidor (tipo real e SHA-256 conferidos; HMAC com chave só do servidor e do banco); rating externo confere o papel antes de sair para a internet; bloqueio de IPv6 em qualquer forma; link de notificação só interno. Homologação da 072 registrada. Nenhuma regra de negócio mudou |
 | 1.86 | 2026-12-22 | Etapa 5.0a (banco, migração 072): correções da revisão externa e da retestagem. Queda grande de risco e de severidade medida contra a linha de base (fecha o "fatiamento"); N/A de pergunta de entrada pede parecer em todo tier; peso e ativo dos controles travados também para o dono do banco; papéis da API sem TRUNCATE; prazos na data de Brasília; trilha do modelo com a chave do registro. Nenhuma regra de negócio mudou; o hash do modelo também não |

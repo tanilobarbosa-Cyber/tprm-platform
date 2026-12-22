@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, ANY_REVIEW, DECISION_STATUS, DOMAIN, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
-import { personLine, sheetWarnings, type DecisionSheet } from "@/lib/vendors/decision-sheet";
+import { effectiveWeights, personLine, sheetWarnings, type DecisionSheet } from "@/lib/vendors/decision-sheet";
 import { shortHash } from "@/lib/vendors/scorecard-model";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../../LogoutButton";
@@ -58,6 +58,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
   if (!s || s.decision.vendor_id !== id) notFound();
   const d = s.decision;
   const snap = s.snapshot as Snap;
+  const effective = effectiveWeights(snap.domains ?? []);
   const vLabel = (k: string | null | undefined) =>
     !k ? "–" : (snap.config?.verdicts?.[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k).split(" (")[0];
   const warnings = sheetWarnings(s);
@@ -199,6 +200,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
                     <tr>
                       <th scope="col" className="py-2 pr-3 font-medium">Domínio</th>
                       <th scope="col" className="py-2 pr-3 font-medium">Peso</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Peso que valeu</th>
                       <th scope="col" className="py-2 font-medium">Nota</th>
                     </tr>
                   </thead>
@@ -207,11 +209,23 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
                       <tr key={m.domain} className="border-b last:border-0">
                         <td className="py-2 pr-3">{DOMAIN[m.domain] ?? m.domain}</td>
                         <td className="py-2 pr-3 tabular-nums">{m.weight}</td>
+                        <td className="py-2 pr-3 tabular-nums">
+                          {effective[m.domain] != null
+                            ? `${effective[m.domain]!.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`
+                            : <span className="text-muted-foreground">fora da conta</span>}
+                        </td>
                         <td className="py-2 tabular-nums">{m.score ?? "sem nota"}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              )}
+              {snap.domains && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Peso que valeu: peso do domínio dividido pela soma dos pesos dos domínios com nota. Domínio sem resposta com nota
+                  (não se aplica ou em branco) fica fora da conta, e o peso dele se divide entre os outros. Domínio sem pergunta para
+                  este tipo de fornecedor não aparece na tabela.
+                </p>
               )}
             </>
           ) : (
