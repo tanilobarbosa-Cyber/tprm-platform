@@ -45,11 +45,11 @@ Esforço estimado: P até meio dia, M um a dois dias, G mais que isso.
 | 34 | Avisar CISO e comitê sobre o que espera por eles | M | UX-3 |
 | 35 | E-mails com a marca, assunto com prazo e um botão só | M | UX-3 |
 
-### Prioridade 2, logo depois
+### Prioridade 2, antes da demo (mudou em 22/12/2026)
 
 15 enviar questionário a partir da ficha (M); 16 ficha com próximo passo e abas (G); 17 Início com as tarefas de cada papel (G); 18 tela de Achados e planos (M); 19 tela de Decisões (M); 20 cadastro em etapas (M); 21 aviso de fornecedor repetido (P); 22 decisão no topo do perfil (M); 23 trilha legível e com exportação (M); 24 menu e cabeçalho fixos (P); 25 Biblioteca por assunto (M); 26 um só vocabulário (P); 36 Minha conta (M); 37 questionário com uma seção por vez (M); 38 complemento por pergunta (G); 39 ficha própria do risco (M); 40 visões salvas e ações em lote (M); 41 aviso antes de vencer decisão, aceite ou exceção (M).
 
-### Prioridade 3, melhoria contínua
+### Prioridade 3, antes da demo (mudou em 22/12/2026)
 
 27 área de clique de 24 px (P); 28 página 404 em português (P); 29 ajuda no acesso (M); 30 tabela que rola pelo teclado (P); 31 "Pular para o conteúdo" (P); 32 Áreas e pessoas só em leitura (M).
 
@@ -82,7 +82,7 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-2 Não perder trabalho | 1, 2, 3, 12, 13 | Erro de servidor mantém os campos; confirmação no que não tem volta |
 | UX-3 E-mails e avisos | 33, 34, 35 | 12 e-mails iguais ao desenho; cada aviso chega só a quem deve |
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
-| Depois da demo | Prioridades 2 e 3 | Uma tela por PR, conferida com a página do desenho |
+| UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
 ## Conferência com o mercado da UX-4 (22/12/2026)
 
