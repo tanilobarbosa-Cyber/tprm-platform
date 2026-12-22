@@ -6,20 +6,32 @@
  * They mirror assessment_submit_check (migration 023): every question answered;
  * Sim/Parcial with "o que o arquivo comprova" (5+ characters) and at least one
  * file; N/A with a technical justification (10+ characters). N/A on a control
- * that does not accept it (migration 053) is also listed. The database stays
+ * that does not accept it (migration 053) is also listed. Since U2 (migration 061),
+ * a question with an entry question needs it answered first ("Não" closes it as
+ * N/A), and a question with a detail label needs that text on Sim/Parcial. The database stays
  * the authority: this list only helps the vendor fix things before sending.
  */
 
-export type ReviewItem = { position: number; domain: string; mandatory?: boolean; na_allowed?: boolean };
-export type ReviewAnswer = { position: number; answer: string; evidence_note: string | null; na_justification: string | null };
+export type ReviewItem = { position: number; domain: string; mandatory?: boolean; na_allowed?: boolean; gate_question?: string | null; detail_label?: string | null };
+export type ReviewAnswer = {
+  position: number;
+  answer: string;
+  evidence_note: string | null;
+  na_justification: string | null;
+  gate_answer?: string | null;
+  detail?: string | null;
+};
 
 export const EVIDENCE_NOTE_MIN = 5;
 export const NA_JUSTIFICATION_MIN = 10;
+export const DETAIL_MIN = 3;
 
-export type Missing = "resposta" | "o_que_comprova" | "arquivo" | "justificativa" | "na_nao_aceito";
+export type Missing = "entrada" | "resposta" | "o_que_comprova" | "detalhe" | "arquivo" | "justificativa" | "na_nao_aceito";
 
 export const MISSING_LABEL: Record<Missing, string> = {
+  entrada: "responda primeiro a pergunta de entrada (Sim ou Não)",
   resposta: "sem resposta",
+  detalhe: "falta o detalhe pedido na pergunta",
   o_que_comprova: "falta dizer o que o arquivo comprova",
   arquivo: "falta anexar o arquivo",
   justificativa: "falta a justificativa do N/A (mín. 10 caracteres)",
@@ -30,14 +42,19 @@ const len = (s: string | null | undefined) => (s ?? "").trim().length;
 
 /** What is still missing for one question, in the order the vendor should fix it. */
 export function missingFor(item: ReviewItem, answer: ReviewAnswer | undefined, fileCount: number): Missing[] {
+  if (item.gate_question) {
+    if (answer?.gate_answer !== "sim" && answer?.gate_answer !== "nao") return ["entrada"];
+    if (answer.gate_answer === "nao") return [];
+  }
   if (!answer || !answer.answer) return ["resposta"];
   const out: Missing[] = [];
   if (answer.answer === "sim" || answer.answer === "parcial") {
     if (len(answer.evidence_note) < EVIDENCE_NOTE_MIN) out.push("o_que_comprova");
+    if (item.detail_label && len(answer.detail) < DETAIL_MIN) out.push("detalhe");
     if (fileCount < 1) out.push("arquivo");
   }
   if (answer.answer === "na") {
-    if (item.na_allowed === false) out.push("na_nao_aceito");
+    if (item.na_allowed === false || item.gate_question) out.push("na_nao_aceito");
     else if (len(answer.na_justification) < NA_JUSTIFICATION_MIN) out.push("justificativa");
   }
   return out;

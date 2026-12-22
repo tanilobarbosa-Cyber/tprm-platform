@@ -26,9 +26,17 @@ export const metadata: Metadata = { title: "Avaliação" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fmt = (d: string | null) => (d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("pt-BR") : "–");
-type Item = { position: number; domain: string; code: string; question: string; refs: string[]; weight: number };
+type Item = { position: number; domain: string; code: string; question: string; refs: string[]; weight: number; gate_question: string | null; detail_label: string | null };
 type Review = { position: number; verdict: string; note: string | null; reviewed_at: string };
-type Answer = { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null };
+type Answer = {
+  position: number;
+  answer: string;
+  comment: string | null;
+  evidence_note: string | null;
+  na_justification: string | null;
+  gate_answer: string | null;
+  detail: string | null;
+};
 
 export default async function AvaliacaoPage({
   params,
@@ -54,8 +62,8 @@ export default async function AvaliacaoPage({
   const [{ data: v }, { data: q }, { data: it }, { data: an }, { data: rv }] = await Promise.all([
     supabase.from("vendors").select("id, name, integration_effective, integration_divergent, integration_answer_analyst, integration_answer_vendor, tier_provisional").eq("id", a.vendor_id).maybeSingle(),
     supabase.from("questionnaires").select("id, name").eq("id", a.questionnaire_id).maybeSingle(),
-    supabase.from("questionnaire_items").select("position, domain, code, question, refs, weight").eq("questionnaire_id", a.questionnaire_id).order("position"),
-    supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification").eq("assessment_id", id),
+    supabase.from("questionnaire_items").select("position, domain, code, question, refs, weight, gate_question, detail_label").eq("questionnaire_id", a.questionnaire_id).order("position"),
+    supabase.from("assessment_answers").select("position, answer, comment, evidence_note, na_justification, gate_answer, detail").eq("assessment_id", id),
     supabase.from("answer_reviews").select("position, verdict, note, reviewed_at").eq("assessment_id", id),
   ]);
   // File evidence per answer (migration 023). Missing table = older database: list stays empty.
@@ -332,6 +340,7 @@ export default async function AvaliacaoPage({
                     <td className="py-2.5 pr-3 tabular-nums">{i.position}</td>
                     <td className="py-2.5 pr-3">
                       <span className="text-xs text-muted-foreground">{DOMAIN[i.domain]} · {i.code} · peso {i.weight}</span>
+                      {i.gate_question && <span className="block text-xs text-muted-foreground">Entrada: {i.gate_question}</span>}
                       <span className="block">{i.question}</span>
                     </td>
                     <td className="py-2.5 pr-3">
@@ -344,7 +353,13 @@ export default async function AvaliacaoPage({
                       )}
                     </td>
                     <td className="py-2.5 pr-3 text-xs">
+                      {x?.gate_answer && (
+                        <span className={cn("block", x.gate_answer === "nao" && "font-medium text-warning")}>
+                          Entrada: {x.gate_answer === "nao" ? "Não (encerrou a pergunta; confirme no parecer)" : "Sim"}
+                        </span>
+                      )}
                       {x?.evidence_note && <span className="block">Evidência: {x.evidence_note}</span>}
+                      {x?.detail && <span className="block">{i.detail_label ?? "Detalhe"}: {x.detail}</span>}
                       {answerFiles.filter((f) => f.position === i.position).map((f) => (
                         <a key={f.id} href={`/evidencia/${f.id}`} title={`SHA-256 ${f.sha256}`} className="mt-0.5 flex items-center gap-1 text-primary hover:underline">
                           <FileDown className="size-3" aria-hidden="true" /> {f.file_name} <span className="text-muted-foreground">({formatBytes(f.size_bytes)})</span>

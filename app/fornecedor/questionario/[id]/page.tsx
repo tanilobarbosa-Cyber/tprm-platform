@@ -24,9 +24,27 @@ type Q = {
   due_date: string;
   status: string;
   editable: boolean;
-  items: { position: number; domain: string; question: string; evidence_hint: string | null; mandatory?: boolean; rationale?: string | null; na_allowed?: boolean }[];
+  items: {
+    position: number;
+    domain: string;
+    question: string;
+    evidence_hint: string | null;
+    mandatory?: boolean;
+    rationale?: string | null;
+    na_allowed?: boolean;
+    gate_question?: string | null;
+    detail_label?: string | null;
+  }[];
   integration?: { answer: string | null; scenarios: string[]; answered_at: string | null } | null;
-  answers: { position: number; answer: string; comment: string | null; evidence_note: string | null; na_justification: string | null }[];
+  answers: {
+    position: number;
+    answer: string;
+    comment: string | null;
+    evidence_note: string | null;
+    na_justification: string | null;
+    gate_answer?: string | null;
+    detail?: string | null;
+  }[];
   files: AnswerFile[];
 };
 

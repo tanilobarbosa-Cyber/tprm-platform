@@ -147,6 +147,12 @@ export function friendlyDbError(message: string | undefined): string {
     "Faltam ",
     "O fornecedor é Tier",
     "Questionário de Tier",
+    // 061 (U2): mensagens do portal do fornecedor redefinidas na migração
+    "Acesso do fornecedor",
+    "Questionário indisponível",
+    "Pergunta inexistente",
+    "Responda primeiro a pergunta de entrada",
+    "Com a pergunta de entrada",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";

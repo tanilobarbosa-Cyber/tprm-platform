@@ -12,7 +12,7 @@ const ANSWERS = ["sim", "parcial", "nao", "na"];
 
 function questionnaireError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
-  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência", "N/A", "não aceita"];
+  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência", "N/A", "não aceita", "pergunta de entrada", "Faltam"];
   return ours.some((p) => message.includes(p)) ? message.slice(0, 220) : "Não foi possível salvar.";
 }
 
@@ -27,20 +27,25 @@ export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: str
 export async function vendorSaveAnswer(
   assessmentId: string,
   position: number,
-  input: { answer: string; comment: string; evidence: string; na: string },
+  input: { answer: string; comment: string; evidence: string; na: string; gate?: string; detail?: string },
 ): Promise<SaveResult> {
   if (!UUID.test(assessmentId) || !Number.isInteger(position) || position < 1 || position > 999) {
     return { ok: false, error: "Pergunta inexistente" };
   }
-  if (!ANSWERS.includes(input.answer)) return { ok: false, error: "Resposta inválida" };
+  // "Não" na pergunta de entrada (061) chega sem resposta principal: o banco grava N/A.
+  const gate = input.gate === "sim" || input.gate === "nao" ? input.gate : null;
+  const answer = gate === "nao" ? "na" : input.answer;
+  if (!ANSWERS.includes(answer)) return { ok: false, error: "Resposta inválida" };
   const supabase = await createClient();
   const { error } = await supabase.rpc("vendor_assessment_save", {
     p_assessment: assessmentId,
     p_position: position,
-    p_answer: input.answer,
+    p_answer: answer,
     p_comment: String(input.comment ?? "").slice(0, 2000),
     p_evidence: String(input.evidence ?? "").slice(0, 500),
     p_na: String(input.na ?? "").slice(0, 1000),
+    p_gate: gate,
+    p_detail: String(input.detail ?? "").slice(0, 2000),
   });
   if (error) return { ok: false, error: questionnaireError(error.message) };
   return { ok: true, savedAt: new Date().toISOString() };

@@ -75,7 +75,15 @@ begin
 exception when others then
   return true;
 end $$;
-grant execute on function public.t_ok(boolean, text), public.t_err(text) to authenticated;
+-- mensagem do erro (null se não deu erro), para conferir qual trava recusou
+create or replace function public.t_errmsg(p_sql text) returns text language plpgsql as $$
+begin
+  execute p_sql;
+  return null;
+exception when others then
+  return sqlerrm;
+end $$;
+grant execute on function public.t_ok(boolean, text), public.t_err(text), public.t_errmsg(text) to authenticated;
 -- Fornecedor sintético Tier 1 (dado sensível, acesso lógico, criticidade e volume altos).
 create or replace function public.t_vendor_t1() returns void language plpgsql as $$
 begin
