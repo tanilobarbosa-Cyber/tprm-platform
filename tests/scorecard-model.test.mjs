@@ -85,3 +85,26 @@ test("2.2: a migração 065 congela M-2026-01 e grava versão e hash pelo banco"
   assert.match(m, /grant select on public\.scorecard_models to authenticated/);
   assert.doesNotMatch(m, /grant (insert|update|delete)[^;]*scorecard_models/);
 });
+
+test("2.3: avisos da ficha da decisão", async () => {
+  const { sheetWarnings, personLine } = await import("../lib/vendors/decision-sheet.ts");
+  const base = {
+    decision: { model_version: "M-2026-01", model_hash_ok: true, computed_verdict: "aprovado" },
+    decided_by: { name: "Analista Sint", role: "analyst", frozen: true },
+    approved_by: null,
+    model_now: { version: "M-2026-01", registered_sha256: "a", current_sha256: "a", matches: true },
+    model_changed: false,
+    snapshot: {},
+    preview: { final_score: 90, grade: "A", computed_verdict: "aprovado", rule_version: "I3-v2.4" },
+  };
+  assert.deepEqual(sheetWarnings(base), []);
+  assert.match(sheetWarnings({ ...base, model_changed: true })[0].text, /mudou depois/);
+  assert.match(sheetWarnings({ ...base, model_changed: true, model_now: { ...base.model_now, version: "M-2027-01" } })[0].text, /hoje vale M-2027-01/);
+  assert.match(sheetWarnings({ ...base, decision: { ...base.decision, model_version: null } })[0].text, /anterior ao versionamento/);
+  assert.match(sheetWarnings({ ...base, decision: { ...base.decision, model_hash_ok: false } })[0].text, /não conferia/);
+  assert.match(sheetWarnings({ ...base, preview: { ...base.preview, computed_verdict: "vetado" } })[0].text, /prévia/);
+  assert.match(sheetWarnings({ ...base, decided_by: { ...base.decided_by, frozen: false } })[0].text, /nome mostrado é o de hoje/);
+  assert.equal(personLine(base.decided_by, { analyst: "Analista" }), "Analista Sint (Analista)");
+  assert.equal(personLine({ name: "X", role: null, frozen: false }, {}), "X · nome atual");
+  assert.equal(personLine(null, {}), "–");
+});

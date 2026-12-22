@@ -1,0 +1,78 @@
+/**
+ * Ficha da decisão (fatia 2.3 do ROADMAP, migração 066).
+ *
+ * A ficha é lida só da foto gravada na decisão (`decision_sheet`). O cálculo de hoje aparece à parte,
+ * como prévia, e nunca substitui a foto. Aqui ficam os tipos e os avisos que a tela mostra,
+ * em funções puras para o teste unitário.
+ */
+
+export type SheetPerson = { name: string | null; role: string | null; frozen: boolean } | null;
+
+export type DecisionSheet = {
+  decision: {
+    id: string;
+    vendor_id: string;
+    assessment_id: string;
+    vendor_name: string;
+    verdict: string;
+    computed_verdict: string;
+    is_exception: boolean;
+    justification: string;
+    status: string;
+    final_score: number | null;
+    grade: string | null;
+    decided_at: string;
+    valid_until: string | null;
+    approved_at: string | null;
+    approval_note: string | null;
+    approved_role: string | null;
+    exception_valid_until: string | null;
+    rule_version: string | null;
+    model_version: string | null;
+    config_sha256: string | null;
+    model_hash_ok: boolean | null;
+  };
+  decided_by: SheetPerson;
+  approved_by: SheetPerson;
+  model_now: { version: string | null; registered_sha256: string | null; current_sha256: string; matches: boolean };
+  model_changed: boolean;
+  snapshot: Record<string, unknown>;
+  preview: { final_score: number | null; grade: string | null; computed_verdict: string | null; rule_version: string | null } | null;
+};
+
+export type SheetWarning = { tone: "warning" | "info"; text: string };
+
+/** Avisos do topo da ficha, do mais grave ao informativo. */
+export function sheetWarnings(s: DecisionSheet): SheetWarning[] {
+  const w: SheetWarning[] = [];
+  const d = s.decision;
+  if (!d.model_version) {
+    w.push({ tone: "info", text: "Decisão anterior ao versionamento do modelo (migração 065): a foto não traz a versão nem o hash dos pesos usados." });
+  } else if (d.model_hash_ok === false) {
+    w.push({ tone: "warning", text: `Na hora da decisão, o modelo em uso não conferia com a versão ${d.model_version}: alguém tinha mexido nos pesos direto no banco.` });
+  }
+  if (s.model_changed) {
+    const now = s.model_now.version;
+    w.push({
+      tone: "warning",
+      text:
+        now && now !== d.model_version
+          ? `O modelo vigente mudou: a decisão usou ${d.model_version}, e hoje vale ${now}. A ficha mostra o modelo da decisão.`
+          : `O modelo mudou depois desta decisão (pesos, faixas ou bloqueios). A ficha mostra o modelo da hora da decisão.`,
+    });
+  }
+  if (s.preview && s.preview.computed_verdict && s.preview.computed_verdict !== d.computed_verdict) {
+    w.push({ tone: "info", text: "Pelo cálculo de hoje, o veredito sugerido seria outro. Veja a prévia no fim da ficha; a decisão não muda sozinha." });
+  }
+  if (s.decided_by && !s.decided_by.frozen) {
+    w.push({ tone: "info", text: "Nome de quem decidiu: decisão anterior à migração 066, então o nome mostrado é o de hoje, não o da data." });
+  }
+  return w;
+}
+
+/** Linha de quem: "Nome (Papel)" com a marca de nome atual quando não foi congelado. */
+export function personLine(p: SheetPerson, roleLabel: Record<string, string>): string {
+  if (!p) return "–";
+  const role = p.role ? ` (${roleLabel[p.role] ?? p.role})` : "";
+  return `${p.name ?? "pessoa sem nome"}${role}${p.frozen ? "" : " · nome atual"}`;
+}

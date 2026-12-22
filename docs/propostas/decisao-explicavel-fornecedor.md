@@ -134,7 +134,7 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 |---|---|---|
 | 2.1 | Tela **Configurações › Modelo do scorecard**, só leitura: pesos por domínio, peso de cada controle, faixas e bloqueadores de hoje | Todo membro com MFA vê; nada é editável; os números batem com as tabelas `score_*` |
 | 2.2 *(feita na migração 065)* | **Versão e hash na decisão:** versão inicial M-2026-01 com os pesos atuais; cada decisão nova grava `model_version`, `config_sha256` e a foto completa (bloqueios vigentes, todas as respostas, versão e fonte do rating externo) | Decisão nova sai com versão e hash; decisões antigas ficam como "anterior ao versionamento" |
-| 2.3 | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
+| 2.3 *(feita na migração 066)* | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
 | 2.4 | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
 | 2.5 | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
 | 2.6 | **Desconto para "Sim" sem evidência** como parâmetro do modelo (padrão 50) | "Sim" com parecer "só declara" ou "insuficiente" vale o desconto da versão vigente |
@@ -157,6 +157,18 @@ Pedido do Tanilo em 21/12/2026: antes de cada fatia, cruzar o desenho com o que 
 | Mudança na configuração passa por revisão e assinatura do dono do risco antes de entrar em vigor (AuthBridge) | Ainda não: é a 2.4 (CISO propõe, comitê aprova) e a 2.5 (trava no banco). Até lá, mudança direta é marcada na decisão e na tela, não barrada |
 
 Conclusão: estamos no caminho certo. A lacuna que sobra, aprovação antes da mudança, já está nas fatias 2.4 e 2.5.
+
+**Fatia 2.3 (migração 066), conferida em 21/12/2026:**
+
+| O que o mercado e a auditoria esperam no registro da decisão | Como a 2.3 atende |
+|---|---|
+| A decisão (aprovado, aprovado com condições, recusado), quem decidiu, com qual papel e em que data ([Safe Security, relatório de avaliação de fornecedor](https://safe.security/resources/insights/vendor-risk-assessment-report/)) | Veredito, calculado e exceção; nome e papel de quem decidiu e de quem aprovou **congelados na data** (antes só existia o nome de hoje) |
+| Condições da aprovação ligadas a itens de remediação (mesma fonte) | A foto passa a guardar os achados abertos na data, com severidade, prazo e número de ações |
+| Risco aceito com justificativa e data de validade; próxima reavaliação (mesma fonte) | Exceção com justificativa, nota da aprovação e validade; "vale até" da reavaliação |
+| Explicar como a nota foi determinada, com o mesmo modelo para todas as avaliações; registro único com versão e aprovações ([UpGuard, avaliações à prova de auditoria](https://www.upguard.com/blog/writing-audit-proof-risk-assessments.md)) | Modelo, hash, pesos por domínio, bloqueios, pisos, evidência e todas as respostas, lidos da foto; aviso quando o modelo mudou depois |
+| Reexecução pelo auditor ("re-performance") (UpGuard) | Parcial: a foto tem tudo para refazer a conta (modelo e respostas), mas a ficha ainda não refaz e compara sozinha. Fica como melhoria possível depois da 2.5 |
+
+Conclusão: no caminho certo. Duas diferenças conscientes: a ficha não recalcula nada (o cálculo de hoje é só prévia), e o nome congelado vale só para decisões novas; as antigas mostram o nome de hoje, marcado.
 
 ## 7. Exemplo sintético
 
