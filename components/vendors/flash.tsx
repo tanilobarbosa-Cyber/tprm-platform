@@ -90,7 +90,7 @@ export function FlashMessage({ erro, ok }: { erro?: string; ok?: string }) {
   }
   if (ok && OK[ok]) {
     return (
-      <Alert variant="info" role="status">
+      <Alert variant="success" role="status">
         <CircleCheck aria-hidden="true" />
         <span>{OK[ok]}</span>
       </Alert>

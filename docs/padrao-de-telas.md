@@ -63,7 +63,35 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 
 É uma catraca: o que já existia está em `tests/ux-padrao.base.json` e só pode diminuir. Arquivo novo começa com zero. Quem corrige uma tela diminui o número na base. Aumentar a base é exceção e precisa de motivo no PR.
 
-**Limite:** o teste lê o código, não a tela. Confirmação, perda de dados, contraste e celular dependem da lista de conferência até a fatia UX-0, que inclui o verificador de acessibilidade automático nas telas principais. Nenhum teste automático substitui a passada com leitor de tela.
+**Limite:** o teste lê o código, não a tela. Para a tela, há o verificador de acessibilidade abaixo. Confirmação, perda de dados e celular continuam na lista de conferência. Nenhum teste automático substitui a passada com leitor de tela.
+
+## Verificador de acessibilidade (axe)
+
+Desde a UX-0b, o job `acessibilidade` do GitHub Actions roda em todo PR:
+
+1. sobe um Supabase **local** com todas as migrações (`supabase/config.jsonc`);
+2. cria usuários sintéticos de cada papel, com MFA, e roda as cargas da demo (`scripts/a11y/preparar.sh`);
+3. compila o app apontando para esse Supabase e roda o axe nas telas do menu, nas fichas e na Início de cada papel, no tema claro e no escuro (`scripts/a11y/rodar.sh`).
+
+Falha em violação **grave** (serious ou critical) das regras WCAG 2.2 A e AA. O relatório fica no artefato `relatorio-acessibilidade` do job. Tela nova que entra no menu já passa pelo verificador; ficha nova com endereço próprio entra em `scripts/a11y/axe.mjs`.
+
+O modo local só liga com `NEXT_PUBLIC_TPRM_LOCAL_SUPABASE=1`, fora da Vercel e só em `http://127.0.0.1` (teste `tests/a11y-local.test.mjs`). Não há segredo real no GitHub: as chaves são as de exemplo do Supabase local.
+
+Para rodar na sua máquina: `npx supabase start`, depois `bash scripts/a11y/preparar.sh` e `bash scripts/a11y/rodar.sh` (precisa de Docker).
+
+## Componentes de aviso, erro e estado
+
+Ficam em `components/ui/`. Use estes, não crie outro dentro da página.
+
+| Situação | Componente | Regra |
+|---|---|---|
+| Deu certo | `FlashMessage` (`ok=`) ou `Alert variant="success" role="status"` | Diz o que foi gravado e onde ficou registrado |
+| Precisa de atenção, nada se perdeu | `Alert variant="warning"` | Diz o que fazer |
+| Falhou | `Alert variant="destructive" role="alert"` | Diz o que aconteceu e o próximo passo |
+| Campo com erro | `FieldError` + `fieldErrorProps` no campo | Embaixo do campo, ligado por `aria-describedby` |
+| Dois ou mais erros | `ErrorSummary` no topo do formulário | Recebe o foco; cada item leva ao campo |
+| Ação sem volta | `ConfirmSubmit` dentro do `<form>` | Diz a consequência; botão com o nome da ação; `confirmVariant="destructive"` só quando apaga, recusa ou corta acesso |
+| Lista ou tela vazia | `EmptyState` (em tabela, `as="td"`) | Por que está vazio e o próximo passo, só para quem pode dá-lo |
 
 ## Inventário
 

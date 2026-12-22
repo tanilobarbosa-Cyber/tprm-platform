@@ -50,6 +50,9 @@
   --risk-critico-text: #991b1b;
   --warning-text: #854d0e;
   --success-text: #166534;
+  /* Texto de selo neutro (Badge padrão) sobre o fundo primary a 10%: o teal #0f766e
+     ficava abaixo de 4,5:1 sobre o card claro (axe, UX-0b). */
+  --primary-text: #115e59;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -92,6 +95,7 @@
     --risk-critico-text: #fecaca;
     --warning-text: #fef08a;
     --success-text: #bbf7d0;
+    --primary-text: #5eead4;
   }
 }
 
@@ -137,6 +141,7 @@
   --color-risk-alto-text: var(--risk-alto-text);
   --color-risk-critico-text: var(--risk-critico-text);
   --color-warning-text: var(--warning-text);
+  --color-primary-text: var(--primary-text);
   --color-success-text: var(--success-text);
   --color-brand-panel: var(--brand-panel);
   --color-brand-panel-foreground: var(--brand-panel-foreground);
@@ -175,3 +180,10 @@
     transition: outline-color 0.2s ease;
   }
 }
+
+/* Área de clique mínima de 24 px (WCAG 2.5.8) nos <summary> que abrem formulários
+   dentro das tabelas (ex.: "Revisar risco", "Encerrar risco"). Achado do axe na UX-0b. */
+summary {
+  min-block-size: 1.5rem;
+}
+

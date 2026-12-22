@@ -16,6 +16,15 @@ export function supabaseEnv() {
   } catch {
     throw new Error("ENV: NEXT_PUBLIC_SUPABASE_URL is not a valid URL (expected https://<ref>.supabase.co)");
   }
+  // Supabase LOCAL do teste de acessibilidade (CI): só com NEXT_PUBLIC_TPRM_LOCAL_SUPABASE=1, fora da
+  // Vercel e só em http://127.0.0.1:porta. Ver next.config.ts e scripts/a11y/.
+  const local =
+    process.env.NEXT_PUBLIC_TPRM_LOCAL_SUPABASE === "1" &&
+    !process.env.VERCEL &&
+    parsed.protocol === "http:" &&
+    parsed.hostname === "127.0.0.1" &&
+    parsed.pathname.length <= 1;
+  if (local) return { url: parsed.origin, key };
   if (parsed.protocol !== "https:" || !parsed.hostname.endsWith(".supabase.co") || parsed.pathname.length > 1) {
     throw new Error("ENV: NEXT_PUBLIC_SUPABASE_URL must be exactly https://<ref>.supabase.co (no path, no trailing /rest/v1)");
   }

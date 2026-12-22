@@ -1,6 +1,6 @@
 # Telas, menu e avisos da Centerline
 
-Status: **aprovada por Tanilo em 21/12/2026.** UX-0a aplicada em 22/12/2026 (marca, cores, selos e menu); o restante segue as fatias abaixo. Complementa a [identidade Centerline](identidade-centerline.md).
+Status: **aprovada por Tanilo em 21/12/2026.** UX-0a aplicada em 22/12/2026 (marca, cores, selos e menu) e UX-0b em 22/12/2026 (componentes de aviso, confirmação, erro de campo e tela vazia; axe automático em todo PR); o restante segue as fatias abaixo. Complementa a [identidade Centerline](identidade-centerline.md).
 
 - **Desenho:** [`centerline/telas-centerline.pdf`](centerline/telas-centerline.pdf), 70 páginas com dados sintéticos. A última é o mapa.
 - **Regra para telas novas:** [`../padrao-de-telas.md`](../padrao-de-telas.md).
@@ -83,6 +83,18 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-3 E-mails e avisos | 33, 34, 35 | 12 e-mails iguais ao desenho; cada aviso chega só a quem deve |
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | Depois da demo | Prioridades 2 e 3 | Uma tela por PR, conferida com a página do desenho |
+
+## Conferência com o mercado da UX-0b (22/12/2026)
+
+| Componente | Referência | O que adotamos |
+|---|---|---|
+| Erro de campo | [GOV.UK error message](https://design-system.service.gov.uk/components/error-message), [CMS.gov](https://design.cms.gov/patterns/Forms/error-validation/) | Mensagem logo abaixo do campo, ligada por `aria-describedby`, com `aria-invalid`; diz o que corrigir (WCAG 3.3.1 e 3.3.3) |
+| Resumo de erros | [GOV.UK error summary](https://design-system.service.gov.uk/components/error-summary) | A partir de dois erros, resumo no topo que recebe o foco e leva a cada campo |
+| Confirmação | [IBM Carbon dialog](https://carbondesignsystem.com/patterns/dialog-pattern), [Elastic](https://eui.elastic.co/pr_8098/new-docs/docs/patterns/confirmation-prompts) | Só no que não tem volta; diz a consequência; botão com o nome da ação, nunca "OK"; foco começa em "Voltar" (WCAG 3.3.4) |
+| Tela vazia | [IBM Carbon empty states](https://carbondesignsystem.com/patterns/empty-states-pattern/) | Diz por que está vazio e o próximo passo, só para quem pode dá-lo |
+| Verificador | [Playwright + axe](https://playwright.dev/docs/accessibility-testing) | axe dentro do teste do PR, nas telas logadas, com Supabase local (escolha de Tanilo) |
+
+Resultado: no caminho certo. A primeira passada achou 9 violações graves em 62 telas (contraste do selo padrão no tema claro, link sem sublinhado no meio do texto, área de clique dos "Revisar risco" e lista de problemas sem semântica de lista), todas corrigidas no mesmo PR.
 
 ## Ideias do mercado para etapas futuras
 

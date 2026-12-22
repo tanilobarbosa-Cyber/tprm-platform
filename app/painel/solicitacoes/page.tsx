@@ -1,6 +1,8 @@
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FilePlus2 } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -196,7 +198,13 @@ export default async function SolicitacoesPage({
                 })}
                 {requests.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="py-10 text-center text-muted-foreground">Nenhuma solicitação.</td>
+                    <EmptyState
+                      as="td"
+                      colSpan={4}
+                      icon={FilePlus2}
+                      title="Nenhuma solicitação"
+                      description="Quando uma área pedir a contratação de um fornecedor, o pedido aparece aqui para a equipe de risco de terceiros."
+                    />
                   </tr>
                 )}
               </tbody>
