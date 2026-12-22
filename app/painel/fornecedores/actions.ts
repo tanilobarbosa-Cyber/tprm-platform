@@ -76,13 +76,17 @@ export async function updateVendor(id: string, fd: FormData) {
   const fields = vendorFields(fd);
   if (!fields.name || !fields.service_category) fail(`/painel/fornecedores/${id}/editar`, "Nome e categoria são obrigatórios.");
 
-  const { error } = await supabase.from("vendors").update(fields).eq("id", id);
+  // Desde a migração 075 o banco não grava na trilha nem mexe no updated_at quando nada mudou;
+  // comparar o updated_at antes e depois diz à pessoa se houve mudança.
+  const { data: before } = await supabase.from("vendors").select("updated_at").eq("id", id).maybeSingle();
+  const { data: after, error } = await supabase.from("vendors").update(fields).eq("id", id).select("updated_at").maybeSingle();
   if (error) {
     console.error("[vendors] update", error.message);
     fail(`/painel/fornecedores/${id}/editar`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${id}`);
-  redirect(`/painel/fornecedores/${id}?ok=salvo`);
+  const unchanged = before?.updated_at && after?.updated_at === before.updated_at;
+  redirect(`/painel/fornecedores/${id}?ok=${unchanged ? "sem_mudanca" : "salvo"}`);
 }
 
 export async function setCritical(id: string, fd: FormData) {
