@@ -29,6 +29,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 **Avisos e e-mails**
 - [ ] Ação que espera outra pessoa gera aviso no sino para ela, nunca para quem pediu.
 - [ ] E-mail novo usa `renderEmail` (`lib/email/template.ts`): assunto com o prazo, um botão só, nenhum dado sensível. Aprovar nunca acontece pelo e-mail.
+- [ ] Aviso de algo que espera decisão sai do sino quando a decisão acontece; abrir o aviso marca só ele como lido.
 
 **Segurança e trilha**
 - [ ] Botão que o papel não pode usar não aparece. Quem barra de verdade continua sendo o banco.

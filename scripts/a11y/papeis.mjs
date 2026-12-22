@@ -40,6 +40,8 @@ async function login(page, email) {
 async function writeButtons(page) {
   const list = await page.$$eval("form", (forms) =>
     forms
+      // Abrir um aviso do sino (data-aviso) só marca o aviso como lido: não é gravação de negócio.
+      .filter((f) => !f.hasAttribute("data-aviso"))
       .filter((f) => f.hasAttribute("data-action-form") || (f.getAttribute("method") ?? "get").toLowerCase() !== "get" || f.querySelector('input[name^="$ACTION_ID"]') || !/^https?:/i.test(f.action))
       // Ação do React vira URL não http(s) (javascript:...); qualquer esquema assim conta como ação.
       // Botões dentro do form e os de fora ligados por form="id" (ex.: Salvar pareceres).
