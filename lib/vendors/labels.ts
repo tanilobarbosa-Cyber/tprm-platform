@@ -176,6 +176,7 @@ export const ROLE_LABEL: Record<string, string> = {
   committee: "Comitê / diretoria",
   dpo: "Encarregado (DPO)",
   visitante: "Visitante (só leitura)",
+  auditor: "Auditor (só leitura)",
 };
 
 export const APPROVAL_LEVEL: Record<string, string> = {

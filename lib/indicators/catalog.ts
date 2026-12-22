@@ -27,7 +27,7 @@ export type IndicatorRow = {
 };
 
 /** Migração 043, privacy_indicator_detail(): CISO e comitê veem só números (decisão de 09/12/2026). */
-export const INDICATOR_DETAIL_READERS = ["admin", "analyst", "dpo", "risk_owner", "visitante"] as const;
+export const INDICATOR_DETAIL_READERS = ["admin", "analyst", "dpo", "risk_owner", "visitante", "auditor"] as const;
 
 export const canSeeIndicatorDetail = (role: string | null | undefined) =>
   !!role && (INDICATOR_DETAIL_READERS as readonly string[]).includes(role);

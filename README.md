@@ -184,6 +184,7 @@ A demo fica publicada, mas só entra quem o admin convida (recrutadores e colega
 - O admin convida em **Configuração > Visitantes da demo** (e-mail, nome e dias de acesso). O convite vale 7 dias e é de uso único; a pessoa entra em `/visitante/entrar` com um código enviado ao e-mail e configura o MFA. O sistema **não envia e-mail de convite**: a tela mostra a mensagem pronta (endereço, prazos, nenhum segredo) para o admin copiar e enviar pelo LinkedIn ou Gmail. A mesma tela renova ou encerra o acesso e mostra o último acesso de cada visitante.
 - O papel `visitante` lê tudo que um membro lê e **não altera nada**: um trigger em todas as tabelas recusa qualquer escrita, mesmo dentro de funções do banco.
 - O acesso expira sozinho (no máximo 30 dias, renovável com `extend_visitor`), cada sessão fica em `access_log` (só o admin lê) e um visitante não vê o nome dos outros.
+- O papel `auditor` (migração 064) é o equivalente fora da demo: só leitura, independente do programa, lê também a **trilha de auditoria** em **Configuração > Trilha de auditoria** (filtros por o quê, ação, quem e período). O mesmo trigger recusa qualquer escrita dele. É criado pelo SQL Editor, como os outros papéis (`demo_roles.sql`).
 - Nenhuma leitura sem login: as antigas políticas de leitura anônima foram removidas (migração 027).
 
 ## Ambientes e promoção (gestão de mudanças)

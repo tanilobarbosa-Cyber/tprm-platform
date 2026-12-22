@@ -1,5 +1,5 @@
 -- =====================================================================
--- TPRM Platform - DEMO ROLES (after migration 003; the dpo row needs 034). FICTITIOUS USERS ONLY.
+-- TPRM Platform - DEMO ROLES (after migration 003; the dpo row needs 034, the auditor row needs 064). FICTITIOUS USERS ONLY.
 --
 -- 1) Create these users first in Supabase > Authentication > Users >
 --    Add user > Create new user, with "Auto Confirm User" checked:
@@ -12,6 +12,7 @@
 --      dono.ti@example.com          (risk owner, manager of TI and Operações)
 --      dono.financeiro@example.com  (risk owner, manager of Financeiro)
 --      dono.juridico@example.com    (risk owner, manager of Jurídico)
+--      auditor@example.com          (auditor, read-only with the audit trail, migration 064)
 --    example.com is a reserved domain: no e-mail is ever delivered.
 --    With the "Before User Created" hook on (migration 014), release each
 --    e-mail first in signup_allowlist (see docs/demo/promocao-i2b.md,
@@ -35,7 +36,8 @@ join (values
   ('encarregado@example.com', 'dpo', 'Encarregado de dados (fictício)'),
   ('dono.ti@example.com', 'risk_owner', 'Gerente de TI (fictício)'),
   ('dono.financeiro@example.com', 'risk_owner', 'Gerente Financeiro (fictício)'),
-  ('dono.juridico@example.com', 'risk_owner', 'Coordenador Jurídico (fictício)')
+  ('dono.juridico@example.com', 'risk_owner', 'Coordenador Jurídico (fictício)'),
+  ('auditor@example.com', 'auditor', 'Auditoria interna (fictício)')
 ) as x(email, role, display_name) on lower(u.email) = x.email
 on conflict (user_id) do update set role = excluded.role, display_name = excluded.display_name;
 

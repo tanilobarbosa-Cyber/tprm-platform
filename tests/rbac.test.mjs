@@ -53,10 +53,15 @@ test("040: as 15 tabelas ligadas ao fornecedor trocam is_member() pela leitura c
   assert.match(sql, /public\.is_member\(\) and public\.app_role\(\) <> 'risk_owner'/);
 });
 
-test("indicadores: quem vê o detalhe na tela é igual à privacy_indicator_detail() da 043", async () => {
+test("indicadores: quem vê o detalhe na tela é igual à privacy_indicator_detail() vigente (043, auditor na 064)", async () => {
   const { INDICATOR_DETAIL_READERS } = await import("../lib/indicators/catalog.ts");
-  const sql = readFileSync(new URL("../supabase/migrations/20261209000043_indicadores_privacidade.sql", import.meta.url), "utf8");
-  const body = sql.slice(sql.indexOf("function public.privacy_indicator_detail("));
+  const { readdirSync } = await import("node:fs");
+  const dir = new URL("../supabase/migrations/", import.meta.url);
+  // a última migração que recria a função é a que vale
+  const sql = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+    .map((f) => readFileSync(new URL(f, dir), "utf8"))
+    .filter((t) => /function public\.privacy_indicator_detail\(/i.test(t)).at(-1);
+  const body = sql.slice(sql.search(/function public\.privacy_indicator_detail\(/i));
   const list = body.match(/v_role in \(([^)]*)\)/)[1].split(",").map((r) => r.trim().replace(/'/g, "")).sort();
   assert.deepEqual([...INDICATOR_DETAIL_READERS].sort(), list);
 });

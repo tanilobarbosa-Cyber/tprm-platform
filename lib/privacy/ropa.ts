@@ -75,7 +75,7 @@ export const ROPA_STATUS = {
 } as const;
 
 /** Who sees which part, mirrored from the RLS of migration 036 (docs/rbac.md, section 4). Menu and buttons only. */
-export const ROPA_READERS = ["admin", "analyst", "dpo", "risk_owner", "visitante"] as const;
+export const ROPA_READERS = ["admin", "analyst", "dpo", "risk_owner", "visitante", "auditor"] as const;
 export const ROPA_EDITORS = ["analyst", "dpo"] as const;
 export const canEditRopa = (role: string | null) => !!role && (ROPA_EDITORS as readonly string[]).includes(role);
 export const canSeeRopa = (role: string | null) => !!role && (ROPA_READERS as readonly string[]).includes(role);
