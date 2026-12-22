@@ -26,6 +26,10 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 - [ ] O que não tem volta pede confirmação e diz a consequência. O resto não pede.
 - [ ] Existem os estados vazio, carregando, erro e sem permissão.
 
+**Avisos e e-mails**
+- [ ] Ação que espera outra pessoa gera aviso no sino para ela, nunca para quem pediu.
+- [ ] E-mail novo usa `renderEmail` (`lib/email/template.ts`): assunto com o prazo, um botão só, nenhum dado sensível. Aprovar nunca acontece pelo e-mail.
+
 **Segurança e trilha**
 - [ ] Botão que o papel não pode usar não aparece. Quem barra de verdade continua sendo o banco.
 - [ ] Mensagem na tela vem de uma lista fixa no código, escolhida por um código. Nunca de texto recebido. Erro de ação: `redirectWithError` (`lib/flash.ts`) na ação e `FlashMessage` ou `FlashError` na tela; nunca `?erro=`.

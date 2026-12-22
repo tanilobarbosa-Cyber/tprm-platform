@@ -39,7 +39,7 @@ const OK: Record<string, string> = {
   link: "Link gerado. Ele aparece uma única vez nesta tela; o link anterior, se havia, parou de funcionar.",
   prorrogada: "Prazo prorrogado. A justificativa ficou na trilha de auditoria.",
   cancelada: "Avaliação cancelada. O link do fornecedor parou de funcionar.",
-  revisao_iniciar: "Revisão iniciada. O link do fornecedor foi revogado.",
+  revisao_iniciar: "Revisão iniciada. O convite do fornecedor foi revogado.",
   revisao_concluir: "Avaliação concluída. Respostas \"Não\" e \"Parcial\" viraram achados com prazo pelo SLA, na página do fornecedor.",
   revisao_devolver: "Devolvida ao fornecedor com o motivo. Os contatos ativos dele recebem o aviso no portal e por e-mail, e o motivo ficou na trilha de auditoria.",
   limpo: "Dados de demonstração removidos.",

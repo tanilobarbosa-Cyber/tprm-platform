@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 import { isDemoMode } from "@/lib/demo-mode";
 import { createAnonClient } from "@/lib/supabase/anon";
 import { safeInternalPath } from "@/lib/security/safe-link";
+import { renderEmail } from "@/lib/email/template";
 
 // Sends the notifications outbox (migration 013) through the project's Gmail.
 // Secrets (server only, Vercel > Environment Variables, type Secret):
@@ -11,9 +12,8 @@ import { safeInternalPath } from "@/lib/security/safe-link";
 //   APP_URL                         - e.g. https://seu-app.vercel.app
 // Missing any of them, or DEMO_MODE=1: nothing is sent (the bell still works).
 
-type Row = { id: string; recipient: string; subject: string; body: string; link: string | null };
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+// kind e due vêm da migração 078 (assunto com prazo e botão certo por tipo de aviso).
+type Row = { id: string; recipient: string; subject: string; body: string; link: string | null; kind: string | null; due: string | null };
 
 export async function processOutbox(limit = 20): Promise<{ sent: number; failed: number }> {
   if (isDemoMode()) return { sent: 0, failed: 0 };
@@ -42,12 +42,13 @@ export async function processOutbox(limit = 20): Promise<{ sent: number; failed:
   for (const r of rows) {
     const url = new URL(safeInternalPath(r.link), APP_URL).toString();
     try {
+      const mail = renderEmail({ kind: r.kind, title: r.subject, body: r.body, url, due: r.due });
       await transport.sendMail({
-        from: { name: "Centerline (demo)", address: GMAIL_USER },
+        from: { name: "Centerline", address: GMAIL_USER },
         to: r.recipient,
-        subject: `[TPRM] ${r.subject}`.slice(0, 200),
-        text: `${r.subject}\n\n${r.body}\n\nAcesse: ${url}\n\nProjeto de portfólio com dados sintéticos. Não responda com informação real.`,
-        html: `<p><strong>${esc(r.subject)}</strong></p><p>${esc(r.body)}</p><p><a href="${esc(url)}">Abrir no portal</a></p><p style="color:#666;font-size:12px">Projeto de portfólio com dados sintéticos. Não responda com informação real.</p>`,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
       });
       sent++;
       await supabase.rpc("mark_email_result", { p_key: OUTBOX_KEY, p_id: r.id, p_ok: true });

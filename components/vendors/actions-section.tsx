@@ -348,8 +348,8 @@ export function ActionsSection({
               </div>
             </div>
             <p className="text-xs text-muted-foreground">
-              O link é só um convite: leva ao login do portal com código no e-mail (migração 055), então o contato precisa estar
-              cadastrado (contatos, abaixo). Válido por 30 dias; um link novo invalida o anterior.
+              O link é só um convite: leva ao login do portal com código no e-mail, então o contato precisa estar
+              cadastrado (contatos, abaixo). Válido por 30 dias; um convite novo invalida o anterior.
             </p>
             {freshLink && (
               <div className="space-y-1 border-t pt-2">
