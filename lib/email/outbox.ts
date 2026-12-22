@@ -43,7 +43,7 @@ export async function processOutbox(limit = 20): Promise<{ sent: number; failed:
     const url = new URL(safeInternalPath(r.link), APP_URL).toString();
     try {
       await transport.sendMail({
-        from: { name: "TPRM Platform (demo)", address: GMAIL_USER },
+        from: { name: "Centerline (demo)", address: GMAIL_USER },
         to: r.recipient,
         subject: `[TPRM] ${r.subject}`.slice(0, 200),
         text: `${r.subject}\n\n${r.body}\n\nAcesse: ${url}\n\nProjeto de portfólio com dados sintéticos. Não responda com informação real.`,

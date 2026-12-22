@@ -14,7 +14,7 @@ import { LogoutButton } from "../LogoutButton";
 import { inviteVisitor, setVisitorAccess } from "./actions";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Visitantes" };
+export const metadata: Metadata = { title: "Visitantes da demo" };
 
 type Visitor = {
   email: string;

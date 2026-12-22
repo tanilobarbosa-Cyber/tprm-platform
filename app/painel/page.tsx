@@ -7,7 +7,7 @@ import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "./LogoutButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Painel" };
+export const metadata: Metadata = { title: "Início" };
 
 export default async function PainelPage() {
   const supabase = await createClient();

@@ -134,7 +134,7 @@ export default async function IndicadoresPage() {
                     <>
                       <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
                         <span className="inline-flex items-center gap-1 text-destructive"><CircleAlert aria-hidden className="size-4" />{s.red} críticos</span>
-                        <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"><TriangleAlert aria-hidden className="size-4" />{s.amber} fora</span>
+                        <span className="inline-flex items-center gap-1 text-warning-text"><TriangleAlert aria-hidden className="size-4" />{s.amber} fora</span>
                         <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><CircleCheck aria-hidden className="size-4" />{s.green} na meta</span>
                       </span>
                       <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-muted">

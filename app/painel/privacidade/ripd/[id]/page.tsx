@@ -65,7 +65,7 @@ export default async function RipdDetailPage({
     <AppShell active="/painel/privacidade/ripd" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <Breadcrumbs items={[{ label: "Triagem de RIPD", href: "/painel/privacidade/ripd" }, { label: s.code }]} />
+          <Breadcrumbs items={[{ label: "Triagens de RIPD", href: "/painel/privacidade/ripd" }, { label: s.code }]} />
           <h1 className="text-2xl font-semibold tracking-tight">
             <span className="font-mono text-base text-muted-foreground">{s.code}</span> Triagem de RIPD
           </h1>

@@ -2,7 +2,7 @@
 
 Toda tela nova ou alterada segue este guia. O desenho de referência é [`propostas/centerline/telas-centerline.pdf`](propostas/centerline/telas-centerline.pdf) (70 páginas, aprovado por Tanilo em 21/12/2026). As decisões e a lista completa de melhorias estão em [`propostas/ux-telas-centerline.md`](propostas/ux-telas-centerline.md).
 
-O app ainda não tem o visual novo. Até a etapa 5.3 do [ROADMAP](../ROADMAP.md), tela nova já nasce com as regras de comportamento, texto e acessibilidade abaixo, usando os componentes atuais. Marca, cores e menu mudam juntos, para o app não ficar com dois visuais.
+Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e de nível de risco e o menu por módulo. O menu fica num arquivo só, `lib/nav/menu.ts`: tela nova entra lá, e o teste `tests/menu-titulos.test.mjs` confere que a aba, o h1 e o caminho do topo usam o mesmo nome. Selo de nível de risco ou de aviso usa o texto `text-risk-*-text`, `text-warning-text` ou `text-success-text` sobre o fundo do próprio tom.
 
 ## Como nasce uma tela nova
 

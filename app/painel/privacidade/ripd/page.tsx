@@ -12,7 +12,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../LogoutButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Triagem de RIPD" };
+export const metadata: Metadata = { title: "Triagens de RIPD" };
 
 type Row = {
   id: string;
@@ -44,8 +44,8 @@ export default async function RipdPage({ searchParams }: { searchParams: Promise
     <AppShell active="/painel/privacidade/ripd" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
-          <Breadcrumbs items={[{ label: "Triagem de RIPD" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Triagem de RIPD</h1>
+          <Breadcrumbs items={[{ label: "Triagens de RIPD" }]} />
+          <h1 className="text-2xl font-semibold tracking-tight">Triagens de RIPD</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Cada triagem diz se uma operação do inventário é de alto risco (Resolução CD/ANPD nº 2/2022, art. 4º) e, portanto,
             se o relatório de impacto (RIPD) é recomendado. O Encarregado conclui com parecer; alto risco abre um risco no registro.

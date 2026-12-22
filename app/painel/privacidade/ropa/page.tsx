@@ -13,7 +13,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../LogoutButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Inventário de dados pessoais (ROPA)" };
+export const metadata: Metadata = { title: "Operações (ROPA)" };
 
 type Row = {
   id: string;
@@ -51,8 +51,8 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <Breadcrumbs items={[{ label: "Inventário (ROPA)" }]} />
-            <h1 className="text-2xl font-semibold tracking-tight">Inventário de dados pessoais (ROPA)</h1>
+            <Breadcrumbs items={[{ label: "Operações (ROPA)" }]} />
+            <h1 className="text-2xl font-semibold tracking-tight">Operações (ROPA)</h1>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               Registro das operações de tratamento (LGPD art. 37): o que é tratado, de quem, para quê, com qual base legal,
               por quanto tempo e com quais fornecedores. Nada é apagado: a operação é encerrada e tudo fica na trilha.

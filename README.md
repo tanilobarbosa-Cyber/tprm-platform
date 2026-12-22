@@ -1,4 +1,6 @@
-# TPRM Platform
+# Centerline · GRC
+
+> Antes chamada TPRM Platform. Nome e identidade aprovados em 20/12/2026 ([proposta](docs/propostas/identidade-centerline.md)); o repositório e o endereço da demo mantêm o nome antigo por enquanto.
 
 **Gestão de risco de terceiros (Third-Party Risk Management) de ponta a ponta**, da solicitação de contratação à carta de aceite de risco assinada, com as regras de GRC aplicadas no banco de dados e trilha de auditoria em cada decisão.
 

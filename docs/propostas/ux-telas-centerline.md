@@ -1,6 +1,6 @@
 # Telas, menu e avisos da Centerline
 
-Status: **aprovada por Tanilo em 21/12/2026.** Nenhuma tela do app mudou ainda. Complementa a [identidade Centerline](identidade-centerline.md).
+Status: **aprovada por Tanilo em 21/12/2026.** UX-0a aplicada em 22/12/2026 (marca, cores, selos e menu); o restante segue as fatias abaixo. Complementa a [identidade Centerline](identidade-centerline.md).
 
 - **Desenho:** [`centerline/telas-centerline.pdf`](centerline/telas-centerline.pdf), 70 páginas com dados sintéticos. A última é o mapa.
 - **Regra para telas novas:** [`../padrao-de-telas.md`](../padrao-de-telas.md).
@@ -33,9 +33,9 @@ Esforço estimado: P até meio dia, M um a dois dias, G mais que isso.
 | 4 | Motivo obrigatório ao devolver o questionário | M | UX-1 |
 | 5 | Datas no horário de Brasília | P | UX-1 |
 | 6 | Mensagens de retorno só por código de uma lista fixa | M | UX-1 |
-| 7 | Nomes e grupos do menu | P | UX-0 |
+| 7 | Nomes e grupos do menu | P | UX-0 (feito na UX-0a; "Achados e planos" e "Decisões" entram no menu quando as telas existirem) |
 | 8 | Esconder de cada papel o que ele não pode fazer | M | UX-1 |
-| 9 | Contraste dos selos | P | UX-0 |
+| 9 | Contraste dos selos | P | UX-0 (feito na UX-0a) |
 | 10 | Corte em tela pequena e no zoom de 400% | P | UX-4 |
 | 11 | Tirar linguagem de desenvolvimento das telas | P | UX-4 |
 | 12 | Avisar quando o tier muda | P | UX-2 |

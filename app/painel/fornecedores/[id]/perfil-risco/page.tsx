@@ -225,7 +225,7 @@ export default async function PerfilRiscoPage({
           <p className="text-xs text-muted-foreground">Qualidade da evidência · o que comprova</p>
           <p className="text-5xl font-semibold tabular-nums">{s.evidence.pct != null ? `${s.evidence.pct}%` : "–"}</p>
           {s.confidence && (
-            <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", s.confidence === "alta" ? "bg-success/12 text-success" : "bg-warning/15 text-warning")}>
+            <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", s.confidence === "alta" ? "bg-success/12 text-success-text" : "bg-warning/15 text-warning-text")}>
               Confiança {s.confidence}
             </span>
           )}
