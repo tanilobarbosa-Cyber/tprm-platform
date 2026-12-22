@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { PRIVACY_ROLES } from "@/lib/vendors/labels";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 type Ref = { id: string; name: string };
 
@@ -113,7 +114,7 @@ export function PrivacyRoleCard({
         </div>
       )}
       {canEdit && (
-        <form action={action} className="mt-4 space-y-3 border-t pt-4">
+        <ActionForm action={action} className="mt-4 space-y-3 border-t pt-4">
           <div className="space-y-2">
             <Label htmlFor="privacy_role">Papel</Label>
             <Select id="privacy_role" name="privacy_role" defaultValue={role ?? ""}>
@@ -147,7 +148,7 @@ export function PrivacyRoleCard({
               minLength={role ? 10 : undefined} placeholder="Ex.: cláusula 4 do contrato sintético define o fornecedor como operador" />
           </div>
           <Button type="submit" variant="outline">Salvar papel</Button>
-        </form>
+        </ActionForm>
       )}
     </Card>
   );

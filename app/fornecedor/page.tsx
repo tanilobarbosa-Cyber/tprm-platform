@@ -15,6 +15,7 @@ import { NotificationBell } from "@/components/notifications/bell";
 import { cn } from "@/lib/utils";
 import { vendorSignOut } from "./actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Portal do fornecedor", robots: { index: false, follow: false } };
@@ -77,9 +78,9 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
               <ShieldCheck className="size-4" aria-hidden="true" /> Portal do fornecedor
             </span>
             <NotificationBell />
-            <form action={vendorSignOut}>
+            <ActionForm action={vendorSignOut}>
               <Button type="submit" size="sm" variant="ghost"><LogOut aria-hidden="true" /> Sair</Button>
-            </form>
+            </ActionForm>
           </div>
         </div>
       </header>

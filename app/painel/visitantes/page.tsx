@@ -12,6 +12,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../LogoutButton";
 import { inviteVisitor, setVisitorAccess } from "./actions";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Visitantes da demo" };
@@ -83,7 +84,7 @@ export default async function VisitorsPage({
           <>
             <Card className="p-5">
               <h2 className="mb-3 font-semibold">Convidar</h2>
-              <form action={inviteVisitor} className="grid gap-4 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
+              <ActionForm action={inviteVisitor} className="grid gap-4 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
                 <div className="space-y-2">
                   <Label htmlFor="email">E-mail</Label>
                   <Input id="email" name="email" type="email" required maxLength={200} placeholder="pessoa@empresa.com" />
@@ -97,7 +98,7 @@ export default async function VisitorsPage({
                   <Input id="days" name="days" type="number" min={1} max={30} defaultValue={14} required />
                 </div>
                 <Button type="submit">Convidar</Button>
-              </form>
+              </ActionForm>
               <p className="mt-3 text-sm text-muted-foreground">
                 <strong className="text-foreground">O sistema não envia e-mail de convite.</strong> Depois de convidar, copie a
                 mensagem e envie você mesmo pelo LinkedIn ou pelo Gmail.
@@ -135,16 +136,16 @@ export default async function VisitorsPage({
                         <td className="py-2.5">
                           {v.status === "ativo" || v.status === "encerrado" ? (
                             <div className="flex flex-wrap gap-2">
-                              <form action={setVisitorAccess.bind(null, v.email)} className="flex items-center gap-2">
+                              <ActionForm action={setVisitorAccess.bind(null, v.email)} className="flex items-center gap-2">
                                 <Label htmlFor={`d-${v.email}`} className="sr-only">Dias</Label>
                                 <Input id={`d-${v.email}`} name="days" type="number" min={1} max={30} defaultValue={14} className="w-20" />
                                 <Button type="submit" variant="outline" size="sm">Renovar</Button>
-                              </form>
+                              </ActionForm>
                               {v.status === "ativo" && (
-                                <form action={setVisitorAccess.bind(null, v.email)}>
+                                <ActionForm action={setVisitorAccess.bind(null, v.email)}>
                                   <input type="hidden" name="end" value="on" />
                                   <Button type="submit" variant="outline" size="sm" className="text-destructive">Encerrar agora</Button>
-                                </form>
+                                </ActionForm>
                               )}
                             </div>
                           ) : v.status === "convite_aberto" ? (

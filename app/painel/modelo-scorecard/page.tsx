@@ -26,6 +26,7 @@ import { ModelProposalForm } from "@/components/scorecard/model-proposal-form";
 import { PARAM_LABEL, PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib/vendors/model-proposal";
 import { cancelModelProposal, decideModel, reviewModel } from "./actions";
 import { LogoutButton } from "../LogoutButton";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Modelo do scorecard" };
@@ -173,10 +174,10 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                     : `Próxima revisão até ${reviewDue.toLocaleDateString("pt-BR", { timeZone: TZ })}.`}
                 </p>
                 {canReview && (
-                  <form action={reviewModel} className="mt-2 flex flex-wrap items-center gap-2">
+                  <ActionForm action={reviewModel} className="mt-2 flex flex-wrap items-center gap-2">
                     <Input name="note" required minLength={10} maxLength={1000} placeholder="Parecer da revisão (mínimo 10 caracteres)" className="h-9 w-96" aria-label="Parecer da revisão" />
                     <Button type="submit" size="sm" variant="outline">Registrar revisão sem mudança</Button>
-                  </form>
+                  </ActionForm>
                 )}
               </div>
             )}
@@ -230,10 +231,10 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                   </form>
                 )}
                 {role === "ciso" && pending.proposed_by === userId && (
-                  <form action={cancelModelProposal.bind(null, pending.id)} className="mt-3 flex flex-wrap items-center gap-2">
+                  <ActionForm action={cancelModelProposal.bind(null, pending.id)} className="mt-3 flex flex-wrap items-center gap-2">
                     <Input name="note" required minLength={10} maxLength={1000} placeholder="Por que cancelar (mínimo 10 caracteres)" className="h-9 w-72" aria-label="Motivo do cancelamento" />
                     <Button type="submit" size="sm" variant="outline">Cancelar proposta</Button>
-                  </form>
+                  </ActionForm>
                 )}
                 {role !== "committee" && !(role === "ciso" && pending.proposed_by === userId) && (
                   <p className="mt-3 text-xs text-muted-foreground">Só o comitê aprova ou recusa.</p>

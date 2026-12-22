@@ -40,8 +40,10 @@ async function login(page, email) {
 async function writeButtons(page) {
   const list = await page.$$eval("form", (forms) =>
     forms
-      .filter((f) => (f.getAttribute("method") ?? "get").toLowerCase() !== "get" || f.querySelector('input[name^="$ACTION_ID"]') || f.action.startsWith("javascript:"))
-      .flatMap((f) => [...f.querySelectorAll('button:not([type="button"]), input[type="submit"]')])
+      .filter((f) => f.hasAttribute("data-action-form") || (f.getAttribute("method") ?? "get").toLowerCase() !== "get" || f.querySelector('input[name^="$ACTION_ID"]') || !/^https?:/i.test(f.action))
+      // Ação do React vira URL não http(s) (javascript:...); qualquer esquema assim conta como ação.
+      // Botões dentro do form e os de fora ligados por form="id" (ex.: Salvar pareceres).
+      .flatMap((f) => [...f.querySelectorAll('button:not([type="button"]), input[type="submit"]'), ...(f.id ? document.querySelectorAll(`button[form="${f.id}"]`) : [])])
       .filter((b) => b.offsetParent !== null || b.closest("details"))
       .map((b) => (b.innerText || b.value || b.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ")),
   );

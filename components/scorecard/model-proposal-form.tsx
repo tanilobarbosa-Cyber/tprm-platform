@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DOMAIN } from "@/lib/vendors/labels";
@@ -44,7 +45,7 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
   const domainIds = Object.keys(current.domains).sort((a, b) => (DOMAIN[a] ?? a).localeCompare(DOMAIN[b] ?? b, "pt-BR"));
 
   return (
-    <form action={proposeModel} className="space-y-4">
+    <ActionForm action={proposeModel} className="space-y-4">
       <fieldset>
         <legend className="text-sm font-medium">Peso por domínio (0 a 50, soma 100)</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,6 +148,6 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
       </div>
 
       <Button type="submit" disabled={problems.length > 0 || diff.length === 0}>Enviar proposta ao comitê</Button>
-    </form>
+    </ActionForm>
   );
 }

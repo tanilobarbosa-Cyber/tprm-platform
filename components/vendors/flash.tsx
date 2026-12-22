@@ -63,6 +63,11 @@ const OK: Record<string, string> = {
   dominio: "Domínio salvo e registrado na trilha de auditoria.",
   nota_externa: "Rating externo calculado com dados públicos e guardado no histórico.",
   revisao_resposta: "Parecer da evidência salvo e registrado na auditoria.",
+  tier_subiu:
+    "Alterações salvas. O tier subiu (veja no topo da ficha): o próximo questionário precisa ser do tier novo, e o prazo de reavaliação do tier novo vale a partir da próxima decisão.",
+  tier_desceu:
+    "Alterações salvas. O tier desceu (veja no topo da ficha): o prazo de reavaliação do tier novo vale a partir da próxima decisão.",
+  revisao_respostas: "Pareceres salvos e registrados na trilha de auditoria.",
   decisao_vigente: "Decisão registrada com a foto do perfil de risco e já vigente.",
   regra_confirmada: "Revisão registrada: a decisão segue vigente, com o motivo na trilha.",
   regra_reavaliar: "Revisão registrada: envie um novo questionário para reavaliar o fornecedor.",

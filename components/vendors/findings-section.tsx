@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { ActionItem, NewActionForm, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export type Finding = {
   id: string;
@@ -178,7 +179,7 @@ export function FindingsSection({
                     {canException && !closed && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">Exceção (CISO ou comitê)</summary>
-                        <form action={decideFindingException.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                        <ActionForm action={decideFindingException.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`exc-${f.id}`} className="sr-only">Nova severidade</label>
                           <Select id={`exc-${f.id}`} name="severity" className="h-8 py-0 text-xs" defaultValue={f.severity}>
                             {Object.entries(LEVEL_LABEL).map(([k, l]) => (
@@ -190,13 +191,13 @@ export function FindingsSection({
                           </label>
                           <Input name="note" required minLength={10} maxLength={1000} placeholder="Justificativa (vai para a auditoria)" aria-label="Justificativa da exceção" className="h-8 text-xs" />
                           <Button type="submit" size="sm" variant="outline">Registrar</Button>
-                        </form>
+                        </ActionForm>
                       </details>
                     )}
                     {canEdit && !closed && !f.is_blocker && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">Mudar</summary>
-                        <form action={changeFindingSeverity.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
+                        <ActionForm action={changeFindingSeverity.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
                           <label htmlFor={`sev-${f.id}`} className="sr-only">Severidade</label>
                           <Select id={`sev-${f.id}`} name="severity" className="h-8 py-0 text-xs" defaultValue={f.severity}>
                             {Object.entries(LEVEL_LABEL).map(([k, l]) => (
@@ -205,7 +206,7 @@ export function FindingsSection({
                           </Select>
                           <Input name="reason" required minLength={10} maxLength={500} placeholder="Justificativa" aria-label="Justificativa da severidade" className="h-8 text-xs" />
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
-                        </form>
+                        </ActionForm>
                       </details>
                     )}
                   </td>
@@ -220,7 +221,7 @@ export function FindingsSection({
                     {canEdit && !closed && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">Promover a risco</summary>
-                        <form action={promoteFinding.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                        <ActionForm action={promoteFinding.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`cat-${f.id}`} className="sr-only">Categoria</label>
                           <Select id={`cat-${f.id}`} name="category" className="h-8 py-0 text-xs" defaultValue="seguranca">
                             {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
@@ -232,13 +233,13 @@ export function FindingsSection({
                             <Input name="impact" type="number" min={1} max={5} required placeholder="I" aria-label="Impacto (1 a 5)" className="h-8 text-xs" />
                           </div>
                           <Button type="submit" size="sm" variant="outline">Criar risco</Button>
-                        </form>
+                        </ActionForm>
                       </details>
                     )}
                     {canEdit && !closed && linkable.length > 0 && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">Ligar a risco existente</summary>
-                        <form action={linkFindingRisk.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                        <ActionForm action={linkFindingRisk.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`lr-${f.id}`} className="sr-only">Risco</label>
                           <Select id={`lr-${f.id}`} name="risk_id" className="h-8 py-0 text-xs" required defaultValue="">
                             <option value="" disabled>Escolha</option>
@@ -247,7 +248,7 @@ export function FindingsSection({
                             ))}
                           </Select>
                           <Button type="submit" size="sm" variant="outline">Ligar</Button>
-                        </form>
+                        </ActionForm>
                       </details>
                     )}
                   </td>
@@ -258,11 +259,11 @@ export function FindingsSection({
                     {canEdit && !closed && (
                       <details className="mt-1 text-xs font-normal text-foreground">
                         <summary className="cursor-pointer text-primary">Prorrogar</summary>
-                        <form action={extendFinding.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
+                        <ActionForm action={extendFinding.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
                           <Input name="due_date" type="date" required aria-label="Novo prazo" className="h-8 text-xs" />
                           <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo" aria-label="Motivo da prorrogação" className="h-8 text-xs" />
                           <Button type="submit" size="sm" variant="outline">Prorrogar</Button>
-                        </form>
+                        </ActionForm>
                       </details>
                     )}
                   </td>
@@ -276,7 +277,7 @@ export function FindingsSection({
                     {canEdit && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">{closed ? "Reabrir" : "Atualizar"}</summary>
-                        <form action={setFindingStatus.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                        <ActionForm action={setFindingStatus.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`st-${f.id}`} className="sr-only">Status</label>
                           <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue={closed ? "aberto" : "encerrado"}>
                             {Object.entries(FINDING_STATUS)
@@ -289,7 +290,7 @@ export function FindingsSection({
                             <Input name="closure_note" maxLength={1000} placeholder="Correção ou motivo do descarte" aria-label="Correção ou motivo do descarte" className="h-8 text-xs" />
                           )}
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
-                        </form>
+                        </ActionForm>
                       </details>
                     )}
                   </td>
@@ -335,7 +336,7 @@ export function FindingsSection({
           <p className="mt-1 text-sm text-muted-foreground">
             Para o que não veio do questionário (ex.: reunião, evidência, notícia). Use só dados sintéticos.
           </p>
-          <form action={addFinding.bind(null, vendorId)} className="mt-4 grid gap-4 sm:grid-cols-[1fr_12rem]">
+          <ActionForm action={addFinding.bind(null, vendorId)} className="mt-4 grid gap-4 sm:grid-cols-[1fr_12rem]">
             <div className="space-y-2">
               <Label htmlFor="finding-title">Achado</Label>
               <Input id="finding-title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: backup sem teste de restauração" />
@@ -355,7 +356,7 @@ export function FindingsSection({
             <div className="sm:col-span-2">
               <Button type="submit" variant="outline">Registrar achado</Button>
             </div>
-          </form>
+          </ActionForm>
         </Card>
       )}
     </section>

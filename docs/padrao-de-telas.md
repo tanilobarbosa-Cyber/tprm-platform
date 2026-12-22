@@ -20,7 +20,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 - [ ] A lista mostra primeiro o que espera pela pessoa.
 
 **Erro e perda de dados**
-- [ ] Erro no envio mantém tudo o que foi digitado.
+- [ ] Erro no envio mantém tudo o que foi digitado (`ActionForm`).
 - [ ] O erro aparece ao lado do campo, e o foco vai para o primeiro erro.
 - [ ] O que não tem volta pede confirmação e diz a consequência. O resto não pede.
 - [ ] Existem os estados vazio, carregando, erro e sem permissão.
@@ -88,6 +88,7 @@ Ficam em `components/ui/`. Use estes, não crie outro dentro da página.
 
 | Situação | Componente | Regra |
 |---|---|---|
+| Formulário que grava | `ActionForm` (`components/ui/action-form.tsx`) no lugar de `<form action={...}>` | Erro devolve o que foi digitado; sucesso na mesma página limpa. Senha e arquivo nunca são guardados |
 | Deu certo | `FlashMessage` (`ok=`) ou `Alert variant="success" role="status"` | Diz o que foi gravado e onde ficou registrado |
 | Precisa de atenção, nada se perdeu | `Alert variant="warning"` | Diz o que fazer |
 | Falhou | `Alert variant="destructive" role="alert"`; erro de ação: `FlashError` (lê o cookie de `lib/flash.ts` e mostra uma vez) | Diz o que aconteceu e o próximo passo |

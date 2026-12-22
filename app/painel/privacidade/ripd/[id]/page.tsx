@@ -17,6 +17,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../../LogoutButton";
 import { concludeScreening, updateScreening } from "../actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Triagem de RIPD" };
@@ -118,10 +119,10 @@ export default async function RipdDetailPage({
         {draft && canFillRipd(role) && (
           <Card className="p-5">
             <h2 className="mb-3 font-semibold">Editar rascunho</h2>
-            <form action={updateScreening.bind(null, s.id)} className="space-y-4">
+            <ActionForm action={updateScreening.bind(null, s.id)} className="space-y-4">
               <RipdCriteriaFields values={s} />
               <Button type="submit" variant="outline">Salvar rascunho</Button>
-            </form>
+            </ActionForm>
           </Card>
         )}
 
@@ -133,7 +134,7 @@ export default async function RipdDetailPage({
                 ? `Resultado alto risco: o banco abre um risco de privacidade no registro, com ${s.business_areas?.manager_id ? "o gestor da área" : "o gestor da área (defina-o em Áreas e pessoas antes)"} como dono.`
                 : "Sem alto risco: nenhum risco é aberto."}
             </p>
-            <form action={concludeScreening.bind(null, s.id)} className="space-y-4">
+            <ActionForm action={concludeScreening.bind(null, s.id)} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="opinion">Parecer</Label>
                 <Textarea id="opinion" name="opinion" required minLength={20} maxLength={3000}
@@ -156,7 +157,7 @@ export default async function RipdDetailPage({
                 </div>
               )}
               <Button type="submit">Concluir triagem</Button>
-            </form>
+            </ActionForm>
           </Card>
         )}
 

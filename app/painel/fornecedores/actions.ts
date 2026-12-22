@@ -79,15 +79,19 @@ export async function updateVendor(id: string, fd: FormData) {
 
   // Desde a migração 075 o banco não grava na trilha nem mexe no updated_at quando nada mudou;
   // comparar o updated_at antes e depois diz à pessoa se houve mudança.
-  const { data: before } = await supabase.from("vendors").select("updated_at").eq("id", id).maybeSingle();
-  const { data: after, error } = await supabase.from("vendors").update(fields).eq("id", id).select("updated_at").maybeSingle();
+  // UX-2, item 12: o tier é recalculado pelo banco; se mudar, a tela avisa o que isso muda.
+  const { data: before } = await supabase.from("vendors").select("updated_at, tier").eq("id", id).maybeSingle();
+  const { data: after, error } = await supabase.from("vendors").update(fields).eq("id", id).select("updated_at, tier").maybeSingle();
   if (error) {
     console.error("[vendors] update", error.message);
     return fail(`/painel/fornecedores/${id}/editar`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${id}`);
   const unchanged = before?.updated_at && after?.updated_at === before.updated_at;
-  redirect(`/painel/fornecedores/${id}?ok=${unchanged ? "sem_mudanca" : "salvo"}`);
+  const tierMoved = before?.tier != null && after?.tier != null && after.tier !== before.tier;
+  // Tier 1 é o mais exigente: número menor = tier subiu.
+  const ok = unchanged ? "sem_mudanca" : tierMoved ? (after.tier < before.tier ? "tier_subiu" : "tier_desceu") : "salvo";
+  redirect(`/painel/fornecedores/${id}?ok=${ok}`);
 }
 
 export async function setCritical(id: string, fd: FormData) {

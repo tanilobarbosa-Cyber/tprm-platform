@@ -47,6 +47,7 @@ import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRo
 import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 import { dia, diaHora } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fornecedor" };
@@ -449,7 +450,7 @@ export default async function FornecedorPage({
           {canEdit && (
             <details className="w-full text-sm sm:w-80">
               <summary className="cursor-pointer text-primary">Trocar dono de negócio</summary>
-              <form action={setBusinessOwner.bind(null, id)} className="mt-2 space-y-2">
+              <ActionForm action={setBusinessOwner.bind(null, id)} className="mt-2 space-y-2">
                 <Label htmlFor="business_owner_id" className="text-xs">Novo dono</Label>
                 <Select id="business_owner_id" name="business_owner_id" required defaultValue="">
                   <option value="" disabled>Escolha</option>
@@ -461,7 +462,7 @@ export default async function FornecedorPage({
                 <Textarea id="owner-reason" name="reason" required minLength={10} maxLength={500} />
                 <p className="text-xs text-muted-foreground">Os riscos já registrados mantêm o dono atual. Troque um a um se precisar.</p>
                 <Button type="submit" size="sm" variant="outline">Salvar dono</Button>
-              </form>
+              </ActionForm>
             </details>
           )}
         </Card>
@@ -564,7 +565,7 @@ export default async function FornecedorPage({
                           return r.risk_owner_id ? (
                             <details className="mt-1 text-xs">
                               <summary className="cursor-pointer text-primary">Pedir aceite formal</summary>
-                              <form action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
+                              <ActionForm action={requestAcceptance.bind(null, id, r.id)} className="mt-2 space-y-2">
                                 <p className="text-muted-foreground">
                                   Alçada: {rule.levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")} · validade máxima {rule.months} meses. Acima do apetite da categoria, o banco exige o comitê (3 meses).
                                 </p>
@@ -575,7 +576,7 @@ export default async function FornecedorPage({
                                 <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até</Label>
                                 <Input id={`v-${r.id}`} name="valid_until" type="date" required />
                                 <Button type="submit" size="sm" variant="outline">Enviar para a alçada</Button>
-                              </form>
+                              </ActionForm>
                             </details>
                           ) : (
                             <span className="mt-1 block text-xs text-muted-foreground">Defina o dono para pedir aceite.</span>
@@ -618,7 +619,7 @@ export default async function FornecedorPage({
                         {canEdit && r.status !== "encerrado" && (
                           <details className="mt-1 text-xs">
                             <summary className="cursor-pointer text-primary">Revisar risco</summary>
-                            <form action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
+                            <ActionForm action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
                               {/* 058 (C2.1): queda de dois níveis ou mais de 8 pontos vira pedido para CISO ou comitê. */}
                               <p className="text-muted-foreground">Inerente (P × I)</p>
                               <div className="flex gap-1">
@@ -645,7 +646,7 @@ export default async function FornecedorPage({
                               <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
                               <p className="text-muted-foreground">Queda grande (dois níveis ou mais de 8 pontos) vai para CISO ou comitê aprovar.</p>
                               <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
-                            </form>
+                            </ActionForm>
                           </details>
                         )}
                         {canEdit && r.status !== "encerrado" && (
@@ -677,7 +678,7 @@ export default async function FornecedorPage({
                         {canEdit && r.status !== "encerrado" && r.status !== "aceito" && (
                           <details className="mt-1 text-xs">
                             <summary className="cursor-pointer text-primary">{r.risk_owner_id ? "Trocar" : "Definir dono"}</summary>
-                            <form action={setRiskOwner.bind(null, id, r.id)} className="mt-1 w-48 space-y-1">
+                            <ActionForm action={setRiskOwner.bind(null, id, r.id)} className="mt-1 w-48 space-y-1">
                               <label htmlFor={`o-${r.id}`} className="sr-only">Dono do risco</label>
                               <Select id={`o-${r.id}`} name="risk_owner_id" className="h-8 py-0 text-xs" required defaultValue="">
                                 <option value="" disabled>Escolha</option>
@@ -689,7 +690,7 @@ export default async function FornecedorPage({
                                 <Input name="reason" required minLength={10} maxLength={500} placeholder="Justificativa" aria-label="Justificativa da troca" className="h-8 text-xs" />
                               )}
                               <Button type="submit" size="sm" variant="outline">Salvar</Button>
-                            </form>
+                            </ActionForm>
                           </details>
                         )}
                       </td>
@@ -812,13 +813,13 @@ export default async function FornecedorPage({
                               {sig.decision === "aprovado" ? "Aprovado" : "Rejeitado"} por {memberName(sig.approver_id) ?? "–"} em {fmt(sig.decided_at)}
                             </p>
                           ) : canSign ? (
-                            <form action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
+                            <ActionForm action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
                               <Input name="note" placeholder="Observação (obrigatória para rejeitar)" className="h-8" aria-label="Observação" maxLength={1000} />
                               <div className="flex gap-2">
                                 <Button type="submit" name="decision" value="aprovado" size="sm">Aprovar</Button>
                                 <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline">Rejeitar</Button>
                               </div>
-                            </form>
+                            </ActionForm>
                           ) : (
                             <p className="text-xs text-muted-foreground">
                               Aguardando{level === "owner" && r?.risk_owner_id ? `: ${memberName(r.risk_owner_id) ?? "dono do risco"}` : ""}
@@ -840,7 +841,7 @@ export default async function FornecedorPage({
           <p className="mt-1 text-sm text-muted-foreground">
             Probabilidade × impacto de 1 a 5. O residual considera os controles existentes e não pode ser maior que o inerente.
           </p>
-          <form action={addRisk.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ActionForm action={addRisk.bind(null, id)} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="title">Risco</Label>
               <Input id="title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: chave de API sem rotação" />
@@ -885,7 +886,7 @@ export default async function FornecedorPage({
             <div className="flex justify-end sm:col-span-2 lg:col-span-4">
               <Button type="submit">Registrar risco</Button>
             </div>
-          </form>
+          </ActionForm>
         </Card>
         )}
 
@@ -909,7 +910,7 @@ export default async function FornecedorPage({
             {vendor.is_critical && !vendor.exit_plan && (
               <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
             )}
-            <form action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
+            <ActionForm action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
               {vendor.is_critical ? (
                 <>
                   {/* 059 (C2.2): desmarcar crítico é só de CISO ou comitê; aqui a marca segue. */}
@@ -936,13 +937,13 @@ export default async function FornecedorPage({
                 <Input id="executive_owner" name="executive_owner" defaultValue={vendor.executive_owner ?? ""} maxLength={120} />
               </div>
               <Button type="submit" variant="outline">Salvar criticidade</Button>
-            </form>
+            </ActionForm>
             {vendor.is_critical && (role === "ciso" || role === "committee") && (
-              <form action={uncheckCritical.bind(null, id)} className="mt-4 space-y-2 border-t pt-4">
+              <ActionForm action={uncheckCritical.bind(null, id)} className="mt-4 space-y-2 border-t pt-4">
                 <Label htmlFor="uncheck_justification">Desmarcar crítico (CISO ou comitê)</Label>
                 <Textarea id="uncheck_justification" name="justification" required minLength={10} maxLength={1000} placeholder="Por que deixou de ser crítico (vai para a auditoria)" />
                 <Button type="submit" variant="outline">Desmarcar crítico</Button>
-              </form>
+              </ActionForm>
             )}
           </Card>
 

@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { CRITICALITY, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS, TIERING } from "@/lib/vendors/labels";
+import { ActionForm } from "@/components/ui/action-form";
 
 export type VendorValues = Partial<Record<string, string | boolean | string[] | null>>;
 
@@ -22,7 +23,7 @@ export function VendorForm({
 }) {
   const v = (k: string) => (values[k] as string | null | undefined) ?? "";
   return (
-    <form action={action} className="space-y-6">
+    <ActionForm action={action} className="space-y-6">
       <Card className="space-y-4 p-5">
         <h2 className="font-semibold">Dados do fornecedor</h2>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -199,7 +200,7 @@ export function VendorForm({
       <div className="flex justify-end">
         <Button type="submit">{submitLabel}</Button>
       </div>
-    </form>
+    </ActionForm>
   );
 }
 

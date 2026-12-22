@@ -17,6 +17,7 @@ import { MandatoryControls, type MandatoryGap, type MandatoryRow } from "@/compo
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biblioteca de controles" };
@@ -136,7 +137,7 @@ export default async function BibliotecaPage({
             )}
           </div>
           {role === "admin" ? (
-            <form action={setOrgSector} className="space-y-2">
+            <ActionForm action={setOrgSector} className="space-y-2">
               <Label htmlFor="sector">Trocar setor</Label>
               <Select id="sector" name="sector" defaultValue={sector}>
                 {Object.entries(SECTORS).map(([k, l]) => (
@@ -146,7 +147,7 @@ export default async function BibliotecaPage({
               <Label htmlFor="reason">Motivo (vai para a auditoria)</Label>
               <Input id="reason" name="reason" required minLength={10} maxLength={500} placeholder="Ex.: empresa fictícia passou a ser do setor de energia" />
               <Button type="submit" variant="outline" className="w-full">Salvar setor</Button>
-            </form>
+            </ActionForm>
           ) : (
             <p className="self-center text-xs text-muted-foreground">Só o administrador troca o setor.</p>
           )}

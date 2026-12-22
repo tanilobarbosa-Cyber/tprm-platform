@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { FileDown } from "lucide-react";
+import { CircleAlert, FileDown } from "lucide-react";
 import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
 import { AppShell } from "@/components/app/app-shell";
 import { Button } from "@/components/ui/button";
@@ -16,11 +16,14 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, DOMAIN, effectiveStatus, ANY_REVIEW, EVIDENCE_REVIEW, NA_REVIEW, INTEGRATION_ANSWERS, MANDATORY_EFFECTS, MANDATORY_RESULTS, ROLE_LABEL } from "@/lib/vendors/labels";
-import { reviewAnswer } from "../../fornecedores/risk-profile-actions";
+import { reviewAnswers } from "../../fornecedores/risk-profile-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { cancelAssessment, concludeWithOpenIntegration, extendAssessment, openMandatoryRisk, reviewAssessment, returnAssessment, sendAssessment } from "../actions";
 import { dia } from "@/lib/datas";
+import { ActionForm } from "@/components/ui/action-form";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { Alert } from "@/components/ui/alert";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Avaliação" };
@@ -83,6 +86,9 @@ export default async function AvaliacaoPage({
   const integrationOpen = v?.integration_effective === "nao_sei";
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
+  // UX-2, item 13: quais perguntas ainda precisam de parecer para concluir (a mesma lista da trava, migração 077).
+  const { data: pend } = canReview ? await supabase.rpc("assessment_pending_review_positions", { p_assessment: id }) : { data: [] };
+  const pending = (pend ?? []) as number[];
   const items = (it ?? []) as Item[];
   const answers = (an ?? []) as Answer[];
   // Respostas que recebem parecer (migração 053): Sim, Parcial e N/A.
@@ -209,67 +215,112 @@ export default async function AvaliacaoPage({
                     ? "Gera o link mágico, válido até o fim do prazo."
                     : "Gera um link novo e invalida o anterior (por exemplo, se o contato perdeu o e-mail)."}
                 </p>
-                <form action={sendAssessment.bind(null, id)}>
+                <ActionForm action={sendAssessment.bind(null, id)}>
                   <Button type="submit">{a.status === "rascunho" ? "Gerar link" : "Gerar novo link"}</Button>
-                </form>
+                </ActionForm>
               </Card>
             )}
             {open && (
               <Card className="p-5">
                 <h2 className="font-semibold">Prorrogar prazo</h2>
-                <form action={extendAssessment.bind(null, id)} className="mt-3 space-y-2">
+                <ActionForm action={extendAssessment.bind(null, id)} className="mt-3 space-y-2">
                   <Label htmlFor="due_date" className="text-xs">Novo prazo</Label>
                   <Input id="due_date" name="due_date" type="date" required />
                   <Label htmlFor="ext-reason" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
                   <Input id="ext-reason" name="reason" required minLength={10} maxLength={500} />
                   <Button type="submit" variant="outline" size="sm">Prorrogar</Button>
-                </form>
+                </ActionForm>
               </Card>
             )}
             {(a.status === "respondido" || a.status === "em_revisao") && (
               <Card className="space-y-3 p-5">
                 <h2 className="font-semibold">Revisão</h2>
                 <p className="text-sm text-muted-foreground">Ao iniciar a revisão o link do fornecedor é revogado. Durante a revisão, dê o parecer de cada &quot;Sim&quot;, &quot;Parcial&quot; ou &quot;N/A&quot; na tabela abaixo ({reviewable.filter((x) => reviews.some((y) => y.position === x.position)).length} de {reviewable.length} feitos). O parecer é obrigatório nos controles de bloqueio ou obrigatórios e em toda resposta de fornecedor Tier 1 ou 2: sem ele, Concluir é recusado. Ao concluir, cada &quot;Não&quot; ou &quot;Parcial&quot; vira um achado com prazo pelo SLA.</p>
+                {a.status === "em_revisao" && pending.length > 0 && (
+                  <Alert variant="warning" role="status">
+                    <CircleAlert aria-hidden="true" />
+                    <span>
+                      {pending.length === 1 ? "Falta 1 parecer" : `Faltam ${pending.length} pareceres`} para concluir:{" "}
+                      {pending.slice(0, 12).map((n, k) => (
+                        <span key={n}>
+                          {k > 0 && ", "}
+                          <a href={`#q${n}`} className="underline">pergunta {n}</a>
+                        </span>
+                      ))}
+                      {pending.length > 12 ? ` e mais ${pending.length - 12}.` : "."}
+                    </span>
+                  </Alert>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {a.status === "respondido" && (
-                    <form action={reviewAssessment.bind(null, id, "iniciar")}><Button type="submit" size="sm">Iniciar revisão</Button></form>
+                    <ActionForm action={reviewAssessment.bind(null, id, "iniciar")}>
+                      <ConfirmSubmit
+                        size="sm"
+                        label="Iniciar revisão"
+                        title="Iniciar a revisão?"
+                        consequence="O fornecedor deixa de poder mudar as respostas. Para ele corrigir algo depois, só devolvendo com motivo."
+                        confirmLabel="Iniciar revisão"
+                      />
+                    </ActionForm>
                   )}
                   {a.status === "em_revisao" && !integrationOpen && (
-                    <form action={reviewAssessment.bind(null, id, "concluir")}><Button type="submit" size="sm">Concluir</Button></form>
+                    <ActionForm action={reviewAssessment.bind(null, id, "concluir")}>
+                      <ConfirmSubmit
+                        size="sm"
+                        label="Concluir"
+                        title="Concluir a avaliação?"
+                        consequence="A avaliação fecha e não volta para revisão. Cada resposta Não ou Parcial vira um achado com prazo pelo SLA."
+                        confirmLabel="Concluir avaliação"
+                      />
+                    </ActionForm>
                   )}
                 </div>
                 <details className="rounded-md border p-3">
                   <summary className="cursor-pointer text-sm font-medium">Devolver ao fornecedor</summary>
-                  <form action={returnAssessment.bind(null, id)} className="mt-3 space-y-2">
+                  <ActionForm action={returnAssessment.bind(null, id)} className="mt-3 space-y-2">
                     <label htmlFor="return-reason" className="text-sm font-medium">O que o fornecedor deve corrigir</label>
                     <Textarea id="return-reason" name="reason" required minLength={10} maxLength={1000} rows={3} aria-describedby="return-reason-help" />
                     <p id="return-reason-help" className="text-xs text-muted-foreground">
                       O fornecedor recebe este texto no portal e por e-mail, e ele fica na trilha de auditoria. Não escreva dado pessoal.
                     </p>
                     <Button type="submit" size="sm" variant="outline">Devolver com este motivo</Button>
-                  </form>
+                  </ActionForm>
                 </details>
                 {a.status === "em_revisao" && integrationOpen && (
-                  <form action={concludeWithOpenIntegration.bind(null, id)} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
+                  <ActionForm action={concludeWithOpenIntegration.bind(null, id)} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
                     <p className="text-sm">
                       A pergunta &quot;integração entre sistemas&quot; ainda está em aberto e o tier é provisório. Você pode concluir mesmo assim; o
                       motivo fica na trilha de auditoria.
                     </p>
                     <Label htmlFor="int-reason" className="text-xs">Motivo (mín. 10 caracteres)</Label>
                     <Input id="int-reason" name="reason" required minLength={10} maxLength={1000} />
-                    <Button type="submit" size="sm">Concluir mesmo assim</Button>
-                  </form>
+                    <ConfirmSubmit
+                      size="sm"
+                      label="Concluir mesmo assim"
+                      title="Concluir com a integração em aberto?"
+                      consequence="A avaliação fecha e não volta para revisão; o motivo fica na trilha de auditoria. Cada resposta Não ou Parcial vira um achado com prazo pelo SLA."
+                      confirmLabel="Concluir avaliação"
+                    />
+                  </ActionForm>
                 )}
               </Card>
             )}
             {!["concluido", "cancelado"].includes(a.status) && (
               <Card className="p-5">
                 <h2 className="font-semibold">Cancelar</h2>
-                <form action={cancelAssessment.bind(null, id)} className="mt-3 space-y-2">
+                <ActionForm action={cancelAssessment.bind(null, id)} className="mt-3 space-y-2">
                   <Label htmlFor="cancel-reason" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
                   <Input id="cancel-reason" name="reason" required minLength={10} maxLength={500} />
-                  <Button type="submit" variant="outline" size="sm">Cancelar avaliação</Button>
-                </form>
+                  <ConfirmSubmit
+                    variant="outline"
+                    size="sm"
+                    label="Cancelar avaliação"
+                    title="Cancelar a avaliação?"
+                    consequence="O fornecedor perde o acesso a este questionário e a avaliação não pode ser reaberta. A justificativa fica na trilha de auditoria."
+                    confirmLabel="Cancelar avaliação"
+                    confirmVariant="destructive"
+                  />
+                </ActionForm>
               </Card>
             )}
           </div>
@@ -310,9 +361,9 @@ export default async function AvaliacaoPage({
                     <td className="py-2 text-xs text-muted-foreground">
                       {m.result === "nao_atende" && m.effect === "eliminatorio" && "Só aprova com correção pelo fornecedor (ou veredito vetado)."}
                       {m.result === "nao_atende" && m.effect === "exige_aceite" && !m.risk_id && staff && a.status === "concluido" && (
-                        <form action={openMandatoryRisk.bind(null, id, m.item_position)}>
+                        <ActionForm action={openMandatoryRisk.bind(null, id, m.item_position)}>
                           <Button type="submit" size="sm" variant="outline">Abrir risco para aceite</Button>
-                        </form>
+                        </ActionForm>
                       )}
                       {m.result === "nao_atende" && m.effect === "exige_aceite" && m.risk_id && (
                         <Link href={`/painel/fornecedores/${a.vendor_id}#riscos`} className="text-primary hover:underline">Pedir o aceite no risco</Link>
@@ -327,7 +378,16 @@ export default async function AvaliacaoPage({
         )}
 
         <Card className="overflow-x-auto p-5">
-          <h2 className="mb-3 font-semibold">Respostas</h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">Respostas</h2>
+            {canReview && (
+              // UX-2, item 2: um botão grava todos os pareceres de uma vez (migração 077, tudo ou nada).
+              <ActionForm id="pareceres" action={reviewAnswers.bind(null, id)} className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Os pareceres desta tabela são gravados juntos.</span>
+                <Button type="submit" size="sm">Salvar pareceres</Button>
+              </ActionForm>
+            )}
+          </div>
           <table className="w-full text-sm">
             <caption className="sr-only">Respostas do fornecedor</caption>
             <thead className="border-b text-left text-muted-foreground">
@@ -392,18 +452,17 @@ export default async function AvaliacaoPage({
                       {!r && reviewable && !canReview && <span className="text-muted-foreground">não revisada</span>}
                       {!reviewable && <span className="text-muted-foreground">–</span>}
                       {reviewable && canReview && (
-                        <form action={reviewAnswer.bind(null, id, i.position)} className="space-y-1">
+                        <div className="space-y-1">
                           <Label htmlFor={`verdict-${i.position}`} className="sr-only">Parecer da evidência da pergunta {i.position}</Label>
-                          <Select id={`verdict-${i.position}`} name="verdict" defaultValue={r?.verdict ?? ""} required className="h-8 text-xs">
-                            <option value="" disabled>Parecer…</option>
+                          <Select id={`verdict-${i.position}`} name={`verdict-${i.position}`} form="pareceres" defaultValue={r?.verdict ?? ""} className="h-8 text-xs">
+                            <option value="">{r ? "Parecer…" : "Sem parecer"}</option>
                             {Object.entries(reviewOptions).map(([k, v]) => (
                               <option key={k} value={k}>{v.label}</option>
                             ))}
                           </Select>
                           <Label htmlFor={`note-${i.position}`} className="sr-only">Justificativa da pergunta {i.position}</Label>
-                          <Input id={`note-${i.position}`} name="note" defaultValue={r?.note ?? ""} maxLength={1000} placeholder="Justificativa (obrigatória se insuficiente, contradiz ou N/A recusado)" className="h-8 text-xs" />
-                          <Button type="submit" size="sm" variant="outline">{r ? "Atualizar" : "Salvar"}</Button>
-                        </form>
+                          <Input id={`note-${i.position}`} name={`note-${i.position}`} form="pareceres" defaultValue={r?.note ?? ""} maxLength={1000} placeholder="Justificativa (obrigatória se insuficiente, contradiz ou N/A recusado)" className="h-8 text-xs" />
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -411,6 +470,11 @@ export default async function AvaliacaoPage({
               })}
             </tbody>
           </table>
+          {canReview && (
+            <div className="mt-3 flex justify-end">
+              <Button type="submit" size="sm" form="pareceres">Salvar pareceres</Button>
+            </div>
+          )}
         </Card>
       </div>
     </AppShell>
