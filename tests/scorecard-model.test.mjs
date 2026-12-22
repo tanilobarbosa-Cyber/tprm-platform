@@ -107,7 +107,7 @@ test("2.3: avisos da ficha da decisão", async () => {
   assert.match(sheetWarnings({ ...base, decision: { ...base.decision, model_hash_ok: false } })[0].text, /não conferia/);
   assert.match(sheetWarnings({ ...base, preview: { ...base.preview, computed_verdict: "vetado" } })[0].text, /prévia/);
   assert.match(sheetWarnings({ ...base, decided_by: { ...base.decided_by, frozen: false } })[0].text, /nome mostrado é o de hoje/);
-  assert.equal(personLine(base.decided_by, { analyst: "Analista" }), "Analista Sint (Analista)");
+  assert.equal(personLine(base.decided_by, { analyst: "Analista" }), "Analista Sint · Analista");
   assert.equal(personLine({ name: "X", role: null, frozen: false }, {}), "X · nome atual");
   assert.equal(personLine(null, {}), "–");
 });

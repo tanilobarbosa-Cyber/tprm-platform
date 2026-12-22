@@ -56,7 +56,7 @@ export default async function RipdPage({ searchParams }: { searchParams: Promise
         {!canSeeRipd(role) ? (
           <Card className="p-5 text-sm">Seu papel não lê as triagens de RIPD.</Card>
         ) : (
-          <Card className="relative overflow-x-auto p-5">
+          <Card className="rola-x relative overflow-x-auto p-5">
             {rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">Nenhuma triagem registrada.</p>
             ) : (

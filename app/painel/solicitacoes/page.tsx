@@ -139,7 +139,7 @@ export default async function SolicitacoesPage({
           </Card>
           )}
 
-          <Card className="relative overflow-x-auto p-5">
+          <Card className="rola-x relative overflow-x-auto p-5">
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 className="font-semibold">{staff ? "Fila de triagem" : "Minhas solicitações"}</h2>
               <span className="text-xs text-muted-foreground">{waiting.length} aguardando triagem</span>

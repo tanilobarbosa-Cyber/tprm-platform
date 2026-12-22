@@ -48,6 +48,8 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 **Acessibilidade (WCAG 2.2 AA)**
 - [ ] Contraste de 4,5:1 no texto, e nada depende só da cor.
 - [ ] Tudo funciona pelo teclado, com foco visível.
+- [ ] Tabela larga fica numa caixa `rola-x relative overflow-x-auto`: sombra na borda que tem mais conteúdo e Tab para rolar com as setas (UX-5).
+- [ ] Número com palavra usa `plural()` de `lib/plural.ts`: nunca "controle(s)" nem "1 altos" (UX-5).
 - [ ] Botão só com ícone tem nome em texto `sr-only` dentro dele. Em `summary`, nunca só `aria-label`: o VoiceOver do iPhone ignora.
 - [ ] Área de clique de 24 px ou mais.
 - [ ] A 320 px de largura nada fica cortado; tabela vira cartão ou rola com foco.
@@ -113,6 +115,7 @@ A coluna Desenho é a página do PDF.
 | Tela | Arquivo | Desenho |
 |---|---|---|
 | Página inicial | `app/page.tsx` | 49 |
+| Página não encontrada (pública e no painel) | `app/not-found.tsx`, `app/painel/not-found.tsx`, `app/painel/[...resto]/page.tsx` | 54 |
 | Entrar (equipe) | `app/login/page.tsx` | 46, 47 |
 | Código MFA | `app/mfa/page.tsx` | 46, 47 |
 | Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |

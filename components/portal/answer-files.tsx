@@ -6,6 +6,7 @@ import { AlertCircle, Loader2, Paperclip } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { registerAnswerEvidence } from "@/app/fornecedor/questionario-actions";
 import { ANSWER_MAX_FILES, EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_TYPES, formatBytes } from "@/lib/evidence/rules";
+import { plural } from "@/lib/plural";
 
 /**
  * File evidence for one question. Uploads right after the vendor picks the
@@ -29,7 +30,7 @@ export function AnswerFiles({ assessmentId, position, alreadySent }: { assessmen
     };
     if (files.length > room) {
       reset();
-      return setError(`Você pode anexar mais ${room} arquivo(s) nesta pergunta.`);
+      return setError(`Você pode anexar mais ${plural(room, "arquivo", "arquivos")} nesta pergunta.`);
     }
     for (const f of files) {
       if (!EVIDENCE_TYPES[f.type] || f.size < 1 || f.size > EVIDENCE_MAX_BYTES) {

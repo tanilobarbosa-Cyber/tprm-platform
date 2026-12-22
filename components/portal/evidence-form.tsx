@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/field";
 import { registerEvidence, vendorSubmitEvidence } from "@/app/fornecedor/actions";
 import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_MAX_FILES, EVIDENCE_TYPES, formatBytes } from "@/lib/evidence/rules";
+import { plural } from "@/lib/plural";
 
 /**
  * Vendor evidence: description (required), optional note and up to 5 files
@@ -28,7 +29,7 @@ export function EvidenceForm({ actionId, alreadySent, defaultEvidence }: { actio
     const fd = new FormData(e.currentTarget);
     const files = Array.from(fileRef.current?.files ?? []);
 
-    if (files.length > room) return setError(`Você pode anexar mais ${room} arquivo(s) nesta ação.`);
+    if (files.length > room) return setError(`Você pode anexar mais ${plural(room, "arquivo", "arquivos")} nesta ação.`);
     for (const f of files) {
       if (!EVIDENCE_TYPES[f.type]) return setError(`"${f.name}": só PDF, PNG ou JPG.`);
       if (f.size < 1 || f.size > EVIDENCE_MAX_BYTES) return setError(`"${f.name}": máximo 5 MB.`);

@@ -6,7 +6,7 @@ import { BackLink } from "@/components/app/back-link";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { requireStaff } from "@/lib/vendors/session";
-import { ANSWER_LABEL, ANY_REVIEW, DECISION_STATUS, DOMAIN, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, ANY_REVIEW, DECISION_STATUS, DOMAIN, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
 import { effectiveWeights, personLine, sheetWarnings, type DecisionSheet } from "@/lib/vendors/decision-sheet";
 import { shortHash } from "@/lib/vendors/scorecard-model";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,8 @@ export const metadata: Metadata = { title: "Ficha da decisão" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const day = (d: string | null | undefined) => (d ? dia(d) : "–");
 const when = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "–");
-const SEVERITY: Record<string, string> = { critico: "Crítico", alto: "Alto", medio: "Médio", baixo: "Baixo" };
+// UX-5, item 26: o mesmo nome de nível em todas as telas (LEVEL_LABEL).
+const SEVERITY: Record<string, string> = LEVEL_LABEL;
 
 type Snap = {
   final_score?: number | null;
@@ -239,7 +240,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           )}
         </Card>
 
-        <Card className="relative overflow-x-auto p-5 text-sm">
+        <Card className="rola-x relative overflow-x-auto p-5 text-sm">
           <h2 className="font-semibold">{answers ? "Respostas na data" : "Lacunas na data"}</h2>
           {!answers && <p className="mt-1 text-muted-foreground">Decisão registrada antes do versionamento do modelo: a foto guarda só as respostas que perderam ponto.</p>}
           <table className="mt-3 w-full">

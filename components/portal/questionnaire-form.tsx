@@ -13,6 +13,8 @@ import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
 import { MISSING_LABEL, buildSections, missingFor, pendingList, sectionProgress, type ReviewAnswer } from "@/lib/vendors/questionnaire-review";
 import { cn } from "@/lib/utils";
 import { dia, hora } from "@/lib/datas";
+import { plural } from "@/lib/plural";
+import { RolaXFoco } from "@/components/ui/rola-x-foco";
 
 export type QItem = {
   position: number;
@@ -178,6 +180,7 @@ export function QuestionnaireForm(props: {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+      <RolaXFoco />
       <nav aria-label="Seções do questionário" className="min-w-0 md:sticky md:top-4 md:self-start">
         <Card className="space-y-3 p-3">
           <div className="text-xs text-muted-foreground" role="status" aria-live="polite">
@@ -199,7 +202,7 @@ export function QuestionnaireForm(props: {
               <div className="h-full rounded-full bg-primary" style={{ width: `${items.length ? (totalDone / items.length) * 100 : 0}%` }} />
             </div>
           </div>
-          <ol className="flex gap-1 relative overflow-x-auto text-sm md:flex-col md:overflow-visible">
+          <ol className="flex gap-1 rola-x relative overflow-x-auto text-sm md:flex-col md:overflow-visible">
             <li className="shrink-0">
               <a href="#integracao" className="flex justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted">
                 <span>Integração</span>
@@ -419,7 +422,7 @@ export function QuestionnaireForm(props: {
             <Card className="space-y-4 p-4">
               {pending.length > 0 ? (
                 <div className="space-y-2">
-                  <p className="text-sm font-medium">Faltam {pending.length} pergunta(s) para liberar o envio:</p>
+                  <p className="text-sm font-medium">{pending.length === 1 ? "Falta" : "Faltam"} {plural(pending.length, "pergunta", "perguntas")} para liberar o envio:</p>
                   <ul className="space-y-1 text-sm">
                     {pending.map((x) => (
                       <li key={x.position}>

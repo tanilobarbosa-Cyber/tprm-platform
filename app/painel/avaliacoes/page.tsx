@@ -13,6 +13,7 @@ import { dia } from "@/lib/datas";
 import { ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, effectiveStatus, ROLE_LABEL, TIER_CLASS, TIER_LABEL } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Avaliações" };
@@ -67,7 +68,7 @@ export default async function AcompanhamentoPage({
   const rows = withStatus
     .filter((a) => !sp.status || a.eff === sp.status)
     .filter((a) => !sp.tier || String(vendor(a.vendor_id)?.tier ?? "") === sp.tier);
-  const count = (s: string) => withStatus.filter((a) => a.eff === s).length;
+  const countOf = (s: string) => withStatus.filter((a) => a.eff === s).length;
 
   return (
     <AppShell active="/painel/avaliacoes" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -98,7 +99,7 @@ export default async function AcompanhamentoPage({
             <Link key={s} href={sp.status === s ? "/painel/avaliacoes" : `/painel/avaliacoes?status=${s}`} className="rounded-xl">
               <Card className={cn("h-full p-4 hover:border-primary", sp.status === s && "border-primary ring-1 ring-primary")}>
                 <p className="text-xs text-muted-foreground">{l}</p>
-                <p className={cn("mt-1 text-2xl font-semibold tabular-nums", s === "vencido" && count(s) > 0 && "text-destructive")}>{count(s)}</p>
+                <p className={cn("mt-1 text-2xl font-semibold tabular-nums", s === "vencido" && countOf(s) > 0 && "text-destructive")}>{countOf(s)}</p>
               </Card>
             </Link>
           ))}
@@ -126,7 +127,7 @@ export default async function AcompanhamentoPage({
           <Button type="submit" variant="outline">Filtrar</Button>
         </form>
 
-        <Card className="relative overflow-x-auto p-0">
+        <Card className="rola-x relative overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="sr-only">Questionários enviados</caption>
             <thead className="border-b text-left text-muted-foreground">
@@ -167,7 +168,7 @@ export default async function AcompanhamentoPage({
                     </td>
                     <td className={cn("whitespace-nowrap px-4 py-3 tabular-nums", late > 0 && "font-medium text-destructive")}>
                       {fmt(a.due_date)}
-                      {late > 0 && <span className="block text-xs">{late} dia(s) de atraso</span>}
+                      {late > 0 && <span className="block text-xs">{plural(late, "dia", "dias")} de atraso</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">

@@ -23,6 +23,7 @@ import {
 } from "@/lib/audit/trail";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
+import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Trilha de auditoria" };
@@ -154,11 +155,11 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
               </form>
             </Card>
 
-            <Card className="relative overflow-x-auto p-5">
+            <Card className="rola-x relative overflow-x-auto p-5">
               <div className="mb-3 flex items-baseline justify-between gap-4">
                 <h2 className="font-semibold">Registros</h2>
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {total.toLocaleString("pt-BR")} registro(s) · página {f.page} de {pages}
+                  {plural(total, "registro", "registros")} · página {f.page} de {pages}
                 </p>
               </div>
               {failed ? (
@@ -202,7 +203,7 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
                             ) : (
                               <details>
                                 <summary className="cursor-pointer">
-                                  {changes.length} campo(s): {changes.slice(0, 3).map((c) => c.field).join(", ")}
+                                  {plural(changes.length, "campo", "campos")}: {changes.slice(0, 3).map((c) => c.field).join(", ")}
                                   {changes.length > 3 ? "..." : ""}
                                 </summary>
                                 <dl className="mt-2 space-y-1 text-xs">

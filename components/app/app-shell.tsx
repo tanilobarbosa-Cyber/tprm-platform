@@ -27,6 +27,7 @@ import {
 import { Brand } from "@/components/brand";
 import { AUDIT_LOG_READERS, CONFIG_MENU_ROLES } from "@/lib/rbac";
 import { MENU, type MenuAccess, type MenuModule } from "@/lib/nav/menu";
+import { RolaXFoco } from "@/components/ui/rola-x-foco";
 
 /** Ícone de cada item; nomes, grupos e acesso ficam em lib/nav/menu.ts. */
 const ICON: Record<string, LucideIcon> = {
@@ -127,7 +128,15 @@ export function AppShell({
   const isAdmin = roleKey === "admin";
   return (
     <div className="flex min-h-dvh">
-      <aside className="hidden w-72 shrink-0 flex-col border-r bg-card md:flex" aria-label="Navegação principal">
+      {/* UX-5, item 31: primeiro Tab da página pula o menu (WCAG 2.4.1). */}
+      <a
+        href="#conteudo"
+        className="sr-only z-[60] rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        Pular para o conteúdo
+      </a>
+      {/* UX-5, item 24: menu e cabeçalho ficam na tela ao rolar; o menu rola sozinho se for maior que a tela. */}
+      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col overflow-y-auto border-r bg-card md:flex" aria-label="Navegação principal">
         <div className="flex h-16 items-center border-b px-5">
           <Link href="/painel" className="rounded-md">
             <Brand className="text-sm" />
@@ -138,7 +147,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between gap-4 border-b bg-card px-4 sm:px-6">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-card px-4 sm:px-6">
           <details className="relative md:hidden">
             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-accent/60">
               <Menu className="size-5" aria-hidden="true" /> Menu
@@ -168,7 +177,7 @@ export function AppShell({
             {logout}
           </div>
         </header>
-        <main className="flex-1 p-4 sm:p-8">
+        <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none sm:p-8">
           {roleKey === "auditor" && (
             <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
               Modo auditor: você lê tudo, inclusive a trilha de auditoria, mas não altera nada. Seu acesso fica registrado.
@@ -181,6 +190,7 @@ export function AppShell({
           )}
           {children}
         </main>
+        <RolaXFoco />
       </div>
     </div>
   );

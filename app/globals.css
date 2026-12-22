@@ -187,3 +187,24 @@ summary {
   min-block-size: 1.5rem;
 }
 
+
+/* UX-5, item 24: com o cabeçalho fixo (64 px), o que recebe foco ou é alvo de âncora não fica escondido
+   atrás dele (WCAG 2.4.11). */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/* UX-5, item 30: caixa de tabela que rola para o lado mostra uma sombra na borda onde há mais conteúdo
+   (some quando chega ao fim) e recebe foco pelo Tab, para rolar com as setas (WCAG 2.1.1). */
+.rola-x {
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--foreground) 18%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--foreground) 18%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+  background-color: var(--card);
+}
+.rola-x:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

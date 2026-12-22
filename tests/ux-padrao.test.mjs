@@ -36,6 +36,8 @@ export const rules = {
   // Quem usa a tela não conhece o banco nem a numeração das migrações.
   "termo-tecnico": (src) =>
     (src.match(/migra(?:ção|ções) \d{3}|SQL Editor|rode o seed|calculado pelo banco|append-only|\bRLS\b/gi) ?? []).length,
+  // UX-5, item 26: "controle(s)" e "1 altos" viram plural certo com lib/plural.ts.
+  "plural-com-parenteses": (src) => (src.match(/(?<![.\w])[a-zà-ú]+\((?:s|es)\)/g) ?? []).length,
   // Cor sai dos tokens de app/globals.css; assim a marca e o tema escuro mudam num lugar só.
   "cor-fora-do-token": (src) =>
     (src.match(/#[0-9a-f]{6}\b|\b(?:bg|text|border|ring|fill|stroke)-(?:red|green|amber|yellow|teal|blue|emerald|orange|slate|gray|zinc|indigo|violet|sky)-\d{2,3}\b/gi) ?? []).length,
@@ -64,5 +66,7 @@ test("padrão de telas: as regras reconhecem o erro e aceitam o certo", () => {
   assert.equal(rules["data-sem-fuso"]('d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })'), 0);
   assert.equal(rules["data-sem-fuso"]('total.toLocaleString("pt-BR")'), 0);
   assert.equal(rules["termo-tecnico"](withoutComments("// migração 055\n<p>Confira a migração 055</p>")), 1);
+  assert.equal(rules["plural-com-parenteses"]("<p>{n} controle(s) e {m} parecer(es)</p>"), 2);
+  assert.equal(rules["plural-com-parenteses"]("x.test(s); setState(s); JSON.stringify(s)"), 0);
   assert.equal(rules["cor-fora-do-token"]('<p className="bg-red-500 text-primary" />'), 1);
 });
