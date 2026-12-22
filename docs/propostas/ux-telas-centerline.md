@@ -84,6 +84,15 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-7b (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 22 Decisão no topo do perfil | [ServiceNow TPRM, notas e classificação do fornecedor](https://www.servicenow.com/docs/r/governance-risk-compliance/third-party-risk-management/vendor-ratings-scoring.html) (classificação geral no topo do registro, detalhe abaixo); pirâmide invertida do desenho (página 15) | Bloco do topo com o veredito calculado ou a decisão vigente/pendente, a frase "Nota N de 100, conceito X. N bloqueios. N achados abertos." e o botão da ação só para quem pode: "Registrar decisão" (analista), "Aprovar ou recusar" (CISO/comitê, nunca quem decidiu), "Concluir a revisão" (avaliação em revisão) ou "Ver a ficha da decisão" |
+| Confirmar antes de decidir (página 9) | [WCAG 2.2, 3.3.4 Prevenção de erro](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html); [Microsoft, confirmações](https://learn.microsoft.com/en-us/windows/win32/uxguide/mess-confirm) (botão com o verbo da ação); [eBay Playbook, confirmation dialog](https://playbook.ebay.com/design-system/components/confirmation-dialog) | A janela repete o que vai ser gravado (veredito, nota, calculado, validade, justificativa); botões "Voltar e revisar" (foco inicial) e "Registrar <veredito>"; quando é exceção, diz que fica pendente e quem aprova; quando o banco recusaria, diz o motivo e não mostra o botão de enviar |
+
+Resultado: no caminho certo. Diferenças em relação às páginas 9 e 15, com motivo: (1) o título e o texto de introdução da página ficam (o desenho começa no bloco escuro; o topo de todas as telas é a UX-17); (2) os três cartões, as notas por domínio e "Onde as fontes não batem" seguem o leiaute atual, que é a UX-17 (página por página); (3) no tema escuro o bloco é um cartão com borda verde, como o próximo passo da ficha (UX-7); (4) "Vale até" de uma exceção aparece como "Quem aprovar define (até 12 meses)", porque a validade da exceção é escolhida por quem aprova (`approve_vendor_decision`); (5) com controle obrigatório não atendido o calculado aparece como "Vetado (controle obrigatório)", que é o único veredito que o banco aceita nesse caso.
+
 ## Conferência com o mercado da UX-7 (22/12/2026)
 
 | Tema | Referência | O que adotamos |

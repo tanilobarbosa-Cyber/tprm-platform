@@ -6,21 +6,23 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { AlertTriangle, Globe, Scale } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
+import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL, type RiskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-model";
 import { LogoutButton } from "../../../LogoutButton";
 import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
-import { dia } from "@/lib/datas";
+import { dia, hojeISO, somarMeses } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { DecisionConfirm } from "@/components/vendors/decision-confirm";
+import { conclusao } from "@/lib/vendors/conclusao";
 import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
@@ -165,14 +167,15 @@ export default async function PerfilRiscoPage({
   const modelById = new Map(((modelData ?? []) as (DecisionModel & { id: string })[]).map((m) => [m.id, m]));
   const decisions = ((decData ?? []) as Decision[]).map((d) => ({ ...d, ...modelById.get(d.id) }));
   const modelReady = modelData !== null;
-  const today = new Date().toISOString().slice(0, 10);
+  // Calendário de Brasília, igual ao banco (expire_vendor_decisions usa America/Sao_Paulo).
+  const today = hojeISO();
   const expired = (d: Decision) =>
     d.status === "vigente" &&
     ((!!d.valid_until && d.valid_until < today) || (d.is_exception && !!d.exception_valid_until && d.exception_valid_until < today));
   const active = decisions.find((d) => d.assessment_id === chosen.id && (d.status === "vigente" || d.status === "pendente") && !expired(d));
   const drift = ((driftData ?? []) as Drift[]).find((r) => active && r.decision_id === active.id);
   const expiredNow = decisions.find((d) => d.assessment_id === chosen.id && expired(d));
-  const { data: vcrit } = await supabase.from("vendors").select("is_critical").eq("id", id).maybeSingle();
+  const { data: vcrit } = await supabase.from("vendors").select("is_critical, tier").eq("id", id).maybeSingle();
   // Mandatory controls (migration 031): a high score never hides a failed one. Missing function = older database: nothing shown.
   const { data: ms } = await supabase.rpc("mandatory_status", { p_assessment: chosen.id });
   const mandatoryOpen = ((ms ?? []) as { code: string; title: string; effect: string; result: string }[]).filter(
@@ -180,15 +183,74 @@ export default async function PerfilRiscoPage({
   );
   const mandatoryBlock = mandatoryOpen.filter((m) => m.effect === "eliminatorio");
   const mandatoryAccept = mandatoryOpen.filter((m) => m.effect !== "eliminatorio");
-  const maxValid = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+  const maxValid = somarMeses(today, 12);
+  // Mesma validade que decision_activate grava (072): Tier 1 12 meses, Tier 2 24, Tier 3 36.
+  const mesesValidade = vcrit?.tier === 2 ? 24 : vcrit?.tier === 3 ? 36 : 12;
+  const quemAprova = vcrit?.is_critical ? "do comitê" : "do CISO ou do comitê";
   const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
   const vLabel = (k: string) => s.config.verdicts[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k;
   const inconclusive = s.computed_verdict === "inconclusivo";
   const trend = s.previous?.final_score != null && s.final_score != null ? s.final_score - s.previous.final_score : null;
   const lowConfidence = s.confidence === "baixa" && (s.grade === "A" || s.grade === "B");
+  const curto = (k: string) => vLabel(k).split(" (")[0];
+  // Quando o banco só aceita "vetado" (decide_vendor, 052/056/072), a tela já sugere e avisa.
+  const soVetado = mandatoryBlock.length > 0
+    ? "há controle obrigatório eliminatório não atendido"
+    : mandatoryAccept.length > 0
+      ? "há controle obrigatório sem aceite formal de risco aprovado"
+      : inconclusive
+      ? "a avaliação é inconclusiva"
+      : s.tiering?.outdated
+        ? "o questionário é de outro tier"
+        : undefined;
+  // UX-7b (item 22, página 15): a conclusão vem primeiro; a conta que levou a ela vem depois.
+  const topo = conclusao({
+    calculado:
+      mandatoryBlock.length > 0
+        ? "Vetado (controle obrigatório)"
+        : mandatoryAccept.length > 0
+          ? `${curto(s.computed_verdict)}, só com aceite formal`
+          : curto(s.computed_verdict),
+    nota: s.final_score,
+    conceito: s.grade,
+    bloqueios: s.blockers.length + mandatoryBlock.length,
+    achadosAbertos: s.findings.open,
+    concluida: chosen.status === "concluido",
+    avaliacaoHref: `/painel/avaliacoes/${chosen.id}`,
+    decisao: active
+      ? {
+          veredito: curto(active.verdict),
+          status: active.status === "vigente" ? "vigente" : "pendente",
+          excecao: active.is_exception,
+          valeAte: active.valid_until ? dia(active.valid_until) : null,
+          fichaHref: `/painel/fornecedores/${id}/decisoes/${active.id}`,
+          minha: active.decided_by === userId,
+        }
+      : null,
+    quemAprova,
+    decide: canDecide,
+    aprova: approver,
+    revisa: role === "analyst" || role === "admin",
+  });
 
   return shell(
     <>
+      <section
+        aria-labelledby="conclusao"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-foreground p-5 text-background dark:border dark:border-primary dark:bg-card dark:text-foreground"
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-medium opacity-80">{topo.rotulo}</p>
+          <h2 id="conclusao" className="mt-1 text-lg font-semibold">{topo.titulo}</h2>
+          <p className="mt-1 text-sm opacity-90">{topo.texto}</p>
+        </div>
+        {topo.acao && (
+          <Link href={topo.acao.href} className={buttonVariants()}>
+            {topo.acao.label}
+          </Link>
+        )}
+      </section>
+
       {assessments.length > 1 && (
         <form className="flex flex-wrap items-end gap-2" method="get">
           <div className="space-y-1">
@@ -203,13 +265,6 @@ export default async function PerfilRiscoPage({
           </div>
           <Button type="submit" size="sm" variant="outline">Ver</Button>
         </form>
-      )}
-
-      {chosen.status !== "concluido" && (
-        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          Prévia: a avaliação ainda está em revisão. A decisão só é liberada depois de concluir a revisão em{" "}
-          <Link href={`/painel/avaliacoes/${chosen.id}`} className="font-medium text-primary hover:underline">Avaliações</Link>.
-        </p>
       )}
 
       {/* Headline: three sources side by side */}
@@ -374,7 +429,7 @@ export default async function PerfilRiscoPage({
             <dt className="text-muted-foreground">Tier (inerente)</dt>
             <dd>{s.tier ? `Tier ${s.tier}` : "–"}{s.is_critical && " · fornecedor crítico"}</dd>
             <dt className="text-muted-foreground">Maior risco residual</dt>
-            <dd>{s.risk.max_residual ?? "–"}{s.risk.level && ` (${s.risk.level})`}</dd>
+            <dd>{s.risk.max_residual ?? "–"}{s.risk.level && ` (${(LEVEL_LABEL[s.risk.level as RiskLevel] ?? s.risk.level).toLowerCase()})`}</dd>
             <dt className="text-muted-foreground">Achados abertos</dt>
             <dd>{s.findings.open}{s.findings.open > 0 && ` (${plural(s.findings.critico, "crítico", "críticos")}, ${plural(s.findings.alto, "alto", "altos")})`}</dd>
           </dl>
@@ -433,7 +488,7 @@ export default async function PerfilRiscoPage({
         </Card>
       </div>
 
-      <Card className="space-y-4 p-5">
+      <Card id="decisao" className="space-y-4 p-5">
         <h2 className="font-semibold">Decisão</h2>
         {expiredNow && !active && (
           <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
@@ -483,7 +538,7 @@ export default async function PerfilRiscoPage({
           <ActionForm action={decideVendor.bind(null, id, chosen.id)} className="grid gap-3 md:grid-cols-3">
             <div className="space-y-1">
               <Label htmlFor="verdict" className="text-xs">Veredito</Label>
-              <Select id="verdict" name="verdict" defaultValue={inconclusive ? "vetado" : s.computed_verdict} required>
+              <Select id="verdict" name="verdict" defaultValue={soVetado ? "vetado" : s.computed_verdict} required>
                 {verdicts.map(([k, v]) => (
                   <option key={k} value={k}>{v.label}{k === s.computed_verdict ? " (calculado)" : ""}</option>
                 ))}
@@ -495,12 +550,15 @@ export default async function PerfilRiscoPage({
             <div className="space-y-1 md:col-span-2">
               <Label htmlFor="justification" className="text-xs">Justificativa (mín. 10 caracteres)</Label>
               <Textarea id="justification" name="justification" required minLength={10} maxLength={2000} rows={3} />
-              <ConfirmSubmit
-                size="sm"
-                label="Registrar decisão"
-                title="Registrar a decisão?"
-                consequence="A decisão fica congelada com a nota, o modelo e quem decidiu, e não pode ser editada. Para mudar, só com uma nova avaliação."
-                confirmLabel="Registrar decisão"
+              <DecisionConfirm
+                fornecedor={vendor.name}
+                nota={s.final_score}
+                calculadoId={soVetado ? "vetado" : s.computed_verdict}
+                calculadoLabel={topo.titulo}
+                opcoes={verdicts.map(([k, v]) => ({ id: k, label: v.label, rank: v.rank }))}
+                valeAte={dia(somarMeses(today, mesesValidade))}
+                quemAprova={quemAprova}
+                soVetado={soVetado}
               />
             </div>
           </ActionForm>

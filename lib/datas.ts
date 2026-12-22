@@ -36,3 +36,18 @@ export function hora(v: string | Date): string {
 export function hojeISO(agora: Date = new Date()): string {
   return agora.toLocaleDateString("en-CA", { timeZone: FUSO });
 }
+
+/**
+ * "AAAA-MM-DD" + N meses, como o Postgres faz com `date + make_interval(months => N)`:
+ * se o dia não existe no mês de chegada, fica no último dia (31/01 + 1 mês = 28/02).
+ * Usado para mostrar antes de decidir a mesma validade que decision_activate grava.
+ */
+export function somarMeses(iso: string, meses: number): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  const total = a * 12 + (m - 1) + meses;
+  const ano = Math.floor(total / 12);
+  const mes = total % 12; // 0 a 11
+  const ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${ano}-${p(mes + 1)}-${p(Math.min(d, ultimo))}`;
+}

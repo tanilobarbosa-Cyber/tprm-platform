@@ -74,7 +74,7 @@ export function Abas({
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b text-sm">
+      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b text-sm">
         {abas.map((a, i) => {
           const sel = a.id === ativa;
           return (

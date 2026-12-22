@@ -143,7 +143,7 @@ export function MandatoryControls({
           <ul className="mt-2 list-disc pl-5">
             {gaps.map((g) => (
               <li key={`${g.vendor_id}-${g.control_code}`}>
-                <a href={`/painel/fornecedores/${g.vendor_id}`} className="text-primary hover:underline">{g.vendor_name}</a>
+                <a href={`/painel/fornecedores/${g.vendor_id}`} className="text-primary underline underline-offset-2">{g.vendor_name}</a>
                 {g.is_critical
                   ? <>: {g.control_code}, fornecedor crítico, prazo {fmt(g.due_date)} (até 90 dias)</>
                   : <>: {g.control_code}, entra na próxima reavaliação{g.due_date ? `, em ${fmt(g.due_date)}` : " (sem data marcada)"}</>}
