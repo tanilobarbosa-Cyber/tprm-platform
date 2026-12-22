@@ -84,6 +84,16 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-9 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 18 Achados e planos | [ServiceNow TPRM, gerenciar problemas](https://www.servicenow.com/docs/r/governance-risk-compliance/third-party-risk-management/tprm-ws-issue-manage.html) e [artigo da comunidade sobre gestão de problemas e remediação em TPRM](https://www.servicenow.com/community/grc-articles/third-party-risk-management-gt-issue-management-and-remediation/ta-p/3305048) (lista única de problemas de terceiros com responsável, prazo e estado, tarefas de remediação com o terceiro); [SAFE, acompanhamento da remediação de fornecedores até o fechamento verificado](https://safe.security/resources/insights/vendor-remediation-tracking/) (fechar só com evidência validada, separar "com o fornecedor" de "para validar") | Uma lista de todos os achados abertos no escopo de quem vê, com quatro números no topo e filtros por situação; "Com quem" diz se está com você, com o analista, com o fornecedor, com uma pessoa interna ou sem plano; o botão é o próximo passo de quem vê e leva ao ponto da ficha onde a ação já existe com as checagens do banco |
+| Validação com segregação | Mesmo princípio da validação de evidência (016) e de ISO/IEC 27001:2022 A.5.3 | "Validar" só aparece para a equipe de TPRM que não enviou a evidência nem é dona da ação; para os demais aparece "Analista de risco" e "Ver plano" |
+| Exportar | Relatórios de problemas do ServiceNow TPRM | CSV com as mesmas linhas da tela (escopo da RLS), separador ";" para o Excel em português e texto que começa com = + - @ protegido contra fórmula |
+
+Resultado: no caminho certo. Diferenças em relação à página 5, com motivo: (1) o topo segue o da UX-4 (fica para a UX-17); (2) "Médio" do desenho aparece como "Moderado", o vocabulário único da UX-5, e a severidade vem no selo com fundo usado no resto do app, em vez de quadradinho e texto colorido; (3) além de Validar, Cobrar e Ver plano há "Criar plano", para achado ainda sem ação, porque é o próximo passo real nesse caso; (4) "Com quem" mostra o nome da pessoa interna dona da ação quando há (no desenho, "Dono de negócio"); (5) "Cobrar" leva ao bloco do plano na ficha, onde se gera o link do convite do fornecedor, porque a cobrança por e-mail sai de lá; (6) "Novo achado" abre uma página curta que pede o fornecedor, já que todo achado pertence a um.
+
 ## Conferência com o mercado da UX-8 (22/12/2026)
 
 | Item | Referência | O que fizemos |
