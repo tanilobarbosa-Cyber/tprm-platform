@@ -22,7 +22,7 @@ select t_ok(t_err($q$update score_domains set weight = weight where id = 'acesso
 -- Pela aprovação do comitê, passa.
 set role authenticated;
 select t_as('0d');
-select propose_scorecard_model('{"domains":{"vulnerabilidades":10,"privacidade":14,"governanca":5,"saida":3,"ia":3,"pessoas":3}}'::jsonb,
+select propose_scorecard_model('{"domains":{"vulnerabilidades":10,"privacidade":14,"governanca":5,"saida":3,"ia":3,"pessoas":3},"grades":{"A":86,"B":71,"C":51,"D":31}}'::jsonb,
        'Análise de 16/12: vulnerabilidades e privacidade pesam pouco para o risco real dos fornecedores SaaS.') as p \gset
 select t_as('0e');
 select decide_scorecard_model(:'p', true, 'Comitê aprova: ajuste alinhado à análise de 16/12.') as v \gset

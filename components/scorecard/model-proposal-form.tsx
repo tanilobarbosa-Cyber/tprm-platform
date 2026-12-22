@@ -78,7 +78,13 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
                 <Input type="number" name={`g_${g}`} min={1} max={100} step={1} required value={vals[`g_${g}`]} onChange={set(`g_${g}`)} className="h-8 w-20 text-right tabular-nums" />
               </label>
             ))}
-            <p className="text-xs text-muted-foreground">Conceito E começa em 0 (fixo).</p>
+            <p className="text-xs text-muted-foreground">Conceito E começa em 0 (fixo). A, B e C começam na mesma nota de aprovado, condicional B e condicional A (régua única).</p>
+            <Button
+              type="button" variant="outline" size="sm"
+              onClick={() => setVals((o) => ({ ...o, g_A: o.v_aprovado, g_B: o.v_condicional_b, g_C: o.v_condicional_a }))}
+            >
+              Alinhar A, B e C aos vereditos
+            </Button>
           </div>
         </fieldset>
         <fieldset>

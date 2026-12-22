@@ -105,7 +105,22 @@ Uma frente, a D1, entregue em fatias (seção 6). D2 e D3 foram cortadas (DP-01 
 
 **Consequências.** Se um dia a IA passar a sugerir o parecer da evidência (I5), a concordância entre IA e humano volta a ser medida, como já previsto no aceite do I5.
 
-### 4.4 Fora do escopo agora (pré-requisitos registrados)
+### 4.4 Decisão de produto DP-03: régua única de conceito e veredito, sem faixas por tier
+
+**Data:** 21/12/2026. **Decidido por:** Tanilo Barbosa. **Status:** aceita.
+
+**Contexto.** A revisão independente apontou duas coisas (U4 e U9): a letra do conceito e o veredito usam faixas diferentes (nota 87 sai "B" e "aprovado"), e a régua é igual para todo tier.
+
+**Decisão.** Uma régua só: o conceito A começa na nota mínima de aprovado, B na de condicional B e C na de condicional A; D e E ficam dentro de vetado. O banco recusa proposta de versão nova fora disso (migração 069). Não haverá faixas de aprovação por tier.
+
+**Motivos.**
+1. **Letra e decisão não podem se contradizer.** Na auditoria, "B aprovado" ou "C condicional B" pede explicação que a regra não tem.
+2. **O mercado usa o tier para profundidade e frequência, não para outra régua.** Os guias de tiering ([UpGuard](https://www.upguard.com/blog/vendor-tiering-mapping-to-inherent-risk), [Mitratech](https://mitratech.com/resource-hub/blog/third-party-risk-scoring-tiering/)) ligam o tier ao tamanho do questionário, à evidência exigida e ao prazo de reavaliação. A plataforma já faz isso: questionário por tier (054), prazo de reavaliação (059), piso por domínio crítico mais duro no Tier 1 (056) e bloqueios.
+3. **Faixas por tier multiplicariam a régua** (três tiers vezes quatro vereditos) sem ganho claro, e tornariam a decisão mais difícil de explicar.
+
+**Consequências.** A régua nova entra pelo fluxo da 2.4: o CISO propõe a M-2026-03 (A 86, B 71, C 51, D 31, E 0) e o comitê aprova. Nenhum veredito muda; só a letra de algumas notas. O veredito ainda pode ficar abaixo da letra por bloqueio, piso, inconclusivo ou baixa confiança, e a ficha mostra o motivo. **Gatilho para rever:** se um dia o mesmo fornecedor puder ser aprovado com notas diferentes conforme o tier por exigência de norma ou regulador.
+
+### 4.5 Fora do escopo agora (pré-requisitos registrados)
 
 - **Dados pessoais de sócios, PEP, mídia negativa, processos:** não entram. Se um dia entrarem, antes: base legal definida e registrada (por exemplo, obrigação legal para setores sujeitos à Lei 9.613/1998, ou legítimo interesse com teste de balanceamento), minimização, entrada no ROPA (036), triagem de RIPD (037), retenção, e um canal de contestação aberto ao **titular** (gatilho de revisão da DP-01), não só ao fornecedor.
 - **Fornecedor pessoa física ou autônomo:** a plataforma só aceita CNPJ. Se mudar, é gatilho de revisão da DP-01: a explicação e a revisão viram obrigação legal (art. 20).
@@ -135,8 +150,9 @@ Cada fatia tem entrega visível e critério de aceite próprio, com teste SQL qu
 | 2.1 | Tela **Configurações › Modelo do scorecard**, só leitura: pesos por domínio, peso de cada controle, faixas e bloqueadores de hoje | Todo membro com MFA vê; nada é editável; os números batem com as tabelas `score_*` |
 | 2.2 *(feita na migração 065)* | **Versão e hash na decisão:** versão inicial M-2026-01 com os pesos atuais; cada decisão nova grava `model_version`, `config_sha256` e a foto completa (bloqueios vigentes, todas as respostas, versão e fonte do rating externo) | Decisão nova sai com versão e hash; decisões antigas ficam como "anterior ao versionamento" |
 | 2.3 *(feita na migração 066)* | **Ficha da decisão** no perfil de risco, lida só da foto, com nome de quem decidiu e de quem aprovou e aviso de modelo alterado | Mudar um peso depois de decidir não muda a ficha; o cálculo de hoje aparece como "prévia" |
-| 2.4 *(em PR, migração 067)* | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
-| 2.5 *(em PR, migração 068)* | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
+| 2.4 *(feita na migração 067)* | **Proposta e aprovação:** o CISO propõe nova versão com motivo na tela; o comitê aprova ou recusa; a aprovada vira vigente. Na demo, a proposta M-2026-02 traz Vulnerabilidades 10 e Privacidade 14 | Só o CISO propõe, só o comitê aprova, nunca quem propôs; pesos somam 100; faixas em ordem |
+| 2.5 *(feita na migração 068)* | **Trava no banco:** mudança direta nas tabelas do modelo, inclusive pelo SQL Editor sem a função de ativação, é recusada; a ficha avisa se o hash não bate | Teste: `update score_domains` direto falha; ativação pela função passa |
+| 2.4b *(em PR, migração 069)* | **Régua única** (DP-03): o conceito A, B e C começa na nota de aprovado, condicional B e condicional A; o banco recusa proposta fora disso; a tela marca a régua pendente. Na demo, a M-2026-03 traz A 86, B 71, C 51, D 31 | Proposta desalinhada é recusada com os números; a M-2026-03 aprovada não muda nenhum veredito |
 | 2.6 | **Desconto para "Sim" sem evidência** como parâmetro do modelo (padrão 50) | "Sim" com parecer "só declara" ou "insuficiente" vale o desconto da versão vigente |
 | 2.7 | **Indicador "Modelo do scorecard sem revisão há mais de 12 meses"** na tela de indicadores (meta 0) | Aparece vermelho quando a revisão vence; entra no CSV |
 | 4.1 | **Perfis de peso por tipo de fornecedor** (etapa 4 do ROADMAP): cadastro do perfil dentro da versão do modelo | Perfil passa pelo mesmo fluxo de proposta e aprovação |
@@ -191,7 +207,19 @@ Conclusão: no caminho certo. Duas diferenças conscientes: (a) a proposta muda 
 | Acesso privilegiado restrito e controlado; o administrador do sistema não altera regra de negócio sozinho (A.8.2 e A.5.3 segregação de funções) | Nem o dono do banco grava direto; a única porta é `decide_scorecard_model`, que exige comitê com MFA e proposta de outra pessoa |
 | Quando não dá para impedir o superusuário, detectar e registrar o que ele fez (A.8.15 registros e A.8.16 monitoração) | Desligar a trava é ato deliberado e fica visível: hash que não confere na tela e na prova, marca em cada decisão nova (065) e trilha das linhas alteradas |
 
-Conclusão: no caminho certo, com um risco residual aceito e escrito. No plano gratuito do Supabase o dono do projeto sempre consegue desligar um gatilho; fechar isso de vez pede tirar esse acesso do dia a dia ou monitoração externa do banco, fora do escopo do portfólio. Migração futura que mude o modelo (a 2.4b) liga a marca dentro dela e registra a versão nova junto.
+Conclusão: no caminho certo, com um risco residual aceito e escrito. No plano gratuito do Supabase o dono do projeto sempre consegue desligar um gatilho; fechar isso de vez pede tirar esse acesso do dia a dia ou monitoração externa do banco, fora do escopo do portfólio. Migração futura que mude o modelo liga a marca dentro dela e registra a versão nova junto.
+
+**Fatia 2.4b (migração 069), conferida em 21/12/2026:**
+
+| O que o mercado faz | Como a 2.4b atende |
+|---|---|
+| O tier define a profundidade da avaliação, a evidência exigida e a frequência de reavaliação, não uma régua de aprovação própria ([UpGuard, tiering](https://www.upguard.com/blog/vendor-tiering-mapping-to-inherent-risk); [Mitratech, scoring e tiering](https://mitratech.com/resource-hub/blog/third-party-risk-scoring-tiering/)) | Sem faixas por tier (DP-03). O tier já muda o questionário (054), o prazo (059), o piso por domínio crítico (056) e os bloqueios |
+| Nota em letra com faixas fixas e públicas, a mesma para todos ([UpGuard, security ratings](https://help.upguard.com/en/articles/3765166-what-are-security-ratings)) | A letra passa a seguir a mesma régua do veredito: A = aprovado, B = condicional B, C = condicional A |
+| Critério documentado e aplicado de forma consistente (ISO/IEC 27036) | O banco recusa proposta de versão nova com letra e veredito em réguas diferentes; a tela marca "régua única pendente" enquanto a versão vigente não alinhar |
+
+Simulação nas 15 decisões da carga local com A 86, B 71, C 51, D 31: 87 (B, aprovado) vira A; 79 e 77 (C) viram B; 36 (E) vira D; 83 segue B. **Nenhum veredito muda.**
+
+Conclusão: no caminho certo. Diferença consciente: a régua entra pelo fluxo normal (CISO propõe, comitê aprova), não pela migração, para ficar com motivo, parecer e versão como qualquer mudança. Até a aprovação, a versão vigente segue desalinhada e a tela avisa.
 
 ## 7. Exemplo sintético
 
@@ -204,6 +232,9 @@ Confirmadas por Tanilo em 16/12/2026:
 2. D2 cortada (DP-01, seção 4.2).
 3. D3 cortada; fica só o indicador de revisão do modelo (DP-02, seção 4.3).
 4. Tour do visitante não muda.
+
+Confirmada por Tanilo em 21/12/2026:
+5. Régua única de conceito e veredito, sem faixas por tier (DP-03, seção 4.4).
 
 Valores padrão adotados (ajustáveis na implementação, sem nova aprovação): desconto de 50 para "Sim" sem evidência; pesos de fábrica da seção 4.1.
 

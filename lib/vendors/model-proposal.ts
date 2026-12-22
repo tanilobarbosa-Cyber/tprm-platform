@@ -62,6 +62,9 @@ export function proposalProblems(cfg: ModelConfig): string[] {
   if (g[4] !== 0 || g.some((x, i) => i > 0 && !(g[i - 1] > x))) p.push("Faixas de conceito fora de ordem: A > B > C > D > E, e E começa em 0.");
   const v = VERDICT_ORDER.map((k) => cfg.verdicts[k]?.min_score);
   if (v[3] !== 0 || v.some((x, i) => i > 0 && !((v[i - 1] ?? 0) > (x ?? 0)))) p.push("Faixas de veredito fora de ordem: aprovado > condicional B > condicional A > vetado, e vetado começa em 0.");
+  // 069 (2.4b): régua única, a letra começa na mesma nota do veredito.
+  if (cfg.grades.A !== cfg.verdicts.aprovado?.min_score || cfg.grades.B !== cfg.verdicts.condicional_b?.min_score || cfg.grades.C !== cfg.verdicts.condicional_a?.min_score)
+    p.push(`Régua única: conceito A começa no aprovado (${cfg.verdicts.aprovado?.min_score}), B no condicional B (${cfg.verdicts.condicional_b?.min_score}) e C no condicional A (${cfg.verdicts.condicional_a?.min_score}).`);
   return p;
 }
 
