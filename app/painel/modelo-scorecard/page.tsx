@@ -221,7 +221,7 @@ export default async function ModeloScorecardPage() {
                       <li>Domínios críticos ({criticalDomains.join(", ")}): abaixo de 25 em fornecedor Tier 1, veta; abaixo de 50, no máximo condicional A. A média dos outros domínios não compensa.</li>
                     )}
                     {coverageMin !== null && (
-                      <li>Inconclusivo: sem resposta que pontua, com menos de {coverageMin}% do peso respondido com nota (N/A não pontua), ou com domínio crítico sem nota em Tier 1. Só cabe vetado até completar.</li>
+                      <li>Inconclusivo: sem resposta que pontua, com menos de {coverageMin}% do peso respondido com nota (N/A não pontua), ou com domínio crítico sem nota em Tier 1 (N/A de pergunta de entrada aceito pelo analista conta como "não se aplica", não como sem nota). Só cabe vetado até completar.</li>
                     )}
                     <li>A faixa compara a nota exata, sem arredondar: 85,9 não atinge 86. A nota exibida é truncada.</li>
                   </ul>

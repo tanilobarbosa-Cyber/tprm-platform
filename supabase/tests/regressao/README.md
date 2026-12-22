@@ -24,6 +24,7 @@ Rodar localmente: `PGHOST=... PGUSER=postgres bash supabase/tests/ci/run.sh`.
 | `r31_c22_ciclo_decisao.sql` | C2.2 (migração 059) | T02, T03, T04, D05, D09 (validade e vencimento), positivos (ativo com decisão, comitê aprova de novo, CISO desmarca crítico) |
 | `r32_c23_achados.sql` | C2.3 (migração 060) | S10 (insuficiente e contradiz geram achado), bloqueio crítico e marcado, analista não rebaixa nem descarta bloqueio nem rebaixa dois níveis, CISO rebaixa e comitê descarta com justificativa, escopo e trilha |
 | `r33_u2_pergunta_condicional.sql` | U2 (migração 061) | entrada e detalhe copiados para o item; salvar pelo contato (entrada obrigatória, "Não" vira N/A automático, "Sim" com N/A recusado, detalhe só onde o controle pede); bloqueio sem entrada segue sem N/A; trilha com o autor; envio cobra entrada e detalhe; N/A da entrada sem parecer não conclui, recusado veta e aceito não bloqueia |
+| `r34_u21_dominio_entrada.sql` | U2.1 (migração 062) | Tier 1 on-premise com Privacidade só na TP-PRI-03: entrada "Não" aceita aprova (antes, inconclusivo) e sai do total da cobertura; recusada veta; N/A comum, sem entrada, não ganha a saída |
 | `r40_u16_flags_sessao.sql` | U16 (G02 fechado pela migração 058) | G02 |
 
 Os casos vêm da revisão independente de 19/12/2026 (pasta `casos-de-teste/` nos arquivos do projeto), convertidos de "imprime" para "afirma". Os testes manuais antigos (`supabase/tests/0xx_*.sql`) continuam valendo como documentação de cada migração.
