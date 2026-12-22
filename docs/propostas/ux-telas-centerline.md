@@ -84,6 +84,17 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-6 (22/12/2026)
+
+| Tema | Referência | O que adotamos |
+|---|---|---|
+| Página de tarefas por pessoa | [ServiceNow TPRM, página de tarefas no workspace](https://www.servicenow.com/docs/r/DDKNGuzcS_gt6P_P4KM3Dg/gaLyBwfJ7_fMTjBzUtB4yg) ("My tasks"); OneTrust e Archer abrem no mesmo tipo de caixa de tarefas | A Início é a lista do que está com a pessoa, em ordem de prazo, vencidas primeiro, com o botão que leva à tela da ação |
+| O que espera outra pessoa | ServiceNow ("solicitado por mim") e o painel de pedidos do OneTrust | Bloco "Aguardando outra pessoa": aceites, quedas de risco, exceções, apetite e modelo que a pessoa pediu, e questionários com o fornecedor |
+| Quem vê o quê | Mínimo privilégio; regra do projeto (esconder não é controle) | Cada lista é lida com a sessão da pessoa, então o RLS filtra; a tela só aplica a segregação de funções que o banco já exige (quem enviou a correção não a valida; quem pediu não aprova) |
+| Prazo honesto | [GOV.UK, datas](https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style) | "Venceu há 3 dias", "Hoje", "Em 5 dias"; tarefa cujo fluxo não tem prazo mostra "Sem prazo", em vez de um prazo inventado |
+
+Resultado: no caminho certo. Diferenças em relação à página 3, com motivo: (1) o topo segue o da UX-4 (sino, nome e Sair; sem "Dados sintéticos" e "Notificações (2)" em texto), porque o cabeçalho é de todas as telas e fica para a UX-17; (2) os números e as tarefas são os do banco de cada papel, não os do desenho; (3) "Revisar respostas", "Registrar decisão", aceites e aprovações aparecem como "Sem prazo", porque esses fluxos ainda não têm prazo no banco.
+
 ## Conferência com o mercado da UX-5 (22/12/2026)
 
 | Item | Referência | O que adotamos |

@@ -31,3 +31,8 @@ export function diaHora(v: string | Date): string {
 export function hora(v: string | Date): string {
   return instante(v).toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
 }
+
+/** Hoje no calendário de Brasília, como "AAAA-MM-DD" (para comparar com colunas date). */
+export function hojeISO(agora: Date = new Date()): string {
+  return agora.toLocaleDateString("en-CA", { timeZone: FUSO });
+}
