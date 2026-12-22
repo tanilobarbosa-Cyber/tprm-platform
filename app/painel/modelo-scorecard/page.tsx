@@ -19,6 +19,12 @@ import {
   type ScoreVerdict,
 } from "@/lib/vendors/scorecard-model";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FlashMessage } from "@/components/vendors/flash";
+import { ModelProposalForm } from "@/components/scorecard/model-proposal-form";
+import { PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib/vendors/model-proposal";
+import { cancelModelProposal, decideModel } from "./actions";
 import { LogoutButton } from "../LogoutButton";
 
 export const dynamic = "force-dynamic";
@@ -29,14 +35,28 @@ type Blocker = { id: string; reason: string; tier_max: number | null; only_sensi
 const DIMENSION: Record<string, string> = { seguranca: "Segurança", privacidade: "Privacidade" };
 const pct = (n: number) => `${(n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 
+type Proposal = {
+  id: string; base_version: string; changes: unknown; config: ModelConfig; config_sha256: string; reason: string; status: string;
+  proposed_by: string; proposed_by_name: string | null; proposed_at: string; decided_by_name: string | null; decided_at: string | null;
+  decision_note: string | null; approved_version: string | null;
+};
+type ModelVersion = { version: string; config: ModelConfig; config_sha256: string; status: string; note: string; valid_from: string; valid_to: string | null; approved_at: string | null };
+
+const VERDICT_SHORT: Record<string, string> = { aprovado: "Aprovado", condicional_b: "Condicional B", condicional_a: "Condicional A", vetado: "Vetado" };
+const diffLabel = (section: string, key: string) =>
+  section === "domains" ? `Peso de ${DOMAIN[key] ?? key}` : section === "grades" ? `Conceito ${key} a partir de` : `${VERDICT_SHORT[key] ?? key} a partir de`;
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "–");
+
 /**
  * Configurações › Modelo do scorecard (fatia 2.1 do ROADMAP, decisão D1).
- * Só leitura: mostra o modelo que o banco usa hoje no cálculo (migração 018) e confere as regras.
- * Leitura liberada a todo membro pelo RLS (is_member); nada aqui grava. Desde a 065 (fatia 2.2)
- * mostra a versão vigente e confere o hash; propor e aprovar versão nova vêm na 2.4, a trava na 2.5.
+ * Mostra o modelo que o banco usa hoje no cálculo (migração 018) e confere as regras; leitura para todo
+ * membro pelo RLS (is_member). Desde a 065 (2.2) mostra a versão vigente e confere o hash. Desde a 067
+ * (2.4) o CISO propõe versão nova e o comitê aprova ou recusa aqui; o banco confere papel, MFA,
+ * segregação e regras. A trava contra mudança direta no banco vem na 2.5.
  */
-export default async function ModeloScorecardPage() {
-  const { supabase, name, role } = await requireStaff();
+export default async function ModeloScorecardPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const { supabase, name, role, userId } = await requireStaff();
 
   const [{ data: dm }, { data: gr }, { data: vd }, { data: bl }, { data: ct }, { data: org }] = await Promise.all([
     supabase.from("score_domains").select("*"),
@@ -62,6 +82,21 @@ export default async function ModeloScorecardPage() {
     version: string; registered_sha256: string; current_sha256: string; matches: boolean; valid_from: string; note: string;
     decisions_total: number; decisions_unversioned: number; decisions_hash_mismatch: number;
   }[])[0];
+
+  // Migração 067 (D1 2.4): propostas e histórico de versões. Erro = a 067 ainda não rodou: a tela segue sem o fluxo.
+  const [{ data: prData, error: prErr }, { data: mvData }] = await Promise.all([
+    supabase.from("scorecard_model_proposals")
+      .select("id, base_version, changes, config, config_sha256, reason, status, proposed_by, proposed_by_name, proposed_at, decided_by_name, decided_at, decision_note, approved_version")
+      .order("proposed_at", { ascending: false }).limit(20),
+    supabase.from("scorecard_models").select("version, config, config_sha256, status, note, valid_from, valid_to, approved_at").order("valid_from", { ascending: false }),
+  ]);
+  const flowReady = !prErr;
+  const proposals = (prData ?? []) as Proposal[];
+  const versions = (mvData ?? []) as ModelVersion[];
+  const pending = proposals.find((p) => p.status === "pendente");
+  const vigente = versions.find((v) => v.status === "vigente");
+  const byVersion = new Map(proposals.filter((p) => p.approved_version).map((p) => [p.approved_version as string, p]));
+  const canPropose = flowReady && role === "ciso" && !pending && !!vigente && !!model?.matches;
 
   const domains = (dm ?? []) as ScoreDomain[];
   const grades = (gr ?? []) as ScoreBand[];
@@ -121,17 +156,78 @@ export default async function ModeloScorecardPage() {
           </Card>
         )}
 
-        <Card className="border-warning/40 bg-warning/5 p-4 text-sm" role="note">
-          <p className="font-medium">Tela só de leitura</p>
-          <p className="mt-1 text-muted-foreground">
-            Cada decisão já grava a versão e o hash do modelo, mas o modelo ainda só muda direto no banco (SQL Editor), sem motivo e sem
-            aprovação. A proposta pelo CISO, a aprovação pelo comitê e a trava contra mudança direta chegam nas próximas etapas do{" "}
-            <Link href="https://github.com/tanilobarbosa-Cyber/tprm-platform/blob/main/ROADMAP.md" className="underline">
-              ROADMAP
-            </Link>
-            .
-          </p>
-        </Card>
+        <FlashMessage erro={sp.erro} ok={sp.ok} />
+
+        {flowReady ? (
+          <Card id="proposta" className="space-y-4 p-5">
+            <div>
+              <h2 className="font-semibold">Mudar o modelo</h2>
+              <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+                O CISO propõe uma versão nova com o motivo; o comitê aprova ou recusa, e quem propôs nunca decide. Aprovada, ela passa a valer
+                para as decisões seguintes; as decisões já gravadas guardam a versão que usaram. A trava que impede mudança direta no banco
+                chega na próxima etapa do{" "}
+                <Link href="https://github.com/tanilobarbosa-Cyber/tprm-platform/blob/main/ROADMAP.md" className="underline">ROADMAP</Link>.
+              </p>
+            </div>
+
+            {pending && vigente && (
+              <div className="rounded-md border border-warning/40 bg-warning/5 p-4 text-sm">
+                <p className="font-medium">Proposta aguardando o comitê</p>
+                <p className="mt-1 text-muted-foreground">
+                  Proposta por {pending.proposed_by_name ?? "CISO"} em {when(pending.proposed_at)}, a partir da versão {pending.base_version}.
+                </p>
+                <p className="mt-2"><span className="font-medium">Motivo:</span> {pending.reason}</p>
+                <table className="mt-3 w-full max-w-xl text-sm">
+                  <caption className="sr-only">O que muda na proposta</caption>
+                  <thead className="border-b text-left text-muted-foreground">
+                    <tr><th scope="col" className="py-1 pr-3 font-medium">Item</th><th scope="col" className="py-1 pr-3 text-right font-medium">Hoje</th><th scope="col" className="py-1 text-right font-medium">Proposto</th></tr>
+                  </thead>
+                  <tbody>
+                    {modelDiff(vigente.config, pending.config).map((r) => (
+                      <tr key={r.section + r.key} className="border-b last:border-0">
+                        <td className="py-1 pr-3">{diffLabel(r.section, r.key)}</td>
+                        <td className="py-1 pr-3 text-right tabular-nums">{r.from}</td>
+                        <td className="py-1 text-right font-medium tabular-nums">{r.to}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-2 text-xs text-muted-foreground">Hash do modelo proposto: <code>{shortHash(pending.config_sha256)}</code>.</p>
+                {role === "committee" && pending.proposed_by !== userId && (
+                  <form className="mt-3 flex flex-wrap items-center gap-2">
+                    <Input name="note" required minLength={10} maxLength={1000} placeholder="Parecer do comitê (mínimo 10 caracteres)" className="h-9 w-80" aria-label="Parecer do comitê" />
+                    <Button type="submit" size="sm" formAction={decideModel.bind(null, pending.id, true)}>Aprovar versão nova</Button>
+                    <Button type="submit" size="sm" variant="outline" formAction={decideModel.bind(null, pending.id, false)}>Recusar</Button>
+                  </form>
+                )}
+                {role === "ciso" && pending.proposed_by === userId && (
+                  <form action={cancelModelProposal.bind(null, pending.id)} className="mt-3 flex flex-wrap items-center gap-2">
+                    <Input name="note" required minLength={10} maxLength={1000} placeholder="Por que cancelar (mínimo 10 caracteres)" className="h-9 w-72" aria-label="Motivo do cancelamento" />
+                    <Button type="submit" size="sm" variant="outline">Cancelar proposta</Button>
+                  </form>
+                )}
+                {role !== "committee" && !(role === "ciso" && pending.proposed_by === userId) && (
+                  <p className="mt-3 text-xs text-muted-foreground">Só o comitê aprova ou recusa.</p>
+                )}
+              </div>
+            )}
+
+            {canPropose && vigente && <ModelProposalForm current={vigente.config} />}
+            {!pending && role !== "ciso" && (
+              <p className="text-sm text-muted-foreground">Nenhuma proposta pendente. Só o CISO propõe versão nova.</p>
+            )}
+            {!pending && role === "ciso" && model && !model.matches && (
+              <p className="text-sm text-destructive">O modelo em uso não confere com a versão vigente. Acerte isso antes de propor uma versão nova.</p>
+            )}
+          </Card>
+        ) : (
+          <Card className="border-warning/40 bg-warning/5 p-4 text-sm" role="note">
+            <p className="font-medium">Tela só de leitura</p>
+            <p className="mt-1 text-muted-foreground">
+              O fluxo de proposta pelo CISO e aprovação pelo comitê depende da migração 067, que ainda não rodou neste ambiente.
+            </p>
+          </Card>
+        )}
 
         {empty ? (
           <Card className="p-5 text-sm text-muted-foreground">Nenhum peso encontrado. Confira se a migração 018 foi aplicada.</Card>
@@ -337,6 +433,59 @@ export default async function ModeloScorecardPage() {
               )}
             </Card>
           </>
+        )}
+
+        {flowReady && versions.length > 0 && (
+          <Card className="overflow-x-auto p-5">
+            <h2 className="font-semibold">Histórico de versões</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Nenhuma versão se edita nem se apaga. Cada decisão aponta a versão que usou.</p>
+            <table className="mt-3 w-full text-sm">
+              <caption className="sr-only">Versões do modelo do scorecard</caption>
+              <thead className="border-b text-left text-muted-foreground">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">Versão</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Vigência</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Proposta e aprovação</th>
+                  <th scope="col" className="py-2 font-medium">Motivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {versions.map((v) => {
+                  const p = byVersion.get(v.version);
+                  return (
+                    <tr key={v.version} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-3">
+                        <span className="font-semibold">{v.version}</span>{" "}
+                        {v.status === "vigente" ? <Badge variant="success">Vigente</Badge> : <Badge variant="outline">Anterior</Badge>}
+                        <div className="text-xs text-muted-foreground"><code>{shortHash(v.config_sha256)}</code></div>
+                      </td>
+                      <td className="py-2 pr-3 text-xs">{when(v.valid_from)} até {v.valid_to ? when(v.valid_to) : "hoje"}</td>
+                      <td className="py-2 pr-3 text-xs">
+                        {p ? (
+                          <>Proposta por {p.proposed_by_name ?? "CISO"} ({when(p.proposed_at)}). Aprovada por {p.decided_by_name ?? "comitê"} ({when(p.decided_at)}): {p.decision_note}</>
+                        ) : (
+                          <span className="text-muted-foreground">Versão inicial, anterior ao fluxo de aprovação.</span>
+                        )}
+                      </td>
+                      <td className="py-2 text-xs">{v.note}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {proposals.some((p) => p.status === "recusada" || p.status === "cancelada") && (
+              <details className="mt-3 text-sm">
+                <summary className="cursor-pointer">Propostas que não viraram versão</summary>
+                <ul className="mt-2 space-y-1 text-xs">
+                  {proposals.filter((p) => p.status === "recusada" || p.status === "cancelada").map((p) => (
+                    <li key={p.id}>
+                      {when(p.proposed_at)} · {PROPOSAL_STATUS[p.status]} por {p.decided_by_name ?? "–"} em {when(p.decided_at)}: {p.decision_note}. Motivo da proposta: {p.reason}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </Card>
         )}
       </div>
     </AppShell>

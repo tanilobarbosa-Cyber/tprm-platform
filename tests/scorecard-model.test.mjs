@@ -108,3 +108,34 @@ test("2.3: avisos da ficha da decisão", async () => {
   assert.equal(personLine({ name: "X", role: null, frozen: false }, {}), "X · nome atual");
   assert.equal(personLine(null, {}), "–");
 });
+
+test("2.4: proposta de versão nova do modelo (conferências antes do envio)", async () => {
+  const { applyChanges, changesFromForm, modelDiff, proposalProblems } = await import("../lib/vendors/model-proposal.ts");
+  const current = {
+    domains: Object.fromEntries(seedDomains.map((d) => [d.id, { weight: d.weight, dimension: d.dimension, critical: ["acesso", "criptografia", "incidentes", "privacidade"].includes(d.id) }])),
+    grades: Object.fromEntries(seedGrades.map((g) => [g.id, g.min_score])),
+    verdicts: Object.fromEntries(verdicts.map((v) => [v.id, { rank: v.rank, min_score: v.min_score, requires_plan: v.requires_plan }])),
+  };
+  assert.deepEqual(proposalProblems(current), []);
+  // Proposta da demo (M-2026-02): Vulnerabilidades 10 e Privacidade 14, compensados em Governança, Saída, IA e Pessoas.
+  const form = { w_vulnerabilidades: "10", w_privacidade: "14", w_governanca: "5", w_saida: "3", w_ia: "3", w_pessoas: "3", g_A: "90" };
+  const ch = changesFromForm(current, (n) => form[n] ?? null);
+  assert.deepEqual(ch, { domains: { vulnerabilidades: 10, privacidade: 14, governanca: 5, saida: 3, ia: 3, pessoas: 3 } });
+  const next = applyChanges(current, ch);
+  assert.deepEqual(proposalProblems(next), []);
+  assert.equal(modelDiff(current, next).length, 6);
+  assert.equal(current.domains.vulnerabilidades.weight, 6, "não altera o modelo de partida");
+  assert.match(proposalProblems(applyChanges(current, { domains: { vulnerabilidades: 10 } }))[0], /somar 100 \(soma agora: 104\)/);
+  assert.match(proposalProblems(applyChanges(current, { domains: { acesso: 0, governanca: 20 } })).join(" "), /crítico não pode ter peso 0 \(acesso\)/);
+  assert.match(proposalProblems(applyChanges(current, { grades: { B: 95 } })).join(" "), /conceito fora de ordem/);
+  assert.match(proposalProblems(applyChanges(current, { verdicts: { condicional_a: 75 } })).join(" "), /veredito fora de ordem/);
+});
+
+test("2.4: a migração 067 só deixa CISO propor e comitê decidir, e ninguém grava pela API", () => {
+  const m = readFileSync(new URL("../supabase/migrations/20261223000067_proposta_versao_modelo.sql", import.meta.url), "utf8");
+  assert.match(m, /has_mfa\(\) and public\.app_role\(\) = 'ciso'/);
+  assert.match(m, /has_mfa\(\) and public\.app_role\(\) = 'committee'/);
+  assert.match(m, /quem propôs não decide/);
+  assert.match(m, /grant select on public\.scorecard_model_proposals to authenticated/);
+  assert.doesNotMatch(m, /grant (insert|update|delete)[^;]*scorecard_model_proposals/);
+});

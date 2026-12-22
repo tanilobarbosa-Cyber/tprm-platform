@@ -20,8 +20,8 @@
 | `admin` | Administrador | Configuração técnica: pessoas, áreas, setor, controles próprios, visitantes. Não muda a régua da nota nem decide risco (migração 051) |
 | `analyst` | Analista de GRC | Opera o TPRM: cadastro, tiering, questionários, revisão, achados, riscos |
 | `risk_owner` | Dono do risco | Gestor de negócio dono do fornecedor; assina o aceite dos riscos dele |
-| `ciso` | CISO | Assina aceites no nível CISO, propõe apetite, decide controles obrigatórios |
-| `committee` | Comitê / diretoria | Último nível de aceite, aprova o apetite e decisões de fornecedor |
+| `ciso` | CISO | Assina aceites no nível CISO, propõe apetite, decide controles obrigatórios, propõe versão nova do modelo do scorecard (067) |
+| `committee` | Comitê / diretoria | Último nível de aceite, aprova o apetite, decisões de fornecedor e a versão nova do modelo do scorecard (067) |
 | `dpo` | Encarregado (DPO) | Define o papel do fornecedor no tratamento (035) e cria e edita o ROPA com o analista (036). Vai ser o dono do RIPD (seção 4) |
 | `visitante` | Visitante | Só na demo, por convite com validade: lê tudo, não grava nada |
 | `auditor` | Auditor (só leitura) | Auditoria interna ou externa, independente do programa (migração 064): lê o mesmo que o visitante, mais a trilha de auditoria, sempre com MFA; não grava, não decide, não aprova |
@@ -76,7 +76,9 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Propor controle obrigatório | — | ✅ | — | ✅ | — | — | — | — | `propose_mandatory_control` |
 | Decidir ou desativar controle obrigatório | — | — | — | ✅ | ✅ | — | — | — | `decide_mandatory_control` |
 | Setor da empresa e controle próprio (que não seja bloqueio nem obrigatório) | ✅ | — | — | — | — | — | — | — | RLS `is_admin()`; `controls_guard` |
-| Pesos, faixas, bloqueios, mínimo de evidência, SLA; peso e "ativo" de controle da biblioteca, de bloqueio ou de obrigatório | — | — | — | — | — | — | — | — | Ninguém pela API desde a migração 051; até a D1 (modelo versionado com aprovação), só por migração revisada em PR |
+| Propor versão nova do modelo do scorecard (pesos dos domínios e faixas) | — | — | — | ✅ | — | — | — | — | `propose_scorecard_model` (migração 067), com MFA e motivo; cancelar só a própria proposta |
+| Aprovar ou recusar versão nova do modelo do scorecard | — | — | — | — | ✅ | — | — | — | `decide_scorecard_model` (067), com MFA e parecer, nunca quem propôs |
+| Pesos, faixas, bloqueios, mínimo de evidência, SLA; peso e "ativo" de controle da biblioteca, de bloqueio ou de obrigatório | — | — | — | — | — | — | — | — | Ninguém direto pela API desde a migração 051; pesos dos domínios e faixas só pela versão nova do modelo (linhas acima, 067); bloqueios, parâmetros e SLA ainda só por migração revisada em PR |
 | Áreas e pessoas, desligar pessoa | ✅ | — | — | — | — | — | — | — | `set_member_area`, `deactivate_member` |
 | Trocar o gestor de uma área (dá visão da área) | ✅ | — | — | — | — | — | — | — | `set_area_manager` (migração 042), com motivo obrigatório; `UPDATE` direto é recusado e o RLS já era só admin |
 | Convidar e renovar visitante | ✅ | — | — | — | — | — | — | — | `invite_visitor`, `extend_visitor` |
