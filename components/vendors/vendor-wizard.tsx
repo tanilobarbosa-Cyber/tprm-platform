@@ -106,7 +106,7 @@ export function VendorWizard({
     try {
       const raw = sessionStorage.getItem(RASCUNHO);
       if (raw) {
-        const { entries } = JSON.parse(raw) as { etapa: number; entries: [string, string][] };
+        const { etapa: salva, entries } = JSON.parse(raw) as { etapa: number; entries: [string, string][] };
         const by = new Map<string, string[]>();
         for (const [k, v] of entries) by.set(k, [...(by.get(k) ?? []), v]);
         for (const el of Array.from(f.elements) as HTMLInputElement[]) {
@@ -115,7 +115,10 @@ export function VendorWizard({
           if (el.type === "checkbox" || el.type === "radio") el.checked = vals.includes(el.value);
           else if (vals.length) el.value = vals[0];
         }
-        setTemRascunho(entries.some(([k, v]) => k !== "status" && k !== "is_demo" && v !== ""));
+        const preenchido = entries.some(([k, v]) => k !== "status" && k !== "is_demo" && v !== "");
+        setTemRascunho(preenchido);
+        // Volta para a etapa em que a pessoa estava (a 4, Conferir, só depois de passar pelas outras).
+        if (preenchido && Number.isInteger(salva)) setEtapa(Math.min(Math.max(salva, 0), ETAPAS.length - 2));
       }
     } catch {
       /* rascunho ilegível: ignora */
@@ -126,6 +129,11 @@ export function VendorWizard({
   useEffect(() => {
     if (etapa > 0) titulo.current?.focus();
   }, [etapa]);
+
+  // Guarda a etapa junto do rascunho a cada troca de etapa.
+  useEffect(() => {
+    if (temRascunho || etapa > 0) atualizar();
+  }, [atualizar, etapa, temRascunho]);
 
   function etapaValida(i: number) {
     const f = form.current;

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/app/back-link";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
@@ -19,6 +20,8 @@ export default async function NovoFornecedorPage({
 }) {
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
+  // Mínimo privilégio na tela: só a equipe de TPRM cadastra (o banco já recusa os demais).
+  if (role !== "admin" && role !== "analyst") redirect("/painel/fornecedores?aviso=so-equipe");
   const [{ data: areas }, { data: existentes }] = await Promise.all([
     supabase.from("business_areas").select("id, name").order("name"),
     // Para o aviso "Já existe um parecido" (só nome e id, no escopo da RLS).

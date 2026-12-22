@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
-import { FlashMessage } from "@/components/vendors/flash";
+import { FlashMessage, AvisoSoEquipe } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
 import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
 import { cookies } from "next/headers";
@@ -403,6 +403,7 @@ export default async function FornecedorPage({
         </div>
 
         <FlashMessage ok={sp.ok} showError={sp.sec !== "tratamento"} />
+        <AvisoSoEquipe aviso={sp.aviso} />
 
         <Card className="p-5">
           <h2 className="sr-only">Etapas do fornecedor</h2>

@@ -10,7 +10,7 @@ import { buttonVariants, Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/field";
-import { FlashMessage } from "@/components/vendors/flash";
+import { AvisoSoEquipe, FlashMessage } from "@/components/vendors/flash";
 import { LogoutButton } from "../LogoutButton";
 import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
@@ -107,6 +107,7 @@ export default async function FornecedoresPage({
         </div>
 
         <FlashMessage ok={sp.ok} />
+        <AvisoSoEquipe aviso={sp.aviso} />
 
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label="Fornecedores" value={total} />

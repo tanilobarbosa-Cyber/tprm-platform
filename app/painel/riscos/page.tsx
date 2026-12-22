@@ -180,13 +180,10 @@ export default async function RiscosPage({
               {rows.map((r) => (
                 <tr key={r.id} className="border-b last:border-0 hover:bg-muted/40">
                   <td className="px-4 py-3">
-                    {r.vendor_id ? (
-                      <Link href={`/painel/fornecedores/${r.vendor_id}#riscos`} className="font-medium hover:underline">
-                        {r.title}
-                      </Link>
-                    ) : (
-                      <span className="font-medium">{r.title}</span>
-                    )}
+                    {/* UX-11: o título abre a ficha do risco; o fornecedor, a ficha dele. */}
+                    <Link href={`/painel/riscos/${r.id}`} className="font-medium hover:underline">
+                      {r.title}
+                    </Link>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       {RISK_CATEGORIES[r.category] ?? r.category}
                       {r.is_demo && <Badge variant="outline" className="text-[10px]">demo</Badge>}
@@ -195,7 +192,13 @@ export default async function RiscosPage({
                   <td className="px-4 py-3 text-xs">
                     <span className="font-medium">{RISK_SOURCES[r.source] ?? r.source}</span>
                     <div className="text-muted-foreground">
-                      {r.vendor_name ?? r.source_ref ?? "–"}
+                      {r.vendor_id && r.vendor_name ? (
+                        <Link href={`/painel/fornecedores/${r.vendor_id}?aba=riscos`} className="underline-offset-2 hover:underline">
+                          {r.vendor_name}
+                        </Link>
+                      ) : (
+                        (r.vendor_name ?? r.source_ref ?? "–")
+                      )}
                       {r.vendor_is_critical && " · crítico"}
                     </div>
                   </td>
