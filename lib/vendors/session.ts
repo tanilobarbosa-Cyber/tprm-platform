@@ -74,6 +74,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Este e-mail é de um usuário interno",
     "Nenhuma ação aberta",
     "Prazo da ação",
+    "Informe o prazo da ação", // 072: a guarda das ações passou a ser reescrita aqui
+    "TRUNCATE bloqueado", // 072 (G-01): nunca chega pela API, mas fica legível se chegar
     "Só analista",
     "Mudança de status",
     "Descreva a evidência",
