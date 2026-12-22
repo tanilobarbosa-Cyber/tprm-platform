@@ -1,6 +1,6 @@
 # Proposta: identidade Centerline e revisão de UX da jornada do visitante
 
-Status: **aprovada por Tanilo em 20/12/2026.** Nada mudou no app ainda: a troca entra no PR da etapa 5 (promoção para a demo), para o lançamento já sair com a marca nova.
+Status: **aprovada por Tanilo em 20/12/2026.** Aplicada no app na UX-0a (22/12/2026): símbolo, nome, ícone, IBM Plex e cores. Repositório e endereço da demo: decisão à parte.
 
 > **Atualização de 21/12/2026:** o desenho de todas as telas, o menu e as fatias de aplicação estão em [`ux-telas-centerline.md`](ux-telas-centerline.md). A troca entra em fatias dentro da etapa 5.3, e não em um PR só.
 

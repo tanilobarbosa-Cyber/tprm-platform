@@ -298,7 +298,7 @@ export function FindingsSection({
                     <details open={!closed || hasWaiting} className="rounded-md bg-muted/30 px-3 py-2">
                       <summary className="cursor-pointer text-xs font-medium text-primary">
                         Plano de ação deste achado ({acts.length === 0 ? "nenhuma ação" : `${acts.length} ${acts.length === 1 ? "ação" : "ações"}`})
-                        {hasWaiting && <span className="ml-2 text-amber-600 dark:text-amber-400">· evidência para validar</span>}
+                        {hasWaiting && <span className="ml-2 text-warning-text">· evidência para validar</span>}
                       </summary>
                       <div className="mt-2 space-y-2">
                         {acts.map((a) => (

@@ -22,7 +22,7 @@ export default async function NovaOperacaoPage({ searchParams }: { searchParams:
     <AppShell active="/painel/privacidade/ropa" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <Breadcrumbs items={[{ label: "Inventário (ROPA)", href: "/painel/privacidade/ropa" }, { label: "Nova operação" }]} />
+          <Breadcrumbs items={[{ label: "Operações (ROPA)", href: "/painel/privacidade/ropa" }, { label: "Nova operação" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Nova operação de tratamento</h1>
           <p className="mt-1 text-sm text-muted-foreground">O código ROPA-NNN é gerado pelo banco. Use só dados fictícios.</p>
         </div>

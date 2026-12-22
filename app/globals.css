@@ -1,12 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Design tokens (shadcn/ui convention). Approved identity:
-   slate #1E293B (brand), teal #0F766E (actions), light gray #F1F5F9 (background),
-   white surfaces, secondary text slightly darker than #64748B so it keeps
-   WCAG 2.2 AA (4.5:1) on the gray background too.
-   Risk levels: low #16A34A, moderate #CA8A04, high #EA580C, critical #DC2626,
-   always paired with a text label (never color alone). */
+/* Design tokens (shadcn/ui convention). Identidade Centerline (aprovada em 20/12/2026,
+   docs/propostas/identidade-centerline.md): grafite #0F172A (marca), teal #0F766E (ações e Terceiros),
+   cinza-claro #F1F5F9 (fundo), superfícies brancas; texto secundário mais escuro que #64748B para
+   manter WCAG 2.2 AA (4,5:1) também no fundo cinza.
+   Cores de módulo (Terceiros, Privacidade, Riscos, Indicadores) só identificam o módulo.
+   Níveis de risco: baixo #15803D, moderado #B45309, alto #C2410C, crítico #B91C1C, reservados só para
+   nível de risco e sempre com o nome escrito ao lado (nunca só a cor). Todos passam 4,5:1 como texto
+   sobre branco e sobre o próprio fundo a 12% (UX-0, item 9: contraste dos selos). */
 :root {
   --radius: 0.625rem;
   --background: #f1f5f9;
@@ -28,14 +30,26 @@
   --border: #dde3ea;
   --input: #cbd5e1;
   --ring: #0f766e;
-  --brand: #1e293b;
+  --brand: #0f172a;
   --brand-foreground: #ffffff;
-  --brand-panel: #1e293b;
+  --brand-accent: #2dd4bf;
+  --brand-panel: #0f172a;
   --brand-panel-foreground: #f1f5f9;
-  --risk-baixo: #16a34a;
-  --risk-moderado: #ca8a04;
-  --risk-alto: #ea580c;
-  --risk-critico: #dc2626;
+  --module-vendors: #0f766e;
+  --module-privacy: #4f46e5;
+  --module-risk: #0369a1;
+  --module-metrics: #7c3aed;
+  --risk-baixo: #15803d;
+  --risk-moderado: #b45309;
+  --risk-alto: #c2410c;
+  --risk-critico: #b91c1c;
+  /* Texto de selo sobre o fundo do próprio nível a 15%: 5,3:1 ou mais (item 9). */
+  --risk-baixo-text: #166534;
+  --risk-moderado-text: #92400e;
+  --risk-alto-text: #9a3412;
+  --risk-critico-text: #991b1b;
+  --warning-text: #854d0e;
+  --success-text: #166534;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -59,16 +73,31 @@
     --border: #2c3a50;
     --input: #3a4a63;
     --ring: #2dd4bf;
-    --brand: #0f766e;
+    --brand: #0f172a;
     --brand-foreground: #ffffff;
+    --brand-accent: #2dd4bf;
     --brand-panel: #0b1220;
     --brand-panel-foreground: #f1f5f9;
+    --module-vendors: #2dd4bf;
+    --module-privacy: #a5b4fc;
+    --module-risk: #7dd3fc;
+    --module-metrics: #c4b5fd;
+    --risk-baixo: #4ade80;
+    --risk-moderado: #fbbf24;
+    --risk-alto: #fb923c;
+    --risk-critico: #f87171;
+    --risk-baixo-text: #bbf7d0;
+    --risk-moderado-text: #fde68a;
+    --risk-alto-text: #fed7aa;
+    --risk-critico-text: #fecaca;
+    --warning-text: #fef08a;
+    --success-text: #bbf7d0;
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -94,10 +123,21 @@
   --color-ring: var(--ring);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-brand-accent: var(--brand-accent);
+  --color-module-vendors: var(--module-vendors);
+  --color-module-privacy: var(--module-privacy);
+  --color-module-risk: var(--module-risk);
+  --color-module-metrics: var(--module-metrics);
   --color-risk-baixo: var(--risk-baixo);
   --color-risk-moderado: var(--risk-moderado);
   --color-risk-alto: var(--risk-alto);
   --color-risk-critico: var(--risk-critico);
+  --color-risk-baixo-text: var(--risk-baixo-text);
+  --color-risk-moderado-text: var(--risk-moderado-text);
+  --color-risk-alto-text: var(--risk-alto-text);
+  --color-risk-critico-text: var(--risk-critico-text);
+  --color-warning-text: var(--warning-text);
+  --color-success-text: var(--success-text);
   --color-brand-panel: var(--brand-panel);
   --color-brand-panel-foreground: var(--brand-panel-foreground);
 }

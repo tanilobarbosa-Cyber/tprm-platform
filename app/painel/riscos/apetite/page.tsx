@@ -71,7 +71,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
       <div className="mx-auto max-w-5xl space-y-6">
         <div>
           <Breadcrumbs items={[{ label: "Registro de riscos", href: "/painel/riscos" }, { label: "Apetite de risco" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Apetite de risco por categoria</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Apetite de risco</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             O apetite é o maior risco residual que a empresa aceita em cada categoria. Acima dele, o aceite exige o comitê e vale no
             máximo 3 meses. O CISO propõe, o comitê aprova, e quem propôs não aprova. O admin é papel técnico e não decide apetite. Nada é editado ou apagado: cada

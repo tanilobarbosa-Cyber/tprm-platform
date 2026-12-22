@@ -9,10 +9,8 @@ import {
   Building2,
   ClipboardList,
   FilePlus2,
-  FileSignature,
   FileText,
   Gauge,
-  Inbox,
   LayoutDashboard,
   ListChecks,
   Library,
@@ -28,102 +26,81 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { AUDIT_LOG_READERS, CONFIG_MENU_ROLES } from "@/lib/rbac";
-import { Badge } from "@/components/ui/badge";
+import { MENU, type MenuAccess, type MenuModule } from "@/lib/nav/menu";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; ready: boolean; adminOnly?: boolean; roles?: readonly string[] };
-type NavGroup = { title?: string; hint?: string; items: NavItem[] };
+/** Ícone de cada item; nomes, grupos e acesso ficam em lib/nav/menu.ts. */
+const ICON: Record<string, LucideIcon> = {
+  "/painel": LayoutDashboard,
+  "/painel/indicadores": BarChart3,
+  "/painel/solicitacoes": FilePlus2,
+  "/painel/fornecedores": Building2,
+  "/painel/avaliacoes": ClipboardList,
+  "/painel/questionarios": ListChecks,
+  "/painel/privacidade/ropa": UserLock,
+  "/painel/privacidade/ripd": FileText,
+  "/painel/riscos": ShieldAlert,
+  "/painel/riscos/aceites": Stamp,
+  "/painel/riscos/apetite": Gauge,
+  "/painel/biblioteca": Library,
+  "/painel/modelo-scorecard": SlidersHorizontal,
+  "/painel/trilha": ScrollText,
+  "/painel/areas": Users,
+  "/painel/visitantes": UserPlus,
+};
 
-/**
- * Navigation by module: Fornecedores and Privacidade feed the Riscos core.
- * Menu only: every page still checks session, MFA and role on the server, and RLS
- * filters the data. Hiding an item here is never the access control.
- */
-const groups: NavGroup[] = [
-  {
-    items: [
-      { href: "/painel", label: "Visão geral", icon: LayoutDashboard, ready: true },
-      { href: "/painel/indicadores", label: "Indicadores", icon: BarChart3, ready: true },
-    ],
-  },
-  {
-    title: "Fornecedores (TPRM)",
-    items: [
-      { href: "/painel/solicitacoes", label: "Solicitações", icon: FilePlus2, ready: true },
-      { href: "/painel/fornecedores", label: "Cadastro de fornecedores", icon: Building2, ready: true },
-      { href: "/painel/avaliacoes", label: "Avaliações", icon: ClipboardList, ready: true },
-      { href: "#contratos", label: "Contratos", icon: FileSignature, ready: false },
-    ],
-  },
-  {
-    title: "Privacidade",
-    items: [
-      { href: "/painel/privacidade/ropa", label: "Inventário (ROPA)", icon: UserLock, ready: true, roles: ROPA_READERS },
-      { href: "/painel/privacidade/ripd", label: "Triagem de RIPD", icon: FileText, ready: true, roles: RIPD_READERS },
-    ],
-  },
-  {
-    title: "Riscos",
-    hint: "núcleo",
-    items: [
-      { href: "/painel/riscos", label: "Registro de riscos", icon: ShieldAlert, ready: true },
-      { href: "/painel/riscos/aceites", label: "Aceites de risco", icon: Stamp, ready: true },
-      { href: "/painel/riscos/apetite", label: "Apetite de risco", icon: Gauge, ready: true },
-      { href: "#candidatos", label: "Fila de candidatos", icon: Inbox, ready: false },
-    ],
-  },
-  {
-    title: "Configuração",
-    items: [
-      { href: "/painel/biblioteca", label: "Biblioteca de controles", icon: Library, ready: true, roles: CONFIG_MENU_ROLES },
-      { href: "/painel/questionarios", label: "Modelos de questionário", icon: ListChecks, ready: true, roles: CONFIG_MENU_ROLES },
-      { href: "/painel/areas", label: "Áreas e pessoas", icon: Users, ready: true, roles: CONFIG_MENU_ROLES },
-      { href: "/painel/modelo-scorecard", label: "Modelo do scorecard", icon: SlidersHorizontal, ready: true, roles: CONFIG_MENU_ROLES },
-      { href: "/painel/visitantes", label: "Visitantes da demo", icon: UserPlus, ready: true, adminOnly: true },
-      { href: "/painel/trilha", label: "Trilha de auditoria", icon: ScrollText, ready: true, roles: AUDIT_LOG_READERS },
-    ],
-  },
-];
+/** Papéis de cada chave de acesso do menu. Menu só: a página e o banco recusam os outros papéis de qualquer jeito. */
+const ACCESS: Record<Exclude<MenuAccess, "todos" | "admin">, readonly string[]> = {
+  config: CONFIG_MENU_ROLES,
+  ropa: ROPA_READERS,
+  ripd: RIPD_READERS,
+  trilha: AUDIT_LOG_READERS,
+};
 
-function NavList({ active, isAdmin, roleKey }: { active: string; isAdmin: boolean; roleKey: string | undefined }) {
+const canSee = (access: MenuAccess, roleKey: string | undefined) =>
+  access === "todos" || (access === "admin" ? roleKey === "admin" : !!roleKey && ACCESS[access].includes(roleKey));
+
+/** Barra de cor do módulo no título do grupo (cor de módulo, nunca de nível de risco). */
+const MODULE_BAR: Record<MenuModule, string> = {
+  vendors: "border-module-vendors text-module-vendors",
+  privacy: "border-module-privacy text-module-privacy",
+  risk: "border-module-risk text-module-risk",
+};
+
+function NavList({ active, roleKey }: { active: string; roleKey: string | undefined }) {
   return (
     <nav className="flex-1 space-y-4 overflow-y-auto p-3">
-      {groups.map((g, i) => {
-        const items = g.items.filter((i) => (isAdmin || !i.adminOnly) && (!i.roles || (!!roleKey && i.roles.includes(roleKey))));
+      {MENU.map((g, gi) => {
+        const items = g.items.filter((i) => canSee(i.access, roleKey));
         // A group whose items are all filtered out for this role disappears with its title.
         if (items.length === 0) return null;
         return (
-          <div key={g.title ?? i} className="space-y-1">
+          <div key={g.title ?? gi} className="space-y-1">
             {g.title && (
-              <p className="flex items-baseline gap-2 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <p
+                className={`mx-3 mb-1 border-l-2 pl-2 text-[11px] font-semibold uppercase tracking-wide ${
+                  g.module ? MODULE_BAR[g.module] : "border-border text-muted-foreground"
+                }`}
+              >
                 {g.title}
-                {g.hint && <span className="font-normal normal-case tracking-normal">· {g.hint}</span>}
               </p>
             )}
-            {items.map(({ href, label, icon: Icon, ready }) =>
-              ready ? (
+            {items.map(({ href, label }) => {
+              const Icon = ICON[href] ?? LayoutDashboard;
+              return (
                 <Link
-                  key={label}
+                  key={href}
                   href={href}
                   aria-current={href === active ? "page" : undefined}
                   className={
                     href === active
-                      ? "flex items-center gap-3 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground"
-                      : "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                      ? "flex min-h-9 items-center gap-3 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-foreground"
+                      : "flex min-h-9 items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground"
                   }
                 >
                   <Icon className="size-4" aria-hidden="true" /> {label}
                 </Link>
-              ) : (
-                <span
-                  key={label}
-                  aria-disabled="true"
-                  className="flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground/70"
-                >
-                  <Icon className="size-4" aria-hidden="true" /> {label}
-                  <Badge variant="outline" className="ml-auto text-[10px]">em breve</Badge>
-                </span>
-              ),
-            )}
+              );
+            })}
           </div>
         );
       })}
@@ -156,7 +133,7 @@ export function AppShell({
             <Brand className="text-sm" />
           </Link>
         </div>
-        <NavList active={active} isAdmin={isAdmin} roleKey={roleKey} />
+        <NavList active={active} roleKey={roleKey} />
         <div className="border-t p-4 text-xs text-muted-foreground">Ambiente com dados sintéticos</div>
       </aside>
 
@@ -167,7 +144,7 @@ export function AppShell({
               <Menu className="size-5" aria-hidden="true" /> Menu
             </summary>
             <div className="absolute left-0 top-11 z-50 flex max-h-[80dvh] w-72 flex-col rounded-md border bg-card shadow-lg">
-              <NavList active={active} isAdmin={isAdmin} roleKey={roleKey} />
+              <NavList active={active} roleKey={roleKey} />
             </div>
           </details>
           <Link href="/painel" className="rounded-md md:hidden">

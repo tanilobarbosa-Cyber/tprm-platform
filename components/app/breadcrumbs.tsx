@@ -5,10 +5,10 @@ export type Crumb = { label: string; href?: string };
 
 /**
  * Trail shown at the top of every painel page (NN/g: start at home, current page last
- * and not a link). "Visão geral" is always the first step.
+ * and not a link). "Início" is always the first step.
  */
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
-  const trail: Crumb[] = [{ label: "Visão geral", href: "/painel" }, ...items];
+  const trail: Crumb[] = [{ label: "Início", href: "/painel" }, ...items];
   return (
     <nav aria-label="Você está em" className="mb-1 print:hidden">
       <ol className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">

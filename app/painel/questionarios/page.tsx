@@ -83,8 +83,8 @@ export default async function QuestionariosPage({
     <AppShell active="/painel/questionarios" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
-          <Breadcrumbs items={[{ label: "Modelos de questionário" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Montar questionário</h1>
+          <Breadcrumbs items={[{ label: "Questionários" }]} />
+          <h1 className="text-2xl font-semibold tracking-tight">Questionários</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Escolha os frameworks (ou um perfil pronto), o tier e o tipo de solução. O sistema junta os controles mapeados sem
             repetir pergunta e mostra quanto de cada framework fica coberto.

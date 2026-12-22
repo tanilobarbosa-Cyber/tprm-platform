@@ -79,7 +79,7 @@ export default async function OperacaoPage({
   if (!UUID.test(id)) notFound();
   const { supabase, name, role } = await requireStaff();
   const shell = { name, role: role ? ROLE_LABEL[role] : "sem papel" };
-  const crumbs = [{ label: "Inventário (ROPA)", href: "/painel/privacidade/ropa" }];
+  const crumbs = [{ label: "Operações (ROPA)", href: "/painel/privacidade/ropa" }];
 
   if (!canSeeRopa(role)) {
     return (

@@ -293,7 +293,7 @@ export default async function AvaliacaoPage({
                   <tr key={m.item_position} className="border-b last:border-0">
                     <td className="py-2 pr-3"><span className="font-mono text-xs">{m.code}</span> {m.title}</td>
                     <td className="py-2 pr-3">{MANDATORY_EFFECTS[m.effect]}</td>
-                    <td className={cn("py-2 pr-3 font-medium", m.result === "atende" || m.result === "aceito" ? "text-emerald-700 dark:text-emerald-400" : m.result === "nao_atende" ? "text-destructive" : "text-amber-700 dark:text-amber-400")}>
+                    <td className={cn("py-2 pr-3 font-medium", m.result === "atende" || m.result === "aceito" ? "text-success-text" : m.result === "nao_atende" ? "text-destructive" : "text-warning-text")}>
                       {MANDATORY_RESULTS[m.result]}
                     </td>
                     <td className="py-2 text-xs text-muted-foreground">
@@ -345,7 +345,7 @@ export default async function AvaliacaoPage({
                     </td>
                     <td className="py-2.5 pr-3">
                       {x ? (
-                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", x.answer === "nao" ? "bg-destructive/10 text-destructive" : x.answer === "parcial" ? "bg-warning/15 text-warning" : "bg-muted")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", x.answer === "nao" ? "bg-destructive/10 text-destructive" : x.answer === "parcial" ? "bg-warning/15 text-warning-text" : "bg-muted")}>
                           {ANSWER_LABEL[x.answer]}
                         </span>
                       ) : (
@@ -407,8 +407,8 @@ export default async function AvaliacaoPage({
 }
 
 const EMAIL_STATUS: Record<string, { label: string; cls: string }> = {
-  enviado: { label: "Enviado", cls: "bg-success/12 text-success" },
-  pendente: { label: "Na fila (sai em instantes)", cls: "bg-warning/15 text-warning" },
+  enviado: { label: "Enviado", cls: "bg-success/12 text-success-text" },
+  pendente: { label: "Na fila (sai em instantes)", cls: "bg-warning/15 text-warning-text" },
   ignorado: { label: "Não enviado (endereço de demonstração ou limite)", cls: "bg-muted text-muted-foreground" },
   erro: { label: "Falhou: confira o e-mail do contato", cls: "bg-destructive/10 text-destructive" },
 };

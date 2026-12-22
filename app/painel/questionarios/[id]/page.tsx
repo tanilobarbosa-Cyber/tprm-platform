@@ -56,7 +56,7 @@ export default async function QuestionarioPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <BackLink href="/painel/questionarios" label="Voltar para questionários" />
-          <Breadcrumbs items={[{ label: "Modelos de questionário", href: "/painel/questionarios" }, { label: q.name }]} />
+          <Breadcrumbs items={[{ label: "Questionários", href: "/painel/questionarios" }, { label: q.name }]} />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">{q.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {[

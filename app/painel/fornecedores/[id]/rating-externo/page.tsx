@@ -58,14 +58,14 @@ const CATEGORIES = [
 
 const SEVERITY: Record<ExtFinding["severity"], { label: string; cls: string }> = {
   alto: { label: "Alto", cls: "bg-destructive/10 text-destructive" },
-  medio: { label: "Médio", cls: "bg-warning/15 text-warning" },
+  medio: { label: "Médio", cls: "bg-warning/15 text-warning-text" },
   baixo: { label: "Baixo", cls: "bg-muted text-muted-foreground" },
 };
 
 const GRADE_CLS: Record<string, string> = {
-  A: "bg-success/12 text-success",
-  B: "bg-success/12 text-success",
-  C: "bg-warning/15 text-warning",
+  A: "bg-success/12 text-success-text",
+  B: "bg-success/12 text-success-text",
+  C: "bg-warning/15 text-warning-text",
   D: "bg-destructive/10 text-destructive",
   E: "bg-destructive/10 text-destructive",
 };

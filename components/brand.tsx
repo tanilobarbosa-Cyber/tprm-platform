@@ -1,30 +1,31 @@
 import { cn } from "@/lib/utils";
 
-/** Logo: geometric shield with three connected nodes (the organization and its third parties). */
+/**
+ * Símbolo Centerline (identidade aprovada em 20/12/2026): placa grafite com a linha central e três nós;
+ * o nó do centro, com anel teal, é risco + privacidade. Cores pelos tokens (--brand, --brand-accent).
+ */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-8", className)}>
-      <rect width="32" height="32" rx="7" className="fill-brand" />
-      <path
-        d="M16 5.5l8.5 3.2v6.4c0 5.3-3.6 9.7-8.5 11.4-4.9-1.7-8.5-6.1-8.5-11.4V8.7z"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-      <path d="M16 11.2L12.2 18.3M16 11.2l3.8 7.1M12.2 18.3h7.6" stroke="#5eead4" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="16" cy="11.2" r="1.9" fill="#fff" />
-      <circle cx="12.2" cy="18.3" r="1.9" fill="#fff" />
-      <circle cx="19.8" cy="18.3" r="1.9" fill="#fff" />
+    <svg viewBox="0 0 64 64" aria-hidden="true" className={cn("size-8", className)}>
+      <rect width="64" height="64" rx="14" className="fill-brand" />
+      <path d="M8 32H56" strokeWidth="3" strokeLinecap="round" className="stroke-muted-foreground" />
+      <circle cx="16" cy="32" r="4.5" className="fill-brand-foreground" />
+      <circle cx="48" cy="32" r="4.5" className="fill-brand-foreground" />
+      <circle cx="32" cy="32" r="10" strokeWidth="2.5" className="fill-brand stroke-brand-accent" />
+      <circle cx="32" cy="32" r="5" className="fill-brand-accent" />
     </svg>
   );
 }
 
-export function Brand({ className }: { className?: string }) {
+/** Logotipo: símbolo + "centerline" e, opcional, a assinatura "· GRC". */
+export function Brand({ className, tagline = false }: { className?: string; tagline?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
       <BrandMark />
-      TPRM Platform
+      <span>
+        centerline
+        {tagline && <span className="font-normal text-muted-foreground"> · GRC</span>}
+      </span>
     </span>
   );
 }

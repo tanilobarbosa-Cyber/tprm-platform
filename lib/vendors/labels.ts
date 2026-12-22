@@ -146,10 +146,10 @@ export const LEVEL_LABEL: Record<RiskLevel, string> = {
 
 /** Chips: official risk color as a tint, with a dark text shade that keeps WCAG AA. */
 export const LEVEL_CLASS: Record<RiskLevel, string> = {
-  baixo: "bg-risk-baixo/15 text-green-800 dark:bg-risk-baixo/25 dark:text-green-200",
-  medio: "bg-risk-moderado/15 text-yellow-800 dark:bg-risk-moderado/25 dark:text-yellow-200",
-  alto: "bg-risk-alto/15 text-orange-800 dark:bg-risk-alto/25 dark:text-orange-200",
-  critico: "bg-risk-critico/15 text-red-800 dark:bg-risk-critico/25 dark:text-red-200",
+  baixo: "bg-risk-baixo/15 text-risk-baixo-text dark:bg-risk-baixo/25",
+  medio: "bg-risk-moderado/15 text-risk-moderado-text dark:bg-risk-moderado/25",
+  alto: "bg-risk-alto/15 text-risk-alto-text dark:bg-risk-alto/25",
+  critico: "bg-risk-critico/15 text-risk-critico-text dark:bg-risk-critico/25",
 };
 
 /** Heat-map cells: a slightly stronger tint of the same official colors. */
@@ -199,7 +199,7 @@ export const REQUEST_STATUS: Record<string, string> = {
 };
 
 export const REQUEST_STATUS_CLASS: Record<string, string> = {
-  enviada: "bg-warning/15 text-warning",
+  enviada: "bg-warning/15 text-warning-text",
   em_avaliacao: "bg-primary/10 text-primary",
   recusada: "bg-muted text-muted-foreground",
 };
@@ -249,8 +249,8 @@ export const ASSESSMENT_STATUS_CLASS: Record<string, string> = {
   enviado: "bg-primary/10 text-primary",
   em_andamento: "bg-primary/10 text-primary",
   vencido: "bg-destructive/10 text-destructive",
-  respondido: "bg-warning/15 text-warning",
-  em_revisao: "bg-warning/15 text-warning",
+  respondido: "bg-warning/15 text-warning-text",
+  em_revisao: "bg-warning/15 text-warning-text",
   concluido: "bg-primary text-primary-foreground",
   cancelado: "bg-muted text-muted-foreground",
 };
@@ -341,15 +341,15 @@ export const FINDING_ORIGIN = {
 
 /** Evidence review (migration 018): qualitative dimension of the scorecard. */
 export const EVIDENCE_REVIEW: Record<string, { label: string; cls: string }> = {
-  comprova: { label: "Comprova", cls: "bg-success/12 text-success" },
-  so_declara: { label: "Só declara", cls: "bg-warning/15 text-warning" },
+  comprova: { label: "Comprova", cls: "bg-success/12 text-success-text" },
+  so_declara: { label: "Só declara", cls: "bg-warning/15 text-warning-text" },
   insuficiente: { label: "Insuficiente", cls: "bg-destructive/10 text-destructive" },
   contradiz: { label: "Contradiz", cls: "bg-destructive/10 text-destructive" },
 };
 
 /** Parecer de N/A (migração 053): N/A recusado vale "Não" na nota e nos bloqueios. */
 export const NA_REVIEW: Record<string, { label: string; cls: string }> = {
-  na_aceito: { label: "N/A aceito", cls: "bg-success/12 text-success" },
+  na_aceito: { label: "N/A aceito", cls: "bg-success/12 text-success-text" },
   na_recusado: { label: "N/A recusado", cls: "bg-destructive/10 text-destructive" },
 };
 
@@ -357,9 +357,9 @@ export const NA_REVIEW: Record<string, { label: string; cls: string }> = {
 export const ANY_REVIEW: Record<string, { label: string; cls: string }> = { ...EVIDENCE_REVIEW, ...NA_REVIEW };
 
 export const VERDICT_CLASS: Record<string, string> = {
-  aprovado: "bg-success/12 text-success",
-  condicional_b: "bg-warning/15 text-warning",
-  condicional_a: "bg-warning/15 text-warning",
+  aprovado: "bg-success/12 text-success-text",
+  condicional_b: "bg-warning/15 text-warning-text",
+  condicional_a: "bg-warning/15 text-warning-text",
   vetado: "bg-destructive/10 text-destructive",
   inconclusivo: "bg-muted text-foreground",
 };
@@ -378,9 +378,9 @@ export const DECISION_STATUS: Record<string, string> = {
 };
 
 export const GRADE_CLASS: Record<string, string> = {
-  A: "bg-success/12 text-success",
-  B: "bg-success/12 text-success",
-  C: "bg-warning/15 text-warning",
+  A: "bg-success/12 text-success-text",
+  B: "bg-success/12 text-success-text",
+  C: "bg-warning/15 text-warning-text",
   D: "bg-destructive/10 text-destructive",
   E: "bg-destructive/10 text-destructive",
 };

@@ -65,7 +65,7 @@ export default async function SolicitacoesPage({
       <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <Breadcrumbs items={[{ label: "Solicitações" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Solicitações de contratação</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Solicitações</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Toda contratação começa aqui. Quem pede vira o dono de negócio do fornecedor, e cada risco herda esse dono. Se
             quem pede não pode ser dono, o gestor da área assume. Analista e admin nunca são donos.
@@ -136,7 +136,7 @@ export default async function SolicitacoesPage({
               <span className="text-xs text-muted-foreground">{waiting.length} aguardando triagem</span>
             </div>
             <table className="w-full text-sm">
-              <caption className="sr-only">Solicitações de contratação</caption>
+              <caption className="sr-only">Solicitações</caption>
               <thead className="border-b text-left text-muted-foreground">
                 <tr>
                   <th scope="col" className="py-2 pr-3 font-medium">Fornecedor</th>

@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Acompanhamento" };
+export const metadata: Metadata = { title: "Avaliações" };
 
 type Row = {
   id: string;
@@ -74,7 +74,7 @@ export default async function AcompanhamentoPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <Breadcrumbs items={[{ label: "Avaliações" }]} />
-            <h1 className="text-2xl font-semibold tracking-tight">Acompanhamento</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Avaliações</h1>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               Questionários enviados aos fornecedores: prazo, quanto já foi respondido e quem está atrasado.
             </p>
