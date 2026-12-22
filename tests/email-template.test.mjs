@@ -36,8 +36,9 @@ test("aviso de aprovação diz que a decisão é na plataforma", () => {
 });
 
 test("texto do aviso é escapado no HTML", () => {
-  const { html } = renderEmail({ ...base, title: '<script>alert("x")</script>', body: "a & b" });
-  assert.doesNotMatch(html, /<script>/);
+  const { html } = renderEmail({ ...base, title: '<script>alert("x")</script>', body: "a & b <SCRIPT>y</SCRIPT>" });
+  // Nenhuma tag do texto chega crua, com qualquer caixa (a página do e-mail não tem script próprio).
+  assert.doesNotMatch(html, /<\/?script\b/i);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /a &amp; b/);
 });
