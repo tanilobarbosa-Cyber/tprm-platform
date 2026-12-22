@@ -3,9 +3,13 @@
 --
 -- Monta, pelas mesmas funções que a tela usa (com o papel de cada
 -- pessoa), o ciclo do fornecedor fictício "Épsilon Analytics Ltda":
---   1. analista monta o questionário LGPD (tier 2) e envia pelo portal;
---   2. fornecedor responde pelo link (Sim, Parcial, Não e N/A) e anexa
---      4 PDFs sintéticos;
+--   1. analista monta o questionário LGPD (tier 2, 13 perguntas desde a
+--      migração 054) e envia o convite;
+--   2. respostas do fornecedor (Sim, Parcial, Não, N/A e pergunta de
+--      entrada "Não" na 11) e 5 PDFs sintéticos. Desde a S1 (migração 055)
+--      não há resposta anônima: a carga grava as respostas pelo caminho
+--      confiável do SQL Editor (passa pelas mesmas travas do banco e fica
+--      na trilha como carga), porque o contato fictício não faz login;
 --   3. analista classifica cada evidência (comprova, só declara,
 --      insuficiente, contradiz) e registra a nota externa com fatos
 --      sintéticos (example.com não é analisado de verdade);
@@ -19,8 +23,9 @@
 --      risco + comitê, acima do apetite) e carta congelada com SHA-256;
 --   8. um segundo fornecedor (Beta Folha) fica com questionário enviado.
 --
--- ANTES: suba os 4 PDFs sintéticos de docs/demo/evidencias no bucket
--- "evidencias", nos caminhos q/de3a0000-0000-4000-8000-000000000001/<n>/.
+-- ANTES: suba os 5 PDFs sintéticos de docs/demo/evidencias no bucket
+-- "evidencias", nos caminhos q/de3a0000-0000-4000-8000-000000000001/<n>/
+-- (n = posição da pergunta: 1, 2, 3, 5 e 10; veja docs/demo/evidencias/README.md).
 -- Depois rode este arquivo inteiro no SQL Editor do projeto da DEMO.
 -- Pré-requisitos: seeds demo_seed, demo_roles e demo_areas aplicados.
 -- Rodar de novo é recusado (a avaliação de id fixo já existe).
@@ -35,11 +40,6 @@ begin
   perform set_config('role', 'postgres', true);
   if p_role = 'postgres' then
     perform set_config('request.jwt.claims', '', true);
-    return null;
-  end if;
-  if p_role = 'portal' then
-    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
-    perform set_config('role', 'anon', true);
     return null;
   end if;
   select p.user_id into v from public.profiles p join auth.users u on u.id = p.user_id
@@ -76,13 +76,14 @@ begin
     raise exception 'Fornecedor de demo "Épsilon Analytics Ltda" não encontrado: rode antes o seed de demonstração.';
   end if;
   v_files := '[
-    {"pos":1,"name":"politica-seguranca-epsilon.pdf","sha":"537d352acc3f6e266ca0c64a2cba58930886e35d489bf13462d27a0f0d6f1b68"},
-    {"pos":2,"name":"inventario-dados-epsilon.pdf","sha":"0725a8d7da0fc38b57f56d995eaeeb8271b819781b8d8e01e4cf45219ffbe746"},
-    {"pos":4,"name":"relatorio-tls-epsilon.pdf","sha":"04861f20fa5de56e5e26466006d9be0840f1683b0f49c4c29262e39bfb9b8002"},
-    {"pos":9,"name":"aviso-privacidade-epsilon.pdf","sha":"a84857c8385ea9587ec22ed8074cf9895f93ae41dd476f3b23b37e737809df1c"}]';
+    {"pos":1,"file":5,"name":"mfa-administradores-epsilon.pdf","sha":"e730686fda5e0d1e409cc3f36cd878f941966e52114235f8eaac6194d70b8d12"},
+    {"pos":2,"file":1,"name":"politica-seguranca-epsilon.pdf","sha":"537d352acc3f6e266ca0c64a2cba58930886e35d489bf13462d27a0f0d6f1b68"},
+    {"pos":3,"file":2,"name":"inventario-dados-epsilon.pdf","sha":"0725a8d7da0fc38b57f56d995eaeeb8271b819781b8d8e01e4cf45219ffbe746"},
+    {"pos":5,"file":4,"name":"relatorio-tls-epsilon.pdf","sha":"04861f20fa5de56e5e26466006d9be0840f1683b0f49c4c29262e39bfb9b8002"},
+    {"pos":10,"file":9,"name":"aviso-privacidade-epsilon.pdf","sha":"a84857c8385ea9587ec22ed8074cf9895f93ae41dd476f3b23b37e737809df1c"}]';
   select count(*) into v_missing from jsonb_array_elements(v_files) e
    where not exists (select 1 from storage.objects o where o.bucket_id = 'evidencias'
-     and o.name = format('q/%s/%s/de3e0000-0000-4000-8000-%s.pdf', c_a, e->>'pos', lpad(e->>'pos', 12, '0')));
+     and o.name = format('q/%s/%s/de3e0000-0000-4000-8000-%s.pdf', c_a, e->>'pos', lpad(e->>'file', 12, '0')));
   if v_missing > 0 then
     raise exception 'Faltam % arquivo(s) de evidência no Storage (bucket evidencias, pasta q/%/...). Suba os PDFs antes.', v_missing, c_a;
   end if;
@@ -98,44 +99,51 @@ begin
   perform pg_temp.act_as('admin');
   v_token := public.send_assessment(c_a);
   select jsonb_agg(position order by position) into v_items from public.questionnaire_items where questionnaire_id = v_q;
-  if jsonb_array_length(v_items) <> 12 then
-    raise exception 'Esperava 12 perguntas no questionário LGPD tier 2, veio %', jsonb_array_length(v_items);
+  if jsonb_array_length(v_items) <> 13 then
+    raise exception 'Esperava 13 perguntas no questionário LGPD tier 2, veio %', jsonb_array_length(v_items);
   end if;
 
-  -- 2. vendor answers through the portal link -------------------------
-  perform pg_temp.act_as('portal');
-  perform public.portal_save(v_token, 1, 'sim', null, 'Política de segurança v3.2 aprovada pela diretoria.', null);
-  perform public.portal_save(v_token, 2, 'parcial', 'Inventário existe, classificação em andamento.', 'Planilha de inventário de dados.', null);
-  perform public.portal_save(v_token, 3, 'nao', 'Não temos lista formal das regiões de nuvem e suporte.', null, null);
-  perform public.portal_save(v_token, 4, 'sim', null, 'Relatório de teste TLS do ambiente de produção.', null);
-  perform public.portal_save(v_token, 5, 'nao', 'Banco de dados sem criptografia em repouso; previsto para 2027.', null, null);
-  perform public.portal_save(v_token, 6, 'nao', 'O contrato padrão não define prazo de aviso de incidente.', null, null);
-  perform public.portal_save(v_token, 7, 'nao', 'Aceitamos confidencialidade, mas não direito de auditoria.', null, null);
-  perform public.portal_save(v_token, 8, 'nao', 'Encarregado ainda não nomeado.', null, null);
-  perform public.portal_save(v_token, 9, 'sim', null, 'Aviso de privacidade publicado no site.', null);
-  perform public.portal_save(v_token, 10, 'na', null, null, 'Todos os dados ficam em data center no Brasil, sem transferência internacional (resposta sintética).');
-  perform public.portal_save(v_token, 11, 'na', null, null, 'O serviço não trata dados de saúde nem prontuário (resposta sintética).');
-  perform public.portal_save(v_token, 12, 'nao', 'Sem procedimento formal de devolução e eliminação.', null, null);
+  -- 2. vendor answers (trusted load path: same database rules, no anonymous portal)
+  perform pg_temp.act_as('postgres');
+  insert into public.assessment_answers (assessment_id, position, answer, comment, evidence_note, na_justification, gate_answer, detail) values
+    (c_a, 1, 'sim', null, 'Extração da console de identidade com MFA para os administradores.', null, null, null),
+    (c_a, 2, 'sim', null, 'Política de segurança v3.2 aprovada pela diretoria.', null, null, null),
+    (c_a, 3, 'parcial', 'Inventário existe, classificação em andamento.', 'Planilha de inventário de dados.', null, null, null),
+    (c_a, 4, 'nao', 'Não temos lista formal das regiões de nuvem e suporte.', null, null, null, null),
+    (c_a, 5, 'sim', null, 'Relatório de teste TLS do ambiente de produção.', null, null, null),
+    (c_a, 6, 'nao', 'Banco de dados sem criptografia em repouso; previsto para 2027.', null, null, null, null),
+    (c_a, 7, 'nao', 'O contrato padrão não define prazo de aviso de incidente.', null, null, null, null),
+    (c_a, 8, 'nao', 'Aceitamos confidencialidade, mas não direito de auditoria.', null, null, null, null),
+    (c_a, 9, 'nao', 'Encarregado ainda não nomeado.', null, null, null, null),
+    (c_a, 10, 'sim', null, 'Aviso de privacidade publicado no site.', null, null, null),
+    -- 061: entrada "Não" na transferência internacional; o banco grava N/A com justificativa automática
+    (c_a, 11, 'na', null, null, 'Pergunta de entrada respondida "Não": ' || (select gate_question from public.questionnaire_items where questionnaire_id = v_q and position = 11), 'nao', null),
+    (c_a, 12, 'na', null, null, 'O serviço não trata dados de saúde nem prontuário (resposta sintética).', null, null),
+    (c_a, 13, 'nao', 'Sem procedimento formal de devolução e eliminação.', null, null, null, null);
 
   -- evidence files (uploaded to Storage beforehand; registered here)
-  perform pg_temp.act_as('postgres');
   insert into public.answer_evidence_files (assessment_id, position, vendor_id, object_path, file_name, mime, size_bytes, sha256, uploaded_by)
   select c_a, (e->>'pos')::int, v_vendor, o.name, e->>'name', 'application/pdf',
-         (o.metadata->>'size')::int, e->>'sha', c_contact
+         (o.metadata->>'size')::int, e->>'sha', v_admin
     from jsonb_array_elements(v_files) e
     join storage.objects o on o.bucket_id = 'evidencias'
-     and o.name = format('q/%s/%s/de3e0000-0000-4000-8000-%s.pdf', c_a, e->>'pos', lpad(e->>'pos', 12, '0'));
+     and o.name = format('q/%s/%s/de3e0000-0000-4000-8000-%s.pdf', c_a, e->>'pos', lpad(e->>'file', 12, '0'));
 
-  perform pg_temp.act_as('portal');
-  perform public.portal_submit(v_token);
+  -- same check as the vendor's "Enviar respostas" (assessment_submit_check), then submit
+  perform public.assessment_submit_check(c_a);
+  update public.assessments set status = 'respondido', submitted_at = now(), last_activity_at = now() where id = c_a;
 
   -- 3. analyst reviews: declared x proven, plus the outside-in view -----
   perform pg_temp.act_as('admin');
   perform public.review_assessment(c_a, 'iniciar');
-  perform public.review_answer(c_a, 1, 'comprova', 'Política assinada, versionada e dentro do prazo de revisão anual.');
-  perform public.review_answer(c_a, 2, 'insuficiente', 'Inventário sem classificação em 9 de 14 bases: não comprova o controle.');
-  perform public.review_answer(c_a, 4, 'contradiz', 'O próprio relatório mostra TLS 1.0 e 1.1 habilitados; a nota externa confirma.');
-  perform public.review_answer(c_a, 9, 'so_declara', 'Aviso de privacidade público não prova o tratamento conforme instrução do cliente.');
+  perform public.review_answer(c_a, 1, 'comprova', 'Console mostra MFA obrigatório no painel, na VPN e no banco para os 6 administradores.');
+  perform public.review_answer(c_a, 2, 'comprova', 'Política assinada, versionada e dentro do prazo de revisão anual.');
+  perform public.review_answer(c_a, 3, 'insuficiente', 'Inventário sem classificação em 9 de 14 bases: não comprova o controle.');
+  perform public.review_answer(c_a, 5, 'contradiz', 'O próprio relatório mostra TLS 1.0 e 1.1 habilitados; a nota externa confirma.');
+  perform public.review_answer(c_a, 10, 'so_declara', 'Aviso de privacidade público não prova o tratamento conforme instrução do cliente.');
+  -- N/A pede parecer (053); o da pergunta de entrada só sai do bloqueio com "aceito" (061)
+  perform public.review_answer(c_a, 11, 'na_aceito', 'Contrato e nota externa mostram operação só no Brasil; sem transferência internacional.');
+  perform public.review_answer(c_a, 12, 'na_aceito', 'Escopo do contrato não inclui dados de saúde.');
   perform pg_temp.act_as('postgres');
   update public.vendors set domain = 'epsilon.example.com' where id = v_vendor and domain is null;
   perform pg_temp.act_as('admin');
@@ -163,10 +171,14 @@ begin
   select a.id, a.finding_id into v_action, v_finding from public.remediation_actions a
     join public.findings f on f.id = a.finding_id
    where f.assessment_id = c_a and f.control_code = 'TP-DAD-02';
-  v_link := public.send_action_link(v_vendor);
-  perform pg_temp.act_as('portal');
-  perform public.portal_action_submit(v_link, v_action,
-    'Enviamos a lista de regiões: produção e backup em São Paulo (Brasil), suporte 24x7 no Brasil. Documento sintético.');
+  -- (since S1 the vendor sends it after login; the load writes it on the trusted path)
+  perform pg_temp.act_as('postgres');
+  perform set_config('app.portal', 'on', true);
+  update public.remediation_actions
+     set status = 'aguardando_validacao',
+         evidence_note = 'Enviamos a lista de regiões: produção e backup em São Paulo (Brasil), suporte 24x7 no Brasil. Documento sintético.'
+   where id = v_action;
+  perform set_config('app.portal', 'off', true);
   perform pg_temp.act_as('admin');
   update public.remediation_actions
      set status = 'concluida',
@@ -208,7 +220,8 @@ begin
   select id into v_vendor from public.vendors where is_demo and name = 'Beta Folha S.A.';
   if v_vendor is not null then
     v_q := public.create_questionnaire('Due diligence LGPD - Beta Folha',
-             array(select id from public.frameworks where code = 'LGPD'), 2, 'api', v_vendor, null);
+             array(select id from public.frameworks where code = 'LGPD'),
+             (select coalesce(tier, 1) from public.vendors where id = v_vendor), 'api', v_vendor, null); -- 054: tier do fornecedor
     insert into public.assessments (questionnaire_id, vendor_id, contact_name, contact_email, due_date)
     values (v_q, v_vendor, 'Contato Beta (fictício)', 'seguranca.beta@example.com', current_date + 20)
     returning id into v_acc;
