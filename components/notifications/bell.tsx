@@ -25,11 +25,15 @@ export async function NotificationBell() {
     <BellPanel>
       <summary
         className="relative flex size-9 cursor-pointer list-none items-center justify-center rounded-full hover:bg-accent [&::-webkit-details-marker]:hidden"
-        aria-label={n.unread ? `Notificações: ${n.unread} ${n.unread === 1 ? "não lida" : "não lidas"}` : "Notificações"}
       >
+        {/* UX-4b: o nome vai em texto (sr-only), não em aria-label: o VoiceOver do iPhone ignora aria-label
+            no summary e lia só "9+" (homologação de 22/12/2026). O número visível fica escondido do leitor. */}
+        <span className="sr-only">
+          {n.unread ? `Notificações: ${n.unread} ${n.unread === 1 ? "não lida" : "não lidas"}` : "Notificações"}
+        </span>
         <Bell className="size-5" aria-hidden="true" />
         {n.unread > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
             {n.unread > 9 ? "9+" : n.unread}
           </span>
         )}

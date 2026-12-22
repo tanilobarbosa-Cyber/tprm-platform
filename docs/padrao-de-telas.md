@@ -48,6 +48,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 **Acessibilidade (WCAG 2.2 AA)**
 - [ ] Contraste de 4,5:1 no texto, e nada depende só da cor.
 - [ ] Tudo funciona pelo teclado, com foco visível.
+- [ ] Botão só com ícone tem nome em texto `sr-only` dentro dele. Em `summary`, nunca só `aria-label`: o VoiceOver do iPhone ignora.
 - [ ] Área de clique de 24 px ou mais.
 - [ ] A 320 px de largura nada fica cortado; tabela vira cartão ou rola com foco.
 - [ ] Não pede de novo o que a pessoa já informou.
