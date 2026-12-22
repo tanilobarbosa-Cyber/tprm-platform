@@ -72,6 +72,17 @@ with c(ordem, verificacao, esperado, encontrado) as (
   union all select 27, 'Tier provisório fora do caso proposital (Sigma)', '0',
          (select count(*) from public.vendors where tier_provisional and name <> 'Sigma Call Center Ltda')::text
 
+  -- Ciclo de vida (059) e versão da regra (057): cargas antigas punham "Ativo" sem decisão
+  union all select 30, 'Ativo ou em contratação sem decisão válida (059)', '0',
+         (select count(*) from public.vendors v where v.status in ('ativo', 'em_contratacao')
+           and not public.vendor_has_valid_decision(v.id))::text
+  union all select 31, 'Decisão vigente que mudaria pela regra de hoje, sem revisão (057)', '0',
+         (select count(*) from public.vendor_decisions d
+           where d.status = 'vigente'
+             and (public.scorecard_compute(d.assessment_id) ->> 'computed_verdict') is distinct from d.computed_verdict
+             and not exists (select 1 from public.decision_rule_reviews r
+                              where r.decision_id = d.id and r.rule_version = public.scorecard_rule_version()))::text
+
   -- Só dado sintético
   union all select 40, 'Fornecedor fora da demo (is_demo = false)', '0',
          (select count(*) from public.vendors where not is_demo)::text
