@@ -1,6 +1,7 @@
 import { CircleCheck } from "lucide-react";
 import { FlashError } from "@/components/ui/flash-error";
 import { Alert } from "@/components/ui/alert";
+import { IntoView } from "@/components/ui/into-view";
 
 const OK: Record<string, string> = {
   criado: "Fornecedor cadastrado. O tier foi calculado pelo banco.",
@@ -97,10 +98,12 @@ export function FlashMessage({ ok, showError = true }: { ok?: string; showError?
     <>
       {showError && <FlashError key={crypto.randomUUID()} />}
       {ok && OK[ok] && (
-        <Alert variant="success" role="status">
-          <CircleCheck aria-hidden="true" />
-          <span>{OK[ok]}</span>
-        </Alert>
+        <IntoView key={crypto.randomUUID()}>
+          <Alert variant="success" role="status">
+            <CircleCheck aria-hidden="true" />
+            <span>{OK[ok]}</span>
+          </Alert>
+        </IntoView>
       )}
     </>
   );

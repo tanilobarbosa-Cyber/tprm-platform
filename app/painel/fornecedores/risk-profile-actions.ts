@@ -32,7 +32,7 @@ export async function reviewAnswers(assessmentId: string, fd: FormData) {
     const m = /^verdict-(\d{1,3})$/.exec(key);
     if (!m || typeof raw !== "string" || !raw) continue;
     const position = Number(m[1]);
-    if (!VERDICTS.includes(raw)) return go(back, "erro", `Pergunta ${position}: escolha um parecer da lista.`, `#q${position}`);
+    if (!VERDICTS.includes(raw)) return go(back, "erro", `Pergunta ${position}: escolha um parecer da lista.`);
     const note = String(fd.get(`note-${position}`) ?? "").trim().slice(0, 1000) || null;
     const old = before.get(position);
     if (old && old.verdict === raw && (old.note ?? null) === note) continue;
@@ -41,8 +41,8 @@ export async function reviewAnswers(assessmentId: string, fd: FormData) {
   if (items.length === 0) return go(back, "ok", "sem_mudanca");
   const { error } = await supabase.rpc("review_answers", { p_assessment: assessmentId, p_items: items });
   if (error) {
-    const q = /^Pergunta (\d+)/.exec(error.message)?.[1];
-    return go(back, "erro", friendlyDbError(error.message), q ? `#q${q}` : "");
+    // Sem #q: a página volta ao topo, onde fica a mensagem, com link para a pergunta (resumo de erro do GOV.UK).
+    return go(back, "erro", friendlyDbError(error.message));
   }
   revalidatePath(back);
   return go(back, "ok", "revisao_respostas");

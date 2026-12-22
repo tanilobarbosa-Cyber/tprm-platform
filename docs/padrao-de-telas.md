@@ -21,6 +21,7 @@ Desde a UX-0a (22/12/2026) o app usa a marca Centerline, as cores de módulo e d
 
 **Erro e perda de dados**
 - [ ] Erro no envio mantém tudo o que foi digitado (`ActionForm`).
+- [ ] Depois de gravar, a mensagem de erro ou de sucesso aparece na vista, mesmo quando o botão fica no fim da página (`FlashMessage` já faz isso).
 - [ ] O erro aparece ao lado do campo, e o foco vai para o primeiro erro.
 - [ ] O que não tem volta pede confirmação e diz a consequência. O resto não pede.
 - [ ] Existem os estados vazio, carregando, erro e sem permissão.
