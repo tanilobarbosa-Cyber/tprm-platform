@@ -11,4 +11,6 @@
 
 **Achado (corrigido na UX-4b):** o VoiceOver do iPhone ignora o `aria-label` no `summary` do sino. O nome passou a ir em texto só para leitor de tela, e o número visível ficou escondido dele.
 
+**Reconferido em 22/12/2026, 16h33**, depois do PR 159: o VoiceOver leu "Notificações. 15 não lidas. Botão. Contraído."
+
 Os prints ficam com o Tanilo e não entram no repositório.
