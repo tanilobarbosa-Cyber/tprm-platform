@@ -160,7 +160,7 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
   const status = [
     { icon: Fingerprint, title: "MFA", value: "Ativo nesta sessão", ok: true },
     { icon: UserCog, title: "Papel", value: role ?? "Sem papel atribuído", ok: Boolean(role) },
-    { icon: ScrollText, title: "Trilha de auditoria", value: "Append-only no banco", ok: true },
+    { icon: ScrollText, title: "Trilha de auditoria", value: "Não se altera nem se apaga", ok: true },
   ];
 
   return (
@@ -174,7 +174,7 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
 
       <section aria-labelledby="status-title">
         <h2 id="status-title" className="sr-only">Status de segurança</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3 [&>*]:min-w-0">
           {status.map(({ icon: Icon, title, value, ok }) => (
             <Card key={title}>
               <CardContent className="flex items-start gap-3 p-5">
@@ -183,7 +183,7 @@ export function Overview({ name, role }: { name: string; role: string | null }) 
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground">{title}</p>
-                  <p className="truncate font-medium">{value}</p>
+                  <p className="font-medium">{value}</p>
                 </div>
                 {ok && <CheckCircle2 className="ml-auto size-5 shrink-0 text-success" aria-label="OK" />}
               </CardContent>

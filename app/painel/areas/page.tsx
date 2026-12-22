@@ -57,7 +57,7 @@ export default async function AreasPage({
         <ReadOnlyNotice role={role} />
         <FlashMessage ok={sp.ok} />
 
-        <Card className="overflow-x-auto p-5">
+        <Card className="relative overflow-x-auto p-5">
           <h2 className="mb-3 font-semibold">Áreas</h2>
           <table className="w-full text-sm">
             <caption className="sr-only">Áreas de negócio e gestores</caption>
@@ -107,7 +107,7 @@ export default async function AreasPage({
               })}
               {areas.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-8 text-center text-muted-foreground">Nenhuma área. Rode o seed de áreas ou crie uma.</td>
+                  <td colSpan={4} className="py-8 text-center text-muted-foreground">Nenhuma área ainda. Crie a primeira logo abaixo.</td>
                 </tr>
               )}
             </tbody>
@@ -132,10 +132,10 @@ export default async function AreasPage({
           )}
         </Card>
 
-        <Card className="overflow-x-auto p-5">
+        <Card className="relative overflow-x-auto p-5">
           <h2 className="font-semibold">Pessoas</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Papéis são definidos no SQL Editor (nunca pela tela). Desativar uma pessoa tira o acesso na hora e transfere os
+            Papéis são definidos pelo dono da plataforma, fora da tela (nunca por aqui). Desativar uma pessoa tira o acesso na hora e transfere os
             fornecedores e riscos abertos dela para o gestor da área, com alerta para confirmação. O dono de risco vê os
             fornecedores da área em que está lotado e das áreas que gere; trocar a área ou o gestor muda o acesso na hora.
           </p>

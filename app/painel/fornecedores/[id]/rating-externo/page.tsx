@@ -241,7 +241,7 @@ export default async function RatingExternoPage({
               )}
             </Card>
 
-            <Card className="overflow-x-auto p-5">
+            <Card className="relative overflow-x-auto p-5">
               <h2 className="mb-3 font-semibold">Histórico</h2>
               <table className="w-full text-sm">
                 <caption className="sr-only">Histórico do rating externo</caption>

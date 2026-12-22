@@ -91,7 +91,7 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
           <h1 className="text-2xl font-semibold tracking-tight">Trilha de auditoria</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Toda criação, alteração e exclusão gravada pelo banco, com quem fez, o papel e o antes e depois. Só leitura: a
-            trilha não se altera nem se apaga. Ação feita pelo SQL Editor aparece com o papel do banco, sem a pessoa (risco
+            trilha não se altera nem se apaga. Ação feita direto no banco, fora da tela, aparece com o papel do banco, sem a pessoa (risco
             aceito RA-03).
           </p>
         </div>
@@ -154,7 +154,7 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
               </form>
             </Card>
 
-            <Card className="overflow-x-auto p-5">
+            <Card className="relative overflow-x-auto p-5">
               <div className="mb-3 flex items-baseline justify-between gap-4">
                 <h2 className="font-semibold">Registros</h2>
                 <p className="text-sm text-muted-foreground tabular-nums">
@@ -184,7 +184,7 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
                         <tr key={r.id} className="border-b align-top last:border-0">
                           <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums">{fmt(r.at)}</td>
                           <td className="py-2.5 pr-3">
-                            {r.actor_id ? (who.get(r.actor_id) ?? "Pessoa fora da equipe") : "Banco (SQL Editor ou rotina)"}
+                            {r.actor_id ? (who.get(r.actor_id) ?? "Pessoa fora da equipe") : "Direto no banco (fora da tela) ou rotina automática"}
                             <span className="block text-xs text-muted-foreground">
                               {r.actor_role ? (ROLE_LABEL[r.actor_role] ?? r.actor_role) : "—"}
                             </span>

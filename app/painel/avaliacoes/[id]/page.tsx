@@ -140,8 +140,8 @@ export default async function AvaliacaoPage({
             )}
             <h3 className="pt-2 text-sm font-medium">Link do convite (aparece só agora)</h3>
             <p className="text-sm text-muted-foreground">
-              O link não dá acesso sozinho: leva ao login do portal com código no e-mail (migração 055), então só um contato
-              cadastrado do fornecedor responde. O sistema guarda só o hash: se perder, gere outro (o anterior para de funcionar).
+              O link não dá acesso sozinho: leva ao login do portal com código no e-mail, então só um contato
+              cadastrado do fornecedor responde. O sistema não guarda o convite em texto: se perder, gere outro (o anterior para de funcionar).
               E-mails só saem para os contatos do portal; endereços de demonstração (example.com) nunca recebem.
             </p>
             <Input readOnly value={link} aria-label="Link do fornecedor" className="font-mono text-xs" />
@@ -151,7 +151,7 @@ export default async function AvaliacaoPage({
         )}
 
         {delivery.length > 0 && (
-          <Card className="overflow-x-auto p-5">
+          <Card className="relative overflow-x-auto p-5">
             <h2 className="font-semibold">Envio ao fornecedor</h2>
             <p className="mb-3 text-sm text-muted-foreground">Quem o portal avisou quando a avaliação foi enviada, e o que aconteceu com cada aviso.</p>
             <table className="w-full text-sm">
@@ -335,7 +335,7 @@ export default async function AvaliacaoPage({
         )}
 
         {mandatory.length > 0 && (
-          <Card id="obrigatorios" className="overflow-x-auto p-5">
+          <Card id="obrigatorios" className="relative overflow-x-auto p-5">
             <h2 className="font-semibold">Controles obrigatórios da empresa</h2>
             <p className="mb-3 text-sm text-muted-foreground">
               Vieram no topo do questionário. A aprovação só sai com todos atendidos ou aceitos formalmente. Em Tier 1 e 2, &quot;Sim&quot; só
@@ -377,7 +377,7 @@ export default async function AvaliacaoPage({
           </Card>
         )}
 
-        <Card className="overflow-x-auto p-5">
+        <Card className="relative overflow-x-auto p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">Respostas</h2>
             {canReview && (

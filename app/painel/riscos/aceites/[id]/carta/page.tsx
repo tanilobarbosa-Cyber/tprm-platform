@@ -62,7 +62,7 @@ export default async function CartaPage({ params }: { params: Promise<{ id: stri
         <h1 className="text-2xl font-semibold">Carta de aceite de risco</h1>
         <p className="text-muted-foreground">Gerada e congelada em {dt(data.created_at)}, na última assinatura da alçada.</p>
         {s.backfill && (
-          <p className="text-xs font-medium text-warning">Carta gerada depois da aprovação (migração 026): os dados do risco são os do momento da carga.</p>
+          <p className="text-xs font-medium text-warning">Carta gerada depois da aprovação: os dados do risco são os do momento da carga.</p>
         )}
       </header>
 

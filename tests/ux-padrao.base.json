@@ -1,18 +1,6 @@
 {
   "data-sem-fuso": {},
-  "termo-tecnico": {
-    "app/page.tsx": 2,
-    "app/painel/areas/page.tsx": 2,
-    "app/painel/avaliacoes/[id]/page.tsx": 1,
-    "app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx": 2,
-    "app/painel/fornecedores/page.tsx": 1,
-    "app/painel/modelo-scorecard/page.tsx": 2,
-    "app/painel/riscos/aceites/[id]/carta/page.tsx": 1,
-    "app/painel/trilha/page.tsx": 2,
-    "components/app/overview.tsx": 1,
-    "components/privacy/ripd-criteria.tsx": 1,
-    "components/vendors/flash.tsx": 2
-  },
+  "termo-tecnico": {},
   "cor-fora-do-token": {
     "app/painel/avaliacoes/[id]/page.tsx": 8,
     "app/painel/indicadores/page.tsx": 6,

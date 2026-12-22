@@ -100,7 +100,7 @@ export function FindingsSection({
 
   return (
     <section id="achados" aria-labelledby="achados-title" className="scroll-mt-6 space-y-4">
-      <Card className="overflow-x-auto p-5">
+      <Card className="relative overflow-x-auto p-5">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="achados-title" className="font-semibold">Achados</h2>
           <p className="text-sm text-muted-foreground">

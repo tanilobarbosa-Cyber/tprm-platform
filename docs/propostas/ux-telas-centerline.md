@@ -84,6 +84,17 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | Depois da demo | Prioridades 2 e 3 | Uma tela por PR, conferida com a página do desenho |
 
+## Conferência com o mercado da UX-4 (22/12/2026)
+
+| Tema | Referência | O que adotamos |
+|---|---|---|
+| Corte em tela pequena | [WCAG 2.2, critério 1.4.10 Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) | 320 px de largura (igual a 1280 px com zoom de 400%) sem rolar para o lado; tabela de dados pode rolar dentro da própria caixa, que é a exceção do critério |
+| Prova automática | [W3C, avaliação com ferramentas](https://www.w3.org/WAI/test-evaluate/tools/selecting/) | `scripts/a11y/reflow.mjs` mede 26 telas em todo PR, junto do axe; ferramenta não substitui gente, por isso fica a passada com leitor de tela |
+| Linguagem da tela | [ISO 24495-1:2023, linguagem simples](https://www.iso.org/standard/78907.html), [GOV.UK, escrever para a web](https://www.gov.uk/guidance/content-design/writing-for-gov-uk) | A tela fala do que a pessoa faz, não de como o sistema foi feito: sem número de migração, "SQL Editor", "RLS" ou "append-only" |
+| Leitor de tela | [WebAIM, testar com leitor de tela](https://webaim.org/articles/screenreader_testing/) | Passada com NVDA ou Narrador do Windows na homologação, em login, sino e uma ficha de fornecedor |
+
+Resultado: no caminho certo. Dois ajustes em relação ao desenho: (1) em 320 px o topo mostra só Menu, sino e Sair (nome, avatar e marca voltam a partir de 640 px; "Sair" segue com nome para o leitor de tela); (2) selo (badge) com texto longo quebra a linha em vez de empurrar a tela. "Em breve" no corpo da Início e nas abas da ficha sai na promoção para a demo (5.1), como já estava no plano. A plataforma só diz que atende WCAG depois da passada com leitor de tela.
+
 ## Conferência com o mercado da UX-3 (22/12/2026)
 
 | Tema | Referência | O que adotamos |

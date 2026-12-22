@@ -84,6 +84,8 @@ Falha em violação **grave** (serious ou critical) das regras WCAG 2.2 A e AA. 
 
 O modo local só liga com `NEXT_PUBLIC_TPRM_LOCAL_SUPABASE=1`, fora da Vercel e só em `http://127.0.0.1` (teste `tests/a11y-local.test.mjs`). Não há segredo real no GitHub: as chaves são as de exemplo do Supabase local.
 
+**Teste de corte em 320 px (UX-4):** no mesmo job, `scripts/a11y/reflow.mjs` abre as telas públicas, todo o menu do admin e as fichas do analista e do auditor com 320 px de largura. Se a página passar da tela, o PR falha e o relatório `reflow-relatorio.md` diz qual elemento passou. Tabela de dados pode rolar dentro da própria caixa (`overflow-x-auto`, com `relative` para o texto só de leitor de tela não escapar). Em grade, use `[&>*]:min-w-0` para um filho largo não alargar a coluna.
+
 **Teste de papel na tela (UX-1b):** no mesmo job, `scripts/a11y/papeis.mjs` entra como visitante, auditor, dono do risco, CISO, comitê e Encarregado, abre as telas do menu e as fichas e lista os botões de formulários que gravam. Papel só leitura (visitante e auditor) com qualquer botão de gravar falha o PR. Os outros papéis vão para o relatório `papeis-relatorio.md`, para conferir com `docs/rbac.md`. O banco continua sendo quem barra.
 
 Para rodar na sua máquina: `npx supabase start`, depois `bash scripts/a11y/preparar.sh` e `bash scripts/a11y/rodar.sh` (precisa de Docker).

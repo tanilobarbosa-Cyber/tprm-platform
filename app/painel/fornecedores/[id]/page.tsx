@@ -521,7 +521,7 @@ export default async function FornecedorPage({
             <RiskMatrix risks={open} />
           </Card>
 
-          <Card className="overflow-x-auto p-5">
+          <Card className="relative overflow-x-auto p-5">
             <h2 className="mb-3 font-semibold">Registro de riscos</h2>
             <table className="w-full text-sm">
               <caption className="sr-only">Riscos do fornecedor</caption>

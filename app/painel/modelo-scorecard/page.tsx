@@ -254,13 +254,13 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
           <Card className="border-warning/40 bg-warning/5 p-4 text-sm" role="note">
             <p className="font-medium">Tela só de leitura</p>
             <p className="mt-1 text-muted-foreground">
-              O fluxo de proposta pelo CISO e aprovação pelo comitê depende da migração 067, que ainda não rodou neste ambiente.
+              O fluxo de proposta pelo CISO e aprovação pelo comitê ainda não está ligado neste ambiente. Fale com o dono da plataforma.
             </p>
           </Card>
         )}
 
         {empty ? (
-          <Card className="p-5 text-sm text-muted-foreground">Nenhum peso encontrado. Confira se a migração 018 foi aplicada.</Card>
+          <Card className="p-5 text-sm text-muted-foreground">Nenhum peso encontrado. O modelo ainda não foi configurado neste ambiente: fale com o dono da plataforma.</Card>
         ) : (
           <>
             <Card className="p-5">
@@ -286,7 +286,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               )}
             </Card>
 
-            <Card className="overflow-x-auto p-5">
+            <Card className="relative overflow-x-auto p-5">
               <h2 className="font-semibold">Peso por domínio</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Segurança soma {byDimension("seguranca")} e Privacidade soma {byDimension("privacidade")}. Dentro de cada domínio, cada
@@ -342,7 +342,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               </p>
             </Card>
 
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
               <Card className="p-5">
                 <h2 className="font-semibold">Faixas de conceito</h2>
                 <ul className="mt-3 space-y-1 text-sm">
@@ -390,7 +390,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               </Card>
             </div>
 
-            <Card className="overflow-x-auto p-5">
+            <Card className="relative overflow-x-auto p-5">
               <h2 className="font-semibold">Bloqueios</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Falha num controle de bloqueio leva o veredito sugerido a vetado, qualquer que seja a nota. Falha é &quot;não&quot;, &quot;parcial&quot;,
@@ -429,7 +429,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               )}
             </Card>
 
-            <Card className="overflow-x-auto p-5">
+            <Card className="relative overflow-x-auto p-5">
               <h2 className="font-semibold">Decisões afetadas pela regra atual</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 Decisões vigentes tomadas em outra versão da regra, ou cujo veredito calculado hoje seria outro. A foto da decisão não muda: o
@@ -469,7 +469,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
         )}
 
         {flowReady && versions.length > 0 && (
-          <Card className="overflow-x-auto p-5">
+          <Card className="relative overflow-x-auto p-5">
             <h2 className="font-semibold">Histórico de versões</h2>
             <p className="mt-1 text-sm text-muted-foreground">Nenhuma versão se edita nem se apaga. Cada decisão aponta a versão que usou.</p>
             <table className="mt-3 w-full text-sm">

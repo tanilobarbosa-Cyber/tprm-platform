@@ -541,7 +541,7 @@ export default async function PerfilRiscoPage({
         )}
 
         {decisions.length > 0 && (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <h3 className="mb-2 text-sm font-medium">Histórico de decisões</h3>
             <table className="w-full text-sm">
               <caption className="sr-only">Histórico de decisões do fornecedor</caption>

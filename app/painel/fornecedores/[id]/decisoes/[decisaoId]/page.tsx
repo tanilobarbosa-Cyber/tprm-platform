@@ -180,7 +180,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
             )
           ) : (
             <p className="mt-2 text-muted-foreground">
-              Decisão anterior à migração 066: a foto guarda só a contagem ({snap.findings?.open ?? "–"} abertos). A lista atual está no{" "}
+              Decisão registrada antes da ficha completa: a foto guarda só a contagem ({snap.findings?.open ?? "–"} abertos). A lista atual está no{" "}
               <Link className="text-primary hover:underline" href={`/painel/fornecedores/${id}`}>cadastro do fornecedor</Link>.
             </p>
           )}
@@ -239,9 +239,9 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           )}
         </Card>
 
-        <Card className="overflow-x-auto p-5 text-sm">
+        <Card className="relative overflow-x-auto p-5 text-sm">
           <h2 className="font-semibold">{answers ? "Respostas na data" : "Lacunas na data"}</h2>
-          {!answers && <p className="mt-1 text-muted-foreground">Decisão anterior à migração 065: a foto guarda só as respostas que perderam ponto.</p>}
+          {!answers && <p className="mt-1 text-muted-foreground">Decisão registrada antes do versionamento do modelo: a foto guarda só as respostas que perderam ponto.</p>}
           <table className="mt-3 w-full">
             <caption className="sr-only">Respostas do questionário na data da decisão</caption>
             <thead className="border-b text-left text-muted-foreground">

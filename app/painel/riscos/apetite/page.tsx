@@ -83,7 +83,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
 
         <FlashMessage ok={sp.ok} />
 
-        <Card className="overflow-x-auto p-0">
+        <Card className="relative overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="sr-only">Apetite vigente por categoria</caption>
             <thead className="border-b text-left text-muted-foreground">
@@ -185,7 +185,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
           </Card>
         )}
 
-        <Card className="overflow-x-auto p-0">
+        <Card className="relative overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="px-4 pt-4 text-left font-semibold">Histórico</caption>
             <thead className="border-b text-left text-muted-foreground">
