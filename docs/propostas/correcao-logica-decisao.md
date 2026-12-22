@@ -14,12 +14,12 @@ Origem: **Rev.** = revisão independente de 19/12 (`relatorio-revisao-independen
 | U1 | Crítico | N/A tira o controle da nota e do bloqueio; o analista não revisa N/A | Rev. C1, Reval. A1 | C1.2 |
 | U2 | Crítico | Bloqueio pode nem estar no questionário (tier e framework livres) | Rev. C2, Reval. A6 | C1.3 |
 | U3 | Alto | Parcial e evidência fraca não pesam; conclusão sem parecer; confiança só rótulo | Rev. A1, Reval. A2, A3 | C1.2, C1.4 |
-| U4 | Alto | Sem piso por domínio; régua igual por tier; domínio sem pergunta some | Rev. A2, Reval. A5, A7 | C1.4, D1 2.4 |
+| U4 | Alto | Sem piso por domínio; régua igual por tier; domínio sem pergunta some | Rev. A2, Reval. A5, A7 | C1.4; régua igual por tier mantida de propósito (DP-03, D1 2.4b) |
 | U5 | Alto | Admin muda o modelo sozinho pela API, inclusive peso e "ativo" dos controles | Rev. A3, Aud. 2.1 | C0.3, D1 2.4 e 2.5 |
 | U6 | Alto | Residual e categoria mudam por UPDATE e rebaixam a alçada do aceite | Rev. A4 | C2.1 |
 | U7 | Alto | Fornecedor "ativo" sem decisão; decisão não vence | Rev. A5 | C2.2 |
 | U8 | Alto | Funções `security definer` ignoram o escopo por área | Rev. A6 | C0.2 |
-| U9 | Médio | Conceito e veredito em réguas diferentes | Rev. M6, Reval. A4 | D1 2.4 |
+| U9 | Médio | Conceito e veredito em réguas diferentes | Rev. M6, Reval. A4 | D1 2.4b (069) |
 | U10 | Médio | Foto da decisão incompleta e sem hash | Reval. A8, Rev. B1 | C1.5, D1 2.2 |
 | U11 | Médio | Analista desmarca crítico e adia reavaliação sozinho | Rev. M1 | C2.2 |
 | U12 | Médio | Exceção do CISO segue vigente quando o fornecedor vira crítico | Rev. M2 | C2.2 |

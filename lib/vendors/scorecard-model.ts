@@ -54,6 +54,10 @@ export function modelChecks(domains: ScoreDomain[], grades: ScoreBand[], verdict
   const weightless = [...new Set(controls.filter((c) => c.active).map((c) => c.domain))].filter(
     (d) => !domains.some((x) => x.id === d && x.weight > 0),
   );
+  // 069 (2.4b): régua única, a letra começa na mesma nota do veredito.
+  const g = (id: string) => grades.find((x) => x.id === id)?.min_score;
+  const v = (id: string) => verdicts.find((x) => x.id === id)?.min_score;
+  const alignedOk = g("A") === v("aprovado") && g("B") === v("condicional_b") && g("C") === v("condicional_a");
   return [
     { ok: total === 100, text: total === 100 ? "Pesos por domínio somam 100." : `Pesos por domínio somam ${total}, não 100.` },
     { ok: gradesOk, text: gradesOk ? "Faixas de conceito em ordem (A > B > C > D > E = 0)." : "Faixas de conceito fora de ordem." },
@@ -61,6 +65,12 @@ export function modelChecks(domains: ScoreDomain[], grades: ScoreBand[], verdict
     {
       ok: weightless.length === 0,
       text: weightless.length === 0 ? "Todo domínio com controle ativo tem peso." : `Domínio com controle ativo e sem peso: ${weightless.join(", ")}.`,
+    },
+    {
+      ok: alignedOk,
+      text: alignedOk
+        ? "Régua única: conceitos A, B e C começam na nota de aprovado, condicional B e condicional A."
+        : `Régua única pendente: conceito A ${g("A")}, B ${g("B")}, C ${g("C")}; vereditos ${v("aprovado")}, ${v("condicional_b")}, ${v("condicional_a")}. A próxima versão precisa alinhar.`,
     },
   ];
 }

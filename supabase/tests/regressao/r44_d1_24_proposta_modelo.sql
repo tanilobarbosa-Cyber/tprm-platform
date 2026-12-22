@@ -1,6 +1,6 @@
 -- D1 2.4 (migração 067): versão nova do modelo do scorecard pelo fluxo. O CISO propõe, o comitê aprova ou recusa.
 \set ON_ERROR_STOP 1
-\set m02 '{"domains":{"vulnerabilidades":10,"privacidade":14,"governanca":5,"saida":3,"ia":3,"pessoas":3}}'
+\set m02 '{"domains":{"vulnerabilidades":10,"privacidade":14,"governanca":5,"saida":3,"ia":3,"pessoas":3},"grades":{"A":86,"B":71,"C":51,"D":31}}'
 \set motivo 'Análise de 16/12: vulnerabilidades e privacidade pesam pouco para o risco real dos fornecedores SaaS.'
 reset role;
 select t_ok((select version from scorecard_models where status = 'vigente') = 'M-2026-01', 'D1 2.4: parte de M-2026-01');
@@ -28,7 +28,7 @@ select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"
 select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"verdicts":{"condicional_a":75}}', :'motivo')) like '%faixas de veredito fora de ordem%', 'D1 2.4: faixas de veredito em ordem');
 select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"verdicts":{"vetado":10}}', :'motivo')) like '%vetado começa em 0%', 'D1 2.4: vetado começa em 0');
 select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"blockers":{"TP-INC-02":1}}', :'motivo')) like '%só muda pesos dos domínios%', 'D1 2.4: bloqueios ficam fora desta fatia');
-select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"domains":{"governanca":8}}', :'motivo')) like '%igual à versão vigente%', 'D1 2.4: proposta igual à vigente é recusada');
+select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"domains":{"governanca":7,"pessoas":5}}', :'motivo')) like '%régua única%', 'D1 2.4b: proposta com conceito desalinhado do veredito é recusada');
 select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{}', :'motivo')) like '%não traz mudanças%', 'D1 2.4: proposta vazia é recusada');
 
 -- Proposta da demo: M-2026-02.
@@ -72,6 +72,11 @@ select t_ok((select version = :'v' and matches from scorecard_model_status()), '
 reset role;
 select t_ok(t_err(format('update scorecard_model_proposals set decision_note = %L where id = %L', 'mudando depois', :'p')), 'D1 2.4: proposta decidida não muda');
 select t_ok(t_err(format('delete from scorecard_model_proposals where id = %L', :'p')), 'D1 2.4: proposta não é apagada');
+
+set role authenticated;
+select t_as('0d');
+select t_ok(t_errmsg(format('select propose_scorecard_model(%L::jsonb, %L)', '{"domains":{"governanca":5}}', :'motivo')) like '%igual à versão vigente%', 'D1 2.4: proposta igual à vigente é recusada');
+reset role;
 
 -- Decisão nova sai com a versão nova.
 select t_vendor_t1();

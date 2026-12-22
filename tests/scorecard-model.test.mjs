@@ -27,9 +27,12 @@ test("migração 018: 14 domínios que somam 100 e cinco faixas de conceito", ()
   assert.deepEqual(seedGrades.map((g) => g.id), ["A", "B", "C", "D", "E"]);
 });
 
-test("modelo de fábrica passa em todas as conferências", () => {
+test("modelo de fábrica passa nas conferências, menos a régua única (069)", () => {
   const checks = modelChecks(seedDomains, seedGrades, verdicts, controls);
-  assert.ok(checks.every((c) => c.ok), JSON.stringify(checks));
+  assert.deepEqual(checks.map((c) => c.ok), [true, true, true, true, false]);
+  assert.match(checks[4].text, /Régua única pendente: conceito A 90, B 80, C 60; vereditos 86, 71, 51/);
+  const aligned = seedGrades.map((g) => ({ ...g, min_score: { A: 86, B: 71, C: 51, D: 31, E: 0 }[g.id] }));
+  assert.ok(modelChecks(seedDomains, aligned, verdicts, controls).every((c) => c.ok));
 });
 
 test("conferência acusa soma diferente de 100, faixa fora de ordem e domínio sem peso", () => {
@@ -37,7 +40,7 @@ test("conferência acusa soma diferente de 100, faixa fora de ordem e domínio s
   const grades = seedGrades.map((g) => (g.id === "B" ? { ...g, min_score: 95 } : g));
   const v = verdicts.map((x) => (x.id === "vetado" ? { ...x, min_score: 10 } : x));
   const checks = modelChecks(domains, grades, v, controls);
-  assert.deepEqual(checks.map((c) => c.ok), [false, false, false, false]);
+  assert.deepEqual(checks.map((c) => c.ok), [false, false, false, false, false]);
   assert.match(checks[0].text, /94/);
   assert.match(checks[3].text, /vulnerabilidades/);
 });
@@ -116,14 +119,18 @@ test("2.4: proposta de versão nova do modelo (conferências antes do envio)", a
     grades: Object.fromEntries(seedGrades.map((g) => [g.id, g.min_score])),
     verdicts: Object.fromEntries(verdicts.map((v) => [v.id, { rank: v.rank, min_score: v.min_score, requires_plan: v.requires_plan }])),
   };
-  assert.deepEqual(proposalProblems(current), []);
+  // Fábrica (A 90, B 80, C 60) está fora da régua única (069): só a régua acusa.
+  assert.equal(proposalProblems(current).length, 1);
+  assert.match(proposalProblems(current)[0], /Régua única/);
+  const aligned = applyChanges(current, { grades: { A: 86, B: 71, C: 51, D: 31 } });
+  assert.deepEqual(proposalProblems(aligned), []);
   // Proposta da demo (M-2026-02): Vulnerabilidades 10 e Privacidade 14, compensados em Governança, Saída, IA e Pessoas.
   const form = { w_vulnerabilidades: "10", w_privacidade: "14", w_governanca: "5", w_saida: "3", w_ia: "3", w_pessoas: "3", g_A: "90" };
   const ch = changesFromForm(current, (n) => form[n] ?? null);
   assert.deepEqual(ch, { domains: { vulnerabilidades: 10, privacidade: 14, governanca: 5, saida: 3, ia: 3, pessoas: 3 } });
-  const next = applyChanges(current, ch);
+  const next = applyChanges(aligned, ch);
   assert.deepEqual(proposalProblems(next), []);
-  assert.equal(modelDiff(current, next).length, 6);
+  assert.equal(modelDiff(aligned, next).length, 6);
   assert.equal(current.domains.vulnerabilidades.weight, 6, "não altera o modelo de partida");
   assert.match(proposalProblems(applyChanges(current, { domains: { vulnerabilidades: 10 } }))[0], /somar 100 \(soma agora: 104\)/);
   assert.match(proposalProblems(applyChanges(current, { domains: { acesso: 0, governanca: 20 } })).join(" "), /crítico não pode ter peso 0 \(acesso\)/);
