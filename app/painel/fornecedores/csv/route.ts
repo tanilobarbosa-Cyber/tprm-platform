@@ -41,7 +41,8 @@ export async function GET(req: NextRequest) {
   let query = aplicarFiltros(supabase.from("vendors").select(VENDOR_SELECT), sp, Object.keys(STATUS), hoje)
     .order("tier", { ascending: true, nullsFirst: false })
     .order("name");
-  const ids = idsDaUrl(sp.ids);
+  // A barra do lote manda um ids= por fornecedor marcado; um link pode mandar ids=a,b,c.
+  const ids = idsDaUrl(req.nextUrl.searchParams.getAll("ids").join(","));
   if (ids.length) query = query.in("id", ids);
   const [{ data, error }, { data: members }] = await Promise.all([query, supabase.rpc("list_members")]);
   if (error) {

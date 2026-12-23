@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, Textarea } from "@/components/ui/field";
 import { enviarQuestionarioEmLote, trocarDonoEmLote } from "@/app/painel/fornecedores/lote-actions";
@@ -74,9 +74,10 @@ export function BarraDoLote({
               </Button>
             </>
           )}
-          <a href={`/painel/fornecedores/csv?ids=${ids.join(",")}`} className={buttonVariants({ variant: "outline", size: "sm" })} download>
+          {/* Envia o próprio formulário por GET (ids=...&ids=...): a resposta é um anexo e a página fica onde está. */}
+          <Button type="submit" variant="outline" size="sm" formMethod="get" formAction="/painel/fornecedores/csv" formNoValidate>
             Exportar
-          </a>
+          </Button>
           <button type="button" onClick={limpar} className="text-sm font-medium text-primary underline underline-offset-4">
             Limpar seleção
           </button>
