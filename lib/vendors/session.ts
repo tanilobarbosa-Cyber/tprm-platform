@@ -35,6 +35,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Número de linhas inválido",
     "trail_exports é só de inclusão",
     "Pergunta ",
+    "Entre com MFA para mudar os avisos",
+    "Conta só de leitura: os avisos",
     "Pareceres em lote",
     "Para devolver ao fornecedor",
     "Motivo da devolução",

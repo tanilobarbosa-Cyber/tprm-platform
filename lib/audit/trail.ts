@@ -33,6 +33,7 @@ export const TRAIL_ENTITY: Record<string, string> = {
   score_domains: "Domínio do scorecard",
   business_areas: "Área",
   profiles: "Pessoa e papel",
+  email_preferences: "Avisos por e-mail da pessoa",
   processing_activities: "Operação do ROPA",
   processing_activity_vendors: "Fornecedor da operação",
   indicator_targets: "Meta de indicador",
@@ -99,7 +100,7 @@ export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }
   },
   pessoas: {
     label: "Pessoas, acessos e configuração",
-    entities: ["profiles", "business_areas", "org_settings", "indicator_targets", "signup_allowlist", "visitor_invites", "evidence_receipt_keys"],
+    entities: ["profiles", "business_areas", "org_settings", "indicator_targets", "signup_allowlist", "visitor_invites", "evidence_receipt_keys", "email_preferences"],
   },
   exportacoes: { label: "Exportações da trilha", entities: ["trail_exports"] },
 };
@@ -285,6 +286,7 @@ const NOUN: Record<string, string> = {
   score_domains: "o domínio do scorecard",
   business_areas: "a área",
   profiles: "a pessoa",
+  email_preferences: "os avisos por e-mail",
   processing_activities: "a operação do ROPA",
   processing_activity_vendors: "o fornecedor da operação",
   indicator_targets: "a meta do indicador",
@@ -310,6 +312,7 @@ const NOUN: Record<string, string> = {
 const INSERT_PHRASE: Record<string, string> = {
   vendor_decisions: "Registrou a decisão",
   vendors: "Cadastrou o fornecedor",
+  email_preferences: "Escolheu os avisos por e-mail",
   risk_acceptances: "Pediu aceite de risco",
   acceptance_approvals: "Assinou o aceite",
   risk_review_requests: "Pediu a queda do residual",
