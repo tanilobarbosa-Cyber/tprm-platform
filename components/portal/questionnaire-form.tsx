@@ -67,7 +67,7 @@ export function QuestionnaireForm(props: {
    * Pedido de complemento aberto (UX-14b, migração 081): só estas perguntas aparecem e mudam; as outras
    * ficam travadas no banco. missing = perguntas ainda sem complemento quando a página abriu.
    */
-  complement?: { positions: number[]; notes: Record<string, string>; missing: number[] } | null;
+  complement?: { positions: number[]; notes: Record<string, string>; missing: number[]; asks?: Record<string, string> } | null;
 }) {
   const { assessmentId, readOnly, items, files } = props;
   const [drafts, setDrafts] = useState<Record<number, Draft>>(() =>
@@ -301,6 +301,13 @@ export function QuestionnaireForm(props: {
             touched && miss.length === 0 && <span className="rounded bg-risk-baixo/15 px-1.5 py-0.5 font-medium text-risk-baixo-text dark:bg-risk-baixo/25">Pronta</span>
           )}
         </p>
+        {/* UX-14c (migração 082): o que o analista pediu nesta pergunta, junto dela. */}
+        {pedida && comp?.asks?.[String(p)] && (
+          <div className="rounded-md border-l-4 border-warning bg-warning/10 px-3 py-2 text-sm">
+            <p className="text-xs font-medium text-warning-text">O analista pediu</p>
+            <p>{comp.asks[String(p)]}</p>
+          </div>
+        )}
         {resumidas.has(p) && !imprimindo ? (
           <div className="space-y-2">
             <p className="text-sm font-medium">{gated ? i.gate_question : i.question}</p>

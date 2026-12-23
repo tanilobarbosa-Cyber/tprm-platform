@@ -51,3 +51,10 @@ export function somarMeses(iso: string, meses: number): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${ano}-${p(mes + 1)}-${p(Math.min(d, ultimo))}`;
 }
+
+/** "AAAA-MM-DD" + n dias no calendário (UX-14c: prazo do pedido de complemento). */
+export function somarDias(iso: string, dias: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}

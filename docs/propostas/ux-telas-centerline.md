@@ -84,6 +84,19 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-14c (22/12/2026)
+
+Motivo: no teste de tela da 081 (22/12/2026, 23h27), Tanilo achou difícil marcar a pergunta na tabela e escrever o motivo num quadro longe dela, e o prazo deu erro sem aviso antes.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Pedido dentro da pergunta | [ServiceNow TPRM, revisar respostas do questionário externo](https://www.servicenow.com/docs/r/DDKNGuzcS_gt6P_P4KM3Dg/u1nzE7TCSYFXxrV7mEO3PA): "Follow up" e comentário em cada pergunta; [Scrut](https://help.scrut.io/docs/evaluating-vendor-questionnaire) e [Vanta](https://community.vanta.com/x/vanta-product-updates/nyk4uo12qrgo/introducing-comments-in-tprm-assessments-streamlin): comentário por pergunta | "Pedir complemento" em cada linha da tabela Respostas abre "O que falta na pergunta N"; cada pergunta tem a sua nota, guardada no pedido (migração 082) |
+| Ação perto do objeto e seleção visível | Proximidade (heurísticas de Nielsen) e a barra de ações de itens marcados (Gmail, Google Drive) | Barra fixa no rodapé com "N perguntas marcadas", "Limpar" e "Enviar pedido ao fornecedor"; o quadro Revisão só explica onde fica o botão |
+| Valor padrão em vez de erro | [GOV.UK, datas](https://design-system.service.gov.uk/patterns/dates/) e prevenção de erro (Nielsen) | O novo prazo já vem preenchido (o atual ou hoje + 7), o campo não aceita data fora do limite e diz "Até DD/MM/AAAA (60 dias)" |
+| Contexto para quem responde | Mesmo padrão do ServiceNow (o terceiro vê o comentário na pergunta) | O fornecedor vê "O analista pediu" dentro de cada pergunta pedida; o quadro do alto diz em quantas perguntas o pedido está escrito |
+
+Resultado: no caminho certo. Diferença em relação à página 43, com motivo: o desenho mostra um motivo só no alto; agora o alto só aponta para as perguntas e cada uma traz o seu pedido, como no mercado. Pedido feito antes da 082 continua mostrando o motivo único.
+
 ## Conferência com o mercado da UX-14b (22/12/2026)
 
 | Item | Referência | O que fizemos |

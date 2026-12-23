@@ -1,4 +1,4 @@
--- UX-14b (migração 081): pedido de complemento por pergunta, com as outras respostas travadas no banco,
+-- UX-14b (migração 081; nota por pergunta na 082): pedido de complemento por pergunta, com as outras respostas travadas no banco,
 -- e sino que separa "visto" (abrir o painel) de "lido" (clicar no aviso). Só dados sintéticos.
 \set ON_ERROR_STOP 1
 select t_vendor_t1();
@@ -16,36 +16,39 @@ commit;
 
 -- Quem pode pedir, e o que é recusado.
 set role authenticated; select t_as('0f');
-select t_ok(t_errmsg(format('select request_complement(%L, array[2,3], %L)', :'a', 'Pedido sintético de complemento')) like 'Somente analista%',
+select t_ok(t_errmsg(format('select request_complement(%L, %L::jsonb)', :'a', '{"2":"Pedido sintético de complemento"}')) like 'Somente analista%',
             'Dono do negócio não pede complemento');
 select t_as('0b');
-select t_ok(t_errmsg(format('select request_complement(%L, array[2], %L)', :'a', 'curto')) like 'Pedido de complemento: escreva%',
-            'Pedido com menos de 10 caracteres é recusado');
-select t_ok(t_errmsg(format('select request_complement(%L, %L::int[], %L)', :'a', '{}', 'Pedido sintético de complemento')) like 'Marque pelo menos%',
+select t_ok(t_errmsg(format('select request_complement(%L, %L::jsonb)', :'a', '{"2":"curto"}')) like 'Pergunta 2: diga o que falta%',
+            'Nota com menos de 10 caracteres é recusada e diz a pergunta (082)');
+select t_ok(t_errmsg(format('select request_complement(%L, %L::jsonb)', :'a', '{}')) like 'Marque pelo menos%',
             'Pedido sem pergunta é recusado');
-select t_ok(t_errmsg(format('select request_complement(%L, array[998], %L)', :'a', 'Pedido sintético de complemento')) like 'Pergunta inexistente%',
+select t_ok(t_errmsg(format('select request_complement(%L, %L::jsonb)', :'a', '{"998":"Pedido sintético de complemento"}')) like 'Pergunta inexistente%',
             'Pergunta que não existe no questionário é recusada');
-select t_ok(t_errmsg(format('select request_complement(%L, array[2], %L, current_date + 90)', :'a', 'Pedido sintético de complemento')) like 'Novo prazo%',
+select t_ok(t_errmsg(format('select request_complement(%L, %L::jsonb, current_date + 90)', :'a', '{"2":"Pedido sintético de complemento"}')) like 'Novo prazo%',
             'Prazo além de 60 dias é recusado');
-select request_complement(:'a', array[3,2,2], '  O arquivo não diz em que país ficam os dados (sintético).  ') as k \gset
+select request_complement(:'a', '{"3":"  O arquivo não diz em que país ficam os dados (sintético).  ", "2":"Falta a data da última revisão (sintético)."}'::jsonb) as k \gset
 reset role;
 
 select t_ok((select positions = '{2,3}' and status = 'aberto' and requested_role = 'analyst'
-                    and reason = 'O arquivo não diz em que país ficam os dados (sintético).'
+                    and reason = 'P2: Falta a data da última revisão (sintético). · P3: O arquivo não diz em que país ficam os dados (sintético).'
+                    and position_notes->>'3' = 'O arquivo não diz em que país ficam os dados (sintético).'
                     and before_answers ? '2' and before_answers ? '3' and not before_answers ? '1'
                from assessment_complements where id = :'k'),
-            'Pedido grava perguntas sem repetição, motivo sem espaços nas pontas, papel e foto das respostas');
+            'Pedido grava perguntas das notas, nota sem espaços nas pontas, motivo montado das notas, papel e foto das respostas');
 select t_ok((select status = 'em_andamento' and submitted_at is null and due_date >= current_date + 7 from assessments where id = :'a'),
             'Avaliação reabre para o fornecedor com prazo de pelo menos 7 dias');
 select t_ok((select count(*) from notifications where ref_id = :'a' and kind = 'questionario_devolvido'
-               and title = 'Complemento pedido em 2 perguntas' and body like 'Pedido: O arquivo%') >= 1,
+               and title = 'Complemento pedido em 2 perguntas' and body like 'Pedido: P2: Falta a data%') >= 1,
             'Fornecedor recebe o aviso com o número de perguntas e o pedido');
 select t_ok((select count(*) from audit_log where entity = 'assessment_complements' and entity_id = :'k' and action = 'INSERT') = 1,
             'O pedido fica na trilha de auditoria');
 
 -- Fornecedor: o pedido aparece no questionário; só as perguntas pedidas mudam.
 set role authenticated; select t_as('98');
-select t_ok((vendor_assessment_open(:'a')->'complement'->'positions') = '[2, 3]'::jsonb, 'O portal recebe as perguntas do pedido');
+select t_ok((vendor_assessment_open(:'a')->'complement'->'positions') = '[2, 3]'::jsonb
+            and (vendor_assessment_open(:'a')->'complement'->'position_notes'->>'2') = 'Falta a data da última revisão (sintético).',
+            'O portal recebe as perguntas do pedido e a nota de cada uma');
 select t_ok(t_errmsg(format('select vendor_assessment_save(%L, 1, %L, null, null, null)', :'a', 'nao')) like 'Esta resposta está travada%',
             'Pergunta fora do pedido não muda (trava no banco)');
 select t_ok(t_errmsg($$select vendor_set_integration('sim')$$) like 'Esta resposta está travada%',
@@ -77,10 +80,12 @@ select t_ok(t_errmsg(format('insert into assessment_answers(assessment_id, posit
 
 -- Cancelar com pedido aberto fecha o pedido como cancelado.
 set role authenticated; select t_as('0b');
-select request_complement(:'a', array[4], 'Segundo pedido sintético de complemento') as k2 \gset
-select t_ok(t_errmsg(format('select request_complement(%L, array[5], %L)', :'a', 'Terceiro pedido sintético')) like 'Esta avaliação não está no status certo%',
+select request_complement(:'a', '{"4":"Segundo pedido sintético de complemento"}'::jsonb) as k2 \gset
+select t_ok(t_errmsg(format('select request_complement(%L, %L::jsonb)', :'a', '{"5":"Terceiro pedido sintético"}')) like 'Esta avaliação não está no status certo%',
             'Não abre um segundo pedido com o questionário já em andamento');
 reset role;
+select t_ok(t_errmsg(format($$update assessment_complements set position_notes = '{"4":"nota trocada sintética"}' where id = %L$$, :'k2')) like 'Pedido de complemento não pode ser alterado%',
+            'A nota da pergunta não muda depois do pedido (082)');
 select t_ok(t_errmsg(format('insert into answer_evidence_files(assessment_id, position, vendor_id, object_path, file_name, mime, size_bytes, sha256, uploaded_by) select %L, 1, vendor_id, %L, %L, %L, 10, repeat(%L, 64), %L from assessments where id = %L',
               :'a', 'q/x/1/y.pdf', 'x.pdf', 'application/pdf', 'a', '00000000-0000-0000-0000-000000000098', :'a')) like 'Esta resposta está travada%',
             'Arquivo em pergunta fora do pedido também é recusado');
@@ -97,7 +102,8 @@ select t_ok((my_notifications()->>'new')::int = 0 and (my_notifications()->>'unr
 reset role;
 select t_ok((select count(*) from notifications where ref_id = :'a' and kind = 'questionario_devolvido' and read_at is not null) = 0,
             'Ver o painel não conta como "abriu o aviso" na tela da avaliação');
-select t_ok(not has_function_privilege('anon', 'public.request_complement(uuid, int[], text, date)', 'execute')
+select t_ok(not has_function_privilege('anon', 'public.request_complement(uuid, jsonb, date)', 'execute')
+            and to_regprocedure('public.request_complement(uuid, int[], text, date)') is null
             and not has_function_privilege('anon', 'public.vendor_complement_note(uuid, int, text)', 'execute')
             and not has_function_privilege('anon', 'public.mark_notifications_seen()', 'execute'),
             'Anônimo não chama as funções novas');

@@ -141,7 +141,7 @@ A coluna Desenho é a página do PDF.
 | Achados e planos (UX-9) | `app/painel/achados/page.tsx`, `app/painel/achados/csv/route.ts`, `lib/vendors/achados.ts` | 5 |
 | Novo achado (UX-9) | `app/painel/achados/novo/page.tsx` | 5 (botão "Novo achado") |
 | Avaliações | `app/painel/avaliacoes/page.tsx` | 17 |
-| Revisão da avaliação | `app/painel/avaliacoes/[id]/page.tsx` | 8 (e o pedido de complemento da página 43) |
+| Revisão da avaliação | `app/painel/avaliacoes/[id]/page.tsx` | 8 (e o pedido de complemento da página 43; na UX-14c, "Pedir complemento" em cada pergunta e barra fixa de envio) |
 | Questionários | `app/painel/questionarios/page.tsx` | 18, 19 |
 | Detalhe e envio do questionário | `app/painel/questionarios/[id]/page.tsx` | 20 |
 | Operações (ROPA) | `app/painel/privacidade/ropa/page.tsx` | 21 |

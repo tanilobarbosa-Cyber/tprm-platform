@@ -129,23 +129,26 @@ export async function returnAssessment(id: string, fd: FormData) {
  * Pede complemento só nas perguntas marcadas (UX-14b, migração 081). As outras respostas
  * ficam travadas no banco; o pedido, a foto das respostas e o prazo novo vão para a trilha.
  */
+/**
+ * Pedido de complemento (UX-14c, migração 082): cada pergunta pedida tem a sua nota, escrita na linha da
+ * tabela Respostas (campos "cnote_<pergunta>" ligados ao formulário da barra fixa).
+ */
 export async function requestComplement(id: string, fd: FormData) {
   sendEmailsSoon();
   if (!UUID.test(id)) redirect("/painel/avaliacoes");
   const back = `/painel/avaliacoes/${id}`;
-  const positions = fd
-    .getAll("pos")
-    .map((v) => Number(v))
-    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 999)
-    .slice(0, 999);
-  if (positions.length === 0) return go(back, "erro", "Marque pelo menos uma pergunta na tabela Respostas.");
+  const notes: Record<string, string> = {};
+  for (const [k, v] of fd.entries()) {
+    const m = /^cnote_([1-9]\d{0,2})$/.exec(k);
+    if (m && typeof v === "string") notes[m[1]] = v.trim().slice(0, 500);
+  }
+  if (Object.keys(notes).length === 0) return go(back, "erro", "Clique em \"Pedir complemento\" em pelo menos uma pergunta da tabela Respostas.");
   const due = text(fd, "due_date", 10);
   if (due && !DATE.test(due)) return go(back, "erro", "Novo prazo inválido.");
   const { supabase } = await requireStaff();
   const { error } = await supabase.rpc("request_complement", {
     p_assessment: id,
-    p_positions: positions,
-    p_reason: text(fd, "reason", 1000),
+    p_notes: notes,
     p_due: due || null,
   });
   if (error) return go(back, "erro", friendlyDbError(error.message));
