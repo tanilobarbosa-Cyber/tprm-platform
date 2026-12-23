@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-16b (23/12/2026)
+
+Motivo: item 40 (visões salvas e ações para vários itens nas listas; página 13 do desenho). Hoje cada filtro precisava ser refeito toda vez, e cada ação era feita fornecedor por fornecedor. Migração 087.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Visões salvas por pessoa | Jira (filtros salvos), Linear e ServiceNow (visões de lista pessoais); BASIS Design System, "Saved views": guarda só filtros, com uma visão padrão | Abas prontas para todos (Todos, Críticos, Reavaliar em 60 dias) e "Salvar esta visão" para cada pessoa. A visão guarda só o texto dos filtros (chaves conhecidas, checadas no banco); quem abre vê só o que a RLS deixa. Até 20 por pessoa, nome único, apagar com um clique; criar e apagar vão para a trilha |
+| Filtro sem botão | Linear, Jira e o próprio desenho ("o filtro aplica sozinho") | Seletor e caixa aplicam na hora; a busca espera 400 ms. A navegação não tira o foco do campo, e a contagem "N fornecedores, M críticos" é anunciada (role="status"). Enter ainda aplica |
+| Barra de ações em lote | IBM Carbon e Elastic EUI ("table selection": a barra só aparece com algo marcado e diz quantos); Nielsen Norman Group (bulk actions: marcar fácil, contador visível, retorno claro) | Caixa por linha e "marcar todos"; a barra mostra "N selecionados", Enviar questionário, Trocar dono, Exportar e Limpar seleção. Cada ação abre seus campos e diz o resultado (quantos saíram e quantos ficaram de fora) |
+| Regra igual à ação de um item só | ServiceNow (update em lote passa pelas mesmas regras de negócio) | O lote repete a ação de um fornecedor só, item por item: RLS, gatilhos e trilha valem para cada um. Trocar dono exige motivo (vai para a trilha de cada fornecedor); no máximo 25 por vez. Visitante e auditor não veem as ações |
+| Exportar o que se vê | OneTrust e ServiceNow (exportar a lista filtrada) | "Exportar CSV" leva os filtros da tela; "Exportar" da barra leva só os marcados. O CSV não leva e-mail de contato; fórmula vira texto (injeção de CSV) |
+
+Diferenças do desenho: a tabela continua com as colunas de hoje (Área, Status, Riscos abertos, Maior risco residual) e sem "Decisão" e "Próximo passo"; o alinhamento das colunas fica na UX-17 (página por página), para este PR tratar só do item 40. A aba de exemplo do desenho "Tier 1 de TI" é uma visão salva pela pessoa, não uma aba pronta. Os 3 contadores do topo viraram uma linha de alertas com link, como no desenho ("15 fornecedores, 3 críticos").
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-16 (23/12/2026)
 
 Motivo: item 41 (avisar antes de uma decisão, exceção ou aceite de risco vencer). Hoje só havia lembrete de prazo de questionário e de ação; a validade vencia sem aviso. Migração 086. O item 40 (visões salvas e ações em lote, página 13) segue na UX-16b, num PR próprio, para cada PR continuar pequeno.

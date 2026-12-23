@@ -173,7 +173,7 @@ org_settings processing_activities processing_activity_vendors profiles question
 risk_acceptance_letters risk_acceptances risk_appetite risk_closure_files risk_review_requests score_blockers
 score_domains score_grades score_verdicts scorecard_model_proposals scorecard_model_reviews scorecard_models
 signup_allowlist trail_exports vendor_action_links vendor_contacts vendor_decisions vendor_requests vendor_risks
-vendors visitor_invites evidence_receipt_keys email_preferences mfa_resets`.split(/\s+/);
+vendors visitor_invites evidence_receipt_keys email_preferences mfa_resets saved_views`.split(/\s+/);
 
 test("toda tabela auditada tem nome em português e um assunto", () => {
   const all = Object.values(TRAIL_SUBJECT).flatMap((s) => s.entities);

@@ -34,6 +34,7 @@ export const TRAIL_ENTITY: Record<string, string> = {
   business_areas: "Área",
   profiles: "Pessoa e papel",
   email_preferences: "Avisos por e-mail da pessoa",
+  saved_views: "Visão salva da pessoa",
   mfa_resets: "Liberação de app autenticador",
   processing_activities: "Operação do ROPA",
   processing_activity_vendors: "Fornecedor da operação",
@@ -101,7 +102,7 @@ export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }
   },
   pessoas: {
     label: "Pessoas, acessos e configuração",
-    entities: ["profiles", "business_areas", "org_settings", "indicator_targets", "signup_allowlist", "visitor_invites", "evidence_receipt_keys", "email_preferences", "mfa_resets"],
+    entities: ["profiles", "business_areas", "org_settings", "indicator_targets", "signup_allowlist", "visitor_invites", "evidence_receipt_keys", "email_preferences", "saved_views", "mfa_resets"],
   },
   exportacoes: { label: "Exportações da trilha", entities: ["trail_exports"] },
 };
@@ -288,6 +289,7 @@ const NOUN: Record<string, string> = {
   business_areas: "a área",
   profiles: "a pessoa",
   email_preferences: "os avisos por e-mail",
+  saved_views: "a visão salva",
   mfa_resets: "a liberação de app autenticador",
   processing_activities: "a operação do ROPA",
   processing_activity_vendors: "o fornecedor da operação",
@@ -315,6 +317,7 @@ const INSERT_PHRASE: Record<string, string> = {
   vendor_decisions: "Registrou a decisão",
   vendors: "Cadastrou o fornecedor",
   email_preferences: "Escolheu os avisos por e-mail",
+  saved_views: "Salvou uma visão de lista",
   mfa_resets: "Liberou um app autenticador novo",
   risk_acceptances: "Pediu aceite de risco",
   acceptance_approvals: "Assinou o aceite",

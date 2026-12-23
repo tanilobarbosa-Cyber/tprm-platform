@@ -46,6 +46,8 @@ const OK: Record<string, string> = {
   complemento_pedido: "Complemento pedido. Só as perguntas marcadas ficam abertas para o fornecedor; as outras respostas ficam travadas. O aviso saiu no portal e por e-mail, e o pedido ficou na trilha de auditoria.",
   revisao_devolver: "Devolvida ao fornecedor com o motivo. Os contatos ativos dele recebem o aviso no portal e por e-mail, e o motivo ficou na trilha de auditoria.",
   limpo: "Dados de demonstração removidos.",
+  visao_salva: "Visão salva. Ela aparece nas abas só para você e guarda apenas os filtros.",
+  visao_apagada: "Visão apagada. Os fornecedores não mudam.",
   achado: "Achado registrado. O prazo veio do SLA da severidade.",
   achado_status: "Status do achado atualizado e registrado na auditoria.",
   severidade: "Severidade alterada. O prazo foi recalculado e a justificativa ficou na auditoria.",

@@ -2,7 +2,9 @@ import { canReadVendorContacts } from "@/lib/rbac";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, Plus, Star } from "lucide-react";
+import { Building2, CircleCheck, Download, Plus, Star, X } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
+import { IntoView } from "@/components/ui/into-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +21,12 @@ import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { hojeISO } from "@/lib/datas";
+import { FiltrosAuto } from "@/components/vendors/filtros-auto";
+import { BarraDoLote, LOTE_FORM, MarcarTodos } from "@/components/vendors/lote";
+import { filtrosCanonicos, visaoAtiva, VISOES_PRONTAS, type Visao } from "@/lib/vendors/visoes";
+import { aplicarFiltros, VENDOR_SELECT } from "@/lib/vendors/lista";
+import { apagarVisao, salvarVisao } from "./lote-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -53,38 +61,43 @@ export default async function FornecedoresPage({
   // Contatos do portal (038): só analista, admin e Encarregado leem; para os demais o embed vem vazio.
   const showContacts = canReadVendorContacts(role);
 
-  let query = supabase
-    .from("vendors")
-    .select(
-      "id, name, service_category, tier, status, is_critical, critical_suggested, next_review_at, is_demo, business_owner_id, owner_transferred_at, area_id, business_areas(name), vendor_risks(residual_score, status), vendor_contacts(email, active)",
-    )
+  const hoje = hojeISO();
+  const statusKeys = Object.keys(STATUS);
+  const query = aplicarFiltros(supabase.from("vendors").select(VENDOR_SELECT), sp, statusKeys, hoje)
     .order("tier", { ascending: true, nullsFirst: false })
     .order("name");
-
   const q = (sp.q ?? "").trim().slice(0, 100);
-  if (q) query = query.ilike("name", `%${q.replace(/[%_\\]/g, "")}%`);
-  if (sp.tier && ["1", "2", "3"].includes(sp.tier)) query = query.eq("tier", Number(sp.tier));
-  if (sp.status && sp.status in STATUS) query = query.eq("status", sp.status);
-  if (sp.critico === "1") query = query.eq("is_critical", true);
-  if (sp.area && UUID.test(sp.area)) query = query.eq("area_id", sp.area);
-  if (sp.area === "sem") query = query.is("area_id", null);
-  if (sp.dono === "pendente") query = query.or("business_owner_id.is.null,owner_transferred_at.not.is.null");
+  // Filtros em forma canônica: marcam a aba certa e são o que "Salvar esta visão" grava.
+  const filtros = filtrosCanonicos(sp, statusKeys);
+  const podeAgir = role === "admin" || role === "analyst";
+  const podeSalvar = role !== "visitante" && role !== "auditor";
 
-  const [{ data, error }, { data: areaData }] = await Promise.all([
+  const [{ data, error }, { data: areaData }, { data: viewData }, { data: qData }] = await Promise.all([
     query,
     supabase.from("business_areas").select("id, name").order("name"),
+    supabase.from("saved_views").select("id, name, query").eq("page", "fornecedores").order("created_at"),
+    podeAgir
+      ? supabase.from("questionnaires").select("id, name").is("vendor_id", null).order("created_at", { ascending: false }).limit(50)
+      : Promise.resolve({ data: [] }),
   ]);
+  const salvas: Visao[] = ((viewData ?? []) as { id: string; name: string; query: string }[]).map((v) => ({ id: v.id, nome: v.name, query: v.query, salva: true }));
+  const visoes = [...VISOES_PRONTAS, ...salvas];
+  const ativa = visaoAtiva(filtros, visoes);
+  const questionarios = ((qData ?? []) as { id: string; name: string }[]).map((x) => ({ id: x.id, nome: x.name }));
+  const prazoMinimo = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   const rows = (data ?? []) as unknown as Row[];
   const areas = (areaData ?? []) as { id: string; name: string }[];
   if (error) console.error("[vendors] list", error.message);
   const { data: memberData } = await supabase.rpc("list_members");
-  const members = (memberData ?? []) as { user_id: string; display_name: string }[];
+  const members = (memberData ?? []) as { user_id: string; display_name: string; role: string; is_active: boolean }[];
+  // Dono de negócio é sempre um dono de risco ativo (mesma lista da ficha do fornecedor).
+  const donos = members.filter((m) => m.role === "risk_owner" && m.is_active).map((m) => ({ id: m.user_id, nome: m.display_name }));
   const ownerName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name;
 
   const total = rows.length;
   const critical = rows.filter((r) => r.is_critical).length;
   const suggestedOnly = rows.filter((r) => r.critical_suggested && !r.is_critical).length;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = hoje;
   const overdue = rows.filter((r) => r.next_review_at && r.next_review_at < today).length;
   const ownerPending = rows.filter((r) => !r.business_owner_id || r.owner_transferred_at).length;
 
@@ -95,48 +108,98 @@ export default async function FornecedoresPage({
           <div>
             <Breadcrumbs items={[{ label: "Fornecedores" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Fornecedores</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Inventário com tier calculado no banco, marca de crítico e riscos abertos.
+            <p role="status" className="mt-1 text-sm text-muted-foreground">
+              {total} {total === 1 ? "fornecedor" : "fornecedores"}, {critical} {critical === 1 ? "crítico" : "críticos"}.
             </p>
           </div>
-          {(role === "admin" || role === "analyst") && (
-            <Link href="/painel/fornecedores/novo" className={buttonVariants()}>
-              <Plus aria-hidden="true" /> Novo fornecedor
-            </Link>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <a href={`/painel/fornecedores/csv${filtros ? `?${filtros}` : ""}`} className={buttonVariants({ variant: "outline" })} download>
+              <Download aria-hidden="true" /> Exportar CSV
+            </a>
+            {podeAgir && (
+              <Link href="/painel/fornecedores/novo" className={buttonVariants()}>
+                <Plus aria-hidden="true" /> Novo fornecedor
+              </Link>
+            )}
+          </div>
         </div>
 
         <FlashMessage ok={sp.ok} />
+        <LoteMensagem sp={sp} />
         <AvisoSoEquipe aviso={sp.aviso} />
 
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Stat label="Fornecedores" value={total} />
-          <Stat label="Críticos confirmados" value={critical} />
-          <Stat label="Sugeridos como críticos, sem confirmação" value={suggestedOnly} warn={suggestedOnly > 0} />
-          <Stat label="Reavaliação vencida" value={overdue} warn={overdue > 0} />
-          <Link href="/painel/fornecedores?dono=pendente" className="rounded-xl focus-visible:outline-2 [&>div]:h-full">
-            <Stat label="Sem dono ou dono transferido" value={ownerPending} warn={ownerPending > 0} />
-          </Link>
-        </div>
+        {(suggestedOnly > 0 || overdue > 0 || ownerPending > 0) && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {suggestedOnly > 0 && <li className="font-medium text-warning-text">{suggestedOnly === 1 ? "1 sugerido como crítico, sem confirmação" : `${suggestedOnly} sugeridos como críticos, sem confirmação`}</li>}
+            {overdue > 0 && (
+              <li>
+                <Link href="/painel/fornecedores?reavaliar=60" className="font-medium text-destructive hover:underline">{overdue} com reavaliação vencida</Link>
+              </li>
+            )}
+            {ownerPending > 0 && (
+              <li>
+                <Link href="/painel/fornecedores?dono=pendente" className="font-medium text-warning-text hover:underline">{ownerPending} sem dono ou com dono transferido</Link>
+              </li>
+            )}
+          </ul>
+        )}
 
-        <form className="flex flex-wrap items-end gap-3" role="search">
-          <div className="min-w-48 flex-1">
-            <label htmlFor="q" className="sr-only">Buscar por nome</label>
-            <Input id="q" name="q" placeholder="Buscar por nome" defaultValue={q} />
+        <nav aria-label="Visões da lista" className="flex flex-wrap items-center gap-x-1 border-b">
+          {visoes.map((v) => {
+            const atual = ativa?.id === v.id;
+            return (
+              <Link
+                key={v.id}
+                href={v.query ? `/painel/fornecedores?${v.query}` : "/painel/fornecedores"}
+                aria-current={atual ? "page" : undefined}
+                className={cn(
+                  "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
+                  atual ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {v.nome}
+              </Link>
+            );
+          })}
+          {podeSalvar && !ativa && (
+            <details className="relative">
+              <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-primary">Salvar esta visão</summary>
+              <ActionForm action={salvarVisao} className="absolute z-10 mt-1 flex w-72 flex-col gap-2 rounded-lg border bg-card p-3 shadow-md">
+                <input type="hidden" name="filtros" value={filtros} />
+                <label htmlFor="visao-nome" className="text-sm font-medium">Nome da visão</label>
+                <Input id="visao-nome" name="nome" required maxLength={40} placeholder="Ex.: Tier 1 de TI" />
+                <p className="text-xs text-muted-foreground">Guarda só os filtros de agora. Só você vê esta visão.</p>
+                <Button type="submit" size="sm">Salvar visão</Button>
+              </ActionForm>
+            </details>
+          )}
+          {ativa?.salva && podeSalvar && (
+            <ActionForm action={apagarVisao.bind(null, ativa.id)} className="ml-auto">
+              <Button type="submit" variant="ghost" size="sm">
+                <X aria-hidden="true" /> Apagar a visão “{ativa.nome}”
+              </Button>
+            </ActionForm>
+          )}
+        </nav>
+
+        <FiltrosAuto className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div>
+            <label htmlFor="q" className="text-sm font-medium">Buscar</label>
+            <Input id="q" name="q" type="search" placeholder="Nome do fornecedor" defaultValue={q} />
           </div>
           <div>
-            <label htmlFor="tier" className="sr-only">Tier</label>
+            <label htmlFor="tier" className="text-sm font-medium">Tier</label>
             <Select id="tier" name="tier" defaultValue={sp.tier ?? ""}>
-              <option value="">Todos os tiers</option>
+              <option value="">Todos</option>
               <option value="1">Tier 1</option>
               <option value="2">Tier 2</option>
               <option value="3">Tier 3</option>
             </Select>
           </div>
           <div>
-            <label htmlFor="area" className="sr-only">Área</label>
+            <label htmlFor="area" className="text-sm font-medium">Área</label>
             <Select id="area" name="area" defaultValue={sp.area ?? ""}>
-              <option value="">Todas as áreas</option>
+              <option value="">Todas</option>
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
@@ -144,30 +207,40 @@ export default async function FornecedoresPage({
             </Select>
           </div>
           <div>
-            <label htmlFor="status" className="sr-only">Status</label>
+            <label htmlFor="status" className="text-sm font-medium">Situação</label>
             <Select id="status" name="status" defaultValue={sp.status ?? ""}>
-              <option value="">Todos os status</option>
+              <option value="">Todas</option>
               {Object.entries(STATUS).map(([k, v]) => (
                 <option key={k} value={k}>{v}</option>
               ))}
             </Select>
           </div>
-          <label className="flex h-10 items-center gap-2 text-sm">
-            <input type="checkbox" name="critico" value="1" defaultChecked={sp.critico === "1"} className="size-4" />
-            Só críticos
-          </label>
-          <label className="flex h-10 items-center gap-2 text-sm">
-            <input type="checkbox" name="dono" value="pendente" defaultChecked={sp.dono === "pendente"} className="size-4" />
-            Dono pendente
-          </label>
-          <Button type="submit" variant="outline">Filtrar</Button>
-        </form>
+          <div className="flex flex-wrap gap-4 sm:col-span-2 lg:col-span-4">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="critico" value="1" defaultChecked={sp.critico === "1"} className="size-4" />
+              Só críticos
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="reavaliar" value="60" defaultChecked={sp.reavaliar === "60"} className="size-4" />
+              Reavaliar em 60 dias
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="dono" value="pendente" defaultChecked={sp.dono === "pendente"} className="size-4" />
+              Dono pendente
+            </label>
+          </div>
+        </FiltrosAuto>
+
+        <BarraDoLote filtros={filtros} podeAgir={podeAgir} questionarios={questionarios} pessoas={donos} prazoMinimo={prazoMinimo} />
 
         <Card className="rola-x relative overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="sr-only">Lista de fornecedores</caption>
             <thead className="border-b text-left text-muted-foreground">
               <tr>
+                <th scope="col" className="w-10 px-4 py-3">
+                  <MarcarTodos />
+                </th>
                 <th scope="col" className="px-4 py-3 font-medium">Fornecedor</th>
                 <th scope="col" className="px-4 py-3 font-medium">Área</th>
                 <th scope="col" className="px-4 py-3 font-medium">Tier</th>
@@ -184,6 +257,9 @@ export default async function FornecedoresPage({
                 const portal = (r.vendor_contacts ?? []).filter((c) => c.active);
                 return (
                   <tr key={r.id} className="border-b last:border-0 hover:bg-muted/40">
+                    <td className="px-4 py-3 align-top">
+                      <input type="checkbox" form={LOTE_FORM} name="ids" value={r.id} aria-label={`Marcar ${r.name}`} className="size-4" />
+                    </td>
                     <td className="px-4 py-3">
                       <Link href={`/painel/fornecedores/${r.id}`} className="font-medium hover:underline">
                         {r.name}
@@ -256,10 +332,10 @@ export default async function FornecedoresPage({
               })}
               {rows.length === 0 && (
                 <tr>
-                  {Object.entries(sp).some(([k, v]) => v && k !== "ok" && k !== "erro") ? (
+                  {filtros !== "" ? (
                     <EmptyState
                       as="td"
-                      colSpan={7}
+                      colSpan={8}
                       icon={Building2}
                       title="Nenhum fornecedor com esses filtros"
                       description="Limpe a busca ou troque o tier para ver o inventário inteiro."
@@ -268,7 +344,7 @@ export default async function FornecedoresPage({
                   ) : (
                     <EmptyState
                       as="td"
-                      colSpan={7}
+                      colSpan={8}
                       icon={Building2}
                       title="Nenhum fornecedor no inventário"
                       description={
@@ -302,11 +378,23 @@ export default async function FornecedoresPage({
   );
 }
 
-function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+/** Resultado de uma ação em lote: quantos saíram e quantos ficaram de fora (e por quê). */
+function LoteMensagem({ sp }: { sp: Record<string, string | undefined> }) {
+  const n = (k: string) => Math.max(0, Math.min(999, Number(sp[k] ?? 0) || 0));
+  if (sp.ok !== "lote_dono" && sp.ok !== "lote_questionario") return null;
+  const feitos = n("feitos");
+  const partes =
+    sp.ok === "lote_dono"
+      ? [`Dono trocado em ${feitos} ${feitos === 1 ? "fornecedor" : "fornecedores"}. O motivo ficou na trilha de cada um.`]
+      : [`Questionário enviado a ${feitos} ${feitos === 1 ? "fornecedor" : "fornecedores"}. Os contatos veem no portal ao entrar.`];
+  if (n("sem_contato")) partes.push(`${n("sem_contato")} sem contato ativo no portal ficaram de fora.`);
+  if (n("falhas")) partes.push(`${n("falhas") === 1 ? "1 foi recusado" : `${n("falhas")} foram recusados`} pelas regras do banco: abra a ficha para ver o motivo.`);
   return (
-    <Card className="p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular-nums", warn && "text-warning")}>{value}</p>
-    </Card>
+    <IntoView>
+      <Alert variant="success" role="status">
+        <CircleCheck aria-hidden="true" />
+        <span>{partes.join(" ")}</span>
+      </Alert>
+    </IntoView>
   );
 }
