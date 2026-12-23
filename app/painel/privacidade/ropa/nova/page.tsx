@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/app-shell";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { RopaWizard } from "@/components/privacy/ropa-wizard";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FlashMessage } from "@/components/vendors/flash";
 import { canEditRopa } from "@/lib/privacy/ropa";
@@ -35,7 +37,14 @@ export default async function NovaOperacaoPage({ searchParams }: { searchParams:
         {editor ? (
           <RopaWizard action={createActivity} areas={areas ?? []} vendors={vendors ?? []} />
         ) : (
-          <Card className="p-5 text-sm">Somente analista ou Encarregado registra operações no inventário.</Card>
+          <Card className="space-y-3 p-5 text-sm">
+            {/* Teste de tela da UX-17g3 (Administrador): o aviso não dizia o que fazer. */}
+            <p>
+              Seu papel ({role ? ROLE_LABEL[role] : "sem papel"}) lê o inventário, mas não registra operações. Quem registra é o Analista de risco ou o
+              Encarregado (DPO).
+            </p>
+            <Link href="/painel/privacidade/ropa" className={buttonVariants({ variant: "outline", size: "sm" })}>Voltar para Operações (ROPA)</Link>
+          </Card>
         )}
       </div>
     </AppShell>
