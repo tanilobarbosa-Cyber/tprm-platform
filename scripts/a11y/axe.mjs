@@ -28,7 +28,7 @@ const PLAN = [
   { email: "comite@example.com", pages: ["/painel", "/painel/indicadores", "/painel/conta", "/painel/conta?aba=papel", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia"] },
   { email: "auditor@example.com", pages: ["/painel", "/painel/trilha", "/painel/trilha?periodo=tudo"] },
 ];
-const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante"];
+const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante/entrar"];
 
 async function firstDetail(page, list, pattern) {
   await page.goto(BASE + list);

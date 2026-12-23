@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PortasDeEntrada } from "@/components/auth/portas";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff, Loader2, LockKeyhole } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -35,12 +36,17 @@ export function LoginForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Entrar na equipe</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Entrar</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Acesse com seu e-mail e senha. Em seguida, confirme com o app autenticador.
+        Equipe: e-mail e senha. Em seguida, você confirma com o app autenticador.
       </p>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-5" noValidate={false}>
+      {/* UX-15d (página 46): as três portas no topo trocam o link solto "Sou fornecedor" e o do convite. */}
+      <div className="mt-6">
+        <PortasDeEntrada atual="equipe" />
+      </div>
+
+      <form onSubmit={onSubmit} className="space-y-5" noValidate={false}>
         <div className="space-y-2">
           <Label htmlFor="email">E-mail</Label>
           <Input
@@ -103,12 +109,9 @@ export function LoginForm() {
           )}
         </Button>
         {/* UX-15c (item 29): ajuda no acesso na própria tela, como na página 47 do desenho. */}
-        <div className="flex flex-wrap justify-between gap-3 text-sm">
+        <div className="text-sm">
           <a href="/login/esqueci" className="font-medium text-primary-text underline underline-offset-4">
             Esqueci a senha
-          </a>
-          <a href="/fornecedor/entrar" className="font-medium text-primary-text underline underline-offset-4">
-            Sou fornecedor
           </a>
         </div>
       </form>
@@ -116,11 +119,6 @@ export function LoginForm() {
       <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
         <LockKeyhole className="size-3.5" aria-hidden="true" />
         Conexão protegida · Acesso só para usuários cadastrados
-      </p>
-      <p className="mt-3 text-center text-sm">
-        <a href="/visitante/entrar" className="text-primary hover:underline">
-          Recebeu convite para a demo? Entrar com código
-        </a>
       </p>
     </div>
   );

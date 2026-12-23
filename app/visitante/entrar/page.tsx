@@ -14,6 +14,7 @@ export default function VisitorLoginPage() {
         intro="Acesso só por convite pessoal de Tanilo Barbosa. Use o e-mail convidado: você recebe por e-mail apenas um código de acesso e, no primeiro acesso, configura o MFA."
         placeholder="voce@empresa.com"
         redirectTo="/mfa"
+        porta="visitante"
       />
     </AuthShell>
   );

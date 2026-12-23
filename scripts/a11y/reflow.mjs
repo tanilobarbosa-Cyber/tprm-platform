@@ -19,7 +19,7 @@ const DETAIL = [
   ["/painel/privacidade/ropa", /^\/painel\/privacidade\/ropa\/[0-9a-f-]{36}$/],
   ["/painel/riscos", /^\/painel\/riscos\/[0-9a-f-]{36}$/],
 ];
-const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante"];
+const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante/entrar"];
 
 async function login(page, email) {
   await page.goto(BASE + "/login");

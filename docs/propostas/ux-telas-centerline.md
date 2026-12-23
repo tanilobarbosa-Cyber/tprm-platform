@@ -84,6 +84,24 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-15d (23/12/2026)
+
+Motivo: Tanilo notou em 23/12 que a página inicial e o painel do login ainda diziam "Gestão de risco de terceiros, do cadastro ao offboarding", texto de antes da marca Centerline. Pediu a identidade nova em todas as telas de entrada, com o risco no centro, alimentado por terceiros e privacidade. Antecipado da UX-17 (páginas 46 e 49 do desenho; mockups aprovados em 20/12/2026). Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Página inicial diz para que serve antes da tecnologia | Páginas de produto de GRC (OneTrust, ServiceNow IRM, Archer) abrem com o resultado para o negócio e deixam a tecnologia para depois | Título "Terceiros, privacidade e riscos na mesma linha", texto com o risco no centro e "Saiba se pode contratar um fornecedor, quem aprovou e com que prova"; segurança numa seção própria |
+| Uma entrada por tipo de pessoa, com o mesmo visual | Portais de TPRM separam a entrada do fornecedor da entrada da equipe; o desenho (página 46) pede "três portas claras" | Três portas no topo de `/login`, `/fornecedor/entrar` e `/visitante/entrar`, cada uma na sua página (links normais, com `aria-current`), em vez de links soltos no rodapé |
+| Página pública não expõe dado | OWASP ASVS (V8, proteção de dados): página sem login não lê dados de negócio | O painel escuro mostra a linha e os módulos, sem números |
+
+Diferenças do desenho, com motivo:
+- Sem os números no painel escuro da página inicial ("15 fornecedores", "21 riscos"): a página é pública e não lê dados. Na demo, os números aparecem na Início de cada papel.
+- Sem o botão "Ver o tour em vídeo": o vídeo ainda não existe. O botão principal é "Entrar na demo"; o tour entra quando o vídeo for gravado (etapa 5).
+- Texto de apoio da página inicial: acrescentamos "com o risco no centro" e que terceiros e privacidade alimentam o mesmo registro de riscos, como Tanilo pediu em 23/12/2026.
+- As três portas aparecem como cartões lado a lado (mockup do login aprovado em 20/12), não como três botões empilhados (página 46): a porta atual fica marcada e o formulário dela aparece logo abaixo, sem um clique a mais para a equipe.
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-15c (23/12/2026)
 
 Motivo: item 29 (ajuda no acesso; páginas 46 e 47) e item 32 (Áreas e pessoas só em leitura; página 37). Migração 085.
