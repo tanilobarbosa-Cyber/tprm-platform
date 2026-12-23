@@ -96,5 +96,7 @@ export type RopaValues = {
   lia_ref: string | null;
   consent_evidence: string | null;
   status: string;
+  /** Só na criação em etapas (UX-17g3): fornecedores ligados logo depois do registro. */
+  vendor_ids?: string[];
 };
 export type RopaFormState = { error?: string; values?: RopaValues };
