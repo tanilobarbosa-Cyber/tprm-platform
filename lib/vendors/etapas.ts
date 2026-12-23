@@ -136,3 +136,40 @@ function acompanhar(e: EntradaFicha): ProximoPasso {
     acao: { label: "Ver perfil de risco", href: `/painel/fornecedores/${e.vendorId}/perfil-risco` },
   };
 }
+
+/** Rótulo curto do próximo passo para a lista de fornecedores (UX-17a, página 13: Decidir, Reavaliar, Ver ficha). */
+const CURTO: Record<string, string> = {
+  "Enviar o questionário": "Enviar questionário",
+  "Reavaliar o fornecedor": "Reavaliar",
+  "Aguardar o fornecedor": "Ver avaliação",
+  "Revisar as respostas": "Revisar",
+  "Concluir a revisão": "Revisar",
+  "Aguardar a aprovação da exceção": "Ver decisão",
+  "Registrar a decisão": "Decidir",
+  "Acompanhar os achados": "Ver achados",
+};
+
+/**
+ * O mesmo próximo passo da ficha, em uma palavra ou duas, para a coluna "Próximo passo" da lista.
+ * Em acompanhamento com reavaliação em até 60 dias (ou vencida), o passo vira "Reavaliar".
+ * Sem ação para o papel (ex.: Enviar questionário de quem não é da equipe), vira "Ver ficha".
+ */
+export function passoCurto(e: EntradaFicha): { label: string; href: string } {
+  const p = proximoPasso(e);
+  const ficha = { label: "Ver ficha", href: `/painel/fornecedores/${e.vendorId}` };
+  const acompanhando = p.titulo === "Acompanhar o fornecedor" || p.titulo === "Acompanhar os achados";
+  if (acompanhando && e.staff && e.proximaReavaliacao && e.proximaReavaliacao <= somaDias(e.hoje, 60)) {
+    return { label: "Reavaliar", href: `/painel/questionarios?fornecedor=${e.vendorId}` };
+  }
+  const label = CURTO[p.titulo];
+  if (!label || !p.acao) return ficha;
+  // Quem não tem a ação vê o rótulo da ficha ("Ver avaliação", "Ver perfil de risco").
+  if (p.acao.label.startsWith("Ver ") && !label.startsWith("Ver ")) return { label: p.acao.label.replace("Ver perfil de risco", "Ver perfil"), href: p.acao.href };
+  return { label, href: p.acao.href };
+}
+
+function somaDias(iso: string, dias: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}

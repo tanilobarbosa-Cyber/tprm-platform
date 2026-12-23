@@ -1,7 +1,7 @@
 // Unit tests for lib/vendors/etapas.ts (UX-7, ficha do fornecedor). Run: npm test. Synthetic data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { etapas, etapaAtual, proximoPasso } from "../lib/vendors/etapas.ts";
+import { etapas, etapaAtual, proximoPasso, passoCurto } from "../lib/vendors/etapas.ts";
 
 const base = {
   vendorId: "v1",
@@ -63,4 +63,19 @@ test("decisão vencida ou vetada volta para a decisão", () => {
   assert.equal(etapaAtual(e), "decisao");
   assert.equal(proximoPasso(e).texto, "A decisão deste ciclo venceu ou foi vetada.");
   assert.equal(etapaAtual({ ...e, vigente: { verdict: "vetado", valid_until: "2027-12-01" } }), "decisao");
+});
+
+test("UX-17a: próximo passo curto da lista (página 13)", () => {
+  const vig = { vigente: { verdict: "aprovado", valid_until: "2027-12-01" } };
+  assert.deepEqual(passoCurto(base), { label: "Enviar questionário", href: "/painel/questionarios?fornecedor=v1" });
+  assert.equal(passoCurto({ ...base, ...av("concluido") }).label, "Decidir");
+  assert.equal(passoCurto({ ...base, ...av("concluido"), decide: false }).label, "Ver perfil");
+  assert.equal(passoCurto({ ...base, ...av("respondido") }).label, "Revisar");
+  assert.equal(passoCurto({ ...base, ...av("enviado") }).label, "Ver avaliação");
+  assert.deepEqual(passoCurto({ ...base, ...vig, proximaReavaliacao: "2028-01-01" }), { label: "Ver ficha", href: "/painel/fornecedores/v1" });
+  assert.equal(passoCurto({ ...base, ...vig, proximaReavaliacao: "2027-02-10" }).label, "Reavaliar");
+  assert.equal(passoCurto({ ...base, ...vig, proximaReavaliacao: "2026-12-01" }).label, "Reavaliar", "vencida também reavalia");
+  assert.equal(passoCurto({ ...base, ...vig, proximaReavaliacao: "2027-02-10", staff: false }).label, "Ver ficha", "quem não é da equipe não reavalia");
+  assert.equal(passoCurto({ ...base, ...vig, achadosAbertos: 2, proximaReavaliacao: "2028-01-01" }).label, "Ver achados");
+  assert.equal(passoCurto({ ...base, staff: false }).label, "Ver ficha");
 });
