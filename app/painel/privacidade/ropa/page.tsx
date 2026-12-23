@@ -4,10 +4,17 @@ import { Plus } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { RopaNoAccess } from "@/components/privacy/ropa-no-access";
+import { Abas } from "@/components/ui/abas";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FlashMessage } from "@/components/vendors/flash";
-import { LEGAL_BASES, ROPA_STATUS, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
+import { LEGAL_BASES, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
+import { canFillRipd } from "@/lib/privacy/ripd";
+import { carregarOperacoes, type LinhaRopa } from "@/lib/privacy/ropa-carregar";
+import { ABAS_ROPA, acaoDaLinha, naAba, textoRevisao, type AbaRopa } from "@/lib/privacy/ropa-lista";
+import { dia, hojeISO } from "@/lib/datas";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../../LogoutButton";
@@ -15,36 +22,91 @@ import { LogoutButton } from "../../LogoutButton";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Operações (ROPA)" };
 
-type Row = {
-  id: string;
-  code: string;
-  name: string;
-  legal_basis: keyof typeof LEGAL_BASES;
-  has_sensitive: boolean;
-  has_children: boolean;
-  international_transfer: boolean;
-  status: keyof typeof ROPA_STATUS;
-  business_areas: { name: string } | null;
-  processing_activity_vendors: { vendor_id: string; ended_at: string | null; vendors: { name: string } | null }[];
-};
-
+/**
+ * Operações (ROPA), página 21 do desenho (UX-17g): abas Todas, Para revisar e Com dado sensível;
+ * coluna Revisão com a revisão anual (PRIV-07) e a triagem que falta (PRIV-02); um botão por linha.
+ */
 export default async function RopaPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
   const shell = { name, role: role ? ROLE_LABEL[role] : "sem papel" };
+  const rows = canSeeRopa(role) ? await carregarOperacoes(supabase, role) : [];
+  const hoje = hojeISO();
+  const pode = { editar: canEditRopa(role), triagem: canFillRipd(role) };
+  const inicial = ABAS_ROPA.some((a) => a.id === sp.aba) ? (sp.aba as AbaRopa) : "todas";
+  const daAba = (aba: AbaRopa) => rows.filter((r) => naAba(aba, r, hoje));
 
-  // RLS decides the rows: everything for analyst, Encarregado, admin and visitante; own area for risk owner.
-  const { data } = canSeeRopa(role)
-    ? await supabase
-        .from("processing_activities")
-        .select("id, code, name, legal_basis, has_sensitive, has_children, international_transfer, status, business_areas(name), processing_activity_vendors(vendor_id, ended_at, vendors(name))")
-        .order("code")
-    : { data: [] };
-  // Ended links (037) stay in the operation's history, not in the list.
-  const rows = ((data ?? []) as unknown as Row[]).map((r) => ({
-    ...r,
-    processing_activity_vendors: r.processing_activity_vendors.filter((l) => !l.ended_at),
-  }));
+  const tabela = (lista: LinhaRopa[], vazio: string) =>
+    lista.length === 0 ? (
+      <EmptyState title={vazio} />
+    ) : (
+      <table className="w-full text-sm">
+        <caption className="sr-only">Operações de tratamento</caption>
+        <thead className="border-b text-left text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="py-2 pr-3 font-medium">Operação</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Base legal</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Terceiros</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Revisão</th>
+            <th scope="col" className="py-2 font-medium"><span className="sr-only">Ação</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map((r) => {
+            const rev = textoRevisao(r, hoje, dia);
+            const acao = acaoDaLinha(r, hoje, pode);
+            return (
+              <tr key={r.id} className="border-b align-top last:border-0">
+                <td className="py-3 pr-3">
+                  <Link href={`/painel/privacidade/ropa/${r.id}`} className="font-medium hover:underline">{r.name}</Link>
+                  <p className="text-xs text-muted-foreground">
+                    {r.code}
+                    {r.area ? `, ${r.area}` : ""}
+                  </p>
+                  {(r.has_sensitive || r.has_children || r.international_transfer) && (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {r.has_sensitive && <Badge variant="warning">Sensível</Badge>}
+                      {r.has_children && <Badge variant="warning">Criança</Badge>}
+                      {r.international_transfer && <Badge variant="outline">Transferência</Badge>}
+                    </div>
+                  )}
+                </td>
+                <td className="py-3 pr-3">{LEGAL_BASES[r.legal_basis]?.split(" (")[0] ?? r.legal_basis}</td>
+                <td className="py-3 pr-3">
+                  {r.terceiros.length === 0 ? (
+                    <span className="text-muted-foreground">Nenhum</span>
+                  ) : (
+                    <ul>
+                      {r.terceiros.map((t) => (
+                        <li key={t.vendor_id}>
+                          <Link href={`/painel/fornecedores/${t.vendor_id}#tratamento`} className="hover:underline">{t.name}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </td>
+                <td className={rev.alerta ? "py-3 pr-3 font-semibold" : "py-3 pr-3"}>{rev.texto}</td>
+                <td className="py-3 text-right">
+                  <Link
+                    href={`/painel/privacidade/ropa/${r.id}${acao.ancora}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    aria-label={`${acao.rotulo}: ${r.name}`}
+                  >
+                    {acao.rotulo}
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+
+  const vazio: Record<AbaRopa, string> = {
+    todas: "Nenhuma operação registrada.",
+    revisar: "Nenhuma operação com a revisão vencida.",
+    sensivel: "Nenhuma operação com dado sensível ou de criança.",
+  };
 
   return (
     <AppShell active="/painel/privacidade/ropa" user={shell} logout={<LogoutButton />}>
@@ -54,15 +116,21 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
             <Breadcrumbs items={[{ label: "Operações (ROPA)" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Operações (ROPA)</h1>
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-              Registro das operações de tratamento (LGPD art. 37): o que é tratado, de quem, para quê, com qual base legal,
-              por quanto tempo e com quais fornecedores. Nada é apagado: a operação é encerrada e tudo fica na trilha.
+              O que a empresa faz com dados pessoais, por área (LGPD art. 37). Cada operação é revisada uma vez por ano. Nada é
+              apagado: a operação é encerrada e tudo fica na trilha.
             </p>
           </div>
-          {canEditRopa(role) && (
-            <Link href="/painel/privacidade/ropa/nova"
-              className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
-              <Plus className="size-4" aria-hidden="true" /> Nova operação
-            </Link>
+          {canSeeRopa(role) && (
+            <div className="flex flex-wrap gap-2">
+              <a href="/painel/privacidade/ropa/csv" className={buttonVariants({ variant: "outline" })}>
+                Exportar CSV
+              </a>
+              {pode.editar && (
+                <Link href="/painel/privacidade/ropa/nova" className={buttonVariants()}>
+                  <Plus className="size-4" aria-hidden="true" /> Nova operação
+                </Link>
+              )}
+            </div>
           )}
         </div>
 
@@ -71,66 +139,22 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
         {!canSeeRopa(role) ? (
           <RopaNoAccess />
         ) : (
-          <Card className="rola-x relative overflow-x-auto p-5">
-            {role === "risk_owner" && (
-              <p className="mb-3 text-sm text-muted-foreground">Você vê só as operações da sua área.</p>
-            )}
-            {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma operação registrada.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <caption className="sr-only">Operações de tratamento</caption>
-                <thead className="border-b text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-2 pr-3 font-medium">Código</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Operação</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Área</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Base legal</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Atenção</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Fornecedores</th>
-                    <th scope="col" className="py-2 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-b last:border-0">
-                      <td className="py-2.5 pr-3 font-mono text-xs">{r.code}</td>
-                      <td className="py-2.5 pr-3">
-                        <Link href={`/painel/privacidade/ropa/${r.id}`} className="font-medium text-primary hover:underline">{r.name}</Link>
-                      </td>
-                      <td className="py-2.5 pr-3">{r.business_areas?.name ?? "—"}</td>
-                      <td className="py-2.5 pr-3">{LEGAL_BASES[r.legal_basis]?.split(" (")[0] ?? r.legal_basis}</td>
-                      <td className="py-2.5 pr-3">
-                        <div className="flex flex-wrap gap-1">
-                          {r.has_sensitive && <Badge variant="warning">Sensível</Badge>}
-                          {r.has_children && <Badge variant="warning">Criança</Badge>}
-                          {r.international_transfer && <Badge variant="outline">Transferência</Badge>}
-                        </div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {r.processing_activity_vendors.length === 0 ? (
-                          <span className="text-muted-foreground">nenhum</span>
-                        ) : (
-                          <ul>
-                            {r.processing_activity_vendors.map((l) => (
-                              <li key={l.vendor_id}>
-                                <Link href={`/painel/fornecedores/${l.vendor_id}#tratamento`} className="hover:underline">
-                                  {l.vendors?.name ?? "Fornecedor"}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </td>
-                      <td className="py-2.5">
-                        <Badge variant={r.status === "ativa" ? "success" : "outline"}>{ROPA_STATUS[r.status] ?? r.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Card>
+          <>
+            {role === "risk_owner" && <p className="text-sm text-muted-foreground">Você vê só as operações da sua área.</p>}
+            <Abas
+              label="Operações"
+              inicial={inicial}
+              abas={ABAS_ROPA.map((a) => ({ id: a.id, label: a.label, count: daAba(a.id).length }))}
+              paineis={Object.fromEntries(
+                ABAS_ROPA.map((a) => [
+                  a.id,
+                  <Card key={a.id} className="rola-x relative overflow-x-auto p-5">
+                    {tabela(daAba(a.id), vazio[a.id])}
+                  </Card>,
+                ]),
+              )}
+            />
+          </>
         )}
       </div>
     </AppShell>

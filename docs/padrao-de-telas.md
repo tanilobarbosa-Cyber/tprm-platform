@@ -148,7 +148,7 @@ A coluna Desenho é a página do PDF.
 | Questionários (UX-17f) | `app/painel/questionarios/page.tsx`, `lib/questionarios/modelos.ts` | 18 |
 | Montar questionário (UX-17f2) | `app/painel/questionarios/montar/page.tsx`, `lib/questionarios/montar.ts`, `components/questionarios/normas-form.tsx` | 19 |
 | Enviar questionário (UX-17f3) | `app/painel/questionarios/[id]/page.tsx`, `lib/questionarios/enviar.ts`, `components/questionarios/quem-responde.tsx`, `components/questionarios/baixar-pdf.tsx` | 20 |
-| Operações (ROPA) | `app/painel/privacidade/ropa/page.tsx` | 21 |
+| Operações (ROPA) (UX-17g) | `app/painel/privacidade/ropa/page.tsx`, `app/painel/privacidade/ropa/csv/route.ts`, `lib/privacy/ropa-lista.ts`, `lib/privacy/ropa-carregar.ts` | 21 |
 | Nova operação | `app/painel/privacidade/ropa/nova/page.tsx` | 23 |
 | Ficha da operação | `app/painel/privacidade/ropa/[id]/page.tsx` | 22 |
 | Triagens de RIPD | `app/painel/privacidade/ripd/page.tsx` | 24 |
