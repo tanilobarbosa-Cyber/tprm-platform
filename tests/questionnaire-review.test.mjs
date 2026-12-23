@@ -10,6 +10,10 @@ import {
   missingFor,
   pendingList,
   sectionProgress,
+  passos,
+  passoDaAncora,
+  vizinhos,
+  resumoRespostas,
 } from "../lib/vendors/questionnaire-review.ts";
 
 const DOMAIN = { governanca: "Governança", acesso: "Identidade e acesso", dados: "Dados" };
@@ -98,4 +102,43 @@ test("mensagens da 061 dizem o mesmo que a tela", () => {
   const sql = readFileSync(new URL("../supabase/migrations/20261221000061_pergunta_condicional.sql", import.meta.url), "utf8");
   assert.match(sql, /coalesce\(char_length\(btrim\(x\.detail\)\), 0\) < 3/);
   assert.match(sql, /Pergunta de entrada respondida "Não": /);
+});
+
+// UX-14: uma seção por vez.
+const SECS = [
+  { key: "obrigatorios", title: "Requisitos obrigatórios", positions: [1, 2] },
+  { key: "dados", title: "Dados", positions: [3, 4] },
+];
+
+test("passos: integração, seções e revisar; sem revisar quando é só leitura", () => {
+  assert.deepEqual(passos(SECS, true).map((p) => p.id), ["integracao", "obrigatorios", "dados", "revisar"]);
+  assert.deepEqual(passos(SECS, false).map((p) => p.id), ["integracao", "obrigatorios", "dados"]);
+});
+
+test("âncora antiga abre o passo certo", () => {
+  const l = passos(SECS, true);
+  assert.equal(passoDaAncora("#q-4", SECS, l), "dados");
+  assert.equal(passoDaAncora("#s-obrigatorios", SECS, l), "obrigatorios");
+  assert.equal(passoDaAncora("#revisar", SECS, l), "revisar");
+  assert.equal(passoDaAncora("#q-99", SECS, l), null);
+  assert.equal(passoDaAncora("#xyz", SECS, l), null);
+});
+
+test("vizinhos: Voltar e Próxima nas pontas", () => {
+  const l = passos(SECS, true);
+  assert.deepEqual([vizinhos(l, "integracao").antes, vizinhos(l, "integracao").depois?.titulo], [null, "Requisitos obrigatórios"]);
+  assert.deepEqual([vizinhos(l, "revisar").antes?.id, vizinhos(l, "revisar").depois], ["dados", null]);
+});
+
+test("resumo: conta cada resposta e o Não da pergunta de entrada como não se aplica", () => {
+  const r = resumoRespostas(
+    [
+      { position: 1, answer: "sim", evidence_note: null, na_justification: null },
+      { position: 2, answer: "parcial", evidence_note: null, na_justification: null },
+      { position: 3, answer: "", evidence_note: null, na_justification: null, gate_answer: "nao" },
+      { position: 4, answer: "na", evidence_note: null, na_justification: null },
+    ],
+    3,
+  );
+  assert.deepEqual(r, { sim: 1, parcial: 1, nao: 0, na: 2, arquivos: 3 });
 });

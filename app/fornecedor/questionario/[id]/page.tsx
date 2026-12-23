@@ -119,9 +119,10 @@ export default async function VendorQuestionnairePage({
         )}
 
         {!readOnly && (
-          <Card className="space-y-1 p-4 text-sm text-muted-foreground">
+          <Card className="space-y-1 p-4 text-sm text-muted-foreground print:hidden">
             <p>
-              Responda por seção, na ordem que preferir: <strong className="text-foreground">cada resposta é salva sozinha</strong>. O campo
+              Uma seção por vez, na ordem que preferir: <strong className="text-foreground">cada resposta é salva sozinha</strong> e dá para
+              parar e voltar depois. O campo
               certo aparece conforme a resposta. <strong className="text-foreground">Sim</strong> ou{" "}
               <strong className="text-foreground">Parcial</strong> pedem um arquivo de evidência e uma frase dizendo o que ele comprova;{" "}
               <strong className="text-foreground">N/A</strong> pede uma justificativa técnica.

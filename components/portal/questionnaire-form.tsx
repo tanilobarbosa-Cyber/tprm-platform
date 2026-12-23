@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CircleAlert, CircleCheck, FileDown, Loader2, MessageSquarePlus, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, CircleCheck, FileDown, Loader2, MessageSquarePlus, Printer, ShieldAlert } from "lucide-react";
 import { AnswerFiles } from "@/components/portal/answer-files";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/field";
 import { vendorSaveAnswer, vendorSaveIntegration, vendorSubmitAssessment } from "@/app/fornecedor/questionario-actions";
 import { formatBytes, type AnswerFile } from "@/lib/evidence/rules";
-import { MISSING_LABEL, buildSections, missingFor, pendingList, sectionProgress, type ReviewAnswer } from "@/lib/vendors/questionnaire-review";
+import { MISSING_LABEL, buildSections, missingFor, passoDaAncora, passos, pendingList, resumoRespostas, sectionProgress, vizinhos, type ReviewAnswer } from "@/lib/vendors/questionnaire-review";
 import { cn } from "@/lib/utils";
 import { dia, hora } from "@/lib/datas";
 import { plural } from "@/lib/plural";
@@ -99,6 +99,85 @@ export function QuestionnaireForm(props: {
     .map(([p, d]) => ({ position: Number(p), answer: d.answer, evidence_note: d.evidence, na_justification: d.na, gate_answer: d.gate, detail: d.detail }));
   const pending = pendingList(items, reviewAnswers, filesAt, sections);
   const totalDone = items.length - pending.length;
+
+  // UX-14 (item 37): uma seção por vez. Só leitura mostra tudo de uma vez, para ler e imprimir.
+  const lista = useMemo(() => passos(sections, !readOnly), [sections, readOnly]);
+  const [passo, setPasso] = useState(lista[0].id);
+  const [imprimindo, setImprimindo] = useState(false);
+  const umPorVez = !readOnly && !imprimindo;
+  // Perguntas que já abriram prontas ficam resumidas ("Alterar resposta" abre de novo).
+  const [resumidas, setResumidas] = useState<Set<number>>(() => {
+    const fa = (p: number) => files.filter((f) => f.position === p).length;
+    return new Set(
+      props.answers
+        .filter((a) => {
+          const it = items.find((x) => x.position === a.position);
+          return it && !readOnly && (a.answer || a.gate_answer) && missingFor(it, { ...a, evidence_note: a.evidence_note, na_justification: a.na_justification }, fa(a.position)).length === 0;
+        })
+        .map((a) => a.position),
+    );
+  });
+
+  const ir = useCallback(
+    (id: string, alvo?: string) => {
+      setPasso(id);
+      if (alvo?.startsWith("q-")) setResumidas((r) => {
+        const n = new Set(r);
+        n.delete(Number(alvo.slice(2)));
+        return n;
+      });
+      requestAnimationFrame(() => {
+        const el = document.getElementById(alvo ?? `h-${id}`);
+        el?.scrollIntoView({ block: "start" });
+        // Leva o foco para o título do passo (ou para a pergunta), para quem usa teclado ou leitor de tela.
+        const alvoFoco = el?.querySelector<HTMLElement>("legend, h2") ?? el;
+        if (alvoFoco && !alvoFoco.hasAttribute("tabindex")) alvoFoco.setAttribute("tabindex", "-1");
+        alvoFoco?.focus({ preventScroll: true });
+      });
+    },
+    [],
+  );
+
+  // Âncora antiga no endereço (#q-6, #s-dados, #revisar) abre o passo certo.
+  useEffect(() => {
+    const seguir = () => {
+      const id = passoDaAncora(window.location.hash, sections, lista);
+      if (id) ir(id, window.location.hash.slice(1).startsWith("q-") ? window.location.hash.slice(1) : undefined);
+    };
+    seguir();
+    window.addEventListener("hashchange", seguir);
+    return () => window.removeEventListener("hashchange", seguir);
+  }, [sections, lista, ir]);
+
+  // "Imprimir ou salvar em PDF": mostra todas as seções, abre a impressão e volta.
+  useEffect(() => {
+    if (!imprimindo) return;
+    const fim = () => setImprimindo(false);
+    window.addEventListener("afterprint", fim);
+    const t = setTimeout(() => window.print(), 50);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("afterprint", fim);
+    };
+  }, [imprimindo]);
+
+  const viz = vizinhos(lista, passo);
+  const totalArquivos = files.length;
+  const resumo = resumoRespostas(reviewAnswers, totalArquivos);
+  const navPasso = umPorVez && (
+    <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      {viz.antes ? (
+        <Button type="button" variant="outline" onClick={() => ir(viz.antes!.id)}>
+          <ArrowLeft aria-hidden="true" /> Voltar: {viz.antes.titulo}
+        </Button>
+      ) : <span />}
+      {viz.depois && (
+        <Button type="button" onClick={() => ir(viz.depois!.id)}>
+          Próxima: {viz.depois.titulo} <ArrowRight aria-hidden="true" />
+        </Button>
+      )}
+    </div>
+  );
   const saving = Object.values(state).includes("saving") || integState === "saving";
   const failed = Object.values(state).includes("error") || integState === "error";
 
@@ -179,9 +258,9 @@ export function QuestionnaireForm(props: {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[16rem_minmax(0,1fr)]">
       <RolaXFoco />
-      <nav aria-label="Seções do questionário" className="min-w-0 md:sticky md:top-4 md:self-start">
+      <nav aria-label="Seções do questionário" className="min-w-0 md:sticky md:top-4 md:self-start print:hidden">
         <Card className="space-y-3 p-3">
           <div className="text-xs text-muted-foreground" role="status" aria-live="polite">
             {readOnly ? (
@@ -197,43 +276,62 @@ export function QuestionnaireForm(props: {
             )}
           </div>
           <div>
-            <div className="mb-1 flex justify-between text-xs"><span>Prontas para enviar</span><span className="tabular-nums">{totalDone}/{items.length}</span></div>
+            <p className="mb-1.5 text-sm font-semibold tabular-nums">{totalDone} de {items.length} prontas</p>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={totalDone} aria-valuemin={0} aria-valuemax={items.length} aria-label="Perguntas prontas para enviar">
               <div className="h-full rounded-full bg-primary" style={{ width: `${items.length ? (totalDone / items.length) * 100 : 0}%` }} />
             </div>
           </div>
-          <ol className="flex gap-1 rola-x relative overflow-x-auto text-sm md:flex-col md:overflow-visible">
+          <div className="rola-x relative overflow-x-auto md:overflow-visible">
+          <ol className="flex gap-1 text-sm md:flex-col">
             <li className="shrink-0">
-              <a href="#integracao" className="flex justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted">
+              <a
+                href="#integracao"
+                aria-current={umPorVez && passo === "integracao" ? "step" : undefined}
+                onClick={(e) => { if (umPorVez) { e.preventDefault(); ir("integracao"); } }}
+                className="flex min-h-10 items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted aria-[current=step]:bg-primary/10 aria-[current=step]:font-semibold"
+              >
                 <span>Integração</span>
-                <span className="tabular-nums text-muted-foreground">{integ.answer ? "1/1" : "0/1"}</span>
+                <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">{integ.answer ? "Pronta" : "0 de 1"}</span>
               </a>
             </li>
             {sections.map((s) => {
               const pr = sectionProgress(s, items, reviewAnswers, filesAt);
               return (
                 <li key={s.key} className="shrink-0">
-                  <a href={`#s-${s.key}`} className="flex justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted">
-                    <span className={cn(s.key === "obrigatorios" && "font-medium")}>{s.title}</span>
-                    <span className={cn("tabular-nums", pr.done === pr.total ? "text-success" : "text-muted-foreground")}>{pr.done}/{pr.total}</span>
+                  <a
+                    href={`#s-${s.key}`}
+                    aria-current={umPorVez && passo === s.key ? "step" : undefined}
+                    onClick={(e) => { if (umPorVez) { e.preventDefault(); ir(s.key); } }}
+                    className="flex min-h-10 items-center justify-between gap-2 rounded px-2 py-1.5 hover:bg-muted aria-[current=step]:bg-primary/10 aria-[current=step]:font-semibold"
+                  >
+                    <span>{s.title}</span>
+                    <span className={cn("shrink-0 whitespace-nowrap text-xs tabular-nums", pr.done === pr.total ? "text-success" : "text-muted-foreground")}>
+                      {pr.done === pr.total ? "Pronta" : `${pr.done} de ${pr.total}`}
+                    </span>
                   </a>
                 </li>
               );
             })}
             {!readOnly && (
               <li className="shrink-0">
-                <a href="#revisar" className="flex justify-between gap-2 rounded px-2 py-1.5 font-medium text-primary hover:bg-muted">
+                <a
+                  href="#revisar"
+                  aria-current={umPorVez && passo === "revisar" ? "step" : undefined}
+                  onClick={(e) => { if (umPorVez) { e.preventDefault(); ir("revisar"); } }}
+                  className="mt-2 flex min-h-10 items-center justify-center rounded-md border px-2 py-1.5 font-medium hover:bg-muted aria-[current=step]:border-primary aria-[current=step]:bg-primary/10"
+                >
                   Revisar e enviar
                 </a>
               </li>
             )}
           </ol>
+          </div>
         </Card>
       </nav>
 
       <div className="min-w-0 space-y-8">
-        <section id="integracao" aria-labelledby="h-integracao" className="scroll-mt-4 space-y-3">
-          <h2 id="h-integracao" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Integração entre sistemas</h2>
+        <section id="integracao" aria-labelledby="h-integracao" hidden={umPorVez && passo !== "integracao"} className="scroll-mt-4 space-y-3">
+          <h2 id="h-integracao" tabIndex={-1} className="text-lg font-semibold outline-none">Integração entre sistemas</h2>
           <Card className="space-y-3 p-4">
             <fieldset disabled={readOnly} className="space-y-3">
               <legend className="text-sm font-medium">
@@ -271,11 +369,12 @@ export function QuestionnaireForm(props: {
               {integError && <p className="text-xs text-destructive" role="alert">{integError}</p>}
             </fieldset>
           </Card>
+          {navPasso}
         </section>
 
         {sections.map((s) => (
-          <section key={s.key} id={`s-${s.key}`} aria-labelledby={`h-${s.key}`} className="scroll-mt-4 space-y-3">
-            <h2 id={`h-${s.key}`} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{s.title}</h2>
+          <section key={s.key} id={`s-${s.key}`} aria-labelledby={`h-${s.key}`} hidden={umPorVez && passo !== s.key} className="scroll-mt-4 space-y-3">
+            <h2 id={`h-${s.key}`} tabIndex={-1} className="text-lg font-semibold outline-none">{s.title}</h2>
             {s.key === "obrigatorios" && (
               <p className="text-sm text-muted-foreground">
                 Sem estes itens a contratação não segue, salvo aprovação formal da empresa. Responda primeiro e anexe a evidência.
@@ -297,6 +396,28 @@ export function QuestionnaireForm(props: {
               const showComment = showMain && (d.answer === "nao" || openComment[p] || !!d.comment);
               return (
                 <Card key={p} id={`q-${p}`} className={cn("scroll-mt-4 space-y-3 p-4", !readOnly && miss.length > 0 && "border-warning/60")}>
+                  <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span className="tabular-nums">Pergunta {p} de {items.length}</span>
+                    {touched && miss.length === 0 && <span className="rounded bg-risk-baixo/15 px-1.5 py-0.5 font-medium text-risk-baixo-text dark:bg-risk-baixo/25">Pronta</span>}
+                  </p>
+                  {resumidas.has(p) && !imprimindo ? (
+                    <div className="space-y-2">
+                      <p className="text-sm font-medium">{gated ? i.gate_question : i.question}</p>
+                      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                        <strong>{closedByGate ? "Não se aplica" : props.answerLabels[d.answer] ?? d.answer}</strong>
+                        {its.map((f) => (
+                          <a key={f.id} href={`/evidencia/${f.id}`} className="text-primary underline underline-offset-2">{f.file_name}</a>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setResumidas((r) => { const n = new Set(r); n.delete(p); return n; })}
+                          className="inline-flex min-h-10 items-center font-medium text-primary underline underline-offset-2"
+                        >
+                          Alterar resposta<span className="sr-only"> da pergunta {p}</span>
+                        </button>
+                      </p>
+                    </div>
+                  ) : (<>
                   <fieldset disabled={readOnly} className="space-y-3">
                     <legend className="text-sm font-medium">
                       <span className="mr-1 tabular-nums text-muted-foreground">{p}.</span>
@@ -410,52 +531,105 @@ export function QuestionnaireForm(props: {
                       {errors[p] ?? capitalize(`${miss.map((m) => MISSING_LABEL[m]).join("; ")}.`)}
                     </p>
                   )}
+                  </>)}
                 </Card>
               );
             })}
+            {navPasso}
           </section>
         ))}
 
         {!readOnly && (
-          <section id="revisar" aria-labelledby="h-revisar" className="scroll-mt-4 space-y-3">
-            <h2 id="h-revisar" className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Revisar e enviar</h2>
-            <Card className="space-y-4 p-4">
-              {pending.length > 0 ? (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">{pending.length === 1 ? "Falta" : "Faltam"} {plural(pending.length, "pergunta", "perguntas")} para liberar o envio:</p>
-                  <ul className="space-y-1 text-sm">
-                    {pending.map((x) => (
-                      <li key={x.position}>
-                        <a href={`#q-${x.position}`} className="text-primary hover:underline">Pergunta {x.position}</a>
-                        <span className="text-muted-foreground"> · {x.section} · {x.missing.map((m) => MISSING_LABEL[m]).join("; ")}</span>
-                      </li>
-                    ))}
-                  </ul>
+          <section id="revisar" aria-labelledby="h-revisar" hidden={umPorVez && passo !== "revisar"} className="scroll-mt-4 space-y-4">
+            <h2 id="h-revisar" tabIndex={-1} className="text-lg font-semibold outline-none">Revisar e enviar</h2>
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+              <div className="min-w-0 space-y-4">
+                <Card className="p-4">
+                  {pending.length > 0 ? (
+                    <>
+                      <h3 className="font-semibold">{pending.length === 1 ? "Falta" : "Faltam"} {plural(pending.length, "pergunta", "perguntas")}</h3>
+                      <ul className="mt-2 divide-y">
+                        {pending.map((x) => (
+                          <li key={x.position} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <span>
+                              <span className="block text-sm font-medium">Pergunta {x.position}, {x.section}</span>
+                              <span className="block text-xs text-muted-foreground">{capitalize(x.missing.map((m) => MISSING_LABEL[m]).join("; "))}</span>
+                            </span>
+                            <a
+                              href={`#q-${x.position}`}
+                              onClick={(e) => {
+                                const id = passoDaAncora(`q-${x.position}`, sections, lista);
+                                if (id) { e.preventDefault(); ir(id, `q-${x.position}`); }
+                              }}
+                              className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+                            >
+                              Completar<span className="sr-only"> a pergunta {x.position}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <Alert variant="info" role="status">
+                      <CircleCheck aria-hidden="true" />
+                      <span>Todas as perguntas estão respondidas, com arquivo e justificativa onde precisa.</span>
+                    </Alert>
+                  )}
+                  {!integ.answer && <p className="mt-3 text-sm text-muted-foreground">A pergunta de integração entre sistemas ainda está em branco. Ela não bloqueia o envio, mas ajuda o analista.</p>}
+                </Card>
+                <Card className="p-4">
+                  <h3 className="font-semibold">Enviar</h3>
+                  <form action={vendorSubmitAssessment.bind(null, assessmentId)} className="mt-3 space-y-3">
+                    <label className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" name="declaro" value="sim" checked={declared} onChange={(e) => setDeclared(e.target.checked)} className="mt-0.5 size-4" />
+                      <span>
+                        Eu, <strong>{props.contactName}</strong>, declaro que as respostas e os arquivos mostram os controles em vigor hoje.
+                      </span>
+                    </label>
+                    <p className="text-sm text-muted-foreground">O envio fica registrado com seu nome, a data e a hora. Depois de enviar, só o analista pode reabrir.</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button type="submit" disabled={pending.length > 0 || !declared || saving || failed}>
+                        Enviar respostas
+                      </Button>
+                      {pending.length > 0 ? (
+                        <span className="text-xs text-muted-foreground">Libera quando {pending.length === 1 ? "a pergunta estiver completa" : `as ${pending.length} perguntas estiverem completas`}.</span>
+                      ) : saving ? (
+                        <span className="text-xs text-muted-foreground">Aguarde terminar de salvar…</span>
+                      ) : failed ? (
+                        <span className="text-xs text-destructive">Corrija o que não foi salvo antes de enviar.</span>
+                      ) : !declared ? (
+                        <span className="text-xs text-muted-foreground">Marque a declaração para enviar.</span>
+                      ) : null}
+                    </div>
+                  </form>
+                </Card>
+              </div>
+              <Card className="p-4">
+                <h3 className="font-semibold">Resumo</h3>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${items.length ? (totalDone / items.length) * 100 : 0}%` }} />
                 </div>
-              ) : (
-                <Alert variant="info" role="status">
-                  <CircleCheck aria-hidden="true" />
-                  <span>Todas as perguntas estão respondidas, com arquivo e justificativa onde precisa.</span>
-                </Alert>
-              )}
-              {!integ.answer && <p className="text-sm text-muted-foreground">A pergunta de integração entre sistemas ainda está em branco. Ela não bloqueia o envio, mas ajuda o analista.</p>}
-              <form action={vendorSubmitAssessment.bind(null, assessmentId)} className="space-y-3">
-                <label className="flex items-start gap-2 text-sm">
-                  <input type="checkbox" name="declaro" value="sim" checked={declared} onChange={(e) => setDeclared(e.target.checked)} className="mt-0.5 size-4" />
-                  <span>
-                    Eu, <strong>{props.contactName}</strong>, declaro que as respostas e os arquivos refletem os controles em vigor hoje. O envio fica
-                    registrado com o meu acesso, a data e a hora.
-                  </span>
-                </label>
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                  {saving && <span className="mr-auto text-xs text-muted-foreground">Aguarde terminar de salvar…</span>}
-                  {failed && !saving && <span className="mr-auto text-xs text-destructive">Corrija o que não foi salvo antes de enviar.</span>}
-                  <Button type="submit" disabled={pending.length > 0 || !declared || saving || failed}>
-                    Enviar respostas
-                  </Button>
-                </div>
-              </form>
-            </Card>
+                <p className="mt-2 text-sm tabular-nums">{totalDone} de {items.length} prontas</p>
+                <dl className="mt-3 divide-y text-sm">
+                  {([
+                    ["Sim", resumo.sim],
+                    ["Parcial", resumo.parcial],
+                    ["Não", resumo.nao],
+                    ["Não se aplica", resumo.na],
+                    ["Arquivos enviados", resumo.arquivos],
+                  ] as const).map(([k, v]) => (
+                    <div key={k} className="flex justify-between py-2">
+                      <dt>{k}</dt>
+                      <dd className="font-semibold tabular-nums">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <button type="button" onClick={() => setImprimindo(true)} className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-primary underline underline-offset-2 print:hidden">
+                  <Printer className="size-4" aria-hidden="true" /> Imprimir ou salvar cópia em PDF
+                </button>
+              </Card>
+            </div>
+            {navPasso}
           </section>
         )}
       </div>
