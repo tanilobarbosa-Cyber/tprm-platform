@@ -130,7 +130,7 @@ A coluna Desenho é a página do PDF.
 | Indicadores | `app/painel/indicadores/page.tsx` | 30 |
 | Detalhe do indicador | `app/painel/indicadores/[code]/page.tsx` | 31 |
 | Solicitações | `app/painel/solicitacoes/page.tsx` | 11, 12 |
-| Fornecedores | `app/painel/fornecedores/page.tsx` | 13 |
+| Fornecedores (UX-16b: visões, filtros sem botão, ações em lote) | `app/painel/fornecedores/page.tsx`, `components/vendors/filtros-auto.tsx`, `components/vendors/lote.tsx`, `lib/vendors/visoes.ts`, `lib/vendors/lista.ts` | 13 |
 | Novo fornecedor (UX-10, em etapas) | `app/painel/fornecedores/novo/page.tsx`, `components/vendors/vendor-wizard.tsx`, `lib/vendors/cadastro.ts` | 7 |
 | Editar fornecedor | `app/painel/fornecedores/[id]/editar/page.tsx` | 14 |
 | Ficha do fornecedor | `app/painel/fornecedores/[id]/page.tsx` | 6 |
