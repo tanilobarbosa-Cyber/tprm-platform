@@ -45,6 +45,38 @@ export async function trailRow(supabase: SupabaseClient, id: number): Promise<Tr
   return (data as TrailRow | null) ?? null;
 }
 
+/**
+ * Linhas da trilha em lotes de 1.000 (limite de linhas por consulta da API do Supabase), até `max`.
+ * Sem isso o CSV parava em 1.000 linhas sem avisar (achado da homologação da UX-12).
+ */
+export async function trailAll(
+  supabase: SupabaseClient,
+  f: TrailFilters,
+  max: number,
+): Promise<{ rows: TrailRow[]; error: string | null; truncated: boolean }> {
+  const LOTE = 1000;
+  const rows: TrailRow[] = [];
+  for (let from = 0; from < max; from += LOTE) {
+    const to = Math.min(from + LOTE, max) - 1;
+    const { data, error } = await trailQuery(supabase, f, { from, to });
+    if (error) return { rows, error: error.message, truncated: false };
+    const lote = (data ?? []) as TrailRow[];
+    rows.push(...lote);
+    if (lote.length < to - from + 1) return { rows, error: null, truncated: false };
+  }
+  // Chegou no máximo: confere se ainda havia linha depois dele.
+  const { data: mais } = await trailQuery(supabase, f, { from: max, to: max });
+  return { rows, error: null, truncated: (mais ?? []).length > 0 };
+}
+
+/** Nome dos contatos de fornecedor que agiram pelo portal (a RLS de vendor_contacts vale). */
+export async function contactNames(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
+  const uniq = [...new Set(ids)].filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 500);
+  if (uniq.length === 0) return new Map();
+  const { data } = await supabase.from("vendor_contacts").select("user_id, name").in("user_id", uniq);
+  return new Map(((data ?? []) as { user_id: string; name: string }[]).filter((c) => c.user_id).map((c) => [c.user_id, c.name]));
+}
+
 /** Nomes dos fornecedores das linhas (a RLS de vendors vale para quem lê). */
 export async function vendorNames(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
   const uniq = [...new Set(ids)].filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 500);

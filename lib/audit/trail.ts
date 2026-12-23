@@ -39,6 +39,20 @@ export const TRAIL_ENTITY: Record<string, string> = {
   external_scans: "Rating externo",
   risk_review_requests: "Pedido de queda do residual",
   trail_exports: "Exportação da trilha",
+  scorecard_model_proposals: "Proposta de mudança do modelo",
+  scorecard_models: "Versão do modelo do scorecard",
+  scorecard_model_reviews: "Revisão do modelo do scorecard",
+  score_grades: "Faixa de conceito",
+  score_verdicts: "Veredito do modelo",
+  score_blockers: "Bloqueio do modelo",
+  decision_rule_reviews: "Revisão da regra de decisão",
+  evidence_receipt_keys: "Chave do recibo de evidência",
+  evidence_files: "Arquivo de evidência",
+  risk_closure_files: "Arquivo de encerramento de risco",
+  ripd_screenings: "Triagem de RIPD",
+  vendor_action_links: "Link de ação do fornecedor",
+  signup_allowlist: "Convite de acesso",
+  visitor_invites: "Convite de visitante",
 };
 
 /**
@@ -46,20 +60,46 @@ export const TRAIL_ENTITY: Record<string, string> = {
  * aparece em "Tudo".
  */
 export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }> = {
-  fornecedores: { label: "Fornecedores", entities: ["vendors", "vendor_contacts", "vendor_requests", "external_scans"] },
+  fornecedores: { label: "Fornecedores", entities: ["vendors", "vendor_contacts", "vendor_requests", "external_scans", "vendor_action_links"] },
   avaliacoes: {
     label: "Avaliações e questionários",
-    entities: ["assessments", "assessment_answers", "answer_reviews", "answer_evidence_files", "questionnaires"],
+    entities: ["assessments", "assessment_answers", "answer_reviews", "answer_evidence_files", "evidence_files", "questionnaires"],
   },
   achados: { label: "Achados e planos", entities: ["findings", "finding_risks", "remediation_actions"] },
   decisoes: { label: "Decisões", entities: ["vendor_decisions"] },
   riscos: {
     label: "Riscos e aceites",
-    entities: ["vendor_risks", "risk_acceptances", "acceptance_approvals", "risk_acceptance_letters", "risk_appetite", "risk_review_requests"],
+    entities: [
+      "vendor_risks",
+      "risk_acceptances",
+      "acceptance_approvals",
+      "risk_acceptance_letters",
+      "risk_appetite",
+      "risk_review_requests",
+      "risk_closure_files",
+    ],
   },
-  privacidade: { label: "Privacidade (LGPD)", entities: ["processing_activities", "processing_activity_vendors"] },
-  governanca: { label: "Biblioteca e modelo do scorecard", entities: ["controls", "control_mappings", "mandatory_controls", "score_domains"] },
-  pessoas: { label: "Pessoas e configuração", entities: ["profiles", "business_areas", "org_settings", "indicator_targets"] },
+  privacidade: { label: "Privacidade (LGPD)", entities: ["processing_activities", "processing_activity_vendors", "ripd_screenings"] },
+  governanca: {
+    label: "Biblioteca e modelo do scorecard",
+    entities: [
+      "controls",
+      "control_mappings",
+      "mandatory_controls",
+      "score_domains",
+      "score_grades",
+      "score_verdicts",
+      "score_blockers",
+      "scorecard_models",
+      "scorecard_model_proposals",
+      "scorecard_model_reviews",
+      "decision_rule_reviews",
+    ],
+  },
+  pessoas: {
+    label: "Pessoas, acessos e configuração",
+    entities: ["profiles", "business_areas", "org_settings", "indicator_targets", "signup_allowlist", "visitor_invites", "evidence_receipt_keys"],
+  },
   exportacoes: { label: "Exportações da trilha", entities: ["trail_exports"] },
 };
 
@@ -248,6 +288,20 @@ const NOUN: Record<string, string> = {
   indicator_targets: "a meta do indicador",
   org_settings: "a configuração",
   external_scans: "o rating externo",
+  scorecard_model_proposals: "a proposta de mudança do modelo",
+  scorecard_models: "a versão do modelo do scorecard",
+  scorecard_model_reviews: "a revisão do modelo do scorecard",
+  score_grades: "a faixa de conceito",
+  score_verdicts: "o veredito do modelo",
+  score_blockers: "o bloqueio do modelo",
+  decision_rule_reviews: "a revisão da regra de decisão",
+  evidence_receipt_keys: "a chave do recibo de evidência",
+  evidence_files: "o arquivo de evidência",
+  risk_closure_files: "o arquivo de encerramento de risco",
+  ripd_screenings: "a triagem de RIPD",
+  vendor_action_links: "o link de ação do fornecedor",
+  signup_allowlist: "o convite de acesso",
+  visitor_invites: "o convite de visitante",
 };
 
 /** Frases que o mercado escreve com verbo próprio (criação). */
@@ -261,6 +315,9 @@ const INSERT_PHRASE: Record<string, string> = {
   answer_evidence_files: "Enviou arquivo de evidência",
   findings: "Abriu o achado",
   vendor_risks: "Registrou o risco",
+  scorecard_model_proposals: "Propôs mudança no modelo do scorecard",
+  scorecard_model_reviews: "Revisou o modelo do scorecard",
+  scorecard_models: "Publicou versão do modelo do scorecard",
 };
 
 /** Nome dos campos mais comuns, para o antes e depois. Campo fora da lista aparece em "dados técnicos". */
@@ -301,6 +358,42 @@ export const FIELD_LABEL: Record<string, string> = {
   row_count: "Linhas exportadas",
 };
 
+/**
+ * Papel gravado na trilha, em português. Cópia de ROLE_LABEL (lib/vendors/labels.ts), porque este
+ * módulo roda em `npm test` sem os atalhos "@/"; o teste confere que as duas listas batem.
+ */
+export const TRAIL_ROLE: Record<string, string> = {
+  admin: "Administrador",
+  analyst: "Analista de risco",
+  risk_owner: "Dono de risco",
+  ciso: "CISO",
+  committee: "Comitê / diretoria",
+  dpo: "Encarregado (DPO)",
+  visitante: "Visitante (só leitura)",
+  auditor: "Auditor (só leitura)",
+};
+
+/** Papéis do próprio banco (gatilho, rotina, função sem pessoa da equipe). */
+const DB_ROLES = new Set(["postgres", "supabase_admin", "service_role", "authenticated", "anon", "supabase_auth_admin"]);
+
+/**
+ * Quem fez, para a tela e o CSV. Pessoa da equipe pelo nome; contato do fornecedor pelo nome, com o
+ * papel "Fornecedor"; sem pessoa, "Rotina automática". O papel técnico do banco nunca aparece.
+ */
+export function trailActor(
+  r: { actor_id: string | null; actor_role: string | null },
+  team: Map<string, string>,
+  contacts: Map<string, string>,
+): { nome: string; papel: string } {
+  const papelDb = r.actor_role && DB_ROLES.has(r.actor_role);
+  if (!r.actor_id) return { nome: "Rotina automática", papel: "Sistema" };
+  if (team.has(r.actor_id)) {
+    return { nome: team.get(r.actor_id)!, papel: r.actor_role ? (TRAIL_ROLE[r.actor_role] ?? (papelDb ? "Sistema" : r.actor_role)) : "Sem papel" };
+  }
+  if (contacts.has(r.actor_id)) return { nome: contacts.get(r.actor_id)!, papel: "Fornecedor" };
+  return { nome: "Pessoa fora da equipe", papel: r.actor_role && !papelDb ? (TRAIL_ROLE[r.actor_role] ?? r.actor_role) : "Sem papel na equipe" };
+}
+
 /** Situações gravadas com sublinhado viram texto ("em_revisao" vira "em revisão"). */
 const STATUS_WORD: Record<string, string> = {
   em_revisao: "em revisão",
@@ -313,6 +406,10 @@ const STATUS_WORD: Record<string, string> = {
   vetado: "Vetado",
   inconclusivo: "Inconclusivo",
   substituida: "substituída",
+  concluido: "concluído",
+  concluida: "concluída",
+  na_aceito: "N/A aceito",
+  na_recusado: "N/A recusado",
   em_contratacao: "em contratação",
   em_offboarding: "em offboarding",
   nao_sei: "não sei",
@@ -340,9 +437,11 @@ export function readableValue(v: unknown): string {
 
 /** Campos com nome em português que mudaram (para o painel); os outros ficam em "dados técnicos". */
 export function readableChanges(changes: TrailChange[]): { label: string; before: string; after: string }[] {
+  const val = (field: string, v: unknown) =>
+    field === "role" && typeof v === "string" && TRAIL_ROLE[v] ? TRAIL_ROLE[v] : readableValue(v);
   return changes
     .filter((c) => FIELD_LABEL[c.field])
-    .map((c) => ({ label: FIELD_LABEL[c.field], before: readableValue(c.before), after: readableValue(c.after) }));
+    .map((c) => ({ label: FIELD_LABEL[c.field], before: val(c.field, c.before), after: val(c.field, c.after) }));
 }
 
 type TrailRowLike = {
@@ -361,6 +460,7 @@ export function trailPhrase(r: TrailRowLike): string {
     const n = Number((r.after ?? {}).row_count);
     return Number.isFinite(n) ? `Exportou a trilha (${n} ${n === 1 ? "linha" : "linhas"})` : "Exportou a trilha";
   }
+  if (r.entity === "evidence_receipt_keys") return "Trocou a chave do recibo de evidência";
   if (r.action === "INSERT") return INSERT_PHRASE[r.entity] ?? `Criou ${noun}`;
   if (r.action === "DELETE") return `Excluiu ${noun}`;
   const b = r.before ?? {};

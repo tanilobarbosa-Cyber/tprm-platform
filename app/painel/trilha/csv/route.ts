@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { canReadAuditLog } from "@/lib/rbac";
-import { ROLE_LABEL } from "@/lib/vendors/labels";
 import {
   TRAIL_ENTITY,
   TRAIL_EXPORT_MAX,
@@ -13,10 +12,11 @@ import {
   trailChanges,
   trailPeriod,
   trailPhrase,
+  trailActor,
   trailRecord,
   trailVendorId,
 } from "@/lib/audit/trail";
-import { trailQuery, vendorNames, type TrailRow } from "@/lib/audit/trail-load";
+import { contactNames, trailAll, vendorNames } from "@/lib/audit/trail-load";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +39,8 @@ export async function GET(req: NextRequest) {
 
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const f = { ...parseTrailFilters(sp), view: undefined, page: 1 };
-  const { data, error } = await trailQuery(supabase, f, { from: 0, to: TRAIL_EXPORT_MAX - 1 });
+  const { rows, error, truncated } = await trailAll(supabase, f, TRAIL_EXPORT_MAX);
   if (error) return text("Não foi possível montar o CSV agora. Tente de novo.", 500);
-  const rows = (data ?? []) as TrailRow[];
 
   // Filtros gravados como a pessoa os escolheu (sem texto livre além da busca já limpa).
   const filtros: Record<string, string> = { periodo: trailPeriod(f) };
@@ -54,8 +53,11 @@ export async function GET(req: NextRequest) {
   }
 
   const { data: m } = await supabase.rpc("list_members");
-  const who = new Map(((m ?? []) as { user_id: string; display_name: string }[]).map((x) => [x.user_id, x.display_name]));
-  const vendors = await vendorNames(supabase, rows.map((r) => trailVendorId(r)).filter((x): x is string => !!x));
+  const team = new Map(((m ?? []) as { user_id: string; display_name: string }[]).map((x) => [x.user_id, x.display_name]));
+  const [vendors, contacts] = await Promise.all([
+    vendorNames(supabase, rows.map((r) => trailVendorId(r)).filter((x): x is string => !!x)),
+    contactNames(supabase, rows.map((r) => r.actor_id).filter((x): x is string => !!x && !team.has(x))),
+  ]);
   const fmt = (d: string) => new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "medium", timeZone: "America/Sao_Paulo" });
 
   const head = ["Quando (Brasília)", "Quem", "Papel", "O que fez", "Registro", "Assunto", "Antes e depois", "Tabela", "Id do registro", "Linha da trilha"];
@@ -66,8 +68,8 @@ export async function GET(req: NextRequest) {
       .join("; ");
     return [
       fmt(r.at),
-      r.actor_id ? (who.get(r.actor_id) ?? "Pessoa fora da equipe") : "Rotina automática",
-      r.actor_role ? (ROLE_LABEL[r.actor_role] ?? r.actor_role) : "Sistema",
+      trailActor(r, team, contacts).nome,
+      trailActor(r, team, contacts).papel,
       trailPhrase(r),
       trailRecord(r, vendors.get(trailVendorId(r) ?? "")),
       assunto(r.entity),
@@ -80,7 +82,7 @@ export async function GET(req: NextRequest) {
       .join(";");
   });
   const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-  const rodape = rows.length >= TRAIL_EXPORT_MAX ? [csvCell(`Arquivo cortado em ${TRAIL_EXPORT_MAX} linhas: estreite os filtros para exportar o resto.`)] : [];
+  const rodape = truncated ? [csvCell(`Arquivo cortado em ${TRAIL_EXPORT_MAX} linhas: estreite os filtros para exportar o resto.`)] : [];
   const periodoTxt = TRAIL_PERIOD[filtros.periodo] ?? "datas escolhidas";
   const topo = [csvCell(`Trilha de auditoria exportada em ${fmt(new Date().toISOString())}; período: ${periodoTxt}; ${rows.length} linhas`)];
   return new NextResponse("\uFEFF" + [...topo, head.map(csvCell).join(";"), ...lines, ...rodape].join("\r\n"), {
