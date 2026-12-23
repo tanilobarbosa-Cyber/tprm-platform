@@ -74,7 +74,7 @@ const VEREDITO: Record<string, string> = {
 export function proximoPasso(e: EntradaFicha): ProximoPasso {
   const u = e.ultima;
   const avaliacao = u ? `/painel/avaliacoes/${u.id}` : "";
-  const enviar = { label: "Enviar questionário", href: `/painel/questionarios?fornecedor=${e.vendorId}` };
+  const enviar = { label: "Enviar questionário", href: `/painel/questionarios/montar?fornecedor=${e.vendorId}` };
   const perfil = `/painel/fornecedores/${e.vendorId}/perfil-risco`;
 
   if (!u || u.status === "cancelado") {
@@ -159,7 +159,7 @@ export function passoCurto(e: EntradaFicha): { label: string; href: string } {
   const ficha = { label: "Ver ficha", href: `/painel/fornecedores/${e.vendorId}` };
   const acompanhando = p.titulo === "Acompanhar o fornecedor" || p.titulo === "Acompanhar os achados";
   if (acompanhando && e.staff && e.proximaReavaliacao && e.proximaReavaliacao <= somaDias(e.hoje, 60)) {
-    return { label: "Reavaliar", href: `/painel/questionarios?fornecedor=${e.vendorId}` };
+    return { label: "Reavaliar", href: `/painel/questionarios/montar?fornecedor=${e.vendorId}` };
   }
   const label = CURTO[p.titulo];
   if (!label || !p.acao) return ficha;

@@ -140,7 +140,7 @@ export function VendorAssessmentsCard({ data, vendorId, canSend }: { data: Vendo
             <Gauge className="size-4" aria-hidden="true" /> Perfil de risco
           </Link>
           {canSend && (
-            <Link href={`/painel/questionarios?fornecedor=${vendorId}`} className="font-medium text-primary hover:underline">Enviar novo questionário →</Link>
+            <Link href={`/painel/questionarios/montar?fornecedor=${vendorId}`} className="font-medium text-primary hover:underline">Enviar novo questionário →</Link>
           )}
         </div>
       </div>

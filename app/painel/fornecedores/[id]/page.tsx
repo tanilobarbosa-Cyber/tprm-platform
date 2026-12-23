@@ -385,7 +385,7 @@ export default async function FornecedorPage({
                   {canEdit && (
                     <>
                       <li>
-                        <Link href={`/painel/questionarios?fornecedor=${id}`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
+                        <Link href={`/painel/questionarios/montar?fornecedor=${id}`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
                           <Send className="size-4" aria-hidden="true" /> Enviar questionário
                         </Link>
                       </li>

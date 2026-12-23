@@ -17,7 +17,7 @@ import { LogoutButton } from "../../../LogoutButton";
 import { runExternalScan, setVendorDomain } from "../../external-rating-actions";
 import { dia, diaHora } from "@/lib/datas";
 import { frasesDaNota, linkCriarAchado, pontosDaLinha } from "@/lib/vendors/nota-externa";
-import { ActionForm } from "@/components/ui/action-form";
+import { ActionForm, BotaoEnviar } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
 // The manual run collects public data (DNS, one HTTPS request, crt.sh): give it time.
@@ -112,7 +112,8 @@ export default async function RatingExternoPage({
             {/* UX-17e (página 16): Trocar domínio e Analisar de novo no topo. */}
             {staff && (
               <div className="flex flex-wrap items-start gap-2">
-                <details className="group relative" open={!vendor.domain}>
+                {/* Fechado ao abrir a tela (achado do teste da UX-17e: aberto sozinho cobria a mensagem). */}
+                <details className="group relative">
                   <summary className={cn(buttonVariants({ variant: "outline" }), "list-none [&::-webkit-details-marker]:hidden")}>
                     <Globe className="size-4" aria-hidden="true" /> {vendor.domain ? "Trocar domínio" : "Cadastrar domínio"}
                   </summary>
@@ -131,7 +132,7 @@ export default async function RatingExternoPage({
                   </Card>
                 </details>
                 <ActionForm action={runExternalScan.bind(null, id)}>
-                  <Button type="submit" disabled={!vendor.domain}>Analisar de novo</Button>
+                  <BotaoEnviar disabled={!vendor.domain} enviando="Analisando...">Analisar de novo</BotaoEnviar>
                 </ActionForm>
               </div>
             )}
