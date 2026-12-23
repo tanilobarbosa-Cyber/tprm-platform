@@ -77,3 +77,26 @@ export function naAba(aba: AbaRipd, l: LinhaRipd): boolean {
   if (aba === "alto") return l.tipo === "triagem" && l.result === "alto_risco";
   return true;
 }
+
+/** Mesma conta da coluna gerada da 037, para o resultado aparecer na hora (UX-17g5, página 25). */
+export function altoRisco(c: Criterios): boolean {
+  return GERAIS.some((k) => c[k]) && ESPECIFICOS.some((k) => c[k]);
+}
+
+/** Explicação do resultado e o que acontece depois, no quadro ao lado da triagem. */
+export function explicacao(c: Criterios): { titulo: string; texto: string; passos: string[] } {
+  const g = GERAIS.some((k) => c[k]);
+  const e = ESPECIFICOS.some((k) => c[k]);
+  if (g && e)
+    return {
+      titulo: "Alto risco",
+      texto: "Atende um critério geral e um específico. Pela Resolução CD/ANPD nº 2/2022, isso caracteriza alto risco e o RIPD é recomendado.",
+      passos: ["O Encarregado revisa e dá o parecer.", "Um risco de privacidade é aberto no registro, com o gestor da área como dono."],
+    };
+  const falta = !g && !e ? "Nenhum critério marcado." : g ? "Falta um critério específico." : "Falta um critério geral.";
+  return {
+    titulo: "Não é alto risco",
+    texto: `${falta} Alto risco exige pelo menos um critério geral e um específico.`,
+    passos: ["O Encarregado revisa e dá o parecer.", "Nenhum risco é aberto; a triagem fica registrada."],
+  };
+}

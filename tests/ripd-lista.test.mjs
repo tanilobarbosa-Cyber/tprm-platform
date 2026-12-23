@@ -35,3 +35,11 @@ test("abas: concluir pega rascunho e operação sem triagem; alto risco inclui r
   assert.deepEqual([sem, rasc, alto, base].map((l) => naAba("concluir", l)), [true, true, false, false]);
   assert.deepEqual([sem, rasc, alto, base].map((l) => naAba("alto", l)), [false, true, true, false]);
 });
+
+import { altoRisco, explicacao } from "../lib/privacy/ripd-lista.ts";
+test("resultado na hora igual à coluna gerada da 037", () => {
+  assert.equal(altoRisco(alto), true);
+  assert.equal(altoRisco({ ...base, g_large_scale: true }), false);
+  assert.equal(explicacao({ ...base, s_new_technology: true }).texto.startsWith("Falta um critério geral."), true);
+  assert.equal(explicacao(alto).passos.length, 2);
+});
