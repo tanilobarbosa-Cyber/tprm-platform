@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { Card } from "@/components/ui/card";
+import { Alert } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
@@ -100,7 +101,7 @@ export default async function QuestionarioPage({
                 {[
                   `${items.length} perguntas`,
                   vendor ? `Fornecedor: ${vendor.name}` : "Sem fornecedor",
-                  q.tier ? `Tier ${q.tier}` : "todos os tiers",
+                  q.tier ? `Feito para Tier ${q.tier}` : "todos os tiers",
                   q.solution_type ? SOLUTION_TYPES[q.solution_type as keyof typeof SOLUTION_TYPES] : null,
                 ]
                   .filter(Boolean)
@@ -133,13 +134,36 @@ export default async function QuestionarioPage({
                     </Select>
                   </div>
                 )}
+                {vendor && vendor.tier && q.tier && vendor.tier < q.tier ? (
+                  // create_questionnaire (054) recusa tier menos exigente na criação; aqui o fornecedor mudou de tier depois.
+                  <Alert variant="warning" className="text-sm">
+                    Este questionário foi feito para o Tier {q.tier}, mas {vendor.name} está hoje no Tier {vendor.tier}. Podem faltar
+                    controles exigidos no Tier {vendor.tier}.{" "}
+                    <Link href={`/painel/questionarios/montar?fornecedor=${vendor.id}`} className="font-medium underline underline-offset-4">
+                      Montar um questionário para o Tier {vendor.tier}
+                    </Link>
+                  </Alert>
+                ) : null}
                 <QuemResponde contatos={contatos} />
+                {vendor && contatos.length === 0 ? (
+                  <p className="-mt-2 text-xs text-muted-foreground">
+                    {vendor.name} não tem contato ativo na ficha.{" "}
+                    <Link href={`/painel/fornecedores/${vendor.id}?aba=contatos`} className="text-primary underline underline-offset-4">
+                      Cadastrar contato
+                    </Link>{" "}
+                    ou informe outra pessoa.
+                  </p>
+                ) : null}
                 <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
                   <div className="space-y-1.5">
                     <Label htmlFor="due">Prazo</Label>
                     <Input id="due" name="due_date" type="date" required min={minDue} defaultValue={prazo.data} />
                     <p className="text-xs text-muted-foreground">
-                      Sugestão pelo {vendor?.tier || q.tier ? "tier" : "questionário sem tier"}: {prazo.dias} dias.
+                      {vendor?.tier
+                        ? `Sugestão pelo Tier ${vendor.tier} do fornecedor: ${prazo.dias} dias.`
+                        : q.tier
+                          ? `Sugestão pelo Tier ${q.tier}: ${prazo.dias} dias.`
+                          : `Sugestão para questionário sem tier: ${prazo.dias} dias.`}
                     </p>
                   </div>
                   <div className="space-y-1.5">
@@ -179,7 +203,8 @@ export default async function QuestionarioPage({
 
           <Card className="rola-x relative overflow-x-auto p-5">
             <h2 className="text-lg font-semibold">Perguntas</h2>
-            <table className="mt-3 w-full text-sm">
+            {/* Na impressão sai só a lista completa (abaixo), sem repetir as primeiras. */}
+            <table className={items.length > PRIMEIRAS ? "mt-3 w-full text-sm print:hidden" : "mt-3 w-full text-sm"}>
               <caption className="sr-only">Perguntas do questionário</caption>
               <thead className="border-b text-left text-xs text-muted-foreground">
                 <tr>
