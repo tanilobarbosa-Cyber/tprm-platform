@@ -84,6 +84,20 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g5 (23/12/2026)
+
+Motivo: Triagem de RIPD, página 25 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Resultado na hora, com a regra explicada | Resolução CD/ANPD nº 2/2022, art. 4º; OneTrust e TrustArc (triagem que já mostra se a avaliação completa é necessária) | Quadro "Resultado (prévia)" recalculado a cada marcação, com a mesma conta da coluna gerada da 037; o que vale é o que o banco grava |
+| Quem conclui e trilha | Regra da 037 (só o Encarregado conclui com parecer; concluída não muda) | Parecer e data no quadro da triagem concluída; "Ver o risco aberto" leva à ficha do risco |
+
+Diferenças do desenho, com motivo:
+- Sem botão "Enviar ao Encarregado": o banco só tem rascunho e concluída (037) e não há aviso para o Encarregado nesse passo. O rascunho já aparece para ele na aba "Para concluir"; um aviso no sino seria função nova (lista pós-demo).
+- O passo "O RIPD fica como tarefa, com prazo" não entrou: hoje o alto risco abre um risco no registro, não uma tarefa de RIPD. O prazo fica no plano de tratamento do risco.
+- Os critérios mantêm o texto completo da resolução com exemplo, não a versão curta do desenho.
+
 ## Conferência com o mercado da UX-17g4 (23/12/2026)
 
 Motivo: Triagens de RIPD, página 24 do desenho. Sem migração.

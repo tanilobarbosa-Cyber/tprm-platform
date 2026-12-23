@@ -12,7 +12,7 @@ type Values = Partial<Record<keyof typeof RIPD_GENERAL | keyof typeof RIPD_SPECI
 export function RipdCriteriaFields({ values, forcedSensitive = false }: { values?: Values; forcedSensitive?: boolean }) {
   const box = (k: keyof Values, label: string, hint: string, forced = false) => (
     <label key={k} className="flex items-start gap-2 text-sm">
-      <input type="checkbox" name={k} defaultChecked={forced || Boolean(values?.[k])} className="mt-0.5 size-4" />
+      <input type="checkbox" name={k} defaultChecked={forced || Boolean(values?.[k])} className="mt-0.5 size-4 shrink-0" />
       <span>
         <span className="font-medium">{label}</span>
         <span className="block text-xs text-muted-foreground">

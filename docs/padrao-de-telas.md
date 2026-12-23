@@ -152,7 +152,7 @@ A coluna Desenho é a página do PDF.
 | Nova operação (UX-17g3) | `app/painel/privacidade/ropa/nova/page.tsx`, `components/privacy/ropa-wizard.tsx`, `lib/privacy/ropa-nova.ts` | 23 |
 | Ficha da operação (UX-17g2) | `app/painel/privacidade/ropa/[id]/page.tsx`, `lib/privacy/ropa-lista.ts` | 22 |
 | Triagens de RIPD (UX-17g4) | `app/painel/privacidade/ripd/page.tsx`, `lib/privacy/ripd-lista.ts` | 24 |
-| Triagem de RIPD | `app/painel/privacidade/ripd/[id]/page.tsx` | 25 |
+| Triagem de RIPD (UX-17g5) | `app/painel/privacidade/ripd/[id]/page.tsx`, `components/privacy/ripd-editor.tsx` | 25 |
 | Registro de riscos | `app/painel/riscos/page.tsx` | 26 |
 | Aceites de risco | `app/painel/riscos/aceites/page.tsx` | 28 |
 | Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` | 59 |
