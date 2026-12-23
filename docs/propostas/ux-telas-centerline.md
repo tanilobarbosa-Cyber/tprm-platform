@@ -84,6 +84,18 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17f3c (23/12/2026)
+
+Motivo: o fornecedor ficou mais exigente (tier subiu) depois de o questionário ser montado. Pedido de Tanilo: validar se o mercado faz assim.
+
+| Item | Referência | O que fazemos |
+|---|---|---|
+| O tier escolhe o questionário | ProcessUnity (modelo de tiering: o tier define profundidade e frequência da avaliação); OneTrust VRM (questionário pela criticidade) | O Montar parte do tier do fornecedor e o banco recusa questionário de tier menos exigente (054) |
+| Mudou o tier, avaliação nova | ServiceNow VRM ("criar avaliação de risco automática quando o tier atribuído muda") | O banco recusa enviar o questionário antigo (`assessments_guard`, 054); a avaliação anterior fica "desatualizada" (052); a tela leva ao Montar do tier novo |
+| Diligência proporcional ao risco, revista quando o risco muda | Guia interagências dos EUA de 2023 (OCC, FDIC, Fed), monitoramento contínuo | Mesmo princípio; a decisão vigente pede reavaliação quando o tier sobe |
+
+Diferença do mercado, com motivo: o ServiceNow pode abrir a avaliação nova sozinho. Aqui o analista monta e envia, porque escolher normas e contato é decisão dele e fica na trilha. Abrir automaticamente fica como ideia para depois da demo, se for pedido.
+
 ## Conferência com o mercado da UX-17f3 (23/12/2026)
 
 Motivo: Enviar questionário, página 20 do desenho. Sem migração.

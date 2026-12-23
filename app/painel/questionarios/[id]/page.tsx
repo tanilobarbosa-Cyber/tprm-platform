@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
@@ -75,8 +76,14 @@ export default async function QuestionarioPage({
   const { data: vendorList } = q.vendor_id ? { data: null } : await supabase.from("vendors").select("id, name").order("name");
   const { data: sent } = await supabase.from("assessments").select("id, status, due_date").eq("questionnaire_id", id);
   // Contato (039): só analista, admin e Encarregado; os demais veem "Avaliação N".
-  const sentContacts = await loadAssessmentContacts(supabase, role, ((sent ?? []) as { id: string }[]).map((s) => s.id));
+  const sentContacts = await loadAssessmentContacts(
+    supabase,
+    role,
+    ((sent ?? []) as { id: string }[]).map((s) => s.id),
+  );
   const agora = new Date();
+  // Fornecedor mais exigente hoje que o questionário: o banco recusa o envio (assessments_guard, 054).
+  const tierVelho = !!(vendor?.tier && q.tier && vendor.tier < q.tier);
   const prazo = prazoSugerido(vendor?.tier ?? q.tier ?? null, agora);
   const minDue = somarDias(agora, PRAZO_MINIMO);
   const domains = Object.keys(DOMAIN).filter((d) => items.some((i) => i.domain === d));
@@ -120,64 +127,75 @@ export default async function QuestionarioPage({
           {staff ? (
             <Card className="h-fit p-5 print:hidden">
               <h2 className="text-lg font-semibold">Enviar ao fornecedor</h2>
-              <ActionForm action={createAndSendAssessment.bind(null, id)} className="mt-4 space-y-4">
-                {q.vendor_id ? (
-                  <input type="hidden" name="vendor_id" value={q.vendor_id} />
-                ) : (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="vendor_id">Fornecedor</Label>
-                    <Select id="vendor_id" name="vendor_id" required defaultValue="" data-aviso="Escolha o fornecedor.">
-                      <option value="" disabled>Escolha</option>
-                      {((vendorList ?? []) as { id: string; name: string }[]).map((x) => (
-                        <option key={x.id} value={x.id}>{x.name}</option>
-                      ))}
-                    </Select>
-                  </div>
-                )}
-                {vendor && vendor.tier && q.tier && vendor.tier < q.tier ? (
-                  // create_questionnaire (054) recusa tier menos exigente na criação; aqui o fornecedor mudou de tier depois.
+              {tierVelho && vendor ? (
+                // O banco recusa a avaliação (assessments_guard, 054): em vez de um botão que daria erro, o caminho certo.
+                <div className="mt-4 space-y-4">
                   <Alert variant="warning" className="text-sm">
-                    Este questionário foi feito para o Tier {q.tier}, mas {vendor.name} está hoje no Tier {vendor.tier}. Podem faltar
-                    controles exigidos no Tier {vendor.tier}.{" "}
-                    <Link href={`/painel/questionarios/montar?fornecedor=${vendor.id}`} className="font-medium underline underline-offset-4">
-                      Montar um questionário para o Tier {vendor.tier}
-                    </Link>
+                    Este questionário foi feito para o Tier {q.tier}, mas {vendor.name} está hoje no Tier {vendor.tier}. Ele não pode ser
+                    enviado, porque deixaria de fora controles exigidos no Tier {vendor.tier}.
                   </Alert>
-                ) : null}
-                <QuemResponde contatos={contatos} />
-                {vendor && contatos.length === 0 ? (
-                  <p className="-mt-2 text-xs text-muted-foreground">
-                    {vendor.name} não tem contato ativo na ficha.{" "}
-                    <Link href={`/painel/fornecedores/${vendor.id}?aba=contatos`} className="text-primary underline underline-offset-4">
-                      Cadastrar contato
-                    </Link>{" "}
-                    ou informe outra pessoa.
-                  </p>
-                ) : null}
-                <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="due">Prazo</Label>
-                    <Input id="due" name="due_date" type="date" required min={minDue} defaultValue={prazo.data} />
-                    <p className="text-xs text-muted-foreground">
-                      {vendor?.tier
-                        ? `Sugestão pelo Tier ${vendor.tier} do fornecedor: ${prazo.dias} dias.`
-                        : q.tier
-                          ? `Sugestão pelo Tier ${q.tier}: ${prazo.dias} dias.`
-                          : `Sugestão para questionário sem tier: ${prazo.dias} dias.`}
-                    </p>
-                  </div>
-                  <div className="space-y-1.5">
-                    <p className="text-sm font-medium">Lembretes</p>
-                    <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">7, 3 e 1 dia antes</p>
-                    {/* generate_due_reminders (012) roda quando o contato abre o portal; "Cobrar" (089) avisa na hora. */}
-                    <p className="text-xs text-muted-foreground">Avisos de prazo quando o contato abre o portal. Em Avaliações, &quot;Cobrar&quot; avisa na hora.</p>
-                  </div>
+                  <Link href={`/painel/questionarios/montar?fornecedor=${vendor.id}`} className={buttonVariants({ className: "w-full" })}>
+                    Montar questionário para o Tier {vendor.tier}
+                  </Link>
                 </div>
-                <BotaoEnviar className="w-full" enviando="Enviando...">Enviar questionário</BotaoEnviar>
-                <p className="text-xs text-muted-foreground">
-                  O contato recebe um convite para entrar com código no e-mail. As perguntas ficam congeladas depois do envio.
-                </p>
-              </ActionForm>
+              ) : (
+                <ActionForm action={createAndSendAssessment.bind(null, id)} className="mt-4 space-y-4">
+                  {q.vendor_id ? (
+                    <input type="hidden" name="vendor_id" value={q.vendor_id} />
+                  ) : (
+                    <div className="space-y-1.5">
+                      <Label htmlFor="vendor_id">Fornecedor</Label>
+                      <Select id="vendor_id" name="vendor_id" required defaultValue="" data-aviso="Escolha o fornecedor.">
+                        <option value="" disabled>
+                          Escolha
+                        </option>
+                        {((vendorList ?? []) as { id: string; name: string }[]).map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                  )}
+                  <QuemResponde contatos={contatos} />
+                  {vendor && contatos.length === 0 ? (
+                    <p className="-mt-2 text-xs text-muted-foreground">
+                      {vendor.name} não tem contato ativo na ficha.{" "}
+                      <Link href={`/painel/fornecedores/${vendor.id}?aba=contatos`} className="text-primary underline underline-offset-4">
+                        Cadastrar contato
+                      </Link>{" "}
+                      ou informe outra pessoa.
+                    </p>
+                  ) : null}
+                  <div className="grid gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="due">Prazo</Label>
+                      <Input id="due" name="due_date" type="date" required min={minDue} defaultValue={prazo.data} />
+                      <p className="text-xs text-muted-foreground">
+                        {vendor?.tier
+                          ? `Sugestão pelo Tier ${vendor.tier} do fornecedor: ${prazo.dias} dias.`
+                          : q.tier
+                            ? `Sugestão pelo Tier ${q.tier}: ${prazo.dias} dias.`
+                            : `Sugestão para questionário sem tier: ${prazo.dias} dias.`}
+                      </p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <p className="text-sm font-medium">Lembretes</p>
+                      <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">7, 3 e 1 dia antes</p>
+                      {/* generate_due_reminders (012) roda quando o contato abre o portal; "Cobrar" (089) avisa na hora. */}
+                      <p className="text-xs text-muted-foreground">
+                        Avisos de prazo quando o contato abre o portal. Em Avaliações, &quot;Cobrar&quot; avisa na hora.
+                      </p>
+                    </div>
+                  </div>
+                  <BotaoEnviar className="w-full" enviando="Enviando...">
+                    Enviar questionário
+                  </BotaoEnviar>
+                  <p className="text-xs text-muted-foreground">
+                    O contato recebe um convite para entrar com código no e-mail. As perguntas ficam congeladas depois do envio.
+                  </p>
+                </ActionForm>
+              )}
               {(sent ?? []).length > 0 && (
                 <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
                   Já enviado:{" "}
@@ -185,7 +203,8 @@ export default async function QuestionarioPage({
                     <span key={s.id}>
                       {n > 0 && " · "}
                       <Link href={`/painel/avaliacoes/${s.id}`} className="text-primary hover:underline">
-                        {sentContacts.get(s.id)?.contact_name ?? `Avaliação ${n + 1}`} ({(ASSESSMENT_STATUS[s.status as keyof typeof ASSESSMENT_STATUS] ?? s.status).toLowerCase()})
+                        {sentContacts.get(s.id)?.contact_name ?? `Avaliação ${n + 1}`} (
+                        {(ASSESSMENT_STATUS[s.status as keyof typeof ASSESSMENT_STATUS] ?? s.status).toLowerCase()})
                       </Link>
                     </span>
                   ))}
@@ -208,16 +227,24 @@ export default async function QuestionarioPage({
               <caption className="sr-only">Perguntas do questionário</caption>
               <thead className="border-b text-left text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="py-2 pr-3 font-medium">Pergunta</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Assunto</th>
-                  <th scope="col" className="py-2 font-medium">Arquivo</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Pergunta
+                  </th>
+                  <th scope="col" className="py-2 pr-3 font-medium">
+                    Assunto
+                  </th>
+                  <th scope="col" className="py-2 font-medium">
+                    Arquivo
+                  </th>
                 </tr>
               </thead>
               <tbody>{items.slice(0, PRIMEIRAS).map(linha)}</tbody>
             </table>
             {items.length > PRIMEIRAS && (
               <details className="mt-2 print:[&>div]:block" open={sp.todas === "1"}>
-                <summary className="cursor-pointer text-sm font-medium text-primary underline print:hidden">Ver as {items.length} perguntas</summary>
+                <summary className="cursor-pointer text-sm font-medium text-primary underline print:hidden">
+                  Ver as {items.length} perguntas
+                </summary>
                 <div className="mt-3 space-y-5">
                   {domains.map((d) => (
                     <section key={d}>
@@ -232,10 +259,14 @@ export default async function QuestionarioPage({
                                 {i.question}
                                 {i.mandatory_effect && <span className="ml-1 text-xs font-semibold">· Obrigatória</span>}
                               </p>
-                              {i.evidence_hint && <p className="mt-1 text-xs text-muted-foreground">Evidência esperada: {i.evidence_hint}</p>}
+                              {i.evidence_hint && (
+                                <p className="mt-1 text-xs text-muted-foreground">Evidência esperada: {i.evidence_hint}</p>
+                              )}
                               <p className="mt-1 flex flex-wrap gap-1">
                                 {i.refs.map((r) => (
-                                  <span key={r} className="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{r}</span>
+                                  <span key={r} className="rounded border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                    {r}
+                                  </span>
                                 ))}
                               </p>
                             </li>
