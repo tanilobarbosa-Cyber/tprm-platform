@@ -84,6 +84,24 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g6 (23/12/2026)
+
+Motivo: Registro de riscos, página 26 do desenho. Sem migração. Tanilo pediu em 22/12/2026 o total "N riscos, N acima do apetite" acima da tabela.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Uma lista para todos os módulos, com resposta e dono | [OneTrust: risk register](https://www.onetrust.com/glossary/risk-register/); [Drata: risk register](https://help.drata.com/en/articles/11690245-understanding-the-drata-risk-register) (risco, dono, residual, tratamento) | Colunas Risco (com fornecedor ou triagem de origem e dono), Origem com a cor do módulo, Residual, Resposta e Próximo passo |
+| Resposta com prazo | [ServiceNow IRM: risk response](https://www.servicenow.com/community/grc-articles/risk-response-in-irm-risk-management/ta-p/3511939) (tratar, aceitar, evitar, transferir, com prazo) | "Tratar até", "Aceitar até", prazo vencido e aceite vencido em destaque; nada novo no banco (visão risk_register da 025) |
+| Total e recortes | Pedido do Tanilo; regras da 021 e da 025 | "N riscos abertos, N acima do apetite" e o que pede ação (sem dono, revisão vencida, aceite vencido); abas Abertos, Acima do apetite, Aceites que vencem (30 dias) e Encerrados |
+| Exportar | Mesmo padrão do CSV das Operações (UX-17g) | Exportar CSV com MFA, a mesma RLS da tela e o acesso registrado para visitante e auditor |
+
+Diferenças do desenho, com motivo:
+- Sem "Novo risco": risco nasce do fluxo de origem (ficha do fornecedor, triagem de RIPD) e criar risco solto é função nova (fica para depois da demo, junto da origem "Registro manual").
+- Sem "Sem resposta" e "Definir": no banco a resposta nunca fica vazia (padrão "tratar"). O destaque vai para o que falta de fato: "Definir dono", "Definir prazo" e "Revisar aceite".
+- O botão da linha abre a ficha do risco, onde ficam o plano, o aceite e a revisão (página 27).
+- Os filtros de origem, nível e status e os sete números do topo saíram: as abas e a linha do total cobrem os mesmos recortes, como no desenho.
+- O dono aparece na linha de baixo do risco (o desenho não mostra), porque risco sem dono é ponto de auditoria.
+
 ## Conferência com o mercado da UX-17g5 (23/12/2026)
 
 Motivo: Triagem de RIPD, página 25 do desenho. Sem migração.
