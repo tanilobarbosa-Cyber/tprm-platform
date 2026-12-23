@@ -180,3 +180,21 @@ export async function openMandatoryRisk(id: string, position: number) {
   revalidatePath(back);
   redirect(`/painel/fornecedores/${a?.vendor_id}?ok=risco#riscos`);
 }
+
+/**
+ * UX-17c (migração 089): "Cobrar" na lista de Avaliações. Um lembrete por dia aos contatos ativos
+ * do portal; a cobrança fica na trilha (reminded_at e reminder_count da avaliação).
+ */
+export async function remindAssessment(id: string) {
+  sendEmailsSoon();
+  const back = "/painel/avaliacoes";
+  if (!UUID.test(id)) redirect(back);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("remind_assessment", { p_assessment: id });
+  if (error) {
+    console.error("[assessments] remind", error.message);
+    return redirectWithError(`${back}?aba=fornecedor`, friendlyDbError(error.message));
+  }
+  revalidatePath(back);
+  redirect(`${back}?aba=fornecedor&ok=cobrado`);
+}

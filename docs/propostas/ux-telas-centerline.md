@@ -84,6 +84,23 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17c (23/12/2026)
+
+Motivo: Avaliações, página 17 do desenho. Uma página por PR daqui em diante em Terceiros: o resto (páginas 14, 16, 18 a 20) vira a UX-17d, e as fatias seguintes andam uma letra (17e Privacidade e Riscos, 17f Indicadores, Modelo, Áreas e Visitantes, 17g portal e tour). Com migração (089).
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| "Primeiro o que espera por você" | ServiceNow VRM e OneTrust (fila de questionários por responsável: com a equipe ou com o terceiro) | Abas Com você (não enviado, respondido, em revisão), Com o fornecedor (enviado, em andamento, vencido), Concluídas e Canceladas, cada uma com a contagem |
+| Cobrar em um clique, com registro | OneTrust e ProcessUnity (lembrete manual ao respondente, além do automático por prazo) | Botão "Cobrar" quando o fornecedor já abriu: lembrete aos contatos ativos no sino e no e-mail do portal, no máximo um por dia, só dentro do prazo; quem cobrou e quando ficam na trilha (`reminded_at` e `reminder_count`, migração 089). Ainda não abriu: "Reenviar" (convite novo). Vencido: "Prorrogar" |
+| Progresso em número | WCAG 1.4.1 (não depender só de cor ou de barra) e desenho p.17 | "9 de 13" no lugar da barra |
+| Filtros que aplicam sozinhos e CSV | Mesmo padrão da lista de Fornecedores (UX-16b) | Buscar, Tier, Questionário e Prazo (vencido, 7 ou 30 dias); "Exportar CSV" com os mesmos filtros, sem contato do portal |
+
+Diferenças do desenho, com motivo:
+- O desenho mostra "Revisar hoje" no prazo de quem respondeu. O banco não tem prazo de revisão da equipe, então a tela mostra o prazo do fornecedor (regra: não inventar prazo).
+- O desenho junta "Com você" e "Com o fornecedor" na primeira aba; a tela usa uma aba para cada, com a contagem, como Decisões e Solicitações.
+- A coluna de contato saiu da lista; o contato continua na revisão da avaliação, só para quem pode ver contato.
+- Depois de cobrar, a linha mostra "Cobrado hoje" no lugar do botão, porque a segunda cobrança do dia é recusada.
+
 ## Conferência com o mercado da UX-17b (23/12/2026)
 
 Motivo: Solicitações, páginas 11 e 12 do desenho. O resto de Terceiros (páginas 14, 16 a 20) ficou grande demais para um PR e vira a UX-17c; as fatias seguintes andam uma letra (17d Privacidade e Riscos, 17e Indicadores, Modelo, Áreas e Visitantes, 17f portal e tour). Com migração (088).

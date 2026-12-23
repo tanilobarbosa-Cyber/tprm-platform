@@ -27,6 +27,7 @@ const OK: Record<string, string> = {
   solicitacao: "Solicitação enviada para a equipe de risco de terceiros.",
   avaliacao: "Avaliação iniciada. O dono de negócio veio da solicitação.",
   recusada: "Solicitação recusada com o motivo registrado.",
+  cobrado: "Lembrete enviado aos contatos do fornecedor no portal. A cobrança ficou na trilha de auditoria.",
   area: "Área salva.",
   convite: "Convite liberado. O sistema não envia e-mail: copie a mensagem abaixo e envie você mesmo.",
   visitante_renovado: "Acesso renovado e registrado na trilha de auditoria.",
