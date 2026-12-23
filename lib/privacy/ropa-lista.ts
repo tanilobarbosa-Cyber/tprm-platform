@@ -72,7 +72,58 @@ export function acaoDaLinha(
   hoje: string,
   pode: { editar: boolean; triagem: boolean },
 ): { rotulo: string; ancora: string } {
-  if (pode.triagem && faltaTriagem(o)) return { rotulo: o.triagem === "rascunho" ? "Continuar triagem" : "Fazer triagem", ancora: "#ripd" };
-  if (pode.editar && revisaoVencida(o, hoje)) return { rotulo: "Revisar", ancora: "#editar" };
+  if (pode.triagem && faltaTriagem(o)) return { rotulo: o.triagem === "rascunho" ? "Continuar triagem" : "Fazer triagem", ancora: "?triagem=1#ripd" };
+  if (pode.editar && revisaoVencida(o, hoje)) return { rotulo: "Revisar", ancora: "?editar=1#editar" };
   return { rotulo: "Abrir", ancora: "" };
+}
+
+/**
+ * Próximo passo da ficha da operação (página 22). A ordem segue a da lista: triagem que falta,
+ * revisão vencida e, para legítimo interesse ou consentimento, o registro que o PRIV-01 cobra.
+ * Só sugere o que o papel pode fazer; o resto vira texto sem botão.
+ */
+export function proximoPassoRopa(
+  o: OperacaoLista & { legal_basis: string; lia_ref: string | null; consent_evidence: string | null },
+  hoje: string,
+  pode: { editar: boolean; triagem: boolean },
+  fmt: (iso: string) => string,
+): { titulo: string; texto: string; acao?: { rotulo: string; href: string } } | null {
+  if (o.status === "encerrada") return null;
+  if (faltaTriagem(o)) {
+    const rascunho = o.triagem === "rascunho";
+    return {
+      titulo: rascunho ? "Concluir a triagem de RIPD" : "Fazer a triagem de RIPD",
+      texto: rascunho
+        ? "Há uma triagem em rascunho. Ela diz se a operação é de alto risco e se o relatório de impacto é necessário."
+        : "A triagem diz se a operação é de alto risco (Resolução CD/ANPD nº 2/2022) e se o relatório de impacto é necessário.",
+      acao: pode.triagem ? { rotulo: rascunho ? "Continuar triagem" : "Fazer triagem", href: "?triagem=1#ripd" } : undefined,
+    };
+  }
+  if (revisaoVencida(o, hoje)) {
+    const p = proximaRevisao(o.reviewed_at);
+    const n = p ? diasDesde(p, hoje) : 0;
+    return {
+      titulo: "Revisar esta operação",
+      texto: p
+        ? `A revisão anual venceu ${n === 0 ? "hoje" : `há ${n} ${n === 1 ? "dia" : "dias"}`}. Confira se algo mudou.`
+        : "Esta operação nunca foi revisada. Confira se os dados ainda estão certos.",
+      acao: pode.editar ? { rotulo: "Revisar agora", href: "?editar=1#editar" } : undefined,
+    };
+  }
+  if (o.legal_basis === "legitimo_interesse" && !o.lia_ref) {
+    return {
+      titulo: "Registrar o teste de balanceamento",
+      texto: "Legítimo interesse pede o teste de balanceamento registrado (LGPD art. 10). Hoje ele conta no indicador PRIV-01.",
+      acao: pode.editar ? { rotulo: "Registrar", href: "?editar=1#editar" } : undefined,
+    };
+  }
+  if (o.legal_basis === "consentimento" && !o.consent_evidence) {
+    return {
+      titulo: "Registrar como o consentimento é coletado",
+      texto: "Consentimento precisa de prova de coleta e de como revogar (LGPD art. 8º). Hoje ele conta no indicador PRIV-01.",
+      acao: pode.editar ? { rotulo: "Registrar", href: "?editar=1#editar" } : undefined,
+    };
+  }
+  const p = proximaRevisao(o.reviewed_at);
+  return { titulo: "Em dia", texto: p ? `Próxima revisão até ${fmt(p)}.` : "Nada pendente." };
 }

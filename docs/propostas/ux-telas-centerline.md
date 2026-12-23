@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g2 (23/12/2026)
+
+Motivo: ficha da operação, página 22 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Ficha em leitura, edição por botão | OneTrust Data Mapping (registro de atividade com abas de leitura e "Edit"); padrão já usado em Áreas e pessoas (UX-15c) | Leitura primeiro; "Editar" abre o formulário, que fica recolhido |
+| Próximo passo no topo | ICO, prestação de contas (registro mantido e revisado); Resolução CD/ANPD nº 2/2022 (triagem de alto risco) | Mesma ordem da lista: triagem que falta, revisão anual vencida, depois o registro que o PRIV-01 cobra (teste de balanceamento ou prova do consentimento) |
+| Terceiros e riscos ligados | LGPD arts. 37 e 39 (operador); OneTrust (atividade ligada a fornecedores e avaliações) | Cartão Terceiros com papel no tratamento e tier; cartão RIPD e riscos com a triagem e o risco aberto por ela |
+
+Diferenças do desenho, com motivo:
+- O próximo passo só tem botão quando o papel pode fazer a ação (o Administrador vê o texto sem botão, porque não edita o ROPA nem faz triagem).
+- "Histórico" leva à trilha da operação, que só o admin e o auditor leem (064); os outros papéis veem a explicação.
+- Os campos de teste de balanceamento e de prova do consentimento aparecem na ficha quando a base legal pede, porque contam no PRIV-01.
+
 ## Conferência com o mercado da UX-17g (23/12/2026)
 
 Motivo: lista de Operações (ROPA), página 21 do desenho. Sem migração.

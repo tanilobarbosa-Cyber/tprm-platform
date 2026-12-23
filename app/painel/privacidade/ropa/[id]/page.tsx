@@ -7,7 +7,7 @@ import { RopaForm } from "@/components/privacy/ropa-form";
 import type { RopaValues } from "@/lib/privacy/ropa";
 import { RopaNoAccess } from "@/components/privacy/ropa-no-access";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,7 +22,9 @@ import { endVendorLink, linkVendor, updateActivity } from "../actions";
 import { createScreening } from "../../ripd/actions";
 import { RipdCriteriaFields } from "@/components/privacy/ripd-criteria";
 import { RIPD_RESULT, RIPD_STATUS, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
-import { dia, diaHora } from "@/lib/datas";
+import { dia, diaHora, hojeISO } from "@/lib/datas";
+import { proximaRevisao, proximoPassoRopa } from "@/lib/privacy/ropa-lista";
+import { LEVEL_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { ActionForm } from "@/components/ui/action-form";
 
 export const dynamic = "force-dynamic";
@@ -44,10 +46,18 @@ type Activity = RopaValues & {
     shared_data: string | null;
     ended_at: string | null;
     end_reason: string | null;
-    vendors: { name: string; privacy_role: keyof typeof PRIVACY_ROLES | null } | null;
+    vendors: { name: string; tier: number | null; privacy_role: keyof typeof PRIVACY_ROLES | null } | null;
   }[];
 };
-type Screening = { id: string; code: string; result: keyof typeof RIPD_RESULT; status: keyof typeof RIPD_STATUS; created_at: string; concluded_at: string | null; risk_id: string | null };
+type Screening = {
+  id: string;
+  code: string;
+  result: keyof typeof RIPD_RESULT;
+  status: keyof typeof RIPD_STATUS;
+  created_at: string;
+  concluded_at: string | null;
+  risk_id: string | null;
+};
 type Vendor = { id: string; name: string; privacy_role: keyof typeof PRIVACY_ROLES };
 type AuditRow = { id: string; at: string; action: string; entity: string };
 
@@ -96,7 +106,9 @@ export default async function OperacaoPage({
 
   const { data } = await supabase
     .from("processing_activities")
-    .select("*, business_areas(name), processing_activity_vendors(id, vendor_id, shared_data, ended_at, end_reason, vendors(name, privacy_role))")
+    .select(
+      "*, business_areas(name), processing_activity_vendors(id, vendor_id, shared_data, ended_at, end_reason, vendors(name, tier, privacy_role))",
+    )
     .eq("id", id)
     .maybeSingle();
   // Not visible (other area, or RLS) looks the same as not existing.
@@ -117,11 +129,46 @@ export default async function OperacaoPage({
     : { data: [] };
   const screenings = (scr ?? []) as Screening[];
   const openDraft = screenings.find((s) => s.status === "rascunho");
+  // Riscos abertos pelas triagens de alto risco (037). A RLS de vendor_risks decide quem lê; sem leitura, some.
+  const riskIds = screenings.map((s) => s.risk_id).filter((x): x is string => !!x);
+  const { data: rk } = riskIds.length
+    ? await supabase.from("vendor_risks").select("id, title, residual_score, status").in("id", riskIds)
+    : { data: [] };
+  const riscos = (rk ?? []) as { id: string; title: string; residual_score: number; status: string }[];
+  const hoje = hojeISO();
+  const pode = { editar: editor, triagem: canFillRipd(role) };
+  const passo = proximoPassoRopa(
+    {
+      status: a.status,
+      reviewed_at: a.reviewed_at,
+      has_sensitive: a.has_sensitive,
+      has_children: a.has_children,
+      triagem: canSeeRipd(role)
+        ? screenings.some((x) => x.status === "concluida")
+          ? "concluida"
+          : openDraft
+            ? "rascunho"
+            : "nenhuma"
+        : null,
+      legal_basis: a.legal_basis,
+      lia_ref: a.lia_ref ?? null,
+      consent_evidence: a.consent_evidence ?? null,
+    },
+    hoje,
+    pode,
+    dia,
+  );
+  const proxima = proximaRevisao(a.reviewed_at);
   let candidates: Vendor[] = [];
   let areas: { id: string; name: string }[] = [];
   if (editor) {
     const [{ data: v }, { data: ar }] = await Promise.all([
-      supabase.from("vendors").select("id, name, privacy_role").not("privacy_role", "is", null).neq("privacy_role", "nao_trata").order("name"),
+      supabase
+        .from("vendors")
+        .select("id, name, privacy_role")
+        .not("privacy_role", "is", null)
+        .neq("privacy_role", "nao_trata")
+        .order("name"),
       supabase.from("business_areas").select("id, name").order("name"),
     ]);
     candidates = ((v ?? []) as Vendor[]).filter((x) => !linked.has(x.id));
@@ -150,172 +197,286 @@ export default async function OperacaoPage({
 
   return (
     <AppShell active="/painel/privacidade/ropa" user={shell} logout={<LogoutButton />}>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <Breadcrumbs items={[...crumbs, { label: a.code }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">
-            <span className="font-mono text-base text-muted-foreground">{a.code}</span> {a.name}
-          </h1>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge variant={a.status === "ativa" ? "success" : "outline"}>{ROPA_STATUS[a.status as keyof typeof ROPA_STATUS] ?? a.status}</Badge>
-            {a.has_sensitive && <Badge variant="warning">Dado sensível</Badge>}
-            {a.has_children && <Badge variant="warning">Criança ou adolescente</Badge>}
-            {a.international_transfer && <Badge variant="outline">Transferência: {a.transfer_countries}</Badge>}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight">{a.name}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {a.code}. Área: {a.business_areas?.name ?? "sem área"}.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {a.status !== "ativa" && <Badge variant="outline">{ROPA_STATUS[a.status as keyof typeof ROPA_STATUS] ?? a.status}</Badge>}
+                {a.has_sensitive && <Badge variant="warning">Dado sensível</Badge>}
+                {a.has_children && <Badge variant="warning">Criança ou adolescente</Badge>}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {editor && (
+                <a href="?editar=1#editar" className={buttonVariants({ variant: "outline" })}>
+                  Editar
+                </a>
+              )}
+              <a href="#historico" className={buttonVariants({ variant: "outline" })}>
+                Histórico
+              </a>
+            </div>
           </div>
         </div>
 
         <FlashMessage ok={sp.ok} />
 
-        <Card className="p-5">
-          <h2 className="mb-3 font-semibold">Resumo</h2>
-          <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[12rem_1fr]">
-            <dt className="text-muted-foreground">Área responsável</dt><dd>{a.business_areas?.name ?? "—"}</dd>
-            <dt className="text-muted-foreground">Finalidade</dt><dd className="whitespace-pre-line">{a.purpose}</dd>
-            <dt className="text-muted-foreground">Base legal</dt><dd>{LEGAL_BASES[a.legal_basis as keyof typeof LEGAL_BASES] ?? a.legal_basis}</dd>
-            {a.legal_basis === "legitimo_interesse" && (
-              <>
-                <dt className="text-muted-foreground">Teste de balanceamento</dt>
-                <dd>{a.lia_ref || <span className="text-warning">não registrado (conta no indicador PRIV-01)</span>}</dd>
-              </>
+        {passo && (
+          <section
+            aria-labelledby="proximo-passo"
+            className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-foreground p-5 text-background dark:border dark:border-primary dark:bg-card dark:text-foreground"
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-medium opacity-80">Próximo passo</p>
+              <h2 id="proximo-passo" className="mt-1 text-lg font-semibold">
+                {passo.titulo}
+              </h2>
+              <p className="mt-1 text-sm opacity-90">{passo.texto}</p>
+            </div>
+            {passo.acao && (
+              <a href={passo.acao.href} className={buttonVariants()}>
+                {passo.acao.rotulo}
+              </a>
             )}
-            {a.legal_basis === "consentimento" && (
-              <>
-                <dt className="text-muted-foreground">Coleta e revogação do consentimento</dt>
-                <dd className="whitespace-pre-line">{a.consent_evidence || <span className="text-warning">não registrado (conta no indicador PRIV-01)</span>}</dd>
-              </>
-            )}
-            <dt className="text-muted-foreground">Titulares</dt><dd>{list(a.data_subjects, DATA_SUBJECTS)}</dd>
-            <dt className="text-muted-foreground">Categorias de dados</dt><dd>{list(a.data_categories, DATA_CATEGORIES)}</dd>
-            <dt className="text-muted-foreground">Retenção</dt><dd>{a.retention}</dd>
-            <dt className="text-muted-foreground">Medidas de segurança</dt><dd className="whitespace-pre-line">{a.security_measures || "—"}</dd>
-            <dt className="text-muted-foreground">Última revisão</dt>
-            <dd>{a.reviewed_at ? dia(a.reviewed_at) : "ainda não revisada"}</dd>
-          </dl>
-        </Card>
+          </section>
+        )}
 
-        <Card id="fornecedores" className="scroll-mt-6 p-5">
-          <h2 className="mb-1 font-semibold">Fornecedores que participam</h2>
-          <p className="mb-3 text-sm text-muted-foreground">
-            Só entra fornecedor com o papel no tratamento já classificado (operador, suboperador, controlador...).
-          </p>
-          {activeLinks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum fornecedor ligado.</p>
-          ) : (
-            <ul className="divide-y text-sm">
-              {activeLinks.map((l) => (
-                <li key={l.id} className="py-2.5">
-                  <div>
-                    <Link href={`/painel/fornecedores/${l.vendor_id}#tratamento`} className="font-medium text-primary hover:underline">
-                      {l.vendors?.name ?? "Fornecedor"}
-                    </Link>
-                    {l.vendors?.privacy_role && <Badge variant="outline" className="ml-2">{PRIVACY_ROLES[l.vendors.privacy_role]?.label}</Badge>}
-                    {l.shared_data && <p className="text-muted-foreground">Dados compartilhados: {l.shared_data}</p>}
-                  </div>
-                  {editor && (
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Retirar da operação</summary>
-                      <ActionForm action={endVendorLink.bind(null, a.id, l.vendor_id)} className="mt-2 flex flex-wrap items-end gap-2">
-                        <div className="min-w-64 flex-1 space-y-1">
-                          <Label htmlFor={`end-${l.id}`}>Motivo (fica na trilha)</Label>
-                          <Input id={`end-${l.id}`} name="end_reason" required minLength={10} maxLength={500}
-                            placeholder="Ex.: contrato encerrado em 12/2026" />
-                        </div>
-                        <Button type="submit" variant="outline" size="sm">Retirar</Button>
-                      </ActionForm>
-                    </details>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {endedLinks.length > 0 && (
-            <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-muted-foreground">Retirados da operação ({endedLinks.length})</summary>
-              <ul className="mt-2 space-y-1 text-muted-foreground">
-                {endedLinks.map((l) => (
-                  <li key={l.id}>
-                    {l.vendors?.name ?? "Fornecedor"} · em {dia(l.ended_at as string)} · motivo: {l.end_reason}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {editor && (
-            <ActionForm action={linkVendor.bind(null, a.id)} className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-              <div className="space-y-1.5">
-                <Label htmlFor="vendor_id">Fornecedor</Label>
-                <Select id="vendor_id" name="vendor_id" required defaultValue="">
-                  <option value="" disabled>{candidates.length ? "Escolha" : "Nenhum fornecedor classificado disponível"}</option>
-                  {candidates.map((v) => (
-                    <option key={v.id} value={v.id}>{v.name} ({PRIVACY_ROLES[v.privacy_role]?.label})</option>
-                  ))}
-                </Select>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
+          <Card className="h-fit p-5">
+            <h2 className="mb-3 text-lg font-semibold">O que é feito com os dados</h2>
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 [&>*]:min-w-0">
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted-foreground">Finalidade</dt>
+                <dd className="font-medium whitespace-pre-line">{a.purpose}</dd>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="shared_data">Dados compartilhados (opcional)</Label>
-                <Input id="shared_data" name="shared_data" maxLength={500} placeholder="Ex.: nome e e-mail" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Base legal</dt>
+                <dd className="font-medium">{LEGAL_BASES[a.legal_basis as keyof typeof LEGAL_BASES] ?? a.legal_basis}</dd>
               </div>
-              <Button type="submit" disabled={!candidates.length}>Ligar</Button>
-            </ActionForm>
-          )}
-        </Card>
+              <div>
+                <dt className="text-xs text-muted-foreground">De quem são os dados</dt>
+                <dd className="font-medium">{list(a.data_subjects, DATA_SUBJECTS) || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Dados usados</dt>
+                <dd className="font-medium">{list(a.data_categories, DATA_CATEGORIES) || "—"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Por quanto tempo</dt>
+                <dd className="font-medium">{a.retention}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Sai do Brasil?</dt>
+                <dd className="font-medium">
+                  {a.international_transfer ? `Sim${a.transfer_countries ? `, ${a.transfer_countries}` : ""}` : "Não"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Segurança</dt>
+                <dd className="font-medium whitespace-pre-line">{a.security_measures || "—"}</dd>
+              </div>
+              {a.legal_basis === "legitimo_interesse" && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Teste de balanceamento</dt>
+                  <dd className="font-medium">
+                    {a.lia_ref || <span className="text-warning-text">não registrado (conta no indicador PRIV-01)</span>}
+                  </dd>
+                </div>
+              )}
+              {a.legal_basis === "consentimento" && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Coleta e revogação do consentimento</dt>
+                  <dd className="font-medium whitespace-pre-line">
+                    {a.consent_evidence || <span className="text-warning-text">não registrado (conta no indicador PRIV-01)</span>}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt className="text-xs text-muted-foreground">Última revisão</dt>
+                <dd className="font-medium">{a.reviewed_at ? dia(a.reviewed_at) : "Nunca revisada"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Próxima revisão</dt>
+                <dd className="font-medium">{a.status === "encerrada" ? "Encerrada" : proxima ? `Até ${dia(proxima)}` : "Agora"}</dd>
+              </div>
+            </dl>
+          </Card>
 
-        {canSeeRipd(role) && (
-          <Card id="ripd" className="scroll-mt-6 p-5">
-            <h2 className="mb-1 font-semibold">Triagem de RIPD</h2>
-            <p className="mb-3 text-sm text-muted-foreground">
-              Diz se esta operação é de alto risco (Resolução CD/ANPD nº 2/2022, art. 4º) e se o relatório de impacto é recomendado.
-              Alto risco vira um risco no registro, com o gestor da área como dono.
-            </p>
-            {screenings.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma triagem ainda.</p>
-            ) : (
-              <ul className="divide-y text-sm">
-                {screenings.map((s) => (
-                  <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
-                    <Link href={`/painel/privacidade/ripd/${s.id}`} className="font-mono text-xs text-primary hover:underline">{s.code}</Link>
-                    <Badge variant={s.status === "concluida" ? RIPD_RESULT[s.result].variant : "outline"}>
-                      {s.status === "concluida" ? RIPD_RESULT[s.result].label : RIPD_STATUS.rascunho}
-                    </Badge>
-                    {s.risk_id && <Link href="/painel/riscos" className="text-xs text-primary hover:underline">risco aberto no registro</Link>}
-                    <span className="text-xs text-muted-foreground">
-                      {s.concluded_at ? `concluída em ${dia(s.concluded_at)}` : `aberta em ${dia(s.created_at)}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {canFillRipd(role) && a.status !== "encerrada" && (
-              openDraft ? (
-                <p className="mt-3 text-sm">
-                  Há uma triagem em rascunho:{" "}
-                  <Link href={`/painel/privacidade/ripd/${openDraft.id}`} className="text-primary hover:underline">continuar {openDraft.code}</Link>.
-                </p>
+          <div className="space-y-4">
+            <Card id="fornecedores" className="scroll-mt-6 p-5">
+              <h2 className="mb-3 text-lg font-semibold">Terceiros</h2>
+              {activeLinks.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum fornecedor ligado.</p>
               ) : (
-                <details className="mt-4 border-t pt-4">
-                  <summary className="cursor-pointer text-sm font-medium">Nova triagem</summary>
-                  <ActionForm action={createScreening.bind(null, a.id)} className="mt-3 space-y-4">
-                    <RipdCriteriaFields forcedSensitive={a.has_sensitive || a.has_children} />
-                    <Button type="submit">Abrir triagem</Button>
+                <ul className="space-y-3 text-sm">
+                  {activeLinks.map((l) => (
+                    <li key={l.id}>
+                      <p className="font-medium">{l.vendors?.name ?? "Fornecedor"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[
+                          l.vendors?.privacy_role ? PRIVACY_ROLES[l.vendors.privacy_role]?.label : null,
+                          l.vendors?.tier ? `Tier ${l.vendors.tier}` : "sem tier",
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                      {l.shared_data && <p className="text-xs text-muted-foreground">Dados compartilhados: {l.shared_data}</p>}
+                      <Link
+                        href={`/painel/fornecedores/${l.vendor_id}#tratamento`}
+                        className="mt-1 inline-block text-sm font-medium text-primary underline underline-offset-4"
+                      >
+                        Abrir fornecedor
+                      </Link>
+                      {editor && (
+                        <details className="mt-1">
+                          <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
+                            Retirar da operação
+                          </summary>
+                          <ActionForm action={endVendorLink.bind(null, a.id, l.vendor_id)} className="mt-2 space-y-2">
+                            <div className="space-y-1">
+                              <Label htmlFor={`end-${l.id}`}>Motivo (fica na trilha)</Label>
+                              <Input
+                                id={`end-${l.id}`}
+                                name="end_reason"
+                                required
+                                minLength={10}
+                                maxLength={500}
+                                placeholder="Ex.: contrato encerrado em 12/2026"
+                              />
+                            </div>
+                            <Button type="submit" variant="outline" size="sm">
+                              Retirar
+                            </Button>
+                          </ActionForm>
+                        </details>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {endedLinks.length > 0 && (
+                <details className="mt-3 text-sm">
+                  <summary className="cursor-pointer text-muted-foreground">Retirados da operação ({endedLinks.length})</summary>
+                  <ul className="mt-2 space-y-1 text-muted-foreground">
+                    {endedLinks.map((l) => (
+                      <li key={l.id}>
+                        {l.vendors?.name ?? "Fornecedor"} · em {dia(l.ended_at as string)} · motivo: {l.end_reason}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {editor && (
+                <details className="mt-4 border-t pt-3">
+                  <summary className="cursor-pointer text-sm font-medium">Ligar fornecedor</summary>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Só entra fornecedor com o papel no tratamento já classificado (operador, suboperador, controlador...).
+                  </p>
+                  <ActionForm action={linkVendor.bind(null, a.id)} className="mt-3 space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="vendor_id">Fornecedor</Label>
+                      <Select id="vendor_id" name="vendor_id" required defaultValue="">
+                        <option value="" disabled>
+                          {candidates.length ? "Escolha" : "Nenhum fornecedor classificado disponível"}
+                        </option>
+                        {candidates.map((v) => (
+                          <option key={v.id} value={v.id}>
+                            {v.name} ({PRIVACY_ROLES[v.privacy_role]?.label})
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="shared_data">Dados compartilhados (opcional)</Label>
+                      <Input id="shared_data" name="shared_data" maxLength={500} placeholder="Ex.: nome e e-mail" />
+                    </div>
+                    <Button type="submit" disabled={!candidates.length}>
+                      Ligar
+                    </Button>
                   </ActionForm>
                 </details>
-              )
+              )}
+            </Card>
+
+            {canSeeRipd(role) && (
+              <Card id="ripd" className="scroll-mt-6 p-5">
+                <h2 className="mb-3 text-lg font-semibold">RIPD e riscos</h2>
+                {screenings.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Nenhuma triagem ainda. Ela diz se a operação é de alto risco (Resolução CD/ANPD nº 2/2022, art. 4º) e se o relatório de
+                    impacto é necessário.
+                  </p>
+                ) : (
+                  <ul className="space-y-3 text-sm">
+                    {screenings.map((x) => (
+                      <li key={x.id}>
+                        <p className="font-medium">{x.status === "concluida" ? "Triagem concluída" : "Triagem em rascunho"}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {x.status === "concluida"
+                            ? `${RIPD_RESULT[x.result].label}, ${x.code}, em ${dia(x.concluded_at as string)}`
+                            : `${x.code}, aberta em ${dia(x.created_at)}`}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {riscos.length > 0 && (
+                  <ul className="mt-3 space-y-3 border-t pt-3 text-sm">
+                    {riscos.map((k) => (
+                      <li key={k.id}>
+                        <Link href={`/painel/riscos/${k.id}`} className="font-medium hover:underline">
+                          {k.title}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          Risco {LEVEL_LABEL[riskLevel(k.residual_score)].toLowerCase()}, {k.residual_score}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {screenings[0] && (
+                  <Link
+                    href={`/painel/privacidade/ripd/${screenings[0].id}`}
+                    className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}
+                  >
+                    {screenings[0].status === "concluida" ? "Ver parecer" : `Continuar ${screenings[0].code}`}
+                  </Link>
+                )}
+                {canFillRipd(role) && a.status !== "encerrada" && !openDraft && (
+                  <details className="mt-4 border-t pt-3" open={sp.triagem === "1"}>
+                    <summary className="cursor-pointer text-sm font-medium">Nova triagem</summary>
+                    <ActionForm action={createScreening.bind(null, a.id)} className="mt-3 space-y-4">
+                      <RipdCriteriaFields forcedSensitive={a.has_sensitive || a.has_children} />
+                      <Button type="submit">Abrir triagem</Button>
+                    </ActionForm>
+                  </details>
+                )}
+              </Card>
             )}
-          </Card>
-        )}
+          </div>
+        </div>
 
         {editor && (
           <Card id="editar" className="scroll-mt-6 p-5">
-            <h2 className="mb-1 font-semibold">Editar ou revisar</h2>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Salvar marca a data de revisão de hoje. Para tirar de uso, mude o status para &quot;Encerrada&quot;: o registro não é apagado.
-            </p>
-            <RopaForm action={updateActivity.bind(null, a.id)} areas={areas} values={formValues(a)} submitLabel="Salvar revisão" />
+            <details open={sp.editar === "1"}>
+              <summary className="cursor-pointer text-lg font-semibold">Editar ou revisar</summary>
+              <p className="mt-2 mb-4 text-sm text-muted-foreground">
+                Salvar marca a data de revisão de hoje. Para tirar de uso, mude o status para &quot;Encerrada&quot;: o registro não é
+                apagado.
+              </p>
+              <RopaForm action={updateActivity.bind(null, a.id)} areas={areas} values={formValues(a)} submitLabel="Salvar revisão" />
+            </details>
           </Card>
         )}
 
-        <Card className="p-5">
-          <h2 className="mb-2 font-semibold">Trilha de auditoria</h2>
+        <Card id="historico" className="scroll-mt-6 p-5">
+          <h2 className="mb-2 text-lg font-semibold">Histórico</h2>
           {canReadAuditLog(role) ? (
             audit.length === 0 ? (
               <p className="text-sm text-muted-foreground">Sem registros.</p>
@@ -329,7 +490,9 @@ export default async function OperacaoPage({
               </ul>
             )
           ) : (
-            <p className="text-sm text-muted-foreground">Toda criação, edição e ligação de fornecedor fica registrada. Só o admin e o auditor leem a trilha.</p>
+            <p className="text-sm text-muted-foreground">
+              Toda criação, edição e ligação de fornecedor fica registrada. Só o admin e o auditor leem a trilha.
+            </p>
           )}
         </Card>
       </div>
