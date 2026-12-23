@@ -140,7 +140,7 @@ export function AppShell({
         Pular para o conteúdo
       </a>
       {/* UX-5, item 24: menu e cabeçalho ficam na tela ao rolar; o menu rola sozinho se for maior que a tela. */}
-      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col overflow-y-auto border-r bg-card md:flex" aria-label="Navegação principal">
+      <aside className="sticky top-0 hidden h-dvh print:!hidden w-72 shrink-0 flex-col overflow-y-auto border-r bg-card md:flex" aria-label="Navegação principal">
         <div className="flex h-16 items-center border-b px-5">
           <Link href="/painel" className="rounded-md">
             <Brand className="text-sm" />
@@ -151,7 +151,7 @@ export function AppShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b bg-card px-4 sm:px-6">
+        <header className="sticky top-0 z-40 flex print:hidden h-16 items-center justify-between gap-4 border-b bg-card px-4 sm:px-6">
           <details className="relative md:hidden">
             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium hover:bg-accent/60">
               <Menu className="size-5" aria-hidden="true" /> Menu

@@ -6,6 +6,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
+import { quemResponde } from "@/lib/questionarios/enviar";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,7 +20,13 @@ async function go(path: string, kind: "erro" | "ok", msg: string): Promise<never
   redirect(`${path}?ok=${encodeURIComponent(msg)}`);
 }
 
-export async function createAssessment(questionnaireId: string, fd: FormData) {
+/**
+ * Enviar questionário (UX-17f3, página 20): cria a avaliação e já envia, num clique.
+ * O contato vem da lista do fornecedor (lida com a permissão de quem envia, 038) ou é digitado.
+ * Se o envio falhar depois de criar, a avaliação fica em rascunho e a tela dela mostra o erro.
+ */
+export async function createAndSendAssessment(questionnaireId: string, fd: FormData) {
+  sendEmailsSoon();
   if (!UUID.test(questionnaireId)) redirect("/painel/questionarios");
   const back = `/painel/questionarios/${questionnaireId}`;
   const vendor = text(fd, "vendor_id", 36);
@@ -27,23 +34,20 @@ export async function createAssessment(questionnaireId: string, fd: FormData) {
   if (!UUID.test(vendor)) return go(back, "erro", "Escolha o fornecedor.");
   if (!DATE.test(due)) return go(back, "erro", "Informe o prazo.");
   const { supabase } = await requireStaff();
+  const { data: contatos } = await supabase.from("vendor_contacts").select("id, name, email").eq("vendor_id", vendor).eq("active", true);
+  const quem = quemResponde(text(fd, "quem", 36), (contatos ?? []) as { id: string; name: string; email: string }[], text(fd, "contact_name", 120), text(fd, "contact_email", 200));
+  if (!quem.ok) return go(back, "erro", quem.erro);
   const { data, error } = await supabase
     .from("assessments")
-    .insert({
-      questionnaire_id: questionnaireId,
-      vendor_id: vendor,
-      contact_name: text(fd, "contact_name", 120),
-      contact_email: text(fd, "contact_email", 200).toLowerCase(),
-      due_date: due,
-    })
+    .insert({ questionnaire_id: questionnaireId, vendor_id: vendor, contact_name: quem.nome, contact_email: quem.email, due_date: due })
     .select("id")
     .single();
   if (error || !data) {
-    console.error("[assessments] create", error?.message);
+    console.error("[assessments] create+send", error?.message);
     return go(back, "erro", friendlyDbError(error?.message));
   }
   revalidatePath("/painel/avaliacoes");
-  redirect(`/painel/avaliacoes/${data.id}?ok=avaliacao_criada`);
+  return sendAssessment(data.id);
 }
 
 /**

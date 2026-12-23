@@ -147,7 +147,7 @@ A coluna Desenho é a página do PDF.
 | Revisão da avaliação | `app/painel/avaliacoes/[id]/page.tsx` | 8 (e o pedido de complemento da página 43; na UX-14c, "Pedir complemento" em cada pergunta e barra fixa de envio) |
 | Questionários (UX-17f) | `app/painel/questionarios/page.tsx`, `lib/questionarios/modelos.ts` | 18 |
 | Montar questionário (UX-17f2) | `app/painel/questionarios/montar/page.tsx`, `lib/questionarios/montar.ts`, `components/questionarios/normas-form.tsx` | 19 |
-| Detalhe e envio do questionário | `app/painel/questionarios/[id]/page.tsx` | 20 |
+| Enviar questionário (UX-17f3) | `app/painel/questionarios/[id]/page.tsx`, `lib/questionarios/enviar.ts`, `components/questionarios/quem-responde.tsx`, `components/questionarios/baixar-pdf.tsx` | 20 |
 | Operações (ROPA) | `app/painel/privacidade/ropa/page.tsx` | 21 |
 | Nova operação | `app/painel/privacidade/ropa/nova/page.tsx` | 23 |
 | Ficha da operação | `app/painel/privacidade/ropa/[id]/page.tsx` | 22 |
