@@ -49,6 +49,9 @@ set role authenticated; select t_as('98');
 select t_ok((vendor_assessment_open(:'a')->'complement'->'positions') = '[2, 3]'::jsonb
             and (vendor_assessment_open(:'a')->'complement'->'position_notes'->>'2') = 'Falta a data da última revisão (sintético).',
             'O portal recebe as perguntas do pedido e a nota de cada uma');
+select t_ok((select (q->'complement_positions') = '[2, 3]'::jsonb and (q->>'returned')::boolean
+               from jsonb_array_elements(vendor_dashboard()->'questionnaires') q where q->>'id' = :'a'),
+            'O Início do portal mostra o complemento pedido e o questionário devolvido (083)');
 select t_ok(t_errmsg(format('select vendor_assessment_save(%L, 1, %L, null, null, null)', :'a', 'nao')) like 'Esta resposta está travada%',
             'Pergunta fora do pedido não muda (trava no banco)');
 select t_ok(t_errmsg($$select vendor_set_integration('sim')$$) like 'Esta resposta está travada%',

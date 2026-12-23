@@ -317,6 +317,8 @@ export function QuestionnaireForm(props: {
               {!pedida && its.map((f) => (
                 <a key={f.id} href={`/evidencia/${f.id}`} className="text-primary underline underline-offset-2">{f.file_name}</a>
               ))}
+              {/* Só leitura (depois do envio): sem "Alterar resposta" (homologação da UX-14c, 23/12/2026). */}
+              {!readOnly && (
               <button
                 type="button"
                 onClick={() => setResumidas((r) => { const n = new Set(r); n.delete(p); return n; })}
@@ -324,6 +326,7 @@ export function QuestionnaireForm(props: {
               >
                 Alterar resposta<span className="sr-only"> da pergunta {p}</span>
               </button>
+              )}
             </p>
             {pedida && arquivosDoComplemento(p, its, needsFile)}
           </div>
