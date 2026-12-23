@@ -5,22 +5,21 @@ import { ShieldCheck } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { Abas } from "@/components/ui/abas";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/field";
 import { LogoutButton } from "../LogoutButton";
 import { requireStaff } from "@/lib/vendors/session";
 import {
-  LEVEL_CLASS,
   LEVEL_LABEL,
   RISK_CATEGORIES,
   RISK_SOURCES,
-  RISK_STATUS,
   ROLE_LABEL,
   type RiskLevel,
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
-import { dia } from "@/lib/datas";
+import { dia, hojeISO } from "@/lib/datas";
+import { ABAS_RISCOS, aceiteCaducou, naAba, proximoPasso, resumo, textoResposta, type AbaRiscos } from "@/lib/riscos/lista";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Registro de riscos" };
@@ -37,7 +36,8 @@ type Row = {
   inherent_score: number;
   residual_score: number;
   residual_level: RiskLevel;
-  status: keyof typeof RISK_STATUS;
+  status: "aberto" | "em_tratamento" | "aceito" | "encerrado";
+  response: "tratar" | "aceitar" | "evitar" | "transferir";
   risk_owner_id: string | null;
   due_date: string | null;
   next_review_at: string | null;
@@ -49,8 +49,6 @@ type Row = {
   above_appetite: boolean;
 };
 
-const LEVELS: RiskLevel[] = ["critico", "alto", "medio", "baixo"];
-
 export default async function RiscosPage({
   searchParams,
 }: {
@@ -60,19 +58,13 @@ export default async function RiscosPage({
   const { supabase, name, role } = await requireStaff();
 
   // Read-only view (security_invoker): the same RLS as the risk table applies.
-  let query = supabase
+  const query = supabase
     .from("risk_register")
     .select(
-      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite",
+      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, response, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite",
     )
     .order("residual_score", { ascending: false })
     .order("title");
-
-  if (sp.origem && sp.origem in RISK_SOURCES) query = query.eq("source", sp.origem);
-  if (sp.nivel && (LEVELS as string[]).includes(sp.nivel)) query = query.eq("residual_level", sp.nivel);
-  if (sp.apetite === "acima") query = query.eq("above_appetite", true);
-  if (sp.status && sp.status in RISK_STATUS) query = query.eq("status", sp.status);
-  else if (sp.status !== "todos") query = query.neq("status", "encerrado");
 
   const { data, error } = await query;
   if (error) console.error("[risks] register", error.message);
@@ -82,181 +74,149 @@ export default async function RiscosPage({
   const members = (memberData ?? []) as { user_id: string; display_name: string }[];
   const ownerName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name;
 
-  const today = new Date().toISOString().slice(0, 10);
-  const open = rows.filter((r) => r.status !== "encerrado");
-  const highOrCritical = open.filter((r) => r.residual_level === "alto" || r.residual_level === "critico").length;
-  const noOwner = open.filter((r) => !r.risk_owner_id).length;
-  const reviewOverdue = open.filter((r) => r.next_review_at && r.next_review_at < today).length;
-  const sources = new Set(open.map((r) => r.source)).size;
-  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-  // Approved but past validity counts as lapsed even before the daily job runs.
-  const isLapsed = (r: Row) =>
-    (r.acceptance_status === "aprovado" && !!r.acceptance_valid_until && r.acceptance_valid_until < today) ||
-    (!r.acceptance_status && !!r.last_closed_acceptance_status && r.status === "aberto");
-  const lapsed = open.filter(isLapsed).length;
-  const aboveAppetite = open.filter((r) => r.above_appetite).length;
-  const expiringSoon = open.filter(
-    (r) => r.acceptance_status === "aprovado" && r.acceptance_valid_until && r.acceptance_valid_until >= today && r.acceptance_valid_until <= in30,
-  ).length;
+  const hoje = hojeISO();
+  const abertos = rows.filter((r) => r.status !== "encerrado");
+  const semDono = abertos.filter((r) => !r.risk_owner_id).length;
+  const revisaoVencida = abertos.filter((r) => r.next_review_at && r.next_review_at.slice(0, 10) < hoje).length;
+  const caducados = abertos.filter((r) => aceiteCaducou(r, hoje)).length;
+  const alertas = [
+    semDono > 0 && `${semDono} sem dono`,
+    revisaoVencida > 0 && `${revisaoVencida} com revisão vencida`,
+    caducados > 0 && `${caducados} com aceite vencido ou invalidado`,
+  ].filter(Boolean) as string[];
+  const inicial = ABAS_RISCOS.some((a) => a.id === sp.aba) ? (sp.aba as AbaRiscos) : sp.apetite === "acima" ? "acima" : "abertos";
+  const daAba = (aba: AbaRiscos) => rows.filter((r) => naAba(aba, r, hoje));
+  const vazio: Record<AbaRiscos, string> = {
+    abertos: "Nenhum risco aberto.",
+    acima: "Nenhum risco acima do apetite.",
+    aceites: "Nenhum aceite vence nos próximos 30 dias.",
+    encerrados: "Nenhum risco encerrado.",
+  };
+
+  const tabela = (lista: Row[], vazioTexto: string) =>
+    lista.length === 0 ? (
+      <EmptyState icon={ShieldCheck} title={vazioTexto} />
+    ) : (
+      <table className="w-full text-sm">
+        <caption className="sr-only">Registro de riscos</caption>
+        <thead className="border-b text-left text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="py-2 pr-3 font-medium">Risco</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Origem</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Residual</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Resposta</th>
+            <th scope="col" className="py-2 font-medium">Próximo passo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map((r) => {
+            const resp = textoResposta(r, hoje, dia);
+            const passo = proximoPasso(r, hoje);
+            const dono = r.risk_owner_id ? ownerName(r.risk_owner_id) : null;
+            return (
+              <tr key={r.id} className="border-b align-top last:border-0">
+                <td className="py-3 pr-3">
+                  {/* UX-11: o título abre a ficha do risco; o fornecedor, a ficha dele. */}
+                  <Link href={`/painel/riscos/${r.id}`} className="font-medium hover:underline">
+                    {r.title}
+                  </Link>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {r.vendor_id && r.vendor_name ? (
+                      <Link href={`/painel/fornecedores/${r.vendor_id}?aba=riscos`} className="underline-offset-2 hover:underline">
+                        {r.vendor_name}
+                      </Link>
+                    ) : (
+                      (r.vendor_name ?? r.source_ref ?? RISK_CATEGORIES[r.category] ?? r.category)
+                    )}
+                    {r.vendor_is_critical && ", crítico"}
+                    {dono ? ` · Dono: ${dono}` : r.risk_owner_id ? "" : " · Sem dono"}
+                    {r.is_demo && <Badge variant="outline" className="ml-2 align-middle text-[10px]">demo</Badge>}
+                  </p>
+                </td>
+                <td className="py-3 pr-3">
+                  <span className={cn("whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium", ORIGEM_CLASS[r.source] ?? "bg-muted text-muted-foreground")}>
+                    {ORIGEM_CURTA[r.source] ?? RISK_SOURCES[r.source] ?? r.source}
+                  </span>
+                </td>
+                <td className="whitespace-nowrap py-3 pr-3">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className={cn("size-2.5 rounded-sm", DOT_CLASS[r.residual_level])} />
+                    <span className={cn("text-xs font-medium", TEXT_CLASS[r.residual_level])}>{LEVEL_LABEL[r.residual_level]}</span>
+                    <span className="tabular-nums">{r.residual_score}</span>
+                  </span>
+                  {r.above_appetite && <span className="mt-1 block text-xs font-medium text-destructive">acima do apetite ({r.appetite})</span>}
+                </td>
+                <td className={cn("py-3 pr-3", resp.alerta && "font-semibold")}>{resp.texto}</td>
+                <td className="py-3">
+                  <Link
+                    href={`/painel/riscos/${r.id}`}
+                    className={buttonVariants({ variant: passo.destaque ? "default" : "outline", size: "sm" })}
+                    aria-label={`${passo.label}: ${r.title}`}
+                  >
+                    {passo.label}
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
 
   return (
     <AppShell active="/painel/riscos" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Breadcrumbs items={[{ label: "Registro de riscos" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Registro de riscos</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Todos os riscos de TI num só lugar, com o mesmo método (probabilidade × impacto), a mesma matriz de alçada e a mesma trilha.
-            Cada módulo é uma origem: hoje, terceiros (TPRM); depois, privacidade e governança de IA.
+          <div>
+            <Breadcrumbs items={[{ label: "Registro de riscos" }]} />
+            <h1 className="text-2xl font-semibold tracking-tight">Registro de riscos</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Riscos vindos de Terceiros e de Privacidade, em um só lugar.</p>
+          </div>
+          <a href="/painel/riscos/csv" className={buttonVariants({ variant: "outline" })}>
+            Exportar CSV
+          </a>
+        </div>
+
+        {/* Pedido do Tanilo (22/12): o total acima da tabela. */}
+        <div data-tour="registro" className="space-y-4">
+          <p className="text-sm">
+            <span className="font-semibold">{resumo(rows)}</span>
+            {alertas.length > 0 && <span className="text-muted-foreground">. {alertas.join(", ")}.</span>}
           </p>
-        </div>
-        <Link href="/painel/riscos/apetite" className="text-sm font-medium text-primary hover:underline">Apetite por categoria →</Link>
-        </div>
 
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
-          <Stat label="Riscos na lista" value={open.length} />
-          <Stat label="Altos ou críticos (residual)" value={highOrCritical} warn={highOrCritical > 0} />
-          <Link href="/painel/riscos?apetite=acima" className="rounded-xl focus-visible:outline-2 [&>div]:h-full">
-            <Stat label="Acima do apetite" value={aboveAppetite} warn={aboveAppetite > 0} />
-          </Link>
-          <Stat label="Sem dono" value={noOwner} warn={noOwner > 0} />
-          <Stat label="Revisão vencida" value={reviewOverdue} warn={reviewOverdue > 0} />
-          <Stat label="Aceites vencidos ou invalidados, sem novo aceite" value={lapsed} warn={lapsed > 0} />
-          <Stat label="Aceites que vencem em 30 dias" value={expiringSoon} warn={expiringSoon > 0} />
+        <Abas
+          label="Riscos"
+          inicial={inicial}
+          abas={ABAS_RISCOS.map((a) => ({ id: a.id, label: a.label, count: daAba(a.id).length }))}
+          paineis={Object.fromEntries(
+            ABAS_RISCOS.map((a) => [
+              a.id,
+              <Card key={a.id} className="rola-x relative overflow-x-auto p-5">
+                {tabela(daAba(a.id), vazio[a.id])}
+              </Card>,
+            ]),
+          )}
+        />
         </div>
-
-        <form className="flex flex-wrap items-end gap-3" role="search">
-          <div>
-            <label htmlFor="origem" className="sr-only">Origem</label>
-            <Select id="origem" name="origem" defaultValue={sp.origem ?? ""}>
-              <option value="">Todas as origens</option>
-              {Object.entries(RISK_SOURCES).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <label htmlFor="nivel" className="sr-only">Nível residual</label>
-            <Select id="nivel" name="nivel" defaultValue={sp.nivel ?? ""}>
-              <option value="">Todos os níveis</option>
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>{LEVEL_LABEL[l]}</option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <label htmlFor="status" className="sr-only">Status</label>
-            <Select id="status" name="status" defaultValue={sp.status ?? ""}>
-              <option value="">Em aberto (sem encerrados)</option>
-              <option value="todos">Todos, inclusive encerrados</option>
-              {Object.entries(RISK_STATUS).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </Select>
-          </div>
-          <label className="flex h-10 items-center gap-2 text-sm">
-            <input type="checkbox" name="apetite" value="acima" defaultChecked={sp.apetite === "acima"} className="size-4" />
-            Só acima do apetite
-          </label>
-          <Button type="submit" variant="outline">Filtrar</Button>
-          <p className="text-xs text-muted-foreground">{sources} origem(ns) com risco aberto.</p>
-        </form>
-
-        <Card data-tour="registro" className="rola-x relative overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Registro de riscos de TI</caption>
-            <thead className="border-b text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Risco</th>
-                <th scope="col" className="px-4 py-3 font-medium">Origem</th>
-                <th scope="col" className="px-4 py-3 font-medium">Inerente</th>
-                <th scope="col" className="px-4 py-3 font-medium">Residual</th>
-                <th scope="col" className="px-4 py-3 font-medium">Dono</th>
-                <th scope="col" className="px-4 py-3 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-b last:border-0 hover:bg-muted/40">
-                  <td className="px-4 py-3">
-                    {/* UX-11: o título abre a ficha do risco; o fornecedor, a ficha dele. */}
-                    <Link href={`/painel/riscos/${r.id}`} className="font-medium hover:underline">
-                      {r.title}
-                    </Link>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      {RISK_CATEGORIES[r.category] ?? r.category}
-                      {r.is_demo && <Badge variant="outline" className="text-[10px]">demo</Badge>}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    <span className="font-medium">{RISK_SOURCES[r.source] ?? r.source}</span>
-                    <div className="text-muted-foreground">
-                      {r.vendor_id && r.vendor_name ? (
-                        <Link href={`/painel/fornecedores/${r.vendor_id}?aba=riscos`} className="underline-offset-2 hover:underline">
-                          {r.vendor_name}
-                        </Link>
-                      ) : (
-                        (r.vendor_name ?? r.source_ref ?? "–")
-                      )}
-                      {r.vendor_is_critical && " · crítico"}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 tabular-nums">{r.inherent_score}</td>
-                  <td className="px-4 py-3">
-                    <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", LEVEL_CLASS[r.residual_level])}>
-                      {r.residual_score} · {LEVEL_LABEL[r.residual_level]}
-                    </span>
-                    {r.above_appetite && (
-                      <span className="mt-1 block text-xs font-medium text-destructive">acima do apetite ({r.appetite})</span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    {r.risk_owner_id ? ownerName(r.risk_owner_id) ?? "–" : <span className="font-medium text-destructive">Sem dono</span>}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-xs">
-                    {RISK_STATUS[r.status]}
-                    {r.acceptance_status === "aprovado" && r.acceptance_valid_until && (
-                      <span className={cn("block", r.acceptance_valid_until < today ? "font-medium text-destructive" : "text-muted-foreground")}>
-                        aceito até {dia(r.acceptance_valid_until)}
-                      </span>
-                    )}
-                    {r.acceptance_status === "pendente" && <span className="block text-muted-foreground">aceite pendente</span>}
-                    {!r.acceptance_status && r.last_closed_acceptance_status && r.status === "aberto" && (
-                      <span className="block font-medium text-warning">
-                        {r.last_closed_acceptance_status === "vencido" ? "aceite vencido: revisar" : "aceite invalidado: revisar"}
-                      </span>
-                    )}
-                    {r.status !== "aceito" && r.status !== "encerrado" && r.due_date && r.due_date < today && (
-                      <span className="block font-medium text-destructive">prazo vencido</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <EmptyState
-                    as="td"
-                    colSpan={6}
-                    icon={ShieldCheck}
-                    title="Nenhum risco com esses filtros"
-                    description="Troque os filtros para ver outros riscos. Riscos encerrados continuam no histórico."
-                  />
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
       </div>
     </AppShell>
   );
 }
 
-function Stat({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
-  return (
-    <Card className="p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 text-2xl font-semibold tabular-nums", warn && "text-warning")}>{value}</p>
-    </Card>
-  );
-}
+const ORIGEM_CURTA: Record<string, string> = { tprm: "Terceiros", privacidade: "Privacidade", manual: "Manual" };
+const ORIGEM_CLASS: Record<string, string> = {
+  tprm: "bg-module-vendors/10 text-module-vendors",
+  privacidade: "bg-module-privacy/10 text-module-privacy",
+};
+const DOT_CLASS: Record<RiskLevel, string> = {
+  baixo: "bg-risk-baixo",
+  medio: "bg-risk-moderado",
+  alto: "bg-risk-alto",
+  critico: "bg-risk-critico",
+};
+const TEXT_CLASS: Record<RiskLevel, string> = {
+  baixo: "text-risk-baixo-text",
+  medio: "text-risk-moderado-text",
+  alto: "text-risk-alto-text",
+  critico: "text-risk-critico-text",
+};
