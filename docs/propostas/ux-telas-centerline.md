@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g7 (23/12/2026)
+
+Motivo: Ficha do risco, página 27 do desenho, e os cartões do Registro de riscos (página 26) que Tanilo aprovou em card em 23/12/2026 ("Sim, 4 cartões e selo"). Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Revisar e encerrar onde o risco está, qualquer que seja a origem | [ServiceNow IRM: risk response](https://www.servicenow.com/community/grc-articles/risk-response-in-irm-risk-management/ta-p/3511939) (o risco é tratado na própria ficha); [ISO 31000](https://www.iso.org/standard/65694.html) (monitoramento e análise crítica contínuos) | "Revisar o risco" e "Encerrar o risco" na ficha, com as mesmas regras do banco (`review_risk` da 072 e `close_vendor_risk` da 073). Antes só existiam na ficha do fornecedor, e o risco de privacidade (sem fornecedor) não tinha onde ser revisto |
+| Aceite com prazo e renovação visível | [NIST SP 800-37 Rev. 2](https://csrc.nist.gov/pubs/sp/800/37/r2/final) (aceite de risco por quem tem autoridade, com reavaliação contínua) | Cartão "Aceitos com carta" com "M aceitos 2 vezes ou mais" e "K vencem em 30 dias", e o selo "aceito N vezes" na linha. Conta só aceites decididos (aprovado, vencido, invalidado) |
+| Números grandes clicáveis acima da lista | Padrão de painéis de risco (OneTrust e ServiceNow mostram contadores que filtram a lista) | 4 cartões: Abertos, Acima do apetite (em destaque), Aceitos com carta e Pedem ação. Cada um abre a aba certa |
+
+Diferenças do desenho, com motivo:
+- Aceitar não aparece na revisão: o banco recusa (072); aceitar passa pelo fluxo de aceite com alçada. A opção mostra "manter" quando o risco já está aceito.
+- Sem prazo na revisão: `review_risk` não muda o prazo. O risco de privacidade nasce sem prazo, então a linha mostra "Ver o que falta" e a ficha explica de onde vem o prazo. Revisão com prazo vai para depois da demo (ROADMAP, item 13).
+- Subir a alçada na 2ª renovação do aceite (a "exceção perpétua" que Tanilo levantou) é regra nova no banco: vai para depois da demo (item 13). A tela já mostra quantas vezes o risco foi aceito.
+
 ## Conferência com o mercado da UX-17g6 (23/12/2026)
 
 Motivo: Registro de riscos, página 26 do desenho. Sem migração. Tanilo pediu em 22/12/2026 o total "N riscos, N acima do apetite" acima da tabela.

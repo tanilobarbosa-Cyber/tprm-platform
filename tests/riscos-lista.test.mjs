@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aceiteVenceLogo, naAba, proximoPasso, resumo, textoResposta } from "../lib/riscos/lista.ts";
+import { aceiteVenceLogo, cartoes, naAba, pedeAcao, proximoPasso, resumo, seloRenovado, textoResposta } from "../lib/riscos/lista.ts";
 
 const hoje = "2026-12-23";
 const fmt = (iso) => iso.split("-").reverse().join("/");
@@ -30,8 +30,22 @@ test("abas: acima, aceites em 30 dias e encerrados", () => {
   const fim = { ...base, status: "encerrado", above_appetite: true };
   assert.ok(naAba("acima", acima, hoje) && !naAba("acima", fim, hoje));
   assert.ok(aceiteVenceLogo(logo, hoje) && !aceiteVenceLogo(longe, hoje));
+  assert.ok(naAba("aceitos", longe, hoje) && !naAba("aceitos", base, hoje));
   assert.ok(naAba("encerrados", fim, hoje) && !naAba("abertos", fim, hoje));
   assert.equal(proximoPasso({ ...base, risk_owner_id: null }, hoje).label, "Definir dono");
+  assert.equal(proximoPasso({ ...base, due_date: null }, hoje).label, "Ver o que falta");
   assert.equal(resumo([base, acima, fim]), "2 riscos abertos, 1 acima do apetite");
   assert.equal(resumo([acima]), "1 risco aberto, 1 acima do apetite");
+});
+
+test("cartões: aceitos, renovados e pedem ação", () => {
+  const aceito2 = { ...base, status: "aceito", acceptance_status: "aprovado", acceptance_valid_until: "2027-01-10", vezes_aceito: 2 };
+  const aceito1 = { ...aceito2, acceptance_valid_until: "2027-06-01", vezes_aceito: 1 };
+  const semDono = { ...base, risk_owner_id: null };
+  const revVencida = { ...base, next_review_at: "2026-07-24" };
+  const c = cartoes([base, aceito2, aceito1, semDono, revVencida], hoje);
+  assert.deepEqual(c, { abertos: 5, acima: 0, aceitos: 2, renovados: 1, vencemLogo: 1, acao: 2 });
+  assert.equal(seloRenovado(aceito2), "aceito 2 vezes");
+  assert.equal(seloRenovado(aceito1), null);
+  assert.ok(pedeAcao({ ...base, due_date: null }, hoje) && !pedeAcao(aceito1, hoje));
 });

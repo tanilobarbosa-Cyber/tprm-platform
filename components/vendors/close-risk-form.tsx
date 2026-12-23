@@ -15,7 +15,20 @@ import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_TYPES, formatBytes } from
  * closes the risk and registers the file in one step. In offboarding the database requires
  * the file or the reference.
  */
-export function CloseRiskForm({ vendorId, riskId, offboarding }: { vendorId: string; riskId: string; offboarding: boolean }) {
+export function CloseRiskForm({
+  vendorId,
+  riskId,
+  offboarding,
+  fromSheet = false,
+  wide = false,
+}: {
+  vendorId: string | null;
+  riskId: string;
+  offboarding: boolean;
+  /** UX-17g7: na ficha do risco, volta para a ficha depois de encerrar. */
+  fromSheet?: boolean;
+  wide?: boolean;
+}) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -48,13 +61,13 @@ export function CloseRiskForm({ vendorId, riskId, offboarding }: { vendorId: str
           .upload(filePath, file, { contentType: file.type, upsert: false });
         if (upError) return setError("Não foi possível enviar o arquivo. Confira o tipo e o tamanho (até 3 por risco).");
       }
-      const res = await closeRisk(vendorId, riskId, { reason, evidence, filePath, fileName: file?.name ?? null });
+      const res = await closeRisk(vendorId, riskId, { reason, evidence, filePath, fileName: file?.name ?? null }, fromSheet);
       if (res && !res.ok) setError(res.error);
     });
   }
 
   return (
-    <form onSubmit={onSubmit} className="mt-1 w-60 space-y-1">
+    <form onSubmit={onSubmit} className={wide ? "mt-3 max-w-md space-y-2" : "mt-1 w-60 space-y-1"}>
       <Input name="reason" required minLength={10} maxLength={1000} placeholder="Por que o risco deixou de existir" aria-label="Motivo do encerramento" className="h-8 text-xs" />
       <Input name="evidence" maxLength={500} placeholder={offboarding ? "Referência (ex.: certificado nº)" : "Referência (opcional)"} aria-label="Referência da evidência" className="h-8 text-xs" />
       <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
