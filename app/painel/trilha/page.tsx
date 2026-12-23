@@ -22,11 +22,12 @@ import {
   trailLink,
   trailPeriod,
   trailPhrase,
+  trailActor,
   trailRecord,
   trailValue,
   trailVendorId,
 } from "@/lib/audit/trail";
-import { trailQuery, trailRow, vendorNames, type TrailRow } from "@/lib/audit/trail-load";
+import { contactNames, trailQuery, trailRow, vendorNames, type TrailRow } from "@/lib/audit/trail-load";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 import { plural } from "@/lib/plural";
@@ -62,6 +63,7 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
   let failed = false;
   let sel: TrailRow | null = null;
   let vendors = new Map<string, string>();
+  let contacts = new Map<string, string>();
   if (allowed) {
     const start = (f.page - 1) * TRAIL_PAGE_SIZE;
     const [{ data, count, error }, { data: m }, s] = await Promise.all([
@@ -77,21 +79,16 @@ export default async function TrailPage({ searchParams }: { searchParams: Promis
     total = count ?? 0;
     sel = s;
     members = ((m ?? []) as Member[]).sort((a, b) => a.display_name.localeCompare(b.display_name));
-    vendors = await vendorNames(
-      supabase,
-      [...rows, ...(sel ? [sel] : [])].map((r) => trailVendorId(r)).filter((x): x is string => !!x),
-    );
+    const vistas = [...rows, ...(sel ? [sel] : [])];
+    const equipe = new Set(members.map((m) => m.user_id));
+    [vendors, contacts] = await Promise.all([
+      vendorNames(supabase, vistas.map((r) => trailVendorId(r)).filter((x): x is string => !!x)),
+      contactNames(supabase, vistas.map((r) => r.actor_id).filter((x): x is string => !!x && !equipe.has(x))),
+    ]);
   }
-  const who = new Map(members.map((m) => [m.user_id, m]));
   const pages = Math.max(1, Math.ceil(total / TRAIL_PAGE_SIZE));
-  const quem = (r: TrailRow) => {
-    if (!r.actor_id) return { nome: "Rotina automática", papel: "Sistema" };
-    const m = who.get(r.actor_id);
-    return {
-      nome: m?.display_name ?? "Pessoa fora da equipe",
-      papel: r.actor_role ? (ROLE_LABEL[r.actor_role] ?? (r.actor_role === "vendor" ? "Fornecedor" : r.actor_role)) : "Sem papel",
-    };
-  };
+  const team = new Map(members.map((m) => [m.user_id, m.display_name]));
+  const quem = (r: TrailRow) => trailActor(r, team, contacts);
   const registro = (r: TrailRow) => trailRecord(r, vendors.get(trailVendorId(r) ?? ""));
   const csvHref = `/painel/trilha/csv${trailHref({ ...f, view: undefined }, 1)}`;
 

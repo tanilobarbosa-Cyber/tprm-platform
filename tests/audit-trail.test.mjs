@@ -160,3 +160,53 @@ test("080: exportar só admin e auditor com MFA, gravado antes do arquivo e sem 
   assert.ok(route.indexOf('rpc("log_trail_export"') < route.indexOf("new NextResponse(\"\\uFEFF\""), "grava antes de entregar");
   assert.match(route, /if \(logErr\)[\s\S]{0,200}return text\(/);
 });
+
+// ---------------------------------------------------------------------------------------------------
+// UX-12b (achados da homologação da UX-12): nomes de todas as tabelas, quem fez e papel em português.
+// ---------------------------------------------------------------------------------------------------
+import { TRAIL_ROLE, trailActor } from "../lib/audit/trail.ts";
+
+// Tabelas com o gatilho audit_row_change no banco local em 22/12/2026 (consulta em pg_trigger).
+const AUDITADAS = `acceptance_approvals answer_evidence_files assessments business_areas control_mappings controls
+decision_rule_reviews evidence_files external_scans finding_risks findings indicator_targets mandatory_controls
+org_settings processing_activities processing_activity_vendors profiles questionnaires ripd_screenings
+risk_acceptance_letters risk_acceptances risk_appetite risk_closure_files risk_review_requests score_blockers
+score_domains score_grades score_verdicts scorecard_model_proposals scorecard_model_reviews scorecard_models
+signup_allowlist trail_exports vendor_action_links vendor_contacts vendor_decisions vendor_requests vendor_risks
+vendors visitor_invites evidence_receipt_keys`.split(/\s+/);
+
+test("toda tabela auditada tem nome em português e um assunto", () => {
+  const all = Object.values(TRAIL_SUBJECT).flatMap((s) => s.entities);
+  for (const t of AUDITADAS) {
+    assert.ok(TRAIL_ENTITY[t], `sem nome: ${t}`);
+    assert.ok(all.includes(t), `sem assunto: ${t}`);
+  }
+  assert.equal(trailPhrase({ action: "UPDATE", entity: "scorecard_model_proposals", before: { status: "pendente" }, after: { status: "cancelada" } }), "Proposta de mudança do modelo passou para cancelada");
+  assert.equal(trailRecord({ action: "UPDATE", entity: "scorecard_model_proposals", before: {}, after: {} }), "Proposta de mudança do modelo");
+  assert.equal(trailPhrase({ action: "UPDATE", entity: "evidence_receipt_keys", before: null, after: { rotated_at: "x" } }), "Trocou a chave do recibo de evidência");
+});
+
+test("quem fez: equipe, contato do fornecedor, rotina; papel do banco nunca aparece", () => {
+  const team = new Map([["u1", "Tanilo Barbosa"]]);
+  const contacts = new Map([["c1", "Contato Teste"]]);
+  assert.deepEqual(trailActor({ actor_id: "u1", actor_role: "admin" }, team, contacts), { nome: "Tanilo Barbosa", papel: "Administrador" });
+  assert.deepEqual(trailActor({ actor_id: "c1", actor_role: "postgres" }, team, contacts), { nome: "Contato Teste", papel: "Fornecedor" });
+  assert.deepEqual(trailActor({ actor_id: null, actor_role: "postgres" }, team, contacts), { nome: "Rotina automática", papel: "Sistema" });
+  assert.deepEqual(trailActor({ actor_id: "x", actor_role: "postgres" }, team, contacts), { nome: "Pessoa fora da equipe", papel: "Sem papel na equipe" });
+  assert.deepEqual(readableChanges([{ field: "role", before: null, after: "admin" }]), [{ label: "Papel", before: "Vazio", after: "Administrador" }]);
+});
+
+test("papéis da trilha iguais ao ROLE_LABEL da tela", () => {
+  const labels = readFileSync(new URL("../lib/vendors/labels.ts", import.meta.url), "utf8");
+  const bloco = labels.slice(labels.indexOf("export const ROLE_LABEL"), labels.indexOf("};", labels.indexOf("export const ROLE_LABEL")));
+  const pares = Object.fromEntries([...bloco.matchAll(/^\s+(\w+): "([^"]+)",?$/gm)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(TRAIL_ROLE, pares);
+});
+
+test("CSV busca em lotes de 1.000 e avisa quando corta (achado da UX-12)", () => {
+  const load = readFileSync(new URL("../lib/audit/trail-load.ts", import.meta.url), "utf8");
+  assert.match(load, /const LOTE = 1000/);
+  const route = readFileSync(new URL("../app/painel/trilha/csv/route.ts", import.meta.url), "utf8");
+  assert.match(route, /trailAll\(supabase, f, TRAIL_EXPORT_MAX\)/);
+  assert.match(route, /const rodape = truncated \?/);
+});
