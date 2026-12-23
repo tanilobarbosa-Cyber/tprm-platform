@@ -108,6 +108,12 @@ export function friendlyDbError(message: string | undefined): string {
     "Só CISO ou comitê",
     "Só o comitê",
     "Validade da exceção",
+    "Somente analista ou admin pode pedir", // 081: pedido de complemento por pergunta
+    "Pedido de complemento",
+    "Marque pelo menos",
+    "Esta resposta está travada",
+    "Falta complementar",
+    "Não há pedido de complemento",
     "Esta decisão",
     "Faixas de",
     "Somente membros",

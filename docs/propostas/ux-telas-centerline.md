@@ -84,6 +84,17 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-14b (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 38 Complemento por pergunta | [ServiceNow TPRM, revisar respostas do questionário externo](https://www.servicenow.com/docs/r/UUPLjuAXTo4SlQO8Ml6ZjQ/vvVZqjlhHMKUIWRhSIWsgQ): o revisor marca "Follow up" em cada pergunta, escreve um comentário que o terceiro vê e devolve com prazo novo | O analista marca as perguntas na coluna "Pedir" da tabela Respostas, escreve o que falta e, se quiser, o prazo novo (sem data, pelo menos 7 dias). O fornecedor vê "Complementar N respostas", o pedido entre aspas e só as perguntas pedidas; as outras ficam em "Respostas que não mudam" |
+| Trava das outras respostas | O ServiceNow descreve a devolução do questionário inteiro; não achamos trava por pergunta documentada | Fomos além, porque o desenho pede ("as outras respostas ficam travadas"): a trava está no banco (gatilho), não só na tela. Resposta, arquivo e a pergunta de integração fora do pedido são recusados |
+| Arquivo antigo | Trilha de auditoria (a evidência enviada não se apaga) | O arquivo anterior continua guardado com a marca "Enviado"; a pergunta pedida aceita até 3 arquivos a mais |
+| Sino: número que não baixava (homologação de 22/12/2026) | [Atlassian](https://support.atlassian.com/atlassian-cloud/kb/overview-of-in-app-notifications-in-atlassian-cloud-products/): o número some ao abrir o painel, e os avisos continuam na lista. A [Wikipédia](https://phabricator.wikimedia.org/T141404) separa "visto" de "lido" | Abrir o sino zera o número ("visto"); cada aviso continua destacado até o clique ("lido"). A coluna "Abriu o aviso" da avaliação continua contando só o clique |
+
+Resultado: no caminho certo. Diferenças em relação à página 43, com motivo: (1) para contar como complemento, a pergunta precisa de resposta alterada, arquivo novo ou mensagem de 10 caracteres ou mais, para o fornecedor não reenviar sem fazer nada; (2) a resposta aparece resumida com "Alterar resposta", como na UX-14, em vez de só "Sua resposta: Sim"; (3) "Ver respostas" leva a uma lista só de leitura logo abaixo, na mesma página; (4) o pedido mostra o papel de quem pediu ("Analista de risco"), não o nome, como no desenho.
+
 ## Conferência com o mercado da UX-14 (22/12/2026)
 
 | Item | Referência | O que fizemos |

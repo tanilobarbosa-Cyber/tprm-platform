@@ -14,7 +14,7 @@ const ANSWERS = ["sim", "parcial", "nao", "na"];
 
 function questionnaireError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
-  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência", "N/A", "não aceita", "pergunta de entrada", "Faltam"];
+  const ours = ["Não há questionário aberto", "Resposta inválida", "Faltam", "resposta(s)", "Questionário indisponível", "Pergunta inexistente", "Acesso do fornecedor", "Arquivo de evidência", "Envio de evidência", "N/A", "não aceita", "pergunta de entrada", "Esta resposta está travada", "Falta complementar", "Não há pedido de complemento"];
   return ours.some((p) => message.includes(p)) ? message.slice(0, 220) : "Não foi possível salvar.";
 }
 
@@ -59,6 +59,25 @@ export async function vendorSaveIntegration(answer: string, scenarios: string[])
   const clean = scenarios.map(String).filter((s) => /^[a-z_]{2,20}$/.test(s)).slice(0, 20);
   const supabase = await createClient();
   const { error } = await supabase.rpc("vendor_set_integration", { p_answer: answer, p_scenarios: answer === "sim" ? clean : [] });
+  if (error) return { ok: false, error: questionnaireError(error.message) };
+  return { ok: true, savedAt: new Date().toISOString() };
+}
+
+/**
+ * Mensagem do fornecedor para o analista numa pergunta do pedido de complemento
+ * (UX-14b, migração 081). Gravada no próprio pedido, que fica na trilha; o banco
+ * recusa pergunta fora do pedido e questionário fechado ou vencido.
+ */
+export async function vendorSaveComplementNote(assessmentId: string, position: number, note: string): Promise<SaveResult> {
+  if (!UUID.test(assessmentId) || !Number.isInteger(position) || position < 1 || position > 999) {
+    return { ok: false, error: "Pergunta inexistente" };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("vendor_complement_note", {
+    p_assessment: assessmentId,
+    p_position: position,
+    p_note: String(note ?? "").slice(0, 1000),
+  });
   if (error) return { ok: false, error: questionnaireError(error.message) };
   return { ok: true, savedAt: new Date().toISOString() };
 }

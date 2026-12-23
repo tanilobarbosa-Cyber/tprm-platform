@@ -41,6 +41,7 @@ const OK: Record<string, string> = {
   cancelada: "Avaliação cancelada. O link do fornecedor parou de funcionar.",
   revisao_iniciar: "Revisão iniciada. O convite do fornecedor foi revogado.",
   revisao_concluir: "Avaliação concluída. Respostas \"Não\" e \"Parcial\" viraram achados com prazo pelo SLA, na página do fornecedor.",
+  complemento_pedido: "Complemento pedido. Só as perguntas marcadas ficam abertas para o fornecedor; as outras respostas ficam travadas. O aviso saiu no portal e por e-mail, e o pedido ficou na trilha de auditoria.",
   revisao_devolver: "Devolvida ao fornecedor com o motivo. Os contatos ativos dele recebem o aviso no portal e por e-mail, e o motivo ficou na trilha de auditoria.",
   limpo: "Dados de demonstração removidos.",
   achado: "Achado registrado. O prazo veio do SLA da severidade.",
