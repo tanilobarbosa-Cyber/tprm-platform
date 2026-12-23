@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-16 (23/12/2026)
+
+Motivo: item 41 (avisar antes de uma decisão, exceção ou aceite de risco vencer). Hoje só havia lembrete de prazo de questionário e de ação; a validade vencia sem aviso. Migração 086. O item 40 (visões salvas e ações em lote, página 13) segue na UX-16b, num PR próprio, para cada PR continuar pequeno.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Aviso antes da validade, em mais de uma janela | ServiceNow (Policy Exceptions e VRM: lembrete antes do vencimento da exceção e da avaliação) e OneTrust (lembrete de reavaliação do fornecedor) | Decisão e exceção: 60 e 15 dias antes (a aba "Vencem em 60 dias" de Decisões usa a mesma janela). Aceite de risco: 30 e 7 dias antes |
+| Quem é avisado | Exceção volta para quem aprova; aceite volta para o dono do risco (ISO 31000 e ISO/IEC 27005: o dono do risco responde pela aceitação) | Decisão: analistas e dono do negócio do fornecedor; exceção: também CISO e comitê. Aceite: dono do risco e quem pediu |
+| Sem repetição e sem ação por e-mail | GOV.UK Notify e padrão da 078: um aviso por evento, com link; a decisão é feita na plataforma | Um aviso por item, janela e pessoa (`dedupe_key`). O aviso só leva o link; renovar exige login com MFA |
+| A pessoa escolhe o e-mail | Mesma regra da UX-15b (GitHub, Atlassian) | Grupo novo "Validades chegando" em Minha conta > Avisos por e-mail; o sino continua com tudo |
+
+Diferenças do desenho: nenhuma tela nova. O aviso aparece no sino e no e-mail, com o mesmo visual dos outros avisos.
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-15d (23/12/2026)
 
 Motivo: Tanilo notou em 23/12 que a página inicial e o painel do login ainda diziam "Gestão de risco de terceiros, do cadastro ao offboarding", texto de antes da marca Centerline. Pediu a identidade nova em todas as telas de entrada, com o risco no centro, alimentado por terceiros e privacidade. Antecipado da UX-17 (páginas 46 e 49 do desenho; mockups aprovados em 20/12/2026). Sem migração.
