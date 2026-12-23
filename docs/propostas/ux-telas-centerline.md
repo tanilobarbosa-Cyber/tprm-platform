@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17f2 (23/12/2026)
+
+Motivo: Montar questionário, página 19 do desenho. Com migração (091, só leitura).
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Montar em etapas curtas | GOV.UK "one thing per page" e Vanta/ServiceNow (criar avaliação em passos: fornecedor, modelo, perguntas, envio) | 4 etapas com a barra de progresso: Fornecedor, Normas, Perguntas e Enviar; cada etapa tem endereço próprio e o voltar do navegador funciona |
+| Escopo pelo risco do fornecedor | Guia interagências dos EUA para risco de terceiros (2023) e ISO/IEC 27036: a profundidade da avaliação segue a criticidade | O tier e o tipo vêm do fornecedor; as normas sugeridas (regulação e modelo) ficam em cima e já marcadas |
+| Ver o tamanho antes de mandar | UpGuard e OneTrust mostram quantas perguntas o questionário tem; questionário longo demais é a maior queixa dos fornecedores (Shared Assessments, SIG Lite) | O Resultado muda na hora: perguntas, repetidas unidas, tempo para responder e cobertura de cada norma |
+| Obrigatória não sai | Controles exigidos pela empresa e bloqueios entram sempre (regra da 054) | A prévia mostra as obrigatórias e os bloqueios antes de salvar, e o total é igual ao que o banco grava (teste r66) |
+
+Diferenças do desenho, com motivo:
+- Na etapa Perguntas não dá para tirar pergunta: o banco monta a lista pelo tier e pelas normas, e tirar pergunta à mão baixaria o nível pedido ao fornecedor sem trilha. Fica para depois da demo, se for pedido, com motivo e registro.
+- O botão "Salvar e ir para o envio" fica dentro da etapa Enviar, e não no Resultado, para mostrar "Salvando..." e não aceitar clique duplo.
+- "Ver todas as N" conta todas as normas ativas da biblioteca (21 hoje), e não 19.
+
 ## Conferência com o mercado da UX-17f (23/12/2026)
 
 Motivo: Questionários, página 18 do desenho. A UX-17f fica com as páginas 18 a 20, uma por PR: UX-17f (18, esta), UX-17f2 (19, Montar em etapas) e UX-17f3 (20, Enviar). As letras seguintes não mudam (17g Privacidade e Riscos, 17h Indicadores, Modelo, Áreas e Visitantes, 17i portal e tour). Sem migração.
