@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17f (23/12/2026)
+
+Motivo: Questionários, página 18 do desenho. A UX-17f fica com as páginas 18 a 20, uma por PR: UX-17f (18, esta), UX-17f2 (19, Montar em etapas) e UX-17f3 (20, Enviar). As letras seguintes não mudam (17g Privacidade e Riscos, 17h Indicadores, Modelo, Áreas e Visitantes, 17i portal e tour). Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Biblioteca de modelos prontos ao lado do questionário próprio | Vanta (modelos como SIG Lite e questionário próprio, enviados da ficha do fornecedor), UpGuard (biblioteca de questionários e editor), ServiceNow TPRM (modelo de questionário reutilizável) | Aba "Modelos" com um cartão por perfil pronto da biblioteca (normas, para quem é indicado, até quantas perguntas, quantos envios) e aba "Criados" com os questionários congelados |
+| Montar fica numa tela própria | Os mesmos: a biblioteca é a entrada e o editor é outro passo | "Montar questionário" abre `/painel/questionarios/montar`; link antigo com fornecedor, norma ou perfil continua funcionando e vai para lá |
+| Botão mostra que está trabalhando e não aceita clique duplo | GOV.UK Design System (evitar envio duplo) e Nielsen (visibilidade do estado do sistema) | Todo formulário com ActionForm ignora o segundo envio enquanto o primeiro roda; "Analisar de novo" mostra "Analisando..." (achado do teste da UX-17e) |
+
+Diferenças do desenho, com motivo:
+- A aba diz "Criados", e não "Criados para um fornecedor": há questionários criados sem fornecedor, e a tabela tem a coluna Fornecedor.
+- O desenho mostra 4 modelos; a biblioteca tem 13 perfis, e todos aparecem. O número é "até N perguntas", porque o tier do fornecedor só pode diminuir.
+- "Sugere o modelo certo para o tier" fica no Montar (UX-17f2): a sugestão depende do fornecedor, que só é escolhido lá.
+- Nenhum cartão tem o botão "Enviar" cheio: o desenho destaca o primeiro só como exemplo, e destacar um modelo sem fornecedor seria sugestão sem base.
+
 ## Conferência com o mercado da UX-17e (23/12/2026)
 
 Motivo: Nota externa, página 16 do desenho, e avisos de campo em português no app inteiro (achado de Tanilo na homologação da UX-17d: o Edge em inglês mostrava "Please fill out this field"). As páginas 18, 19 e 20 viram a UX-17f, e as fatias seguintes andam uma letra (17g Privacidade e Riscos, 17h Indicadores, Modelo, Áreas e Visitantes, 17i portal e tour). Sem migração.

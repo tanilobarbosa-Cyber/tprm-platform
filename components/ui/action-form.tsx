@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useTransition, type ComponentProps } from "react";
+import { createContext, useContext, useEffect, useRef, useTransition, type ComponentProps, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { usePathname, useSearchParams } from "next/navigation";
 
 type ServerAction = (fd: FormData) => unknown;
@@ -59,6 +60,9 @@ function restore(form: HTMLFormElement, entries: [string, string][]) {
   }
 }
 
+/** Envio em andamento no ActionForm mais próximo (para o botão mostrar "Analisando..."). */
+const Enviando = createContext(false);
+
 export function ActionForm({ action, onSubmit, ...props }: Omit<ComponentProps<"form">, "action"> & { action: ServerAction }) {
   const ref = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
@@ -77,25 +81,54 @@ export function ActionForm({ action, onSubmit, ...props }: Omit<ComponentProps<"
   }, [pending, ok, path]);
 
   return (
-    <form
-      {...props}
-      ref={ref}
-      data-action-form=""
-      aria-busy={pending || undefined}
-      onSubmit={(e) => {
-        onSubmit?.(e);
-        if (e.defaultPrevented) return;
-        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-        if (submitter?.hasAttribute("formaction")) return; // ação própria do botão: caminho padrão
-        e.preventDefault();
-        const form = e.currentTarget;
-        const fd = new FormData(form, submitter);
-        kept.set(formKey(path, form), { entries: snapshot(form), at: Date.now() });
-        form.querySelectorAll("dialog[open]").forEach((d) => (d as HTMLDialogElement).close());
-        startTransition(async () => {
-          await action(fd);
-        });
-      }}
-    />
+    <Enviando.Provider value={pending}>
+      <form
+        {...props}
+        ref={ref}
+        data-action-form=""
+        aria-busy={pending || undefined}
+        onSubmit={(e) => {
+          // Segundo clique enquanto o primeiro roda: ignora (sem registro duplicado nem limite gasto à toa).
+          if (pending) {
+            e.preventDefault();
+            return;
+          }
+          onSubmit?.(e);
+          if (e.defaultPrevented) return;
+          const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+          if (submitter?.hasAttribute("formaction")) return; // ação própria do botão: caminho padrão
+          e.preventDefault();
+          const form = e.currentTarget;
+          const fd = new FormData(form, submitter);
+          kept.set(formKey(path, form), {
+            entries: snapshot(form),
+            at: Date.now(),
+          });
+          form.querySelectorAll("dialog[open]").forEach((d) => (d as HTMLDialogElement).close());
+          startTransition(async () => {
+            await action(fd);
+          });
+        }}
+      />
+    </Enviando.Provider>
+  );
+}
+
+/**
+ * Botão de enviar que mostra o andamento (UX-17f; achado do teste da UX-17e: o segundo clique em
+ * "Analisar de novo" caiu no limite de 10 minutos porque a tela não mostrava que estava analisando).
+ * Dentro de um ActionForm: fica travado e troca o texto enquanto a ação roda.
+ */
+export function BotaoEnviar({
+  children,
+  enviando,
+  disabled,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "type"> & { enviando: ReactNode }) {
+  const pending = useContext(Enviando);
+  return (
+    <Button {...props} type="submit" disabled={disabled || pending} aria-live="polite">
+      {pending ? enviando : children}
+    </Button>
   );
 }

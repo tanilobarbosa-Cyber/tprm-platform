@@ -22,7 +22,7 @@ test("sem avaliação: questionário é a etapa atual e o botão envia já com o
   assert.equal(estados(base), "faddd");
   const p = proximoPasso(base);
   assert.equal(p.titulo, "Enviar o questionário");
-  assert.equal(p.acao.href, "/painel/questionarios?fornecedor=v1");
+  assert.equal(p.acao.href, "/painel/questionarios/montar?fornecedor=v1");
   assert.equal(proximoPasso({ ...base, staff: false }).acao, undefined);
 });
 
@@ -67,7 +67,7 @@ test("decisão vencida ou vetada volta para a decisão", () => {
 
 test("UX-17a: próximo passo curto da lista (página 13)", () => {
   const vig = { vigente: { verdict: "aprovado", valid_until: "2027-12-01" } };
-  assert.deepEqual(passoCurto(base), { label: "Enviar questionário", href: "/painel/questionarios?fornecedor=v1" });
+  assert.deepEqual(passoCurto(base), { label: "Enviar questionário", href: "/painel/questionarios/montar?fornecedor=v1" });
   assert.equal(passoCurto({ ...base, ...av("concluido") }).label, "Decidir");
   assert.equal(passoCurto({ ...base, ...av("concluido"), decide: false }).label, "Ver perfil");
   assert.equal(passoCurto({ ...base, ...av("respondido") }).label, "Revisar");

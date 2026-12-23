@@ -74,7 +74,7 @@ try {
     ctx = await browser.newContext(ctxOpts);
     page = await ctx.newPage();
     await login(page, email);
-    const pages = email === "admin@example.com" ? [...allMenu] : ["/painel"];
+    const pages = email === "admin@example.com" ? [...allMenu, "/painel/questionarios/montar?perfil=essencial"] : ["/painel"];
     if (email === "analista@example.com") {
       for (const [list, re] of DETAIL) {
         await page.goto(BASE + list);
