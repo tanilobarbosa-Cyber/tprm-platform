@@ -84,6 +84,16 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-12 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 23 Trilha legível | [NIST SP 800-53 rev. 5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final), AU-3 (o registro diz o quê, quando, quem e em qual registro) e AU-6 (revisão da trilha por quem audita); ISO/IEC 27001:2022 A.8.15 (registro de eventos) | Cada linha vira uma frase ("Registrou a decisão", "Avaliação passou para em revisão") com o nome do registro e do fornecedor no lugar do código. O painel ao lado mostra o antes e depois em português ("Vazio para 22/06/2027") e, à parte, os dados técnicos (tabela, campo, valor gravado), para o auditor conferir o original |
+| Busca e filtros | Mesmo princípio de AU-7 (redução e relatório da trilha sem alterar o original) e das telas de histórico do ServiceNow e do OneTrust (filtro por assunto, pessoa e período) | Buscar por nome, Assunto em nove grupos, Quem e Período (7, 30, 90 dias ou tudo, e datas escolhidas). A busca só aceita letras, números, espaço, ponto e hífen, para o texto não mudar a consulta |
+| Exportação | AU-7 (exportar sem alterar) e AU-9 (proteger a trilha, inclusive de cópia sem registro) | "Exportar CSV" com os mesmos filtros da tela, até 5 mil linhas, só admin e auditor com MFA. Cada exportação é gravada antes de o arquivo sair (migração 080) e aparece na própria trilha como "Exportou a trilha (N linhas)"; se a gravação falhar, o arquivo não sai. Célula que começa com =, +, - ou @ vira texto no CSV |
+
+Resultado: no caminho certo. Diferenças em relação à página 36, com motivo: (1) o topo segue o da UX-4 (fica para a UX-17); (2) o filtro só aplica ao clicar "Filtrar", porque a tela é lida no servidor e funciona sem JavaScript; (3) "Escolher datas" fica embaixo, para quem precisa de um intervalo exato; (4) a frase de cima lembra que ação feita direto no banco aparece como rotina automática (risco aceito RA-03); (5) a Ficha do risco ganhou o aviso "Revisão vencida desde ...", achado do teste de tela da UX-11, e o "Ver tudo" dela abre a trilha só daquele risco.
+
 ## Conferência com o mercado da UX-11 (22/12/2026)
 
 | Item | Referência | O que fizemos |

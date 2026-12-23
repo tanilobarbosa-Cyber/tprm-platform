@@ -11,7 +11,7 @@ select t_fill(:'a','sim','{"TP-INC-02":"nao"}'); select t_review(:'a','comprova'
 select t_as('0b'); select review_assessment(:'a','concluir');
 set role authenticated; select t_as('0b');
 select decide_vendor(:'a','aprovado','excecao de teste sintetico') as d \gset
-select t_as('0d'); select approve_vendor_decision(:'d', true, 'aprovado pelo ciso sintetico', current_date+365);
+select t_as('0d'); select approve_vendor_decision(:'d', true, 'aprovado pelo ciso sintetico', current_date+300);
 select t_as('0b'); update vendors set is_critical=true, critical_justification='virou critico no teste' where name='Vend T1 Ltda';
 select t_ok((select status from vendor_decisions where id=:'d') <> 'vigente', 'D05: exceção aprovada pelo CISO volta ao comitê quando o fornecedor vira crítico');
 select t_ok(t_err($q$update vendors set is_critical=false, critical_justification='desmarcado sozinho' where name='Vend T1 Ltda'$q$), 'T03: analista não desmarca crítico sozinho');
@@ -23,7 +23,7 @@ select t_ok(t_err(format($q$select approve_vendor_decision(%L, true, 'ciso de no
 select t_as('0e'); select approve_vendor_decision(:'d', true, 'comite aprova a excecao do critico', current_date+90);
 select t_ok((select approved_role from vendor_decisions where id=:'d') = 'committee', 'D05: aprovação do comitê grava o papel');
 select t_ok((select valid_until from vendor_decisions where id=:'d') = current_date+90, 'D09: exceção vale até a validade dada (antes da reavaliação)');
-select t_ok((select next_review_at from vendors where name='Vend T1 Ltda') = current_date + interval '12 months', 'D09: decisão em vigor recalcula a reavaliação pelo tier');
+select t_ok((select next_review_at from vendors where name='Vend T1 Ltda') = (now() at time zone 'America/Sao_Paulo')::date + interval '12 months', 'D09: decisão em vigor recalcula a reavaliação pelo tier');
 select t_as('0b');
 update vendors set status='ativo' where name='Vend T1 Ltda';
 select t_ok((select status from vendors where name='Vend T1 Ltda') = 'ativo', 'T04: com decisão vigente o fornecedor fica ativo');
@@ -42,7 +42,7 @@ select t_ok((select count(*) from vendor_decisions) = 0, 'C22: dono de outra ár
 reset role;
 
 -- Decisão fora da validade: vence e não deixa voltar a ativo
-update vendor_decisions set valid_until = current_date - 1 where id = :'d';
+update vendor_decisions set valid_until = (now() at time zone 'America/Sao_Paulo')::date - 1 where id = :'d';
 select t_ok(expire_vendor_decisions_due() >= 1, 'D09: decisão fora da validade vence');
 select t_ok((select status from vendor_decisions where id=:'d') = 'vencida', 'D09: status vencida');
 set role authenticated; select t_as('0b');

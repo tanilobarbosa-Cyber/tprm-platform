@@ -37,7 +37,42 @@ export const TRAIL_ENTITY: Record<string, string> = {
   indicator_targets: "Meta de indicador",
   org_settings: "Configuração",
   external_scans: "Rating externo",
+  risk_review_requests: "Pedido de queda do residual",
+  trail_exports: "Exportação da trilha",
 };
+
+/**
+ * Assunto (UX-12, página 36): grupos de tabelas que a pessoa entende. Tabela fora dos grupos só
+ * aparece em "Tudo".
+ */
+export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }> = {
+  fornecedores: { label: "Fornecedores", entities: ["vendors", "vendor_contacts", "vendor_requests", "external_scans"] },
+  avaliacoes: {
+    label: "Avaliações e questionários",
+    entities: ["assessments", "assessment_answers", "answer_reviews", "answer_evidence_files", "questionnaires"],
+  },
+  achados: { label: "Achados e planos", entities: ["findings", "finding_risks", "remediation_actions"] },
+  decisoes: { label: "Decisões", entities: ["vendor_decisions"] },
+  riscos: {
+    label: "Riscos e aceites",
+    entities: ["vendor_risks", "risk_acceptances", "acceptance_approvals", "risk_acceptance_letters", "risk_appetite", "risk_review_requests"],
+  },
+  privacidade: { label: "Privacidade (LGPD)", entities: ["processing_activities", "processing_activity_vendors"] },
+  governanca: { label: "Biblioteca e modelo do scorecard", entities: ["controls", "control_mappings", "mandatory_controls", "score_domains"] },
+  pessoas: { label: "Pessoas e configuração", entities: ["profiles", "business_areas", "org_settings", "indicator_targets"] },
+  exportacoes: { label: "Exportações da trilha", entities: ["trail_exports"] },
+};
+
+/** Período da tela. Sem período escolhido, valem os últimos 7 dias (como no desenho). */
+export const TRAIL_PERIOD: Record<string, string> = {
+  "7": "Últimos 7 dias",
+  "30": "Últimos 30 dias",
+  "90": "Últimos 90 dias",
+  tudo: "Tudo",
+};
+
+/** Linhas no CSV da trilha. Acima disso, a pessoa estreita os filtros. */
+export const TRAIL_EXPORT_MAX = 5000;
 
 export const TRAIL_ACTION: Record<string, string> = {
   INSERT: "Criação",
@@ -50,6 +85,11 @@ const NOISE = new Set(["updated_at", "tier_score"]);
 
 export type TrailFilters = {
   entity?: string;
+  subject?: string; // chave de TRAIL_SUBJECT
+  record?: string; // entity_id exato (o "Ver tudo" da ficha do risco)
+  search?: string; // texto livre, só letras, números, espaço, ponto e hífen
+  period?: string; // chave de TRAIL_PERIOD
+  view?: number; // id da linha aberta no painel ao lado
   action?: "INSERT" | "UPDATE" | "DELETE";
   actor?: string;
   from?: string; // AAAA-MM-DD, início do dia em Brasília
@@ -69,11 +109,53 @@ export function parseTrailFilters(sp: Record<string, string | undefined>): Trail
   const to = sp.ate && DAY.test(sp.ate) ? sp.ate : undefined;
   const n = Number(sp.pagina);
   const page = Number.isInteger(n) && n >= 1 && n <= 1000 ? n : 1;
-  return { entity, action, actor, from, to, page };
+  const subject = sp.assunto && Object.hasOwn(TRAIL_SUBJECT, sp.assunto) ? sp.assunto : undefined;
+  const record = sp.registro && /^[0-9A-Za-z_.:-]{1,64}$/.test(sp.registro) ? sp.registro : undefined;
+  const search = cleanSearch(sp.busca);
+  const period = sp.periodo && Object.hasOwn(TRAIL_PERIOD, sp.periodo) ? sp.periodo : undefined;
+  const v = Number(sp.ver);
+  const view = sp.ver && /^\d{1,18}$/.test(sp.ver) && Number.isSafeInteger(v) ? v : undefined;
+  const f: TrailFilters = { entity, action, actor, from, to, page };
+  if (subject) f.subject = subject;
+  if (record) f.record = record;
+  if (search) f.search = search;
+  if (period) f.period = period;
+  if (view) f.view = view;
+  return f;
+}
+
+/**
+ * Texto da busca. Só letras, números, espaço, ponto e hífen, até 60 caracteres: vírgula, parêntese,
+ * asterisco e aspas mudariam o filtro "or" da consulta, então saem antes de chegar ao banco.
+ */
+export function cleanSearch(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const t = raw.normalize("NFC").replace(/[^\p{L}\p{N} .-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+  return t.length >= 2 ? t : undefined;
+}
+
+/** Filtro "or" da busca: nome, título ou código do registro, antes ou depois, e o id do registro. */
+export function searchOr(search: string): string {
+  const v = `*${search}*`;
+  return ["name", "title", "display_name", "code"]
+    .flatMap((k) => [`after->>${k}.ilike.${v}`, `before->>${k}.ilike.${v}`])
+    .concat(`entity_id.ilike.${v}`)
+    .join(",");
+}
+
+/** Período que vale: datas escolhidas ganham do período; sem nada, os últimos 7 dias. */
+export function trailPeriod(f: TrailFilters): string {
+  if (f.from || f.to) return "datas";
+  return f.period ?? "7";
 }
 
 /** Limites do período em UTC, a partir dos dias em Brasília (UTC-3, sem horário de verão). */
-export function trailRange(f: TrailFilters): { gte?: string; lt?: string } {
+export function trailRange(f: TrailFilters, now: Date = new Date()): { gte?: string; lt?: string } {
+  const p = trailPeriod(f);
+  if (p !== "datas") {
+    if (p === "tudo") return {};
+    return { gte: new Date(now.getTime() - Number(p) * 86_400_000).toISOString() };
+  }
   const gte = f.from ? `${f.from}T03:00:00.000Z` : undefined;
   let lt: string | undefined;
   if (f.to) {
@@ -84,15 +166,20 @@ export function trailRange(f: TrailFilters): { gte?: string; lt?: string } {
   return { gte, lt };
 }
 
-/** Monta a query string de uma página, mantendo os filtros. */
-export function trailHref(f: TrailFilters, page: number): string {
+/** Monta a query string de uma página, mantendo os filtros (ver = linha aberta no painel). */
+export function trailHref(f: TrailFilters, page: number, view?: number): string {
   const q = new URLSearchParams();
   if (f.entity) q.set("entidade", f.entity);
+  if (f.subject) q.set("assunto", f.subject);
+  if (f.record) q.set("registro", f.record);
+  if (f.search) q.set("busca", f.search);
+  if (f.period) q.set("periodo", f.period);
   if (f.action) q.set("acao", f.action);
   if (f.actor) q.set("quem", f.actor);
   if (f.from) q.set("de", f.from);
   if (f.to) q.set("ate", f.to);
   if (page > 1) q.set("pagina", String(page));
+  if (view) q.set("ver", String(view));
   const s = q.toString();
   return s ? `?${s}` : "";
 }
@@ -124,4 +211,210 @@ export function trailValue(v: unknown): string {
   if (v === null || v === undefined) return "—";
   const s = typeof v === "string" ? v : JSON.stringify(v);
   return s.length > 120 ? `${s.slice(0, 117)}...` : s;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Frases (UX-12): quem fez o quê, em português, com o nome do registro no lugar do código.
+// ---------------------------------------------------------------------------------------------------
+
+/** Nome com artigo, para a frase ("Alterou o fornecedor"). */
+const NOUN: Record<string, string> = {
+  vendors: "o fornecedor",
+  vendor_risks: "o risco",
+  vendor_decisions: "a decisão",
+  vendor_requests: "a solicitação de fornecedor",
+  vendor_contacts: "o contato do portal",
+  assessments: "a avaliação",
+  assessment_answers: "a resposta do fornecedor",
+  answer_reviews: "o parecer da resposta",
+  answer_evidence_files: "o arquivo de evidência",
+  questionnaires: "o questionário",
+  findings: "o achado",
+  finding_risks: "a ligação do achado com o risco",
+  remediation_actions: "a ação do plano",
+  risk_acceptances: "o aceite de risco",
+  acceptance_approvals: "a assinatura do aceite",
+  risk_acceptance_letters: "a carta de aceite",
+  risk_appetite: "o apetite de risco",
+  risk_review_requests: "o pedido de queda do residual",
+  controls: "o controle da biblioteca",
+  control_mappings: "o mapeamento de controle",
+  mandatory_controls: "o controle obrigatório",
+  score_domains: "o domínio do scorecard",
+  business_areas: "a área",
+  profiles: "a pessoa",
+  processing_activities: "a operação do ROPA",
+  processing_activity_vendors: "o fornecedor da operação",
+  indicator_targets: "a meta do indicador",
+  org_settings: "a configuração",
+  external_scans: "o rating externo",
+};
+
+/** Frases que o mercado escreve com verbo próprio (criação). */
+const INSERT_PHRASE: Record<string, string> = {
+  vendor_decisions: "Registrou a decisão",
+  vendors: "Cadastrou o fornecedor",
+  risk_acceptances: "Pediu aceite de risco",
+  acceptance_approvals: "Assinou o aceite",
+  risk_review_requests: "Pediu a queda do residual",
+  answer_reviews: "Deu parecer na resposta",
+  answer_evidence_files: "Enviou arquivo de evidência",
+  findings: "Abriu o achado",
+  vendor_risks: "Registrou o risco",
+};
+
+/** Nome dos campos mais comuns, para o antes e depois. Campo fora da lista aparece em "dados técnicos". */
+export const FIELD_LABEL: Record<string, string> = {
+  status: "Situação",
+  verdict: "Veredito",
+  valid_until: "Validade",
+  justification: "Justificativa",
+  rationale: "Justificativa",
+  reason: "Motivo",
+  note: "Observação",
+  name: "Nome",
+  title: "Título",
+  tier: "Tier",
+  criticality: "Criticidade",
+  data_classification: "Dados tratados",
+  access_level: "Nível de acesso",
+  likelihood: "Probabilidade",
+  impact: "Impacto",
+  residual_likelihood: "Probabilidade residual",
+  residual_impact: "Impacto residual",
+  target_likelihood: "Probabilidade alvo",
+  target_impact: "Impacto alvo",
+  response: "Resposta ao risco",
+  due_date: "Prazo",
+  due_at: "Prazo",
+  owner_id: "Dono",
+  severity: "Severidade",
+  score: "Nota",
+  grade: "Conceito",
+  role: "Papel",
+  display_name: "Nome",
+  description: "Descrição",
+  weight: "Peso",
+  active: "Ativo",
+  next_review_at: "Próxima revisão",
+  closed_at: "Encerrado em",
+  row_count: "Linhas exportadas",
+};
+
+/** Situações gravadas com sublinhado viram texto ("em_revisao" vira "em revisão"). */
+const STATUS_WORD: Record<string, string> = {
+  em_revisao: "em revisão",
+  em_andamento: "em andamento",
+  em_tratamento: "em tratamento",
+  nao_iniciada: "não iniciada",
+  condicional_a: "Condicional A",
+  condicional_b: "Condicional B",
+  aprovado: "Aprovado",
+  vetado: "Vetado",
+  inconclusivo: "Inconclusivo",
+  substituida: "substituída",
+  em_contratacao: "em contratação",
+  em_offboarding: "em offboarding",
+  nao_sei: "não sei",
+};
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+/** Valor em português para o antes e depois. Vazio vira "Vazio"; data vira dia/mês/ano em Brasília. */
+export function readableValue(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "Vazio";
+  if (typeof v === "boolean") return v ? "Sim" : "Não";
+  if (typeof v === "string") {
+    if (ISO_DAY.test(v)) return v.split("-").reverse().join("/");
+    if (ISO_TS.test(v)) {
+      const d = new Date(v);
+      if (!Number.isNaN(d.getTime())) return d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    }
+    if (STATUS_WORD[v]) return STATUS_WORD[v];
+    if (/^[a-z]+(_[a-z]+)+$/.test(v)) return v.replace(/_/g, " ");
+    return trailValue(v);
+  }
+  return trailValue(v);
+}
+
+/** Campos com nome em português que mudaram (para o painel); os outros ficam em "dados técnicos". */
+export function readableChanges(changes: TrailChange[]): { label: string; before: string; after: string }[] {
+  return changes
+    .filter((c) => FIELD_LABEL[c.field])
+    .map((c) => ({ label: FIELD_LABEL[c.field], before: readableValue(c.before), after: readableValue(c.after) }));
+}
+
+type TrailRowLike = {
+  action: string;
+  entity: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+};
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** O que a pessoa fez, numa frase curta ("Registrou a decisão", "Avaliação passou para concluída"). */
+export function trailPhrase(r: TrailRowLike): string {
+  const noun = NOUN[r.entity] ?? (TRAIL_ENTITY[r.entity] ? TRAIL_ENTITY[r.entity].toLowerCase() : "o registro");
+  if (r.entity === "trail_exports") {
+    const n = Number((r.after ?? {}).row_count);
+    return Number.isFinite(n) ? `Exportou a trilha (${n} ${n === 1 ? "linha" : "linhas"})` : "Exportou a trilha";
+  }
+  if (r.action === "INSERT") return INSERT_PHRASE[r.entity] ?? `Criou ${noun}`;
+  if (r.action === "DELETE") return `Excluiu ${noun}`;
+  const b = r.before ?? {};
+  const a = r.after ?? {};
+  if (a.status !== undefined && JSON.stringify(a.status) !== JSON.stringify(b.status)) {
+    const sem = noun.replace(/^(o|a) /, "");
+    return `${cap(sem)} passou para ${readableValue(a.status)}`;
+  }
+  return `Alterou ${noun}`;
+}
+
+/** Nome do registro, no lugar do código: nome, título ou código gravado; o fornecedor vem junto. */
+export function trailRecord(r: TrailRowLike, vendorName?: string): string {
+  const src = { ...(r.before ?? {}), ...(r.after ?? {}) } as Record<string, unknown>;
+  const own = [src.name, src.title, src.display_name, src.code, src.version].find((x) => typeof x === "string" && x.trim() !== "") as
+    | string
+    | undefined;
+  if (r.entity === "vendors") return own ?? "Fornecedor";
+  const parts = [own, vendorName].filter(Boolean) as string[];
+  return parts.length ? parts.join(" · ") : (TRAIL_ENTITY[r.entity] ?? r.entity);
+}
+
+/** Fornecedor do registro, quando a linha tem um (para buscar o nome). */
+export function trailVendorId(r: TrailRowLike & { entity_id?: string | null }): string | undefined {
+  if (r.entity === "vendors") return r.entity_id ?? undefined;
+  const src = { ...(r.before ?? {}), ...(r.after ?? {}) } as Record<string, unknown>;
+  return typeof src.vendor_id === "string" ? src.vendor_id : undefined;
+}
+
+/** Link para a ficha do registro, quando existe uma tela para ele. */
+export function trailLink(r: TrailRowLike & { entity_id: string | null }): { href: string; label: string } | undefined {
+  const id = r.entity_id;
+  const vendor = trailVendorId(r);
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return undefined;
+  switch (r.entity) {
+    case "vendors":
+      return r.action === "DELETE" ? undefined : { href: `/painel/fornecedores/${id}`, label: "Abrir a ficha do fornecedor" };
+    case "vendor_decisions":
+      return vendor ? { href: `/painel/fornecedores/${vendor}/decisoes/${id}`, label: "Abrir a ficha da decisão" } : undefined;
+    case "vendor_risks":
+      return r.action === "DELETE" ? undefined : { href: `/painel/riscos/${id}`, label: "Abrir a ficha do risco" };
+    case "assessments":
+      return { href: `/painel/avaliacoes/${id}`, label: "Abrir a avaliação" };
+    case "findings":
+    case "remediation_actions":
+      return vendor ? { href: `/painel/fornecedores/${vendor}?aba=achados`, label: "Abrir os achados do fornecedor" } : undefined;
+    default:
+      return vendor ? { href: `/painel/fornecedores/${vendor}`, label: "Abrir a ficha do fornecedor" } : undefined;
+  }
+}
+
+/** Uma linha do CSV com proteção contra fórmula (=, +, -, @ no começo viram texto). */
+export function csvCell(v: unknown): string {
+  let s = v === null || v === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
 }
