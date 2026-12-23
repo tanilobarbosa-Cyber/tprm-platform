@@ -79,6 +79,12 @@ const formValues = (a: RopaValues): RopaValues => ({
 });
 
 const ENTITY = { processing_activities: "Operação", processing_activity_vendors: "Fornecedor da operação" } as Record<string, string>;
+/** Frases do histórico (teste de tela da UX-17g2: "Operação · UPDATE" saía cru). A trilha completa diz o antes e o depois. */
+const FRASE: Record<string, Record<string, string>> = {
+  processing_activities: { INSERT: "Operação registrada", UPDATE: "Operação editada ou revisada", DELETE: "Operação apagada" },
+  processing_activity_vendors: { INSERT: "Fornecedor ligado à operação", UPDATE: "Fornecedor retirado ou alterado", DELETE: "Fornecedor apagado da operação" },
+};
+const frase = (entity: string, action: string) => FRASE[entity]?.[action] ?? `${ENTITY[entity] ?? entity}: ${action.toLowerCase()}`;
 
 export default async function OperacaoPage({
   params,
@@ -484,7 +490,7 @@ export default async function OperacaoPage({
               <ul className="space-y-1 text-sm">
                 {audit.map((r) => (
                   <li key={r.id}>
-                    {diaHora(r.at)} · {ENTITY[r.entity] ?? r.entity} · {r.action}
+                    {diaHora(r.at)} · {frase(r.entity, r.action)}
                   </li>
                 ))}
               </ul>

@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g3 (23/12/2026)
+
+Motivo: Nova operação, página 23 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Registro por perguntas guiadas, não formulário longo | OneTrust Data Mapping (levantamento por questionário que vira o registro da atividade); [modelo de ROPA simplificado da ANPD para agentes de pequeno porte](https://www.mayerbrown.com/pt/insights/publications/2023/06/anpd-publishes-record-of-processing-activities-ropa-template-for-small-processing-agents) (2023), com os mesmos blocos: o que é, titulares e dados, base legal e retenção, compartilhamento e transferência | Quatro etapas com rascunho na aba, como o cadastro de fornecedor (UX-10) |
+| Base legal conforme o tipo de dado | LGPD arts. 7º e 11 | A etapa 3 esconde as bases que o banco recusaria (contrato, legítimo interesse e crédito com dado sensível; prevenção à fraude sem dado sensível) |
+| Aviso de RIPD | Resolução CD/ANPD nº 2/2022, art. 4º (alto risco = um critério geral e um específico) | "Pode pedir RIPD" com dado sensível ou de criança, sem afirmar que vai pedir |
+| Terceiros na criação | LGPD art. 37 e 39 (operador) | Fornecedores marcados na etapa 4 já saem ligados; só aparecem os que têm o papel no tratamento classificado, porque o banco recusa os outros |
+
+Diferenças do desenho, com motivo:
+- Os grupos da etapa 2 usam as categorias do banco (com "Navegação", "Localização" e "Outros sensíveis"), não só as oito do desenho, para não perder o que a 036 aceita.
+- A etapa 4 também pede transferência internacional e medidas de segurança, que estavam no formulário antigo e no modelo da ANPD.
+- O rascunho fica só na aba (sessionStorage), não no servidor: some ao fechar a aba ou ao registrar.
+
 ## Conferência com o mercado da UX-17g2 (23/12/2026)
 
 Motivo: ficha da operação, página 22 do desenho. Sem migração.

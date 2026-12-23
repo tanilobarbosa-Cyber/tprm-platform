@@ -43,6 +43,7 @@ function readForm(fd: FormData): RopaValues {
     lia_ref: text(fd, "lia_ref", 200) || null,
     consent_evidence: text(fd, "consent_evidence", 500) || null,
     status: text(fd, "status", 20) || "ativa",
+    vendor_ids: fd.getAll("vendor_ids").map(String).filter((x) => UUID.test(x)).slice(0, 50),
   };
 }
 
@@ -55,7 +56,7 @@ function precheck(v: RopaValues): string | null {
 }
 
 function toRow(v: RopaValues) {
-  const { status: _status, ...row } = v;
+  const { status: _status, vendor_ids: _vendors, ...row } = v;
   return { ...row, transfer_countries: v.international_transfer ? v.transfer_countries : null };
 }
 
@@ -78,6 +79,18 @@ export async function createActivity(_prev: RopaFormState, fd: FormData): Promis
   if (error || !data) {
     console.error("[ropa] create", error?.message);
     return { error: friendlyDbError(error?.message), values };
+  }
+  // UX-17g3: fornecedores marcados na etapa 4. Mesma tabela e RLS do "Ligar fornecedor" da ficha
+  // (can_edit_ropa); se algum falhar, a operação já existe e a ficha diz o que faltou.
+  if (values.vendor_ids?.length) {
+    const { error: e2 } = await supabase
+      .from("processing_activity_vendors")
+      .insert(values.vendor_ids.map((vendor_id) => ({ activity_id: data.id, vendor_id })));
+    if (e2) {
+      console.error("[ropa] create link", e2.message);
+      revalidatePath(PATH);
+      return fail(`${PATH}/${data.id}`, "Operação registrada, mas os fornecedores não foram ligados. Ligue pela ficha.");
+    }
   }
   revalidatePath(PATH);
   redirect(`${PATH}/${data.id}?ok=ropa_criada`);
