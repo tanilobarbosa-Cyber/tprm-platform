@@ -84,6 +84,17 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-14d (23/12/2026)
+
+Motivo: dois achados da homologação da UX-14c (23/12/2026, 00h06 e 00h08).
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Início do portal com o pedido do analista | [ServiceNow TPRM](https://www.servicenow.com/docs/r/DDKNGuzcS_gt6P_P4KM3Dg/u1nzE7TCSYFXxrV7mEO3PA): o questionário devolvido aparece para o terceiro como pedido de acompanhamento ("Follow up"), não como "em preenchimento" | "Complemento pedido em N perguntas" com o botão "Complementar", ou "Devolvido para correção" com "Corrigir"; o cartão "Devolvidas pelo analista" conta esses questionários |
+| Só leitura sem ação de editar | Heurística de Nielsen "consistência e padrões": não mostrar ação que a tela não permite | Depois do envio, as perguntas resumidas não mostram "Alterar resposta" |
+
+Resultado: no caminho certo. Sem diferença do desenho a registrar.
+
 ## Conferência com o mercado da UX-14c (22/12/2026)
 
 Motivo: no teste de tela da 081 (22/12/2026, 23h27), Tanilo achou difícil marcar a pergunta na tabela e escrever o motivo num quadro longe dela, e o prazo deu erro sem aviso antes.

@@ -20,7 +20,19 @@ import { ActionForm } from "@/components/ui/action-form";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Portal do fornecedor", robots: { index: false, follow: false } };
 
-type Q = { id: string; name: string; status: string; due_date: string; submitted_at: string | null; answered: number; total: number };
+type Q = {
+  id: string;
+  name: string;
+  status: string;
+  due_date: string;
+  submitted_at: string | null;
+  answered: number;
+  total: number;
+  /** Devolvido pelo analista (migração 083; vem de 076). */
+  returned?: boolean;
+  /** Perguntas do complemento aberto (migração 083; vem de 081/082). */
+  complement_positions?: number[] | null;
+};
 type A = {
   id: string;
   title: string;
@@ -65,7 +77,9 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
 
   const qTodo = d?.questionnaires.filter((q) => Q_STATUS[q.status]?.todo) ?? [];
   const aTodo = d?.actions.filter((a) => a.status === "aberta" || a.status === "em_andamento") ?? [];
-  const returned = aTodo.filter((a) => a.return_note).length;
+  // UX-14d: questionário devolvido ou com complemento pedido também conta como "devolvido pelo analista".
+  const qReturned = qTodo.filter((q) => q.returned || (q.complement_positions?.length ?? 0) > 0).length;
+  const returned = aTodo.filter((a) => a.return_note).length + qReturned;
   const late = [...qTodo, ...aTodo].filter((x) => x.due_date < today).length;
 
   return (
@@ -117,7 +131,14 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
               <h2 className="flex items-center gap-2 font-semibold"><ClipboardList className="size-4" aria-hidden="true" /> Questionários</h2>
               <ul className="mt-3 divide-y">
                 {d.questionnaires.map((q) => {
-                  const st = Q_STATUS[q.status] ?? { label: q.status, todo: false };
+                  const base = Q_STATUS[q.status] ?? { label: q.status, todo: false };
+                  const nComp = q.complement_positions?.length ?? 0;
+                  // UX-14d (homologação da UX-14c): o estado diz o que o analista pediu.
+                  const st = nComp > 0
+                    ? { label: nComp === 1 ? "Complemento pedido em 1 pergunta" : `Complemento pedido em ${nComp} perguntas`, todo: true }
+                    : q.returned && base.todo
+                      ? { label: "Devolvido para correção", todo: true }
+                      : base;
                   const isLate = st.todo && q.due_date < today;
                   return (
                     <li key={q.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -131,7 +152,7 @@ export default async function VendorPortalPage({ searchParams }: { searchParams:
                       <div className="flex items-center gap-2">
                         <Badge variant={st.todo ? "warning" : q.status === "concluido" ? "success" : "outline"}>{st.label}</Badge>
                         {st.todo && !isLate ? (
-                          <Link href={`/fornecedor/questionario/${q.id}`} className={buttonVariants({ size: "sm" })}>Responder</Link>
+                          <Link href={`/fornecedor/questionario/${q.id}`} className={buttonVariants({ size: "sm" })}>{nComp > 0 ? "Complementar" : q.returned ? "Corrigir" : "Responder"}</Link>
                         ) : (
                           <Link href={`/fornecedor/questionario/${q.id}`} className={buttonVariants({ size: "sm", variant: "outline" })}>Ver respostas</Link>
                         )}
