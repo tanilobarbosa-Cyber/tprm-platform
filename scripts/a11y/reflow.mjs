@@ -83,6 +83,7 @@ try {
       }
     }
     if (email === "auditor@example.com") pages.push("/painel/trilha");
+    if (email === "comite@example.com") pages.push("/painel/conta"); // UX-15
     for (const p of pages) await check(page, email.split("@")[0], p);
     await ctx.close();
   }

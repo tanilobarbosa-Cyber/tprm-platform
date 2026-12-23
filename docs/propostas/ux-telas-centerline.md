@@ -84,6 +84,28 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-15 (23/12/2026)
+
+Motivo: tela nova Minha conta (item 36, página 39 do desenho), com abas Segurança e Meu papel. Avisos por e-mail e Aparência ficam na UX-15b.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Trocar a senha pede a senha atual | [OWASP ASVS 4.0, V2.1.6](https://github.com/OWASP/ASVS/blob/v4.0.2/4.0/en/0x11-V2-Authentication.md); Supabase Auth "Require current password" | A tela sempre pede a senha atual; no Supabase, `require_current_password` ligado (local já; homologação pelo painel) |
+| Senha com pelo menos 8 caracteres e sem regra de composição | [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators): mínimo de 8 com MFA, frase longa, checar vazamento | Mínimo 8 na tela e no Supabase local (era 6); a homologação muda no painel |
+| Autenticar antes de vincular ou trocar o app de códigos, e o antigo só sai depois do novo verificado | [NIST SP 800-63B-4, eventos do autenticador](https://pages.nist.gov/800-63-4/sp800-63b/events) | "Trocar app" e "Adicionar" pedem antes um código do app que já vale (principal ou reserva); o app antigo sai só depois do código do novo |
+| Segundo método para quem perde o celular | Contas Google e Microsoft: método reserva; Supabase aceita até 10 fatores TOTP | "App reserva" (segundo app TOTP) e, no login, "Perdeu o celular? Usar o app reserva" |
+| Avisar a pessoa quando senha ou MFA mudam | NIST SP 800-63B-4 (avisar o titular de mudança de autenticador); Supabase "Security notifications" | Modelos em português: senha trocada, app adicionado, app removido (`supabase/templates/`) |
+| Sair dos outros aparelhos | Google e Microsoft: "Sair de todas as outras sessões" | `signOut({ scope: "others" })`: as outras sessões perdem a renovação; esta continua |
+| O que o seu papel pode fazer | Padrão de transparência de acesso de OneTrust e ServiceNow (papel e permissões visíveis para a pessoa) | Quadro Pode / Precisa de outra pessoa / Não pode, com base em `docs/rbac.md` |
+
+Diferenças do desenho, com motivo:
+- "Senha: trocada em DD/MM" virou "Para trocar, pedimos a senha atual": o Supabase Auth não expõe a data da última troca de senha.
+- Abas: só Segurança e Meu papel nesta fatia; Avisos por e-mail e Aparência chegam na UX-15b (sem aba vazia).
+- Visitante vê a tela só em leitura, sem os botões: a conta de demonstração é cuidada pelo administrador.
+- No celular o nome some do topo (UX-4), então "Minha conta" fica no fim do menu.
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-14d (23/12/2026)
 
 Motivo: dois achados da homologação da UX-14c (23/12/2026, 00h06 e 00h08).

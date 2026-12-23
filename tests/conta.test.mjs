@@ -1,0 +1,33 @@
+// UX-15 (Minha conta, página 39): quadro "O que o seu papel pode fazer" e quem mexe na segurança.
+// Lê o código, sem navegador. Só dados sintéticos.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PAPEL_RESUMO, podeMudarSeguranca } from "../lib/conta/papeis.ts";
+
+const labels = readFileSync("lib/vendors/labels.ts", "utf8");
+const papeis = [...labels.slice(labels.indexOf("ROLE_LABEL")).split("};")[0].matchAll(/^\s+(\w+): "/gm)].map((m) => m[1]);
+
+test("todo papel tem o quadro Pode / Precisa de outra pessoa / Não pode", () => {
+  assert.ok(papeis.length >= 8);
+  for (const p of papeis) {
+    const r = PAPEL_RESUMO[p];
+    assert.ok(r, `${p} sem quadro`);
+    for (const k of ["pode", "precisa", "naoPode"]) assert.ok(r[k].length > 5, `${p}.${k}`);
+  }
+});
+
+test("visitante não mexe em senha nem app de códigos; os demais papéis mexem", () => {
+  assert.equal(podeMudarSeguranca("visitante"), false);
+  assert.equal(podeMudarSeguranca(null), false);
+  for (const p of papeis.filter((x) => x !== "visitante")) assert.equal(podeMudarSeguranca(p), true, p);
+});
+
+test("segurança: senha atual na troca, código do app atual antes de outro app, e sessão própria (sem chave de serviço)", () => {
+  const src = readFileSync("components/conta/seguranca.tsx", "utf8");
+  assert.match(src, /updateUser\(\{ password: nova, current_password: atual \}\)/);
+  // O app antigo só sai depois do novo verificado.
+  assert.ok(src.indexOf('challengeAndVerify({ factorId: novo.id') < src.indexOf("unenroll({ factorId: principal.id })"));
+  assert.match(src, /signOut\(\{ scope: "others" \}\)/);
+  assert.doesNotMatch(src + readFileSync("app/painel/conta/page.tsx", "utf8"), /SERVICE_ROLE|service_role|admin\./);
+});

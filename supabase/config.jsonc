@@ -209,7 +209,9 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    // UX-15: 8, como recomenda o NIST SP 800-63B-4 para senha com MFA. Na homologação, ajustar no painel
+    // (Authentication > Sign In / Providers > Email > Minimum password length).
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "",
@@ -260,10 +262,12 @@
       // If enabled, users need to confirm their email address before signing in.
       "enable_confirmations": false,
       // If enabled, users will need to reauthenticate or have logged in recently to change their password.
+      // UX-15: com MFA, o Supabase já exige sessão aal2 para trocar a senha; o pedido da senha atual cobre o resto.
       "secure_password_change": false,
       // If enabled, users will need to provide their current password to change their password, unless
       // they signed in with a one-time password, magic link, or recovery link.
-      // "require_current_password": true,
+      // UX-15 (Minha conta): ligado. Na homologação: Authentication > Sign In / Providers > Email > Require current password.
+      "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
@@ -302,14 +306,25 @@
       //   }
       // },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      // UX-15: avisos de segurança por e-mail (NIST SP 800-63B-4: avisar a pessoa quando um autenticador muda).
+      // Na homologação: Authentication > Emails > Security notifications (mesmos assuntos e textos).
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Sua senha da Centerline foi trocada",
+          "content_path": "./supabase/templates/senha_trocada.html"
+        },
+        "mfa_factor_enrolled": {
+          "enabled": true,
+          "subject": "Um app de códigos foi adicionado à sua conta",
+          "content_path": "./supabase/templates/app_adicionado.html"
+        },
+        "mfa_factor_unenrolled": {
+          "enabled": true,
+          "subject": "Um app de códigos foi removido da sua conta",
+          "content_path": "./supabase/templates/app_removido.html"
+        }
+      },
     },
 
     "sms": {

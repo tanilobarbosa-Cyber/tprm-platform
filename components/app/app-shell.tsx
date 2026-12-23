@@ -158,6 +158,14 @@ export function AppShell({
             </summary>
             <div className="absolute left-0 top-11 z-50 flex max-h-[80dvh] w-72 flex-col rounded-md border bg-card shadow-lg">
               <NavList active={active} roleKey={roleKey} />
+              {/* No celular o nome some do topo (UX-4): Minha conta fica no fim do menu. */}
+              <Link
+                href="/painel/conta"
+                aria-current={active === "/painel/conta" ? "page" : undefined}
+                className="border-t px-6 py-3 text-sm text-muted-foreground hover:text-foreground"
+              >
+                Minha conta ({user.name})
+              </Link>
             </div>
           </details>
           <Link href="/painel" className="hidden rounded-md sm:block md:hidden">
@@ -168,16 +176,26 @@ export function AppShell({
             {/* Tour da demo: abre sozinho para o visitante; o admin só o revê (para conferir). */}
             {(roleKey === "visitante" || isAdmin) && <DemoTourLoader autoStart={roleKey === "visitante"} />}
             <NotificationBell />
-            <div className="hidden text-right leading-tight sm:block">
-              <p className="text-sm font-medium">{user.name}</p>
-              <p className="text-xs text-muted-foreground">{(roleKey && ROLE_LABEL[roleKey]) || user.role}</p>
-            </div>
-            <span
-              aria-hidden="true"
-              className="hidden size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary sm:flex"
+            {/* UX-15: nome e papel levam à Minha conta (página 39 do desenho). */}
+            <Link
+              href="/painel/conta"
+              aria-current={active === "/painel/conta" ? "page" : undefined}
+              className="hidden items-center gap-3 rounded-md px-1 py-0.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 sm:flex"
             >
-              {user.name.slice(0, 1).toUpperCase()}
-            </span>
+              <span className="text-right leading-tight">
+                <span className="block text-sm font-medium">{user.name}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {(roleKey && ROLE_LABEL[roleKey]) || user.role}
+                  <span className="sr-only">, abrir Minha conta</span>
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+              >
+                {user.name.slice(0, 1).toUpperCase()}
+              </span>
+            </Link>
             {logout}
           </div>
         </header>

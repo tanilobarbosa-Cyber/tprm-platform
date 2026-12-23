@@ -159,6 +159,7 @@ A coluna Desenho é a página do PDF.
 | Trilha de auditoria | `app/painel/trilha/page.tsx` | 36 |
 | Áreas e pessoas | `app/painel/areas/page.tsx` | 37 |
 | Visitantes da demo | `app/painel/visitantes/page.tsx` | 38 |
+| Minha conta (UX-15: Segurança e Meu papel) | `app/painel/conta/page.tsx`, `components/conta/seguranca.tsx`, `lib/conta/papeis.ts` | 39 (Avisos por e-mail e Aparência chegam na UX-15b) |
 | Aprovações (só redireciona para Aceites) | `app/painel/aprovacoes/page.tsx` | não se aplica |
 
-**Telas aprovadas que ainda não existem:** Minha conta (39). As páginas 61 a 68 são etapas futuras.
+**Telas aprovadas que ainda não existem:** nenhuma da prioridade 1 a 3 (Minha conta, página 39, entrou na UX-15). As páginas 61 a 68 são etapas futuras.
