@@ -76,7 +76,8 @@ export function BarraDoLote({
           )}
           {/* Envia o próprio formulário por GET (ids=...&ids=...): a resposta é um anexo e a página fica onde está. */}
           <Button type="submit" variant="outline" size="sm" formMethod="get" formAction="/painel/fornecedores/csv" formNoValidate>
-            Exportar
+            {/* Nome com o número: na homologação o "Exportar CSV" do topo (lista inteira) foi usado no lugar deste. */}
+            {n === 1 ? "Exportar o marcado" : `Exportar os ${n} marcados`}
           </Button>
           <button type="button" onClick={limpar} className="text-sm font-medium text-primary underline underline-offset-4">
             Limpar seleção

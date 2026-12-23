@@ -16,12 +16,13 @@ import { AvisoSoEquipe, FlashMessage } from "@/components/vendors/flash";
 import { LogoutButton } from "../LogoutButton";
 import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
-import { LEVEL_CLASS, LEVEL_LABEL, riskLevel, STATUS, TIER_CLASS, TIER_LABEL } from "@/lib/vendors/labels";
+import { LEVEL_CLASS, LEVEL_LABEL, riskLevel, STATUS, TIER_CLASS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { hojeISO } from "@/lib/datas";
+import { passoCurto, type EntradaFicha } from "@/lib/vendors/etapas";
 import { FiltrosAuto } from "@/components/vendors/filtros-auto";
 import { BarraDoLote, LOTE_FORM, MarcarTodos } from "@/components/vendors/lote";
 import { filtrosCanonicos, visaoAtiva, VISOES_PRONTAS, type Visao } from "@/lib/vendors/visoes";
@@ -86,6 +87,21 @@ export default async function FornecedoresPage({
   const questionarios = ((qData ?? []) as { id: string; name: string }[]).map((x) => ({ id: x.id, nome: x.name }));
   const prazoMinimo = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
   const rows = (data ?? []) as unknown as Row[];
+  // UX-17a (página 13): decisão e próximo passo de cada linha, com a mesma regra da ficha (lib/vendors/etapas.ts).
+  const vids = rows.map((r) => r.id);
+  const [{ data: decData }, { data: avData }, { data: achData }] = vids.length
+    ? await Promise.all([
+        supabase.from("vendor_decisions").select("vendor_id, assessment_id, status, verdict, valid_until, decided_at").in("vendor_id", vids).in("status", ["pendente", "vigente"]).order("decided_at", { ascending: false }),
+        supabase.from("assessments").select("vendor_id, id, status, due_date, submitted_at, created_at").in("vendor_id", vids).neq("status", "cancelado").order("created_at", { ascending: false }),
+        supabase.from("findings").select("vendor_id").in("vendor_id", vids).neq("status", "encerrado"),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }];
+  type Dec = { vendor_id: string; assessment_id: string | null; status: string; verdict: string; valid_until: string | null };
+  type Av = { vendor_id: string; id: string; status: string; due_date: string; submitted_at: string | null };
+  const decs = (decData ?? []) as Dec[];
+  const avs = (avData ?? []) as Av[];
+  const achados = new Map<string, number>();
+  for (const f of (achData ?? []) as { vendor_id: string }[]) achados.set(f.vendor_id, (achados.get(f.vendor_id) ?? 0) + 1);
   const areas = (areaData ?? []) as { id: string; name: string }[];
   if (error) console.error("[vendors] list", error.message);
   const { data: memberData } = await supabase.rpc("list_members");
@@ -98,6 +114,24 @@ export default async function FornecedoresPage({
   const critical = rows.filter((r) => r.is_critical).length;
   const suggestedOnly = rows.filter((r) => r.critical_suggested && !r.is_critical).length;
   const today = hoje;
+  const entradaDe = (r: Row): EntradaFicha => {
+    const meus = avs.filter((a) => a.vendor_id === r.id);
+    const concluida = meus.find((a) => a.status === "concluido") ?? null;
+    const ciclo = decs.filter((d) => d.vendor_id === r.id);
+    const vigente = ciclo.find((d) => d.status === "vigente") ?? null;
+    return {
+      vendorId: r.id,
+      ultima: meus[0] ?? null,
+      decididaUltima: !!concluida && ciclo.some((d) => d.assessment_id === concluida.id),
+      vigente: vigente ? { verdict: vigente.verdict, valid_until: vigente.valid_until } : null,
+      excecaoPendente: ciclo.some((d) => d.status === "pendente"),
+      achadosAbertos: achados.get(r.id) ?? 0,
+      proximaReavaliacao: r.next_review_at,
+      hoje,
+      staff: podeAgir,
+      decide: role === "analyst",
+    };
+  };
   const overdue = rows.filter((r) => r.next_review_at && r.next_review_at < today).length;
   const ownerPending = rows.filter((r) => !r.business_owner_id || r.owner_transferred_at).length;
 
@@ -242,12 +276,11 @@ export default async function FornecedoresPage({
                   <MarcarTodos />
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">Fornecedor</th>
-                <th scope="col" className="px-4 py-3 font-medium">Área</th>
                 <th scope="col" className="px-4 py-3 font-medium">Tier</th>
-                <th scope="col" className="px-4 py-3 font-medium">Status</th>
-                <th scope="col" className="px-4 py-3 font-medium">Riscos abertos</th>
-                <th scope="col" className="px-4 py-3 font-medium">Maior risco residual</th>
+                <th scope="col" className="px-4 py-3 font-medium">Maior risco</th>
+                <th scope="col" className="px-4 py-3 font-medium">Decisão</th>
                 <th scope="col" className="px-4 py-3 font-medium">Reavaliação</th>
+                <th scope="col" className="px-4 py-3 font-medium">Próximo passo</th>
               </tr>
             </thead>
             <tbody>
@@ -255,6 +288,11 @@ export default async function FornecedoresPage({
                 const open = r.vendor_risks.filter((x) => x.status !== "encerrado");
                 const worst = open.reduce((m, x) => Math.max(m, x.residual_score), 0);
                 const portal = (r.vendor_contacts ?? []).filter((c) => c.active);
+                const entrada = entradaDe(r);
+                // Fornecedor encerrado não tem próximo ciclo: só a ficha.
+                const passo = r.status === "encerrado" ? { label: "Ver ficha", href: `/painel/fornecedores/${r.id}` } : passoCurto(entrada);
+                const vig = entrada.vigente;
+                const dias = r.next_review_at ? diasAte(hoje, r.next_review_at) : null;
                 return (
                   <tr key={r.id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="px-4 py-3 align-top">
@@ -264,8 +302,9 @@ export default async function FornecedoresPage({
                       <Link href={`/painel/fornecedores/${r.id}`} className="font-medium hover:underline">
                         {r.name}
                       </Link>
-                      <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-                        {r.service_category}
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                        <span>{[r.business_areas?.name ?? "sem área", r.service_category].join(", ")}</span>
+                        {r.status !== "ativo" && <span>· {STATUS[r.status]}</span>}
                         {r.is_critical && (
                           <span className="inline-flex items-center gap-1 font-medium text-warning">
                             <Star className="size-3 fill-current" aria-hidden="true" /> Crítico
@@ -274,58 +313,57 @@ export default async function FornecedoresPage({
                         {!r.is_critical && r.critical_suggested && <span>· crítico sugerido</span>}
                         {r.is_demo && <Badge variant="outline" className="text-[10px]">demo</Badge>}
                       </div>
-                      <div className="mt-0.5 text-xs">
-                        {r.business_owner_id ? (
-                          <span className="text-muted-foreground">Dono: {ownerName(r.business_owner_id) ?? "–"}</span>
-                        ) : (
-                          <span className="font-medium text-destructive">Sem dono</span>
-                        )}
-                        {r.owner_transferred_at && <span className="font-medium text-warning"> · dono transferido</span>}
-                      </div>
-                      {showContacts && (
-                      <div className="mt-0.5 text-xs text-muted-foreground">
-                        Portal:{" "}
-                        {portal.length ? (
-                          <span className="font-mono">{portal[0].email}{portal.length > 1 && ` +${portal.length - 1}`}</span>
-                        ) : (
-                          role === "admin" || role === "analyst" ? (
-                            <Link href={`/painel/fornecedores/${r.id}#contatos`} className="text-primary hover:underline">sem contato · dar acesso</Link>
+                      {(!r.business_owner_id || r.owner_transferred_at) && (
+                        <div className="mt-0.5 text-xs">
+                          {r.business_owner_id ? (
+                            <span className="text-muted-foreground">Dono: {ownerName(r.business_owner_id) ?? "–"}</span>
                           ) : (
-                            <span>sem contato</span>
-                          )
-                        )}
-                      </div>
+                            <span className="font-medium text-destructive">Sem dono</span>
+                          )}
+                          {r.owner_transferred_at && <span className="font-medium text-warning-text"> · dono transferido</span>}
+                        </div>
                       )}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {r.business_areas?.name ? (
-                        <Link href={`/painel/fornecedores?area=${r.area_id}`} className="hover:underline">{r.business_areas.name}</Link>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">sem área</span>
+                      {showContacts && !portal.length && podeAgir && (
+                        <div className="mt-0.5 text-xs">
+                          <Link href={`/painel/fornecedores/${r.id}#contatos`} className="text-primary hover:underline">Sem contato no portal · dar acesso</Link>
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
                       {r.tier ? (
                         <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", TIER_CLASS[r.tier])}>
-                          {TIER_LABEL[r.tier]}
+                          {`Tier ${r.tier}`}
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">sem tiering</span>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3">{STATUS[r.status]}</td>
-                    <td className="px-4 py-3 tabular-nums">{open.length}</td>
                     <td className="px-4 py-3">
                       {worst > 0 ? (
-                        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", LEVEL_CLASS[riskLevel(worst)])}>
-                          {worst} · {LEVEL_LABEL[riskLevel(worst)]}
+                        <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[riskLevel(worst)])}>
+                          {LEVEL_LABEL[riskLevel(worst)]} <span className="tabular-nums">· {worst}</span>
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">–</span>
+                        <span className="whitespace-nowrap text-xs text-muted-foreground">Nenhum aberto</span>
                       )}
                     </td>
-                    <td className={cn("whitespace-nowrap px-4 py-3 tabular-nums", r.next_review_at && r.next_review_at < today && "font-medium text-destructive")}>
-                      {r.next_review_at ? dia(r.next_review_at) : "–"}
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {entrada.excecaoPendente ? (
+                        <span className="text-warning-text">Exceção em aprovação</span>
+                      ) : vig ? (
+                        VEREDITO_LABEL[vig.verdict] ?? vig.verdict
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sem decisão</span>
+                      )}
+                    </td>
+                    <td className={cn("whitespace-nowrap px-4 py-3 tabular-nums", dias !== null && dias < 0 && "font-medium text-destructive")}>
+                      {r.next_review_at && dias !== null ? (dias < 0 ? `Venceu em ${dia(r.next_review_at)}` : dias <= 30 ? (dias === 0 ? "Hoje" : dias === 1 ? "Amanhã" : `Em ${dias} dias`) : dia(r.next_review_at)) : "–"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Link href={passo.href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "whitespace-nowrap")}>
+                        {passo.label}
+                        <span className="sr-only"> · {r.name}</span>
+                      </Link>
                     </td>
                   </tr>
                 );
@@ -397,4 +435,16 @@ function LoteMensagem({ sp }: { sp: Record<string, string | undefined> }) {
       </Alert>
     </IntoView>
   );
+}
+
+const VEREDITO_LABEL: Record<string, string> = {
+  aprovado: "Aprovado",
+  condicional_b: "Condicional B",
+  condicional_a: "Condicional A",
+  vetado: "Vetado",
+};
+
+/** Dias de hoje até a data (negativo = já passou). Datas do calendário, sem fuso. */
+function diasAte(hojeIso: string, alvo: string): number {
+  return Math.round((Date.parse(`${alvo}T12:00:00Z`) - Date.parse(`${hojeIso}T12:00:00Z`)) / 86_400_000);
 }

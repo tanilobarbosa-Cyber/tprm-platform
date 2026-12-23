@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17a (23/12/2026)
+
+Motivo: começo da UX-17 (telas que já existem, iguais ao desenho, página por página). Esta fatia fecha a página 13 (lista de Fornecedores) e põe o módulo no caminho de todas as telas (páginas 3 e 13: "Terceiros (TPRM) / Fornecedores"). Sem migração. Plano das próximas fatias: UX-17b, o resto de Terceiros (páginas 11, 12, 14, 16 a 20); UX-17c, Privacidade e Riscos (21 a 29, com o total acima da tabela do Registro de riscos); UX-17d, Indicadores, Modelo do scorecard, Áreas e Visitantes (30, 31, 34, 35, 37, 38); UX-17e, portal do fornecedor e tour (40 a 42, 45, 50, 51).
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Próximo passo em cada linha | OneTrust e ProcessUnity (lista de terceiros com a etapa do ciclo e a ação seguinte); desenho p.13 | Coluna "Próximo passo" com um botão por linha (Decidir, Revisar, Reavaliar, Ver achados, Enviar questionário, Ver ficha), da mesma regra da ficha (UX-7, `lib/vendors/etapas.ts`). Reavaliação em até 60 dias vira "Reavaliar"; fornecedor encerrado só tem "Ver ficha"; quem não é da equipe vê "Ver ficha", "Ver avaliação" ou "Ver perfil" |
+| Decisão na lista | ServiceNow VRM (status de aprovação do fornecedor na lista) | Coluna "Decisão" com o veredito vigente; "Exceção em aprovação" quando há uma esperando CISO ou comitê |
+| Data relativa | GOV.UK e Atlassian (datas próximas como "Em 2 dias") | Reavaliação em até 30 dias aparece como "Em N dias"; vencida, "Venceu em dd/mm/aaaa" em vermelho |
+| Caminho com o módulo | NN/g (breadcrumbs mostram a hierarquia do site) | "Início › Terceiros (TPRM) › Fornecedores" em todas as telas do menu: o módulo vem do menu (`lib/nav/menu.ts`), como texto, porque é um grupo e não uma página |
+| Ação em lote com o número | IBM Carbon (o rótulo da ação diz sobre quantos itens age) | "Exportar os N marcados", achado da homologação da 087 (o "Exportar CSV" do topo foi usado no lugar) |
+
+Diferenças do desenho, com motivo: (1) o topo (sino, nome, papel e Sair) fica como está: o sino com número foi testado com leitor de tela na UX-4b, e "Dados sintéticos" já aparece no rodapé do menu; (2) o caminho fica acima do título, e não na barra do topo, porque na barra ele some a 320 px (UX-4); (3) o selo de tier mostra só "Tier 1"; a cor diz o nível, como no desenho; (4) "Maior risco" mostra o nível e a nota ("Alto · 12") no selo com fundo usado no resto do app, em vez de quadradinho e texto colorido; (5) "Validar plano" do desenho aparece como "Ver achados", que abre os achados da ficha, onde o plano é validado; (6) sem dono e sem contato no portal continuam na linha do fornecedor, só quando faltam, porque são pendências que o desenho não tinha.
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-16b (23/12/2026)
 
 Motivo: item 40 (visões salvas e ações para vários itens nas listas; página 13 do desenho). Hoje cada filtro precisava ser refeito toda vez, e cada ação era feita fornecedor por fornecedor. Migração 087.
