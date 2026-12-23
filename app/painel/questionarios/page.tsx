@@ -99,7 +99,7 @@ export default async function QuestionariosPage({
             <div className="mt-4 flex flex-wrap gap-2">
               {staff && (
                 <Link
-                  href={`/painel/questionarios/montar?perfil=${m.code}#fornecedor`}
+                  href={`/painel/questionarios/montar?perfil=${m.code}&passo=1`}
                   className={buttonVariants({ variant: "outline" })}
                   aria-label={`Enviar ${m.name}`}
                 >
@@ -107,7 +107,7 @@ export default async function QuestionariosPage({
                 </Link>
               )}
               <Link
-                href={`/painel/questionarios/montar?perfil=${m.code}#previa`}
+                href={`/painel/questionarios/montar?perfil=${m.code}&passo=3`}
                 className={buttonVariants({ variant: "outline" })}
                 aria-label={`Ver perguntas de ${m.name}`}
               >
