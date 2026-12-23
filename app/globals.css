@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* dark: segue a escolha de tema (data-tema), não só o aparelho. */
+@custom-variant dark (&:where([data-tema=escuro], [data-tema=escuro] *));
+
 /* Design tokens (shadcn/ui convention). Identidade Centerline (aprovada em 20/12/2026,
    docs/propostas/identidade-centerline.md): grafite #0F172A (marca), teal #0F766E (ações e Terceiros),
    cinza-claro #F1F5F9 (fundo), superfícies brancas; texto secundário mais escuro que #64748B para
@@ -55,48 +58,48 @@
   --primary-text: #115e59;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1220;
-    --foreground: #f1f5f9;
-    --card: #1e293b;
-    --card-foreground: #f1f5f9;
-    --muted: #172133;
-    --muted-foreground: #a3b1c4;
-    --primary: #2dd4bf;
-    --primary-foreground: #0b1220;
-    --secondary: #273449;
-    --secondary-foreground: #f1f5f9;
-    --accent: #12343a;
-    --accent-foreground: #ccfbf1;
-    --destructive: #f87171;
-    --destructive-foreground: #0b1220;
-    --success: #4ade80;
-    --warning: #facc15;
-    --border: #2c3a50;
-    --input: #3a4a63;
-    --ring: #2dd4bf;
-    --brand: #0f172a;
-    --brand-foreground: #ffffff;
-    --brand-accent: #2dd4bf;
-    --brand-panel: #0b1220;
-    --brand-panel-foreground: #f1f5f9;
-    --module-vendors: #2dd4bf;
-    --module-privacy: #a5b4fc;
-    --module-risk: #7dd3fc;
-    --module-metrics: #c4b5fd;
-    --risk-baixo: #4ade80;
-    --risk-moderado: #fbbf24;
-    --risk-alto: #fb923c;
-    --risk-critico: #f87171;
-    --risk-baixo-text: #bbf7d0;
-    --risk-moderado-text: #fde68a;
-    --risk-alto-text: #fed7aa;
-    --risk-critico-text: #fecaca;
-    --warning-text: #fef08a;
-    --success-text: #bbf7d0;
-    --primary-text: #5eead4;
-  }
+/* Tema escuro (UX-15b): o script do app/layout.tsx põe data-tema="escuro" no <html> quando a pessoa
+   escolhe Escuro, ou quando escolhe "Igual ao sistema" e o aparelho está no escuro. */
+:root[data-tema="escuro"] {
+  --background: #0b1220;
+  --foreground: #f1f5f9;
+  --card: #1e293b;
+  --card-foreground: #f1f5f9;
+  --muted: #172133;
+  --muted-foreground: #a3b1c4;
+  --primary: #2dd4bf;
+  --primary-foreground: #0b1220;
+  --secondary: #273449;
+  --secondary-foreground: #f1f5f9;
+  --accent: #12343a;
+  --accent-foreground: #ccfbf1;
+  --destructive: #f87171;
+  --destructive-foreground: #0b1220;
+  --success: #4ade80;
+  --warning: #facc15;
+  --border: #2c3a50;
+  --input: #3a4a63;
+  --ring: #2dd4bf;
+  --brand: #0f172a;
+  --brand-foreground: #ffffff;
+  --brand-accent: #2dd4bf;
+  --brand-panel: #0b1220;
+  --brand-panel-foreground: #f1f5f9;
+  --module-vendors: #2dd4bf;
+  --module-privacy: #a5b4fc;
+  --module-risk: #7dd3fc;
+  --module-metrics: #c4b5fd;
+  --risk-baixo: #4ade80;
+  --risk-moderado: #fbbf24;
+  --risk-alto: #fb923c;
+  --risk-critico: #f87171;
+  --risk-baixo-text: #bbf7d0;
+  --risk-moderado-text: #fde68a;
+  --risk-alto-text: #fed7aa;
+  --risk-critico-text: #fecaca;
+  --warning-text: #fef08a;
+  --success-text: #bbf7d0;
+  --primary-text: #5eead4;
 }
 
 @theme inline {
@@ -152,7 +155,10 @@
     @apply border-border;
   }
   html {
-    color-scheme: light dark;
+    color-scheme: light;
+  }
+  html[data-tema="escuro"] {
+    color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground antialiased;

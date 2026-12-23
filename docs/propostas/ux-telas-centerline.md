@@ -84,6 +84,24 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-15b (23/12/2026)
+
+Motivo: abas Avisos por e-mail e Aparência da Minha conta (página 39), que faltavam na UX-15. Migração 084.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| A pessoa escolhe por tipo de aviso se ele também vai por e-mail; o aviso na tela continua | [GitHub, configurar notificações](https://docs.github.com/en/subscriptions-and-notifications/get-started/configuring-notifications) (e-mail e web separados por tipo); [Jira, configurações pessoais](https://support.atlassian.com/jira-software-cloud/docs/manage-your-jira-personal-settings/) (e-mail por tipo de evento) | 4 grupos em palavras simples (aprovações, respostas de fornecedores, ações e prazos, riscos para revisar); desligar só tira o e-mail, o sino mostra tudo |
+| Preferência no servidor, por pessoa, e registrada | Prática de GRC: mudança de configuração que afeta aviso de aprovação deixa rastro | `email_preferences` com RLS (cada um lê só a sua), gravação só por `set_email_preferences` com MFA, trilha de auditoria; a fila de e-mail marca o desligado como "ignorado" |
+| Conta só de leitura não muda | Mínimo privilégio (docs/rbac.md) | Visitante e auditor veem a aba desabilitada; o banco recusa também |
+| Tema claro, escuro ou igual ao sistema | [Tailwind CSS, dark mode](https://tailwindcss.com/docs/dark-mode) (3 opções com `localStorage` e `matchMedia`, script no `<head>` para não piscar); GitHub e Slack oferecem "sincronizar com o sistema" | `data-tema` no `<html>` pelo script do layout; `dark:` e as cores escuras seguem a escolha; sem escolha, segue o aparelho, inclusive se ele mudar com a página aberta |
+
+Diferenças do desenho, com motivo:
+- O tema vale por navegador (fica no `localStorage`), não na conta: não precisa de banco nem de trilha, e é como o tema do aparelho funciona no Slack. Trocar de computador volta ao "Igual ao sistema".
+- A ordem das abas segue o desenho (Segurança, Avisos por e-mail, Aparência, Meu papel).
+- Avisos ao fornecedor (portal) não entram: o fornecedor não tem Minha conta; avisos de segurança da conta (senha, app autenticador) não são desligáveis, porque vêm do Supabase Auth.
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-15 (23/12/2026)
 
 Motivo: tela nova Minha conta (item 36, página 39 do desenho), com abas Segurança e Meu papel. Avisos por e-mail e Aparência ficam na UX-15b.

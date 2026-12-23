@@ -83,7 +83,8 @@ try {
       }
     }
     if (email === "auditor@example.com") pages.push("/painel/trilha");
-    if (email === "comite@example.com") pages.push("/painel/conta"); // UX-15
+    // Minha conta (UX-15, UX-15b). Antes estava no comitê, que não entra neste laço: a tela não era medida.
+    if (email === "admin@example.com") pages.push("/painel/conta", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia");
     for (const p of pages) await check(page, email.split("@")[0], p);
     await ctx.close();
   }

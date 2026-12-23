@@ -13,9 +13,19 @@ export const metadata: Metadata = {
   description: "Centerline · GRC: risco e privacidade no centro, com terceiros (TPRM) e indicadores na mesma linha. Projeto de portfólio com dados sintéticos.",
 };
 
+// Tema (UX-15b, Minha conta > Aparência): roda antes de pintar a página para não piscar o tema errado.
+// "tema" no localStorage = "claro" ou "escuro"; sem valor = igual ao sistema (segue o aparelho, inclusive
+// se ele mudar com a página aberta). Texto fixo, sem dado de fora: a CSP já permite script inline do próprio site.
+const TEMA_SCRIPT = `(function(){try{var t=localStorage.getItem("tema");var m=window.matchMedia("(prefers-color-scheme: dark)");
+function a(){var e=t==="escuro"||(t!=="claro"&&m.matches);document.documentElement.dataset.tema=e?"escuro":"claro"}
+a();m.addEventListener("change",function(){t=localStorage.getItem("tema");a()})}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${mono.variable}`}>
+    <html lang="pt-BR" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: TEMA_SCRIPT }} />
+      </head>
       <body className="min-h-dvh font-sans">{children}</body>
     </html>
   );

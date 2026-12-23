@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/app/app-shell";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Abas } from "@/components/ui/abas";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Seguranca, type Fator } from "@/components/conta/seguranca";
+import { Aparencia } from "@/components/conta/aparencia";
+import { FlashMessage } from "@/components/vendors/flash";
+import { GRUPOS_AVISO, grupoLigado } from "@/lib/conta/avisos";
+import { salvarAvisosEmail } from "./actions";
 import { PAPEL_RESUMO, podeMudarSeguranca } from "@/lib/conta/papeis";
 import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
@@ -14,13 +19,19 @@ export const metadata: Metadata = { title: "Minha conta" };
 
 /**
  * Minha conta (UX-15, item 36, página 39 do desenho): a própria pessoa cuida do seu acesso.
- * Abas desta fatia: Segurança e Meu papel. "Avisos por e-mail" e "Aparência" chegam na UX-15b.
+ * Abas: Segurança, Meu papel (UX-15), Avisos por e-mail e Aparência (UX-15b, migração 084).
  * Todas as ações usam a sessão da própria pessoa no Supabase Auth (sem chave de serviço).
  */
-export default async function ContaPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
+export default async function ContaPage({ searchParams }: { searchParams: Promise<{ aba?: string; ok?: string }> }) {
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
-  const [{ data: u }, { data: fatores }] = await Promise.all([supabase.auth.getUser(), supabase.auth.mfa.listFactors()]);
+  const [{ data: u }, { data: fatores }, { data: pref }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.mfa.listFactors(),
+    supabase.from("email_preferences").select("off_kinds").maybeSingle(),
+  ]);
+  const off: string[] = pref?.off_kinds ?? [];
+  const soLeitura = !podeMudarSeguranca(role) || role === "auditor";
 
   const verificados = (fatores?.totp ?? []).map((f) => ({
     id: f.id,
@@ -74,11 +85,14 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
             {papel}, {u.user?.email ?? ""}
           </p>
         </div>
+        <FlashMessage ok={sp.ok} />
         <Abas
           label="Minha conta"
           inicial={sp.aba ?? "seguranca"}
           abas={[
             { id: "seguranca", label: "Segurança" },
+            { id: "avisos", label: "Avisos por e-mail" },
+            { id: "aparencia", label: "Aparência" },
             { id: "papel", label: "Meu papel" },
           ]}
           paineis={{
@@ -99,6 +113,46 @@ export default async function ContaPage({ searchParams }: { searchParams: Promis
                 </Card>
               </div>
             ),
+            avisos: (
+              <Card className="p-5">
+                <form action={salvarAvisosEmail}>
+                  <fieldset disabled={soLeitura}>
+                    <legend className="text-lg font-semibold">O que também chega por e-mail</legend>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      O sino sempre mostra todos os avisos. Aqui você escolhe só o que também vai para o seu e-mail.
+                    </p>
+                    <ul className="mt-4 space-y-3">
+                      {GRUPOS_AVISO.map((g) => (
+                        <li key={g.id}>
+                          <label className="flex cursor-pointer items-start gap-3">
+                            <input
+                              type="checkbox"
+                              name="grupo"
+                              value={g.id}
+                              defaultChecked={grupoLigado(g, off)}
+                              className="mt-1 size-4 accent-primary"
+                            />
+                            <span>
+                              <span className="block text-sm font-semibold">{g.titulo}</span>
+                              <span className="block text-xs text-muted-foreground">{g.detalhe}</span>
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                    {soLeitura ? (
+                      <p className="mt-4 text-sm">Sua conta é só de leitura: os avisos por e-mail não mudam.</p>
+                    ) : (
+                      <Button type="submit" className="mt-4">
+                        Salvar avisos
+                      </Button>
+                    )}
+                    <p className="mt-3 text-xs text-muted-foreground">Cada mudança fica registrada na trilha de auditoria.</p>
+                  </fieldset>
+                </form>
+              </Card>
+            ),
+            aparencia: <Aparencia />,
           }}
         />
       </div>
