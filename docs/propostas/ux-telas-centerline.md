@@ -84,6 +84,23 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17b (23/12/2026)
+
+Motivo: Solicitações, páginas 11 e 12 do desenho. O resto de Terceiros (páginas 14, 16 a 20) ficou grande demais para um PR e vira a UX-17c; as fatias seguintes andam uma letra (17d Privacidade e Riscos, 17e Indicadores, Modelo, Áreas e Visitantes, 17f portal e tour). Com migração (088).
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Triagem com aceitar ou recusar | ServiceNow TPRM ("Approving or rejecting requests for due diligence": o pedido entra numa fila e o gestor de risco aprova ou recusa) | Abas Para triar (só a equipe), Minhas, Aceitas e Recusadas; lista à esquerda e o pedido aberto à direita, com "Aceitar e cadastrar" e "Recusar com motivo" |
+| Quem pediu acompanha | ServiceNow (quem pede vê a situação no portal) e SAFE TPRM (intake e triagem) | Aba Minhas com a situação de cada pedido; a recusa vira aviso no sino e no e-mail de quem pediu, com o motivo (migração 088). Quem recusa o próprio pedido não recebe aviso |
+| Cadastro parecido | OneTrust e ProcessUnity (checagem de duplicidade no intake) | Caixa "Parece com um cadastro existente" com "Comparar", da mesma regra do cadastro em etapas (`parecidos`, UX-10) |
+| "Não sei" é resposta | GOV.UK (perguntas com "Não sei" quando a pessoa pode não saber) | "Vai tratar dados pessoais?" com Sim, Não e Não sei. "Não sei" fica gravado e, ao aceitar, o fornecedor nasce com dado pessoal (conservador) até o analista confirmar |
+| Rascunho e o que acontece depois | GOV.UK (explicar os próximos passos; salvar e voltar) | Formulário em tela própria com rascunho na aba do navegador (mesma regra da UX-10) e o quadro "O que acontece depois" |
+
+Diferenças do desenho, com motivo:
+- O desenho mostra "ativo desde 2025" no cadastro parecido; a tela mostra a data do cadastro, que é o dado que existe.
+- O tipo de solução tem "Não sei" como primeira opção, como já era: o desenho mostra só a lista.
+- Quem não é da equipe não vê a aba Para triar, porque não tria.
+
 ## Conferência com o mercado da UX-17a (23/12/2026)
 
 Motivo: começo da UX-17 (telas que já existem, iguais ao desenho, página por página). Esta fatia fecha a página 13 (lista de Fornecedores) e põe o módulo no caminho de todas as telas (páginas 3 e 13: "Terceiros (TPRM) / Fornecedores"). Sem migração. Plano das próximas fatias: UX-17b, o resto de Terceiros (páginas 11, 12, 14, 16 a 20); UX-17c, Privacidade e Riscos (21 a 29, com o total acima da tabela do Registro de riscos); UX-17d, Indicadores, Modelo do scorecard, Áreas e Visitantes (30, 31, 34, 35, 37, 38); UX-17e, portal do fornecedor e tour (40 a 42, 45, 50, 51).

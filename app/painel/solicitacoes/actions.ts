@@ -5,9 +5,11 @@ import { redirect } from "next/navigation";
 import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { SOLUTION_TYPES } from "@/lib/vendors/labels";
+import { dadosPessoaisDoForm } from "@/lib/solicitacoes/lista";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PATH = "/painel/solicitacoes";
+const NOVA = `${PATH}/nova`;
 
 function text(fd: FormData, key: string, max = 200): string | null {
   const v = String(fd.get(key) ?? "").trim();
@@ -24,22 +26,24 @@ export async function createRequest(fd: FormData) {
   const area = String(fd.get("area_id") ?? "");
   const solution = String(fd.get("solution_type") ?? "");
   const date = text(fd, "expected_start", 10);
-  if (!UUID.test(area)) return fail("Escolha a área contratante.");
+  // Erro no envio volta para o formulário (página 12); o rascunho da aba segue lá.
+  if (!UUID.test(area)) return redirectWithError(NOVA, "Escolha a área que vai usar.");
   const { error } = await supabase.from("vendor_requests").insert({
     area_id: area,
     vendor_name: text(fd, "vendor_name"),
     service_description: text(fd, "service_description", 2000),
     business_need: text(fd, "business_need", 2000),
     solution_type: solution in SOLUTION_TYPES ? solution : null,
-    handles_personal_data: fd.get("handles_personal_data") === "on",
+    // UX-17b: "Não sei" grava nulo (migração 088); a triagem trata como "Sim".
+    handles_personal_data: dadosPessoaisDoForm(fd.get("dados_pessoais")),
     expected_start: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
   });
   if (error) {
     console.error("[requests] create", error.message);
-    return fail(friendlyDbError(error.message));
+    return redirectWithError(NOVA, friendlyDbError(error.message));
   }
   revalidatePath(PATH);
-  redirect(`${PATH}?ok=solicitacao`);
+  redirect(`${PATH}?aba=minhas&ok=solicitacao`);
 }
 
 /** Staff: one audited step creates the vendor (status "em due diligence") with the inherited owner. */
@@ -69,5 +73,5 @@ export async function refuseRequest(requestId: string, fd: FormData) {
     return fail(error ? friendlyDbError(error.message) : "Você não tem permissão para esta ação.");
   }
   revalidatePath(PATH);
-  redirect(`${PATH}?ok=recusada`);
+  redirect(`${PATH}?aba=recusadas&id=${requestId}&ok=recusada`);
 }

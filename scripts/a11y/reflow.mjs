@@ -85,6 +85,8 @@ try {
     if (email === "auditor@example.com") pages.push("/painel/trilha");
     // Minha conta (UX-15, UX-15b). Antes estava no comitê, que não entra neste laço: a tela não era medida.
     if (email === "admin@example.com") pages.push("/painel/conta", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia");
+    // UX-17b: formulário da Nova solicitação em tela própria.
+    if (email === "analista@example.com") pages.push("/painel/solicitacoes/nova");
     for (const p of pages) await check(page, email.split("@")[0], p);
     await ctx.close();
   }
