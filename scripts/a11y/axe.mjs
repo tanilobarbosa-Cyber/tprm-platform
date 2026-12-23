@@ -26,7 +26,7 @@ const PLAN = [
   { email: "encarregado@example.com", pages: ["/painel", "/painel/privacidade/ropa", "/painel/privacidade/ripd"] },
   { email: "ciso@example.com", pages: ["/painel", "/painel/modelo-scorecard", "/painel/riscos/apetite"] },
   { email: "comite@example.com", pages: ["/painel", "/painel/indicadores"] },
-  { email: "auditor@example.com", pages: ["/painel", "/painel/trilha"] },
+  { email: "auditor@example.com", pages: ["/painel", "/painel/trilha", "/painel/trilha?periodo=tudo"] },
 ];
 const PUBLIC = ["/", "/login", "/fornecedor/entrar", "/visitante"];
 

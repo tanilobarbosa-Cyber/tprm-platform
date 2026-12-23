@@ -10,7 +10,8 @@ import { requireStaff } from "@/lib/vendors/session";
 import { CELL_CLASS, LEVEL_CLASS, LEVEL_LABEL, RESPONSES, RISK_CATEGORIES, RISK_SOURCES, RISK_STATUS, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { celulas, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "@/lib/riscos/ficha";
 import { canReadAuditLog } from "@/lib/rbac";
-import { dia } from "@/lib/datas";
+import { dia, hojeISO } from "@/lib/datas";
+import { Alert } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 
@@ -92,6 +93,8 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
   const planoUrl = `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
   const equipe = role === "admin" || role === "analyst";
   const aberto = r.status !== "encerrado";
+  // Revisão vencida é ponto de auditoria: o risco ficou sem a revisão periódica no prazo (achado da homologação da UX-11).
+  const revisaoVencida = !!r.next_review_at && r.next_review_at.slice(0, 10) < hojeISO();
   const limite = (reg as { appetite: number | null } | null)?.appetite ?? null;
   const nivel = riskLevel(r.residual_score);
   const dono = quem(r.risk_owner_id)?.split(",")[0] ?? r.owner_name ?? "sem dono";
@@ -184,7 +187,13 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
                   ))}
                 </ul>
               </details>
-              {r.next_review_at && aberto && <p className="mt-3 text-xs text-muted-foreground">Revisar até {dia(r.next_review_at)}.</p>}
+              {r.next_review_at && aberto && (revisaoVencida ? (
+                <Alert variant="warning" className="mt-3">
+                  Revisão vencida desde {dia(r.next_review_at)}. Revise o risco para confirmar a nota e a resposta.
+                </Alert>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">Revisar até {dia(r.next_review_at)}.</p>
+              ))}
             </Card>
 
             <Card className="p-5">
@@ -202,7 +211,7 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
               </ol>
               {r.closure_reason && <p className="mt-3 text-sm text-muted-foreground">Motivo do encerramento: {r.closure_reason}</p>}
               <Link
-                href={canReadAuditLog(role) ? "/painel/trilha?entidade=vendor_risks" : `/painel/fornecedores/${r.vendor_id}?aba=historico`}
+                href={canReadAuditLog(role) ? `/painel/trilha?registro=${r.id}&periodo=tudo` : `/painel/fornecedores/${r.vendor_id}?aba=historico`}
                 className="mt-3 inline-block text-sm font-medium text-primary-text underline underline-offset-2"
               >
                 Ver tudo

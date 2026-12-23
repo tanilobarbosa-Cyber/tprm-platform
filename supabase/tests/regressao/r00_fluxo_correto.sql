@@ -26,7 +26,7 @@ select t_ok(t_err(format('select decide_vendor(%L,%L,%L)', :'a1', 'vetado', 'sem
 select t_as('0b');
 select decide_vendor(:'a1','aprovado','excecao de teste sintetico') as d4 \gset
 select t_ok((select status from vendor_decisions where id=:'d4') <> 'vigente', 'D04: exceção não pode nascer vigente');
-select t_as('0d'); select approve_vendor_decision(:'d4', true, 'aprovado pelo ciso sintetico', current_date+365);
+select t_as('0d'); select approve_vendor_decision(:'d4', true, 'aprovado pelo ciso sintetico', current_date+300);
 select t_ok((select status from vendor_decisions where id=:'d4') = 'vigente', 'D04: exceção aprovada pelo CISO fica vigente');
 
 -- D07: decisão imutável pela API

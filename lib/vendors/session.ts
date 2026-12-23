@@ -31,6 +31,9 @@ export async function requireStaff() {
 export function friendlyDbError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
   const ours = [
+    "Só administrador ou auditor, com MFA, exporta a trilha",
+    "Número de linhas inválido",
+    "trail_exports é só de inclusão",
     "Pergunta ",
     "Pareceres em lote",
     "Para devolver ao fornecedor",
