@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
  * Regras de mercado seguidas (conferência em docs/propostas/ux-telas-centerline.md):
  * - Trocar a senha pede a senha atual (OWASP ASVS V2.1.6). O servidor só obriga quando o
  *   "Require current password" está ligado no Supabase Auth; aqui a tela sempre pede.
- * - Trocar ou acrescentar app de códigos pede antes um código do app que já vale
+ * - Trocar ou acrescentar app autenticador pede antes um código do app que já vale
  *   (NIST SP 800-63B-4: autenticar antes de vincular outro autenticador).
  * - O app antigo só sai depois que o novo foi verificado: ninguém fica sem MFA no meio.
  * - "Sair dos outros aparelhos" encerra as outras sessões e mantém esta.
@@ -30,9 +30,9 @@ type Etapa = "fechado" | "codigoAtual" | "qr" | "feito";
 type Fluxo = "trocar" | "reserva" | "tirarReserva";
 
 const TEXTO_FLUXO: Record<Fluxo, { titulo: string; feito: string }> = {
-  trocar: { titulo: "Trocar o app de códigos", feito: "App de códigos trocado. O app antigo não vale mais." },
-  reserva: { titulo: "Adicionar app reserva", feito: "App reserva adicionado. No login, use \"Usar o app reserva\" se perder o celular." },
-  tirarReserva: { titulo: "Tirar o app reserva", feito: "App reserva retirado." },
+  trocar: { titulo: "Trocar o app autenticador", feito: "App autenticador trocado. O app antigo não vale mais." },
+  reserva: { titulo: "Adicionar app autenticador reserva", feito: "App autenticador reserva adicionado. No login, use \"Usar o app reserva\" se perder o celular." },
+  tirarReserva: { titulo: "Tirar o app autenticador reserva", feito: "App autenticador reserva retirado." },
 };
 
 function toImgSrc(qr: string) {
@@ -85,7 +85,7 @@ export function Seguranca({
   const [senhaBusy, setSenhaBusy] = useState(false);
   const [senhaMsg, setSenhaMsg] = useState<{ tipo: "erro" | "ok"; texto: string } | null>(null);
 
-  // App de códigos (trocar, reserva, tirar reserva)
+  // App autenticador (trocar, reserva, tirar reserva)
   const [fluxo, setFluxo] = useState<Fluxo>("trocar");
   const [etapa, setEtapa] = useState<Etapa>("fechado");
   const [codigo, setCodigo] = useState("");
@@ -244,7 +244,7 @@ export function Seguranca({
       {bloqueado && (
         <Alert variant="warning" role="status">
           <AlertCircle aria-hidden="true" />
-          <span>Conta de visitante: a senha e o app de códigos são cuidados pelo administrador da demonstração.</span>
+          <span>Conta de visitante: a senha e o app autenticador são cuidados pelo administrador da demonstração.</span>
         </Alert>
       )}
       <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
@@ -293,13 +293,16 @@ export function Seguranca({
             )}
             <div aria-live="polite">{senhaMsg && <div className="mb-3"><Aviso {...senhaMsg} /></div>}</div>
 
-            <Linha titulo="App de códigos" detalhe={principal ? `Adicionado em ${fmt(principal.criado)}` : "Nenhum app cadastrado"}>
+            <Linha
+              titulo="App autenticador (MFA)"
+              detalhe={principal ? `Código de 6 dígitos pedido depois da senha. Adicionado em ${fmt(principal.criado)}` : "Nenhum app cadastrado"}
+            >
               {!bloqueado && !fluxoAberto && principal && (
                 <Button variant="outline" onClick={() => abrirFluxo("trocar")}>Trocar app</Button>
               )}
             </Linha>
             <Linha
-              titulo="App reserva"
+              titulo="App autenticador reserva"
               detalhe={reserva ? `Adicionado em ${fmt(reserva.criado)}. Use no login se perder o celular` : "Para o caso de perder o celular"}
             >
               {!bloqueado && !fluxoAberto && principal && (
@@ -338,7 +341,7 @@ export function Seguranca({
                         : "Escaneie com o app novo. O antigo continua valendo até você confirmar abaixo."}
                     </p>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={novo.qr} alt="QR code para o app de códigos" className="size-40 rounded-md border bg-white p-2" />
+                    <img src={novo.qr} alt="QR code para o app autenticador" className="size-40 rounded-md border bg-white p-2" />
                     <p className="text-xs text-muted-foreground">
                       Sem câmera? Digite esta chave no app: <code className="font-mono break-all">{novo.secret}</code>
                     </p>

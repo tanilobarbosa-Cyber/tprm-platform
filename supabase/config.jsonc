@@ -316,12 +316,12 @@
         },
         "mfa_factor_enrolled": {
           "enabled": true,
-          "subject": "Um app de códigos foi adicionado à sua conta",
+          "subject": "Um app autenticador foi adicionado à sua conta",
           "content_path": "./supabase/templates/app_adicionado.html"
         },
         "mfa_factor_unenrolled": {
           "enabled": true,
-          "subject": "Um app de códigos foi removido da sua conta",
+          "subject": "Um app autenticador foi removido da sua conta",
           "content_path": "./supabase/templates/app_removido.html"
         }
       },

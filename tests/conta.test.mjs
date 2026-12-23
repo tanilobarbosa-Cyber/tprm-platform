@@ -17,7 +17,7 @@ test("todo papel tem o quadro Pode / Precisa de outra pessoa / Não pode", () =>
   }
 });
 
-test("visitante não mexe em senha nem app de códigos; os demais papéis mexem", () => {
+test("visitante não mexe em senha nem app autenticador; os demais papéis mexem", () => {
   assert.equal(podeMudarSeguranca("visitante"), false);
   assert.equal(podeMudarSeguranca(null), false);
   for (const p of papeis.filter((x) => x !== "visitante")) assert.equal(podeMudarSeguranca(p), true, p);

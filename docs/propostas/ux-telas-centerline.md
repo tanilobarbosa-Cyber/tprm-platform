@@ -62,7 +62,7 @@ Esforço estimado: P até meio dia, M um a dois dias, G mais que isso.
 | Aprovador não sabe que há exceção esperando | Aviso na plataforma e por e-mail, sem aprovar por link | Item 34 |
 | E-mail vira canal de golpe | Código fora do assunto; aprovação só dentro da plataforma; nunca pedir código por telefone | Item 35 |
 | Modelo do e-mail de código fica no painel do Supabase, fora do Git | Guardar cópia no repositório e conferir na promoção | UX-3 |
-| Quem perde o celular fica sem acesso | Segundo app de códigos cadastrado antes. Códigos de reserva só depois de confirmar o suporte do Supabase | Itens 29 e 36 |
+| Quem perde o celular fica sem acesso | Segundo app autenticador cadastrado antes. Códigos de reserva só depois de confirmar o suporte do Supabase | Itens 29 e 36 |
 | Troca de MFA ou de senha por outra pessoa | Pedir o fator atual e avisar por e-mail | Item 36 |
 | Exportar a trilha leva dado pessoal para fora | Só admin e auditor; a exportação também vai para a trilha | Item 23 |
 | Ação em lote aprova o que ninguém leu | Lote nunca decide, aceita risco nem aprova exceção | Item 40 |
@@ -92,7 +92,7 @@ Motivo: tela nova Minha conta (item 36, página 39 do desenho), com abas Seguran
 |---|---|---|
 | Trocar a senha pede a senha atual | [OWASP ASVS 4.0, V2.1.6](https://github.com/OWASP/ASVS/blob/v4.0.2/4.0/en/0x11-V2-Authentication.md); Supabase Auth "Require current password" | A tela sempre pede a senha atual; no Supabase, `require_current_password` ligado (local já; homologação pelo painel) |
 | Senha com pelo menos 8 caracteres e sem regra de composição | [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators): mínimo de 8 com MFA, frase longa, checar vazamento | Mínimo 8 na tela e no Supabase local (era 6); a homologação muda no painel |
-| Autenticar antes de vincular ou trocar o app de códigos, e o antigo só sai depois do novo verificado | [NIST SP 800-63B-4, eventos do autenticador](https://pages.nist.gov/800-63-4/sp800-63b/events) | "Trocar app" e "Adicionar" pedem antes um código do app que já vale (principal ou reserva); o app antigo sai só depois do código do novo |
+| Autenticar antes de vincular ou trocar o app autenticador, e o antigo só sai depois do novo verificado | [NIST SP 800-63B-4, eventos do autenticador](https://pages.nist.gov/800-63-4/sp800-63b/events) | "Trocar app" e "Adicionar" pedem antes um código do app que já vale (principal ou reserva); o app antigo sai só depois do código do novo |
 | Segundo método para quem perde o celular | Contas Google e Microsoft: método reserva; Supabase aceita até 10 fatores TOTP | "App reserva" (segundo app TOTP) e, no login, "Perdeu o celular? Usar o app reserva" |
 | Avisar a pessoa quando senha ou MFA mudam | NIST SP 800-63B-4 (avisar o titular de mudança de autenticador); Supabase "Security notifications" | Modelos em português: senha trocada, app adicionado, app removido (`supabase/templates/`) |
 | Sair dos outros aparelhos | Google e Microsoft: "Sair de todas as outras sessões" | `signOut({ scope: "others" })`: as outras sessões perdem a renovação; esta continua |
@@ -103,6 +103,7 @@ Diferenças do desenho, com motivo:
 - Abas: só Segurança e Meu papel nesta fatia; Avisos por e-mail e Aparência chegam na UX-15b (sem aba vazia).
 - Visitante vê a tela só em leitura, sem os botões: a conta de demonstração é cuidada pelo administrador.
 - No celular o nome some do topo (UX-4), então "Minha conta" fica no fim do menu.
+- "App de códigos" virou **"App autenticador (MFA)"** (pedido do Tanilo em 23/12/2026): é o nome que o mercado usa ([Google](https://support.google.com/accounts/answer/1066447?hl=pt-br): "app autenticador" dentro de "Verificação em duas etapas"; [Microsoft](https://support.microsoft.com/pt-BR/Office/account-management/set-up-your-microsoft-365-sign-in-for-multi-factor-authentication): "aplicativo autenticador" na autenticação multifator) e o mesmo que o login da plataforma já usava. O reserva virou "App autenticador reserva".
 
 Resultado: no caminho certo.
 
