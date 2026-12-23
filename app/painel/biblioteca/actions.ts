@@ -9,7 +9,7 @@ import { SECTORS } from "@/lib/vendors/labels";
 /** Admin only (the database enforces it too): change the company sector, with a reason that goes to the audit trail. */
 export async function setOrgSector(fd: FormData) {
   const { supabase, role } = await requireStaff();
-  const fail = (m: string): Promise<never> => redirectWithError("/painel/biblioteca#setor", m);
+  const fail = (m: string): Promise<never> => redirectWithError("/painel/biblioteca?aba=setor#setor", m);
   if (role !== "admin") return fail("Somente admin altera o setor da empresa.");
   const sector = String(fd.get("sector") ?? "");
   const reason = String(fd.get("reason") ?? "").trim().slice(0, 500);
@@ -27,7 +27,7 @@ export async function setOrgSector(fd: FormData) {
   }
   revalidatePath("/painel/biblioteca");
   revalidatePath("/painel/questionarios");
-  redirect("/painel/biblioteca?ok=setor#setor");
+  redirect("/painel/biblioteca?aba=setor&ok=setor#setor");
 }
 
 // SLA dos achados: sem ação de escrita desde a migração 051 (C0.3). O SLA é regra do modelo de
@@ -41,8 +41,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MANDATORY_BACK = "/painel/biblioteca";
 
 async function mandatoryGo(kind: "erro" | "ok", msg: string): Promise<never> {
-  if (kind === "erro") return redirectWithError(`${MANDATORY_BACK}?sec=obrigatorios#obrigatorios`, msg);
-  redirect(`${MANDATORY_BACK}?sec=obrigatorios&ok=${encodeURIComponent(msg)}#obrigatorios`);
+  if (kind === "erro") return redirectWithError(`${MANDATORY_BACK}?aba=obrigatorios&sec=obrigatorios#obrigatorios`, msg);
+  redirect(`${MANDATORY_BACK}?aba=obrigatorios&sec=obrigatorios&ok=${encodeURIComponent(msg)}#obrigatorios`);
 }
 
 export async function proposeMandatory(fd: FormData) {

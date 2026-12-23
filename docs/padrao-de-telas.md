@@ -154,6 +154,7 @@ A coluna Desenho é a página do PDF.
 | Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` | 59 |
 | Apetite de risco | `app/painel/riscos/apetite/page.tsx` | 29 |
 | Biblioteca de controles | `app/painel/biblioteca/page.tsx` | 32, 33 |
+| Ficha do controle | `app/painel/biblioteca/[codigo]/page.tsx` | 32 (botão Abrir; sem página própria no desenho) |
 | Modelo do scorecard | `app/painel/modelo-scorecard/page.tsx` | 34, 35 |
 | Trilha de auditoria | `app/painel/trilha/page.tsx` | 36 |
 | Áreas e pessoas | `app/painel/areas/page.tsx` | 37 |

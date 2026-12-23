@@ -84,6 +84,16 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-13 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 25 Biblioteca por assunto | Ferramentas de controle unificado ([ServiceNow Policy and Compliance](https://www.servicenow.com/docs/r/store-release-notes/store-grc-rn-policy-compliance-mgmt.html), [Unified Compliance](https://www.unifiedcompliance.com/products/), [SmartSuite](https://www.smartsuite.com/grc-foundation/control-mapping-software-one-control-many-frameworks)): um controle, várias normas; lista com filtro por norma e ficha do controle com os requisitos ligados | Lista em tabela com Buscar, Assunto, Norma e Situação (padrão Ativo), 20 por página com Anterior e Próxima, e coluna "Normas ligadas" com o nome curto. "Abrir" leva à ficha do controle: a pergunta ao fornecedor, a evidência esperada, os requisitos de cada norma (com "conferido na fonte oficial" ou "a conferir") e onde o controle é usado (obrigatório, questionários e achados abertos que a pessoa pode ver) |
+| Obrigatórios da empresa | ISO/IEC 27036-2 (requisitos mínimos ao fornecedor) e o mesmo controle de duas pessoas que já existe (migração 031: quem propõe não aprova) | Aba própria com "Se não cumprir" em palavras simples ("Não pode ser aprovado", "Pede aceite de risco"), "Vale para" ("SaaS, Tier 1 e 2") e a situação ("Em vigor", "Espera o CISO ou o comitê"). Ao lado, quem ficou com pendência e os prazos de correção |
+| Prazos e setor | Mesmo princípio da página 33 | Prazos de correção e Setor da empresa viraram abas; as normas da biblioteca, com a conferência de cada uma, ficam na aba do setor |
+
+Resultado: no caminho certo. Diferenças em relação às páginas 32 e 33, com motivo: (1) "Importar CSV" e "Novo controle" não entram: hoje o controle próprio só é criado pela carga da biblioteca, e criar pela tela é função nova, que precisa de desenho, permissão e trilha próprios (fica para depois da demo); no lugar fica "Montar questionário"; (2) "Médio" aparece como "Moderado", o mesmo nome usado no resto do app (item 26, um só vocabulário); (3) a lista mostra 20 controles por página, não 5; (4) o número na aba Obrigatórios conta só os que estão em vigor, e as propostas aparecem na lista com "Espera o CISO ou o comitê"; (5) os cartões das normas saíram da aba Controles e foram para a aba Setor da empresa, porque o desenho deixa na aba Controles só a lista; (6) o topo segue o da UX-4 (fica para a UX-17).
+
 ## Conferência com o mercado da UX-12 (22/12/2026)
 
 | Item | Referência | O que fizemos |

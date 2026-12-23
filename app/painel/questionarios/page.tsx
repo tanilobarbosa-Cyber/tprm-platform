@@ -122,7 +122,7 @@ export default async function QuestionariosPage({
                   </ul>
                   <p className="mt-1 text-muted-foreground">
                     Setor da empresa: {SECTORS[sector as keyof typeof SECTORS] ?? sector}.{" "}
-                    <Link href="/painel/biblioteca#setor" className="text-primary hover:underline">Ver setor</Link>
+                    <Link href="/painel/biblioteca?aba=setor#setor" className="text-primary hover:underline">Ver setor</Link>
                   </p>
                 </div>
               )}
