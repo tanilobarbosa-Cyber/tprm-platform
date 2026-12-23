@@ -1,11 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Plus } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
-import { Badge } from "@/components/ui/badge";
+import { Abas } from "@/components/ui/abas";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FlashMessage } from "@/components/vendors/flash";
-import { RIPD_RESULT, RIPD_STATUS, canSeeRipd } from "@/lib/privacy/ripd";
+import { canConcludeRipd, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
+import { ABAS_RIPD, acao, comQuem, motivo, naAba, resultado, type AbaRipd, type Criterios, type LinhaRipd } from "@/lib/privacy/ripd-lista";
 import { canSeeRopa } from "@/lib/privacy/ropa";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
@@ -14,89 +18,142 @@ import { LogoutButton } from "../../LogoutButton";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Triagens de RIPD" };
 
-type Row = {
+type Triagem = Criterios & {
   id: string;
   code: string;
   activity_id: string;
-  activity_code: string;
   activity_name: string;
-  result: keyof typeof RIPD_RESULT;
-  status: keyof typeof RIPD_STATUS;
+  result: "alto_risco" | "sem_alto_risco";
+  status: "rascunho" | "concluida";
   risk_id: string | null;
   created_at: string;
-  concluded_at: string | null;
-  business_areas: { name: string } | null;
 };
+type Linha = { key: string; nome: string; codigo: string; href: string; l: LinhaRipd };
 
+/**
+ * Triagens de RIPD, página 24 do desenho (UX-17g4): abas Para concluir, Alto risco e Todas;
+ * colunas Resultado, Motivo e Com quem; um botão por linha. Operação viva sem nenhuma triagem
+ * entra em "Para concluir" (mesma conta do PRIV-02), só para quem lê o ROPA.
+ */
 export default async function RipdPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const { supabase, name, role } = await requireStaff();
-  const { data } = canSeeRipd(role)
-    ? await supabase
-        .from("ripd_screenings")
-        .select("id, code, activity_id, activity_code, activity_name, result, status, risk_id, created_at, concluded_at, business_areas(name)")
-        .order("created_at", { ascending: false })
-    : { data: [] };
-  const rows = (data ?? []) as unknown as Row[];
-  const ropaLink = canSeeRopa(role);
+  const pode = { preencher: canFillRipd(role), concluir: canConcludeRipd(role) };
+  const leRopa = canSeeRopa(role);
+  const [{ data: tri }, { data: ops }] = await Promise.all([
+    canSeeRipd(role)
+      ? supabase
+          .from("ripd_screenings")
+          .select(
+            "id, code, activity_id, activity_name, result, status, risk_id, created_at, g_large_scale, g_significant_effect, s_new_technology, s_public_monitoring, s_automated_decision, s_sensitive_or_vulnerable",
+          )
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    canSeeRipd(role) && leRopa
+      ? supabase.from("processing_activities").select("id, code, name").in("status", ["ativa", "em_revisao"]).order("code")
+      : Promise.resolve({ data: [] }),
+  ]);
+  const triagens = (tri ?? []) as Triagem[];
+  const comTriagem = new Set(triagens.map((t) => t.activity_id));
+  const linhas: Linha[] = [
+    ...((ops ?? []) as { id: string; code: string; name: string }[])
+      .filter((o) => !comTriagem.has(o.id))
+      .map((o) => ({
+        key: o.id,
+        nome: o.name,
+        codigo: o.code,
+        href: `/painel/privacidade/ropa/${o.id}${pode.preencher ? "?triagem=1#ripd" : ""}`,
+        l: { tipo: "sem_triagem" } as LinhaRipd,
+      })),
+    ...triagens.map((t) => ({ key: t.id, nome: t.activity_name, codigo: t.code, href: `/painel/privacidade/ripd/${t.id}`, l: { tipo: "triagem", ...t } as LinhaRipd })),
+  ];
+  // Ordem do desenho: primeiro o que está em rascunho, depois o que nem começou, por último o concluído.
+  const peso = (l: LinhaRipd) => (l.tipo === "sem_triagem" ? 1 : l.status === "rascunho" ? 0 : 2);
+  linhas.sort((x, y) => peso(x.l) - peso(y.l));
+  const inicial = ABAS_RIPD.some((a) => a.id === sp.aba) ? (sp.aba as AbaRipd) : "concluir";
+  const daAba = (aba: AbaRipd) => linhas.filter((x) => naAba(aba, x.l));
+
+  const tabela = (lista: Linha[], vazio: string) =>
+    lista.length === 0 ? (
+      <EmptyState title={vazio} />
+    ) : (
+      <table className="w-full text-sm">
+        <caption className="sr-only">Triagens de RIPD</caption>
+        <thead className="border-b text-left text-xs text-muted-foreground">
+          <tr>
+            <th scope="col" className="py-2 pr-3 font-medium">Operação</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Resultado</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Motivo</th>
+            <th scope="col" className="py-2 pr-3 font-medium">Com quem</th>
+            <th scope="col" className="py-2 font-medium"><span className="sr-only">Ação</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map((x) => {
+            const r = resultado(x.l);
+            const a = acao(x.l, pode);
+            return (
+              <tr key={x.key} className="border-b align-top last:border-0">
+                <td className="py-3 pr-3">
+                  <Link href={x.href} className="font-medium hover:underline">{x.nome}</Link>
+                  <p className="text-xs text-muted-foreground">{x.codigo}</p>
+                </td>
+                <td className={r.forte ? "py-3 pr-3 font-semibold" : "py-3 pr-3"}>{r.texto}</td>
+                <td className="py-3 pr-3">{motivo(x.l)}</td>
+                <td className="py-3 pr-3">{comQuem(x.l, pode)}</td>
+                <td className="py-3 text-right">
+                  {/* <a> e não Link: "?triagem=1#ripd" precisa abrir o quadro da triagem na ficha (UX-17g2). */}
+                  <a
+                    href={x.href}
+                    className={buttonVariants({ variant: a.primario ? "default" : "outline", size: "sm" })}
+                    aria-label={`${a.rotulo}: ${x.nome}`}
+                  >
+                    {a.rotulo}
+                  </a>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    );
+
+  const vazio: Record<AbaRipd, string> = {
+    concluir: "Nada para concluir: toda operação viva tem triagem concluída.",
+    alto: "Nenhuma triagem de alto risco.",
+    todas: "Nenhuma triagem registrada.",
+  };
 
   return (
     <AppShell active="/painel/privacidade/ripd" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
-        <div>
-          <Breadcrumbs items={[{ label: "Triagens de RIPD" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Triagens de RIPD</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Cada triagem diz se uma operação do inventário é de alto risco (Resolução CD/ANPD nº 2/2022, art. 4º) e, portanto,
-            se o relatório de impacto (RIPD) é recomendado. O Encarregado conclui com parecer; alto risco abre um risco no registro.
-            {ropaLink && " Para abrir uma triagem, vá à operação no Inventário (ROPA)."}
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Breadcrumbs items={[{ label: "Triagens de RIPD" }]} />
+            <h1 className="text-2xl font-semibold tracking-tight">Triagens de RIPD</h1>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Verificam se uma operação é de alto risco para as pessoas (Resolução CD/ANPD nº 2/2022, art. 4º): um critério geral e um específico.
+              O Encarregado conclui com parecer; alto risco abre um risco no registro.
+            </p>
+          </div>
+          {pode.preencher && leRopa && (
+            <Link href="/painel/privacidade/ropa" className={buttonVariants()} aria-label="Nova triagem: escolha a operação no ROPA">
+              <Plus className="size-4" aria-hidden="true" /> Nova triagem
+            </Link>
+          )}
         </div>
         <FlashMessage ok={sp.ok} />
         {!canSeeRipd(role) ? (
           <Card className="p-5 text-sm">Seu papel não lê as triagens de RIPD.</Card>
         ) : (
-          <Card className="rola-x relative overflow-x-auto p-5">
-            {rows.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma triagem registrada.</p>
-            ) : (
-              <table className="w-full text-sm">
-                <caption className="sr-only">Triagens de RIPD</caption>
-                <thead className="border-b text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-2 pr-3 font-medium">Código</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Operação</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Área</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Resultado</th>
-                    <th scope="col" className="py-2 font-medium">Risco</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-b last:border-0">
-                      <td className="py-2.5 pr-3">
-                        <Link href={`/painel/privacidade/ripd/${r.id}`} className="font-mono text-xs text-primary hover:underline">{r.code}</Link>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <span className="font-mono text-xs text-muted-foreground">{r.activity_code}</span> {r.activity_name}
-                      </td>
-                      <td className="py-2.5 pr-3">{r.business_areas?.name ?? "—"}</td>
-                      <td className="py-2.5 pr-3">
-                        {r.status === "concluida" ? (
-                          <Badge variant={RIPD_RESULT[r.result].variant}>{RIPD_RESULT[r.result].label}</Badge>
-                        ) : (
-                          <Badge variant="outline">Rascunho ({RIPD_RESULT[r.result].label.toLowerCase()})</Badge>
-                        )}
-                      </td>
-                      <td className="py-2.5">
-                        {r.risk_id ? <Link href="/painel/riscos" className="text-primary hover:underline">aberto</Link> : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <Abas
+            label="Triagens de RIPD"
+            inicial={inicial}
+            abas={ABAS_RIPD.map((a) => ({ id: a.id, label: `${a.label} (${daAba(a.id).length})` }))}
+            paineis={Object.fromEntries(
+              ABAS_RIPD.map((a) => [a.id, <Card key={a.id} className="rola-x relative overflow-x-auto p-5">{tabela(daAba(a.id), vazio[a.id])}</Card>]),
             )}
-          </Card>
+          />
         )}
       </div>
     </AppShell>

@@ -193,7 +193,10 @@ export function RopaWizard({
               type="button"
               onClick={() => ir(i)}
               aria-current={i === etapa ? "step" : undefined}
-              className={cn("w-full border-t-4 pt-2 text-left text-sm", i <= etapa ? "border-primary font-medium" : "border-border text-muted-foreground")}
+              className={cn(
+                "w-full border-t-4 pt-2 text-left text-sm",
+                i <= etapa ? "border-primary font-medium" : "border-border text-muted-foreground",
+              )}
             >
               {i + 1}. {t}
               <span className="sr-only">{i < etapa ? ", feita" : i === etapa ? ", agora" : ", depois"}</span>
@@ -246,19 +249,39 @@ export function RopaWizard({
             <div data-etapa="0" hidden={etapa !== 0} className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="name">Nome da operação</Label>
-                <Input id="name" name="name" required minLength={3} maxLength={200} defaultValue={v?.name} placeholder="Ex.: Folha de pagamento" autoComplete="off" />
+                <Input
+                  id="name"
+                  name="name"
+                  required
+                  minLength={3}
+                  maxLength={200}
+                  defaultValue={v?.name}
+                  placeholder="Ex.: Folha de pagamento"
+                  autoComplete="off"
+                />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="purpose">Para que o dado é usado</Label>
-                <Textarea id="purpose" name="purpose" required minLength={10} maxLength={2000} defaultValue={v?.purpose}
-                  placeholder="De forma específica. Ex.: pagar salários e recolher encargos (CLT e eSocial)." />
+                <Textarea
+                  id="purpose"
+                  name="purpose"
+                  required
+                  minLength={10}
+                  maxLength={2000}
+                  defaultValue={v?.purpose}
+                  placeholder="De forma específica. Ex.: pagar salários e recolher encargos (CLT e eSocial)."
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="area_id">Área responsável</Label>
                 <Select id="area_id" name="area_id" required defaultValue={v?.area_id ?? ""}>
-                  <option value="" disabled>Escolha</option>
+                  <option value="" disabled>
+                    Escolha
+                  </option>
                   {areas.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name}</option>
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
                   ))}
                 </Select>
               </div>
@@ -270,35 +293,61 @@ export function RopaWizard({
                 <div className="grid gap-2 sm:grid-cols-2">
                   {Object.entries(DATA_SUBJECTS).map(([k, label]) => (
                     <label key={k} className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" name="data_subjects" value={k} checked={subjects.includes(k)}
-                        onChange={(e) => setSubjects(toggle(subjects, k, e.target.checked))} className="size-4" />
+                      <input
+                        type="checkbox"
+                        name="data_subjects"
+                        value={k}
+                        checked={subjects.includes(k)}
+                        onChange={(e) => setSubjects(toggle(subjects, k, e.target.checked))}
+                        className="size-4"
+                      />
                       {label}
                     </label>
                   ))}
                 </div>
                 {subjects.includes("criancas") && <p className="text-xs text-muted-foreground">{CHILDREN_HINT}</p>}
               </fieldset>
-              <fieldset className="space-y-2 border-t pt-4">
-                <legend className="float-left mb-2 w-full text-sm font-medium">Que dados são usados?</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {Object.entries(DATA_CATEGORIES).map(([k, label]) => (
-                    <label key={k} className="flex items-start gap-2 text-sm">
-                      <input type="checkbox" name="data_categories" value={k} checked={categories.includes(k)}
-                        onChange={(e) => setCategories(toggle(categories, k, e.target.checked))} className="mt-0.5 size-4 shrink-0" />
-                      {label}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              {/* A linha fica num invólucro: borda no próprio fieldset faz o legend cortar a linha, e legend flutuante quebra a grade no Edge (teste de tela da UX-17g3). */}
+              <div className="border-t pt-4">
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">Que dados são usados?</legend>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {Object.entries(DATA_CATEGORIES).map(([k, label]) => (
+                      <label key={k} className="flex items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          name="data_categories"
+                          value={k}
+                          checked={categories.includes(k)}
+                          onChange={(e) => setCategories(toggle(categories, k, e.target.checked))}
+                          className="mt-0.5 size-4 shrink-0"
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
             </div>
 
             <div data-etapa="2" hidden={etapa !== 2} className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="legal_basis">Base legal</Label>
-                <Select id="legal_basis" name="legal_basis" required value={basis} onChange={(e) => setBasis(e.target.value)} aria-describedby="legal_basis_hint">
-                  <option value="" disabled>Escolha</option>
+                <Select
+                  id="legal_basis"
+                  name="legal_basis"
+                  required
+                  value={basis}
+                  onChange={(e) => setBasis(e.target.value)}
+                  aria-describedby="legal_basis_hint"
+                >
+                  <option value="" disabled>
+                    Escolha
+                  </option>
                   {bases.map((k) => (
-                    <option key={k} value={k}>{LEGAL_BASES[k as keyof typeof LEGAL_BASES]}</option>
+                    <option key={k} value={k}>
+                      {LEGAL_BASES[k as keyof typeof LEGAL_BASES]}
+                    </option>
                   ))}
                 </Select>
                 <p id="legal_basis_hint" className="text-xs text-muted-foreground">
@@ -308,18 +357,31 @@ export function RopaWizard({
               {basis === "legitimo_interesse" && (
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="lia_ref">Teste de balanceamento (referência)</Label>
-                  <Input id="lia_ref" name="lia_ref" maxLength={200} defaultValue={v?.lia_ref ?? ""} aria-describedby="lia_ref_hint"
-                    placeholder="Ex.: LIA-2026-007 v1, aprovado pelo Encarregado em 10/12/2026" />
+                  <Input
+                    id="lia_ref"
+                    name="lia_ref"
+                    maxLength={200}
+                    defaultValue={v?.lia_ref ?? ""}
+                    aria-describedby="lia_ref_hint"
+                    placeholder="Ex.: LIA-2026-007 v1, aprovado pelo Encarregado em 10/12/2026"
+                  />
                   <p id="lia_ref_hint" className="text-xs text-muted-foreground">
-                    Onde está o teste que pesa o interesse da empresa contra os direitos do titular (LGPD art. 10). Só a referência, sem dado de pessoa.
+                    Onde está o teste que pesa o interesse da empresa contra os direitos do titular (LGPD art. 10). Só a referência, sem
+                    dado de pessoa.
                   </p>
                 </div>
               )}
               {basis === "consentimento" && (
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label htmlFor="consent_evidence">Coleta e revogação do consentimento</Label>
-                  <Textarea id="consent_evidence" name="consent_evidence" maxLength={500} defaultValue={v?.consent_evidence ?? ""} aria-describedby="consent_evidence_hint"
-                    placeholder="Ex.: caixa de aceite no cadastro, com data e versão do termo; revogação em Conta > Privacidade." />
+                  <Textarea
+                    id="consent_evidence"
+                    name="consent_evidence"
+                    maxLength={500}
+                    defaultValue={v?.consent_evidence ?? ""}
+                    aria-describedby="consent_evidence_hint"
+                    placeholder="Ex.: caixa de aceite no cadastro, com data e versão do termo; revogação em Conta > Privacidade."
+                  />
                   <p id="consent_evidence_hint" className="text-xs text-muted-foreground">
                     Como a empresa prova o aceite e como o titular revoga com a mesma facilidade (LGPD art. 8º).
                   </p>
@@ -327,20 +389,36 @@ export function RopaWizard({
               )}
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="retention">Por quanto tempo o dado fica guardado</Label>
-                <Input id="retention" name="retention" required minLength={3} maxLength={500} defaultValue={v?.retention}
-                  placeholder="Ex.: 5 anos após o fim do contrato" />
+                <Input
+                  id="retention"
+                  name="retention"
+                  required
+                  minLength={3}
+                  maxLength={500}
+                  defaultValue={v?.retention}
+                  placeholder="Ex.: 5 anos após o fim do contrato"
+                />
               </div>
             </div>
 
             <div data-etapa="3" hidden={etapa !== 3} className="space-y-5">
               <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">Que fornecedores recebem ou tratam estes dados?</legend>
-                <p className="text-xs text-muted-foreground">Opcional. Aparecem só os fornecedores com o papel no tratamento classificado (controlador, operador). Dá para ligar ou retirar depois, na ficha da operação.</p>
+                <p className="text-xs text-muted-foreground">
+                  Opcional. Aparecem só os fornecedores com o papel no tratamento classificado (controlador, operador). Dá para ligar ou
+                  retirar depois, na ficha da operação.
+                </p>
                 {vendors.length ? (
                   <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2">
                     {vendors.map((f) => (
                       <label key={f.id} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" name="vendor_ids" value={f.id} defaultChecked={v?.vendor_ids?.includes(f.id)} className="size-4" />
+                        <input
+                          type="checkbox"
+                          name="vendor_ids"
+                          value={f.id}
+                          defaultChecked={v?.vendor_ids?.includes(f.id)}
+                          className="size-4"
+                        />
                         {f.name}
                       </label>
                     ))}
@@ -351,29 +429,50 @@ export function RopaWizard({
               </fieldset>
               <div className="space-y-2 border-t pt-4">
                 <label className="flex items-center gap-2 text-sm font-medium">
-                  <input type="checkbox" name="international_transfer" checked={transfer} onChange={(e) => setTransfer(e.target.checked)} className="size-4" />
+                  <input
+                    type="checkbox"
+                    name="international_transfer"
+                    checked={transfer}
+                    onChange={(e) => setTransfer(e.target.checked)}
+                    className="size-4"
+                  />
                   Os dados saem do Brasil
                 </label>
                 {transfer && (
                   <div className="space-y-1.5">
                     <Label htmlFor="transfer_countries">Para quais países</Label>
-                    <Input id="transfer_countries" name="transfer_countries" required maxLength={300} defaultValue={v?.transfer_countries ?? ""}
-                      placeholder="Ex.: Estados Unidos (ferramenta de envio)" />
+                    <Input
+                      id="transfer_countries"
+                      name="transfer_countries"
+                      required
+                      maxLength={300}
+                      defaultValue={v?.transfer_countries ?? ""}
+                      placeholder="Ex.: Estados Unidos (ferramenta de envio)"
+                    />
                   </div>
                 )}
               </div>
               <div className="space-y-1.5 border-t pt-4">
                 <Label htmlFor="security_measures">Medidas de segurança (resumo)</Label>
-                <Textarea id="security_measures" name="security_measures" maxLength={2000} defaultValue={v?.security_measures ?? ""}
-                  placeholder="Ex.: acesso por perfil com MFA, criptografia em repouso, trilha de auditoria." />
+                <Textarea
+                  id="security_measures"
+                  name="security_measures"
+                  maxLength={2000}
+                  defaultValue={v?.security_measures ?? ""}
+                  placeholder="Ex.: acesso por perfil com MFA, criptografia em repouso, trilha de auditoria."
+                />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
               {etapa > 0 ? (
-                <Button type="button" variant="outline" onClick={() => setEtapa(etapa - 1)}>Voltar</Button>
+                <Button type="button" variant="outline" onClick={() => setEtapa(etapa - 1)}>
+                  Voltar
+                </Button>
               ) : (
-                <Link href="/painel/privacidade/ropa" className={buttonVariants({ variant: "outline" })}>Cancelar</Link>
+                <Link href="/painel/privacidade/ropa" className={buttonVariants({ variant: "outline" })}>
+                  Cancelar
+                </Link>
               )}
               <Button type="submit" disabled={pending}>
                 {etapa < ETAPAS.length - 1 ? "Continuar" : pending ? "Registrando..." : "Registrar operação"}
@@ -383,7 +482,9 @@ export function RopaWizard({
         </form>
 
         <Card className="space-y-4 p-5" aria-labelledby="o-que-muda">
-          <h2 id="o-que-muda" className="text-lg font-semibold">O que isso muda</h2>
+          <h2 id="o-que-muda" className="text-lg font-semibold">
+            O que isso muda
+          </h2>
           {avisos.length ? (
             <dl className="space-y-3">
               {avisos.map((a) => (
@@ -394,7 +495,9 @@ export function RopaWizard({
               ))}
             </dl>
           ) : (
-            <p className="text-sm text-muted-foreground">Marcar dado sensível ou de criança muda as bases aceitas e pode pedir a triagem de RIPD.</p>
+            <p className="text-sm text-muted-foreground">
+              Marcar dado sensível ou de criança muda as bases aceitas e pode pedir a triagem de RIPD.
+            </p>
           )}
           <div className="border-t pt-4">
             <h3 className="text-sm font-medium">Exemplo</h3>

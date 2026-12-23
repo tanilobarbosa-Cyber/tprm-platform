@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g4 (23/12/2026)
+
+Motivo: Triagens de RIPD, página 24 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Fila do que falta, não só o histórico | OneTrust e TrustArc (avaliações de privacidade com estados "em andamento" e "a revisar" e o responsável de cada uma); PRIV-02 (operação viva sem triagem concluída) | Aba "Para concluir" com rascunhos e operações vivas sem triagem; coluna "Com quem" |
+| Motivo do resultado à vista | Resolução CD/ANPD nº 2/2022, art. 4º (um critério geral e um específico) | Coluna Motivo com os critérios marcados; sem alto risco, diz qual lado faltou |
+| Quem conclui | Resolução CD/ANPD nº 2/2022 e a regra da 037 (só o Encarregado conclui com parecer) | "Encarregado, para concluir" no rascunho; o Encarregado vê "Concluir" |
+
+Diferenças do desenho, com motivo:
+- "Nova triagem" leva à lista de Operações (ROPA): a triagem nasce de uma operação (037), então primeiro se escolhe qual. Na aba "Para concluir", cada operação sem triagem já tem "Fazer triagem".
+- Resultado do rascunho aparece como "Alto risco (rascunho)": o banco calcula na hora, mas só vale depois do parecer.
+- Papéis que não leem o ROPA (CISO, comitê) não veem as operações sem triagem, só as triagens.
+
 ## Conferência com o mercado da UX-17g3 (23/12/2026)
 
 Motivo: Nova operação, página 23 do desenho. Sem migração.
