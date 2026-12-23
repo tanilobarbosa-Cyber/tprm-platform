@@ -105,6 +105,7 @@ Ficam em `components/ui/`. Use estes, não crie outro dentro da página.
 | Precisa de atenção, nada se perdeu | `Alert variant="warning"` | Diz o que fazer |
 | Falhou | `Alert variant="destructive" role="alert"`; erro de ação: `FlashError` (lê o cookie de `lib/flash.ts` e mostra uma vez) | Diz o que aconteceu e o próximo passo |
 | Campo com erro | `FieldError` + `fieldErrorProps` no campo | Embaixo do campo, ligado por `aria-describedby` |
+| Campo barrado pelo navegador (`required`, `minLength`, `type="email"`, `pattern`) | `ValidacaoPt` (`components/app/validacao-pt.tsx`, já no layout raiz) | O aviso sai em português, qualquer que seja o idioma do navegador. Mensagem própria: `data-aviso="..."` no campo. Não chame `setCustomValidity` na página |
 | Dois ou mais erros | `ErrorSummary` no topo do formulário | Recebe o foco; cada item leva ao campo |
 | Ação sem volta | `ConfirmSubmit` dentro do `<form>` | Diz a consequência; botão com o nome da ação; `confirmVariant="destructive"` só quando apaga, recusa ou corta acesso |
 | Lista ou tela vazia | `EmptyState` (em tabela, `as="td"`) | Por que está vazio e o próximo passo, só para quem pode dá-lo |

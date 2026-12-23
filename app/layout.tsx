@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
+import { ValidacaoPt } from "@/components/app/validacao-pt";
 
 // next/font downloads the files at build time and serves them from our own domain:
 // no request to Google from the visitor's browser (no IP leak, no CSP change).
@@ -26,7 +27,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: TEMA_SCRIPT }} />
       </head>
-      <body className="min-h-dvh font-sans">{children}</body>
+      <body className="min-h-dvh font-sans">
+        {children}
+        {/* UX-17e: avisos de campo em português em todas as telas. */}
+        <ValidacaoPt />
+      </body>
     </html>
   );
 }

@@ -235,7 +235,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           )}
           {snap.external && (
             <p className="mt-3 text-muted-foreground">
-              Rating externo na data: {snap.external.domain}, coleta de {day(snap.external.scanned_at)}, nota {snap.external.score ?? "–"} ({snap.external.grade ?? "–"}).
+              Nota externa na data: {snap.external.domain}, coleta de {day(snap.external.scanned_at)}, nota {snap.external.score ?? "–"} ({snap.external.grade ?? "–"}).
             </p>
           )}
         </Card>
