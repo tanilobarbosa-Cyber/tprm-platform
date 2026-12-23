@@ -19,11 +19,21 @@ import { novoAchado } from "../actions";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Novo achado" };
 
-/** Novo achado manual a partir da lista (UX-9). Só a equipe de TPRM; o banco recusa os demais (008). */
-export default async function NovoAchadoPage() {
+/**
+ * Novo achado manual a partir da lista (UX-9). Só a equipe de TPRM; o banco recusa os demais (008).
+ * UX-17e: "Criar achado" da Nota externa abre esta tela já preenchida (fornecedor, título,
+ * severidade e descrição pelo endereço). Nada é gravado sem a pessoa conferir e clicar em Registrar.
+ */
+export default async function NovoAchadoPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const { supabase, name, role } = await requireStaff();
   if (!ehEquipeTprm(role)) redirect("/painel/achados");
   const { data: vendors } = await supabase.from("vendors").select("id, name").neq("status", "encerrado").order("name").limit(1000);
+  const sp = await searchParams;
+  // Só aceita do endereço o que a tela já aceitaria: fornecedor da lista, severidade conhecida, texto curto.
+  const fornecedor = (vendors ?? []).some((v) => v.id === sp.fornecedor) ? sp.fornecedor! : "";
+  const severidade = sp.severidade && sp.severidade in LEVEL_LABEL ? sp.severidade : "medio";
+  const titulo = (sp.titulo ?? "").slice(0, 200);
+  const descricao = (sp.descricao ?? "").slice(0, 2000);
 
   return (
     <AppShell active="/painel/achados" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -41,7 +51,7 @@ export default async function NovoAchadoPage() {
           <ActionForm action={novoAchado} className="grid gap-4 sm:grid-cols-[1fr_12rem]">
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="vendor_id">Fornecedor</Label>
-              <Select id="vendor_id" name="vendor_id" required defaultValue="">
+              <Select id="vendor_id" name="vendor_id" required defaultValue={fornecedor}>
                 <option value="" disabled>
                   Escolha o fornecedor
                 </option>
@@ -54,11 +64,11 @@ export default async function NovoAchadoPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="finding-title">Achado</Label>
-              <Input id="finding-title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: backup sem teste de restauração" />
+              <Input id="finding-title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: backup sem teste de restauração" defaultValue={titulo} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="finding-severity">Severidade</Label>
-              <Select id="finding-severity" name="severity" defaultValue="medio">
+              <Select id="finding-severity" name="severity" defaultValue={severidade}>
                 {Object.entries(LEVEL_LABEL).map(([k, l]) => (
                   <option key={k} value={k}>
                     {l}
@@ -68,7 +78,7 @@ export default async function NovoAchadoPage() {
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="finding-description">Descrição (opcional)</Label>
-              <Textarea id="finding-description" name="description" maxLength={2000} />
+              <Textarea id="finding-description" name="description" maxLength={2000} defaultValue={descricao} />
             </div>
             <div className="sm:col-span-2">
               <Button type="submit">Registrar achado</Button>

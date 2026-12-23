@@ -379,7 +379,7 @@ export default async function FornecedorPage({
                   </li>
                   <li>
                     <Link href={`/painel/fornecedores/${id}/rating-externo`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
-                      <Globe className="size-4" aria-hidden="true" /> Rating externo
+                      <Globe className="size-4" aria-hidden="true" /> Nota externa
                     </Link>
                   </li>
                   {canEdit && (
@@ -668,7 +668,7 @@ export default async function FornecedorPage({
                     warn={decision?.verdict === "vetado"}
                   />
                   <Kpi
-                    label="Rating externo"
+                    label="Nota externa"
                     value={lastScan?.score_total != null ? `${lastScan.score_total} · ${lastScan.grade}` : "–"}
                     note={lastScan ? `de fora, em ${fmt(lastScan.scanned_at)}` : "domínio não analisado"}
                     muted={!lastScan}

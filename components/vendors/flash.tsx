@@ -68,7 +68,7 @@ const OK: Record<string, string> = {
   contato_desativado: "Contato desativado. O acesso ao portal foi cortado.",
   sla: "SLA atualizado. Vale para achados novos; os prazos já abertos não mudam.",
   dominio: "Domínio salvo e registrado na trilha de auditoria.",
-  nota_externa: "Rating externo calculado com dados públicos e guardado no histórico.",
+  nota_externa: "Nota externa calculada com dados públicos e guardada no histórico.",
   revisao_resposta: "Parecer da evidência salvo e registrado na auditoria.",
   tier_subiu:
     "Alterações salvas. O tier subiu (veja no topo da ficha): o próximo questionário precisa ser do tier novo, e o prazo de reavaliação do tier novo vale a partir da próxima decisão.",

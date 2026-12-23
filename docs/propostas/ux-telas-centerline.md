@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17e (23/12/2026)
+
+Motivo: Nota externa, página 16 do desenho, e avisos de campo em português no app inteiro (achado de Tanilo na homologação da UX-17d: o Edge em inglês mostrava "Please fill out this field"). As páginas 18, 19 e 20 viram a UX-17f, e as fatias seguintes andam uma letra (17g Privacidade e Riscos, 17h Indicadores, Modelo, Áreas e Visitantes, 17i portal e tour). Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Nota de fora com tendência | SecurityScorecard e BitSight (nota de 0 a 100, conceito e linha do tempo da nota) | "Nota de fora" grande, conceito, a nota da análise anterior com a data e a linha das últimas 12 análises, em escala fixa de 0 a 100 |
+| Cada ponto vira um pedido ao fornecedor | SecurityScorecard e BitSight (achado com recomendação e envio ao fornecedor para corrigir) | Tabela "O que pedir ao fornecedor" e botão "Criar achado", que abre o achado novo já preenchido (fornecedor, título, severidade, o que pedir); a pessoa confere e grava |
+| Nome em português | Desenho p.16 e regra de termo técnico (docs/padrao-de-telas.md) | "Rating externo" vira "Nota externa" na ficha, no perfil de risco, na ficha da decisão, nos avisos e na trilha |
+| Avisos de campo no idioma da tela | WCAG 3.3.1 e 3.1.2 (erro identificado em texto, no idioma da página) e GOV.UK (mensagem de erro que diz como corrigir) | Um componente no layout raiz troca o aviso do navegador pela mensagem em português conforme o motivo; `data-aviso` dá a mensagem própria do campo |
+
+Diferenças do desenho, com motivo:
+- Severidade "Moderado" no lugar de "Médio", igual ao resto do app (escala de risco).
+- Subdomínios e histórico ficam em "Detalhes da análise", fechado: o desenho não os mostra, mas são a evidência da nota para a auditoria.
+- A frase de rodapé diz também que a nota não decide sozinha e leva ao perfil de risco.
+
 ## Conferência com o mercado da UX-17d (23/12/2026)
 
 Motivo: Editar fornecedor, página 14 do desenho. Uma página por PR: as páginas 16, 18, 19 e 20 viram a UX-17e, e as fatias seguintes andam uma letra (17f Privacidade e Riscos, 17g Indicadores, Modelo, Áreas e Visitantes, 17h portal e tour). Com migração (090).

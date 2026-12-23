@@ -127,8 +127,8 @@ export default async function PerfilRiscoPage({
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Perfil de risco do fornecedor</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
             Junta as fontes num só lugar: a <strong>avaliação do questionário</strong> (o que o fornecedor declara), a <strong>qualidade da
-            evidência</strong> (o quanto ele comprova) e o <strong>rating externo</strong> (o que se vê de fora). Mostra onde elas se contradizem, o
-            veredito calculado e a decisão. Quem decide o veredito é a avaliação do questionário; o rating externo é um sinal de alerta.
+            evidência</strong> (o quanto ele comprova) e a <strong>nota externa</strong> (o que se vê de fora). Mostra onde elas se contradizem, o
+            veredito calculado e a decisão. Quem decide o veredito é a avaliação do questionário; a nota externa é um sinal de alerta.
           </p>
         </div>
         <FlashMessage ok={sp.ok} />
@@ -293,7 +293,7 @@ export default async function PerfilRiscoPage({
           </p>
         </Card>
         <Card className="flex flex-col items-center gap-2 p-6 text-center">
-          <p className="text-xs text-muted-foreground">Rating externo · o que se vê de fora</p>
+          <p className="text-xs text-muted-foreground">Nota externa · o que se vê de fora</p>
           <p className="text-5xl font-semibold tabular-nums">{s.external?.score ?? "–"}</p>
           {s.external?.grade && <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", GRADE_CLASS[s.external.grade])}>Conceito {s.external.grade}</span>}
           <p className="text-xs text-muted-foreground">
@@ -314,7 +314,7 @@ export default async function PerfilRiscoPage({
           <h2 className="flex items-center gap-2 font-semibold"><Globe className="size-4" aria-hidden="true" /> Contradições: declarado × visto de fora ({s.divergences.length})</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {s.divergences.map((d, i) => (
-              <li key={i}>{d.title}{d.code && <span className="text-muted-foreground"> · {d.code}</span>}{d.external != null && <span className="text-muted-foreground"> · rating externo {d.external}</span>}</li>
+              <li key={i}>{d.title}{d.code && <span className="text-muted-foreground"> · {d.code}</span>}{d.external != null && <span className="text-muted-foreground"> · nota externa {d.external}</span>}</li>
             ))}
           </ul>
         </Card>

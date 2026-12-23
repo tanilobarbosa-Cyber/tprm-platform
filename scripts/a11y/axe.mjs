@@ -20,7 +20,7 @@ const allMenu = MENU.flatMap((g) => g.items.map((i) => i.href));
 // Admin passa por todas as telas do menu e pelas fichas; os outros papéis, pela Início e
 // pelas telas que são do dia a dia deles (o que cada um vê muda o conteúdo da página).
 const PLAN = [
-  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@fornecedor-editar", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo", "/painel/biblioteca?aba=obrigatorios", "/painel/biblioteca?aba=setor", "/painel/biblioteca/TP-IAM-01", "/painel/areas?aba=areas&area=nova"] },
+  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@fornecedor-editar", "@fornecedor-nota", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo", "/painel/biblioteca?aba=obrigatorios", "/painel/biblioteca?aba=setor", "/painel/biblioteca/TP-IAM-01", "/painel/areas?aba=areas&area=nova"] },
   { email: "analista@example.com", pages: ["/painel", "/painel/avaliacoes", "/painel/solicitacoes", "/painel/solicitacoes/nova", "/painel/solicitacoes?aba=recusadas", "/painel/avaliacoes?aba=fornecedor", "/painel/achados", "/painel/biblioteca?aba=obrigatorios"] },
   { email: "dono.ti@example.com", pages: ["/painel", "/painel/riscos", "/painel/riscos/aceites", "/painel/achados"] },
   { email: "encarregado@example.com", pages: ["/painel", "/painel/privacidade/ropa", "/painel/privacidade/ripd"] },
@@ -78,6 +78,11 @@ try {
         if (p === "@fornecedor-editar") {
           const f = await firstDetail(page, "/painel/fornecedores", /^\/painel\/fornecedores\/[0-9a-f-]{36}$/);
           p = f ? f + "/editar" : null;
+        }
+        // UX-17e: Nota externa (página 16).
+        if (p === "@fornecedor-nota") {
+          const f = await firstDetail(page, "/painel/fornecedores", /^\/painel\/fornecedores\/[0-9a-f-]{36}$/);
+          p = f ? f + "/rating-externo" : null;
         }
         if (p === "@risco") p = await firstDetail(page, "/painel/riscos", /^\/painel\/riscos\/[0-9a-f-]{36}$/);
         if (p === "@ropa") p = await firstDetail(page, "/painel/privacidade/ropa", /^\/painel\/privacidade\/ropa\/[0-9a-f-]{36}$/);

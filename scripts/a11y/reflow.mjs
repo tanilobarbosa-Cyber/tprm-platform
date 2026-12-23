@@ -79,7 +79,7 @@ try {
       for (const [list, re] of DETAIL) {
         await page.goto(BASE + list);
         const href = (await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href")))).find((h) => h && re.test(h));
-        if (href) pages.push(href, ...(list === "/painel/fornecedores" ? [href + "/perfil-risco", href + "/editar"] : []));
+        if (href) pages.push(href, ...(list === "/painel/fornecedores" ? [href + "/perfil-risco", href + "/editar", href + "/rating-externo"] : []));
       }
     }
     if (email === "auditor@example.com") pages.push("/painel/trilha");
