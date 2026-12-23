@@ -30,6 +30,12 @@ export const GRUPOS_AVISO: GrupoAviso[] = [
     detalhe: "Plano de ação concluído: hora de revisar o risco",
     kinds: ["revisar_risco"],
   },
+  {
+    id: "validades",
+    titulo: "Validades chegando",
+    detalhe: "Decisão, exceção ou aceite de risco perto de vencer (60 e 15 dias; aceite: 30 e 7)",
+    kinds: ["validade_proxima"],
+  },
 ];
 
 export const KINDS_EQUIPE = GRUPOS_AVISO.flatMap((g) => g.kinds);

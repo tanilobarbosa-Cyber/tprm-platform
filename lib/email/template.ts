@@ -30,6 +30,7 @@ const COPY: Record<string, Copy> = {
   questionario_respondido: { heading: "O questionário foi respondido", button: "Revisar respostas" },
   evidencia_recebida: { heading: "Chegou uma evidência", button: "Validar evidência" },
   revisar_risco: { heading: "Um risco precisa de revisão", button: "Revisar o risco" },
+  validade_proxima: { heading: "Uma decisão ou um aceite está perto de vencer", button: "Ver o que vence", note: "Renove ou reavalie na plataforma antes da data. Depois dela, o item vence sozinho." },
   ajuda_acesso: { heading: "Alguém da equipe pediu ajuda no acesso", button: "Ver a pessoa", note: "Confirme quem é por outro canal antes de liberar um app novo. Nunca peça senha ou código." },
   app_liberado: { heading: "O administrador liberou um app autenticador novo", button: "Abrir a plataforma", note: "Se não foi você que pediu, avise o administrador agora." },
   aprovacao_pendente: { heading: "Um pedido espera sua decisão", button: "Ver o pedido", note: "Nunca aprove por e-mail ou telefone: o botão só abre a plataforma, que pede seu login." },
