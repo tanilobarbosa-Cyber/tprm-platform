@@ -186,6 +186,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Decisão registrada não muda",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
+  // 082 (UX-14c): nota curta ou longa no pedido de complemento ("Pergunta 3: diga o que falta...").
+  if (/^Pergunta \d{1,3}: diga o que falta/.test(message)) return message;
   if (message.includes("vendors_demo_email_reserved")) return "Fornecedor de demonstração só aceita e-mail @example.com.";
   if (message.includes("residual_le_inherent")) return "O risco residual não pode ser maior que o inerente.";
   if (message.includes("row-level security")) return "Você não tem permissão para esta ação.";

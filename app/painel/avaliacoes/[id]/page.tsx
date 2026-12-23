@@ -20,7 +20,8 @@ import { reviewAnswers } from "../../fornecedores/risk-profile-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 import { cancelAssessment, concludeWithOpenIntegration, extendAssessment, openMandatoryRisk, requestComplement, reviewAssessment, returnAssessment, sendAssessment } from "../actions";
-import { dia, diaHora } from "@/lib/datas";
+import { dia, diaHora, hojeISO, somarDias } from "@/lib/datas";
+import { ComplementBar, ComplementProvider, ComplementToggle } from "@/components/vendors/complement-picker";
 import { ActionForm } from "@/components/ui/action-form";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Alert } from "@/components/ui/alert";
@@ -40,6 +41,8 @@ type Complement = {
   due_before: string;
   due_after: string;
   vendor_notes: Record<string, string>;
+  /** O que o analista pediu em cada pergunta (migração 082); vazio em pedido anterior a ela. */
+  position_notes: Record<string, string> | null;
   status: "aberto" | "respondido" | "cancelado";
   closed_at: string | null;
 };
@@ -93,7 +96,7 @@ export default async function AvaliacaoPage({
   // Pedidos de complemento por pergunta (UX-14b, migração 081), do mais novo para o mais antigo.
   const { data: cp } = await supabase
     .from("assessment_complements")
-    .select("id, positions, reason, requested_role, requested_at, due_before, due_after, vendor_notes, status, closed_at")
+    .select("id, positions, reason, requested_role, requested_at, due_before, due_after, vendor_notes, position_notes, status, closed_at")
     .eq("assessment_id", id)
     .order("requested_at", { ascending: false });
   const complements = (cp ?? []) as Complement[];
@@ -112,6 +115,9 @@ export default async function AvaliacaoPage({
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
   const canComplement = staff && (a.status === "respondido" || a.status === "em_revisao");
+  // UX-14c: prazo do pedido já preenchido (o mesmo padrão do banco: o prazo atual ou hoje + 7, o que for maior).
+  const hoje = hojeISO();
+  const dueDefault = a.due_date && a.due_date > somarDias(hoje, 7) ? (a.due_date > somarDias(hoje, 60) ? somarDias(hoje, 60) : a.due_date) : somarDias(hoje, 7);
   // UX-2, item 13: quais perguntas ainda precisam de parecer para concluir (a mesma lista da trava, migração 077).
   const { data: pend } = canReview ? await supabase.rpc("assessment_pending_review_positions", { p_assessment: id }) : { data: [] };
   const pending = (pend ?? []) as number[];
@@ -312,23 +318,12 @@ export default async function AvaliacaoPage({
                     <Button type="submit" size="sm" variant="outline">Devolver com este motivo</Button>
                   </ActionForm>
                 </details>
-                <details className="rounded-md border p-3">
-                  <summary className="cursor-pointer text-sm font-medium">Pedir complemento em perguntas</summary>
-                  <ActionForm id="complemento" action={requestComplement.bind(null, id)} className="mt-3 space-y-2">
-                    <p className="text-sm text-muted-foreground">
-                      Marque as perguntas na coluna &quot;Pedir&quot; da tabela Respostas. Só elas ficam abertas para o fornecedor; as outras
-                      respostas ficam travadas e os arquivos enviados continuam guardados.
-                    </p>
-                    <label htmlFor="complement-reason" className="text-sm font-medium">O que falta</label>
-                    <Textarea id="complement-reason" name="reason" required minLength={10} maxLength={1000} rows={3} aria-describedby="complement-help" />
-                    <p id="complement-help" className="text-xs text-muted-foreground">
-                      O fornecedor recebe este texto no portal e por e-mail, e ele fica na trilha de auditoria. Não escreva dado pessoal.
-                    </p>
-                    <Label htmlFor="complement-due" className="text-xs">Novo prazo (opcional; sem data, pelo menos 7 dias a partir de hoje)</Label>
-                    <Input id="complement-due" name="due_date" type="date" />
-                    <Button type="submit" size="sm" variant="outline">Pedir complemento</Button>
-                  </ActionForm>
-                </details>
+                {/* UX-14c: o pedido de complemento é feito na própria pergunta, na tabela Respostas. */}
+                <p className="rounded-md border p-3 text-sm">
+                  <span className="font-medium">Pedir complemento:</span> na tabela{" "}
+                  <a href="#respostas" className="text-primary underline underline-offset-2">Respostas</a>, clique em &quot;Pedir complemento&quot; na
+                  pergunta e escreva o que falta. Só as perguntas pedidas ficam abertas para o fornecedor.
+                </p>
                 {a.status === "em_revisao" && integrationOpen && (
                   <ActionForm action={concludeWithOpenIntegration.bind(null, id)} className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
                     <p className="text-sm">
@@ -444,7 +439,15 @@ export default async function AvaliacaoPage({
                     Pedido por {ROLE_LABEL[c.requested_role] ?? c.requested_role} em {diaHora(c.requested_at)}; prazo de {fmt(c.due_before)} para {fmt(c.due_after)}
                     {c.closed_at && `; fechado em ${diaHora(c.closed_at)}`}.
                   </p>
-                  <p>“{c.reason}”</p>
+                  {Object.keys(c.position_notes ?? {}).length > 0 ? (
+                    <ul className="space-y-0.5">
+                      {Object.entries(c.position_notes ?? {}).map(([pos, note]) => (
+                        <li key={pos}><span className="font-medium">Pergunta {pos}:</span> “{note}”</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>“{c.reason}”</p>
+                  )}
                   {Object.keys(c.vendor_notes ?? {}).length > 0 && (
                     <ul className="space-y-0.5 text-xs">
                       {Object.entries(c.vendor_notes).map(([pos, note]) => (
@@ -458,7 +461,8 @@ export default async function AvaliacaoPage({
           </Card>
         )}
 
-        <Card className="rola-x relative overflow-x-auto p-5">
+        <ComplementProvider>
+        <Card id="respostas" className="rola-x relative scroll-mt-4 overflow-x-auto p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">Respostas</h2>
             {canReview && (
@@ -473,7 +477,6 @@ export default async function AvaliacaoPage({
             <caption className="sr-only">Respostas do fornecedor</caption>
             <thead className="border-b text-left text-muted-foreground">
               <tr>
-                {canComplement && <th scope="col" className="py-2 pr-3 font-medium">Pedir</th>}
                 <th scope="col" className="py-2 pr-3 font-medium">#</th>
                 <th scope="col" className="py-2 pr-3 font-medium">Pergunta</th>
                 <th scope="col" className="py-2 pr-3 font-medium">Resposta</th>
@@ -490,19 +493,12 @@ export default async function AvaliacaoPage({
                 const reviewOptions = x?.answer === "na" ? NA_REVIEW : EVIDENCE_REVIEW;
                 return (
                   <tr key={i.position} id={`q${i.position}`} className="border-b align-top last:border-0">
-                    {canComplement && (
-                      <td className="py-1 pr-3">
-                        <label className="flex size-10 cursor-pointer items-center justify-center">
-                          <input type="checkbox" name="pos" value={i.position} form="complemento" className="size-4" />
-                          <span className="sr-only">Pedir complemento na pergunta {i.position}</span>
-                        </label>
-                      </td>
-                    )}
                     <td className="py-2.5 pr-3 tabular-nums">{i.position}</td>
                     <td className="py-2.5 pr-3">
                       <span className="text-xs text-muted-foreground">{DOMAIN[i.domain]} · {i.code} · peso {i.weight}</span>
                       {i.gate_question && <span className="block text-xs text-muted-foreground">Entrada: {i.gate_question}</span>}
                       <span className="block">{i.question}</span>
+                      {canComplement && <ComplementToggle position={i.position} />}
                     </td>
                     <td className="py-2.5 pr-3">
                       {x ? (
@@ -534,6 +530,9 @@ export default async function AvaliacaoPage({
                       {lastComplement?.positions.includes(i.position) && (
                         <span className="mt-1 block font-medium text-warning-text">
                           Complemento pedido em {fmt(lastComplement.requested_at)}
+                          {lastComplement.position_notes?.[String(i.position)] && (
+                            <span className="block font-normal text-foreground">Pedido: {lastComplement.position_notes[String(i.position)]}</span>
+                          )}
                           {lastComplement.vendor_notes?.[String(i.position)] && (
                             <span className="block font-normal text-foreground">Fornecedor: {lastComplement.vendor_notes[String(i.position)]}</span>
                           )}
@@ -574,6 +573,10 @@ export default async function AvaliacaoPage({
             </div>
           )}
         </Card>
+        {canComplement && (
+          <ComplementBar action={requestComplement.bind(null, id)} defaultDue={dueDefault} minDue={hoje} maxDue={somarDias(hoje, 60)} />
+        )}
+        </ComplementProvider>
       </div>
     </AppShell>
   );

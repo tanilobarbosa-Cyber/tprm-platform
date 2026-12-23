@@ -39,6 +39,8 @@ type Q = {
     due_after: string;
     notes: Record<string, string>;
     missing: number[];
+    /** O que o analista pediu em cada pergunta (migração 082); vazio em pedido anterior a ela. */
+    position_notes?: Record<string, string>;
   } | null;
   items: {
     position: number;
@@ -125,7 +127,15 @@ export default async function VendorQuestionnairePage({
             <p className="text-xs text-muted-foreground">
               Pedido do {ROLE_LABEL[comp.requested_role as keyof typeof ROLE_LABEL] ?? "analista"}, {diaHora(comp.requested_at)}
             </p>
-            <p className="font-semibold">“{comp.reason.slice(0, 1000)}”</p>
+            {Object.keys(comp.position_notes ?? {}).length > 0 ? (
+              <p className="font-semibold">
+                {comp.positions.length === 1
+                  ? "O que falta está escrito na pergunta abaixo."
+                  : `O que falta está escrito em cada uma das ${comp.positions.length} perguntas abaixo.`}
+              </p>
+            ) : (
+              <p className="font-semibold">“{comp.reason.slice(0, 1000)}”</p>
+            )}
           </Card>
         )}
         {q.return_reason && !comp && (
@@ -177,7 +187,7 @@ export default async function VendorQuestionnairePage({
           answerLabels={ANSWER_LABEL}
           integrationAnswers={INTEGRATION_ANSWERS}
           integrationScenarios={INTEGRATION_SCENARIOS}
-          complement={comp ? { positions: comp.positions, notes: comp.notes ?? {}, missing: comp.missing ?? [] } : null}
+          complement={comp ? { positions: comp.positions, notes: comp.notes ?? {}, missing: comp.missing ?? [], asks: comp.position_notes ?? {} } : null}
         />
         {comp && <OutrasRespostas q={q} pedidas={comp.positions} />}
         <p className="text-center text-xs text-muted-foreground">Projeto de portfólio · dados sintéticos · não envie informação real</p>
