@@ -1,40 +1,45 @@
 import { Bell } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { markNotificationsRead, openNotification } from "@/app/notifications-actions";
+import { markNotificationsRead, markNotificationsSeen, openNotification } from "@/app/notifications-actions";
 import { cn } from "@/lib/utils";
 import { diaHora } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { BellPanel } from "@/components/notifications/bell-panel";
 
 type Item = { id: string; kind: string; title: string; body: string | null; link: string | null; read_at: string | null; created_at: string };
-type Data = { unread: number; items: Item[] };
+// unread = não clicados (destaque na lista); new = chegaram depois da última vez que o painel abriu (número do sino, 081).
+type Data = { unread: number; new?: number; items: Item[] };
 
 const fmt = (d: string) => diaHora(d);
 
 /**
  * Bell with the caller's notifications (staff with MFA or vendor contact). Renders nothing for anyone else.
  * UX-3b: opening a notice marks only that one as read; the panel closes like a menu (BellPanel).
+ * UX-14b (081): the number counts only notices not seen yet; opening the panel zeroes it (as in Atlassian),
+ * while each notice stays highlighted until clicked.
  */
 export async function NotificationBell() {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_notifications");
   const n = data as Data | null;
   if (!n) return null;
+  const novos = n.new ?? n.unread;
 
   return (
-    <BellPanel>
+    <BellPanel temNovo={novos > 0} onSeen={markNotificationsSeen}>
       <summary
         className="relative flex size-9 cursor-pointer list-none items-center justify-center rounded-full hover:bg-accent [&::-webkit-details-marker]:hidden"
       >
         {/* UX-4b: o nome vai em texto (sr-only), não em aria-label: o VoiceOver do iPhone ignora aria-label
             no summary e lia só "9+" (homologação de 22/12/2026). O número visível fica escondido do leitor. */}
         <span className="sr-only">
-          {n.unread ? `Notificações: ${n.unread} ${n.unread === 1 ? "não lida" : "não lidas"}` : "Notificações"}
+          Notificações
+          {novos > 0 && <span className="group-data-[visto]:hidden">: {novos} {novos === 1 ? "nova" : "novas"}</span>}
         </span>
         <Bell className="size-5" aria-hidden="true" />
-        {n.unread > 0 && (
-          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
-            {n.unread > 9 ? "9+" : n.unread}
+        {novos > 0 && (
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 group-data-[visto]:hidden flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+            {novos > 9 ? "9+" : novos}
           </span>
         )}
       </summary>

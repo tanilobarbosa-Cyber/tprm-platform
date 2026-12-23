@@ -125,6 +125,34 @@ export async function returnAssessment(id: string, fd: FormData) {
   return go(back, "ok", "revisao_devolver");
 }
 
+/**
+ * Pede complemento só nas perguntas marcadas (UX-14b, migração 081). As outras respostas
+ * ficam travadas no banco; o pedido, a foto das respostas e o prazo novo vão para a trilha.
+ */
+export async function requestComplement(id: string, fd: FormData) {
+  sendEmailsSoon();
+  if (!UUID.test(id)) redirect("/painel/avaliacoes");
+  const back = `/painel/avaliacoes/${id}`;
+  const positions = fd
+    .getAll("pos")
+    .map((v) => Number(v))
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 999)
+    .slice(0, 999);
+  if (positions.length === 0) return go(back, "erro", "Marque pelo menos uma pergunta na tabela Respostas.");
+  const due = text(fd, "due_date", 10);
+  if (due && !DATE.test(due)) return go(back, "erro", "Novo prazo inválido.");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("request_complement", {
+    p_assessment: id,
+    p_positions: positions,
+    p_reason: text(fd, "reason", 1000),
+    p_due: due || null,
+  });
+  if (error) return go(back, "erro", friendlyDbError(error.message));
+  revalidatePath(back);
+  return go(back, "ok", "complemento_pedido");
+}
+
 /** Concluir with the system-integration question still open: the reason goes to the audit trail (migration 030). */
 export async function concludeWithOpenIntegration(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect("/painel/avaliacoes");

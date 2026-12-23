@@ -13,13 +13,14 @@ import { plural } from "@/lib/plural";
  * files (no nested form): straight to the private bucket with the contact's
  * session, then the server checks type and hash and registers each one.
  */
-export function AnswerFiles({ assessmentId, position, alreadySent }: { assessmentId: string; position: number; alreadySent: number }) {
+// extra: arquivos a mais permitidos na pergunta com complemento pedido (migração 081: 3 a mais).
+export function AnswerFiles({ assessmentId, position, alreadySent, extra = 0 }: { assessmentId: string; position: number; alreadySent: number; extra?: number }) {
   const router = useRouter();
   const ref = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const room = Math.max(0, ANSWER_MAX_FILES - alreadySent);
+  const room = Math.max(0, ANSWER_MAX_FILES + extra - alreadySent);
 
   function onChange() {
     setError(null);
