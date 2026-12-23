@@ -18,6 +18,8 @@ export default function MfaPage() {
   const [secret, setSecret] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // UX-15: app principal e app reserva (os dois são TOTP verificados; o reserva tem nome "reserva-...").
+  const [verified, setVerified] = useState<{ id: string; reserva: boolean }[]>([]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -32,9 +34,12 @@ export default function MfaPage() {
         setError("Não foi possível carregar o MFA. Entre novamente.");
         return;
       }
-      const verified = factors.totp[0];
-      if (verified) {
-        setFactorId(verified.id);
+      const list = factors.totp
+        .map((f) => ({ id: f.id, reserva: (f.friendly_name ?? "").startsWith("reserva-") }))
+        .sort((a, b) => Number(a.reserva) - Number(b.reserva));
+      if (list.length > 0) {
+        setVerified(list);
+        setFactorId(list[0].id);
         setMode("verify");
         return;
       }
@@ -76,7 +81,28 @@ export default function MfaPage() {
 
   return (
     <AuthShell>
-      <MfaView mode={mode} qr={qr} secret={secret} busy={busy} error={error} onSubmit={verify} />
+      <MfaView
+        mode={mode}
+        qr={qr}
+        secret={secret}
+        busy={busy}
+        error={error}
+        onSubmit={verify}
+        switchLabel={
+          verified.length > 1
+            ? verified.find((f) => f.id === factorId)?.reserva
+              ? "Usar o app principal"
+              : "Perdeu o celular? Usar o app reserva"
+            : undefined
+        }
+        onSwitch={() => {
+          const next = verified.find((f) => f.id !== factorId);
+          if (next) {
+            setFactorId(next.id);
+            setError(null);
+          }
+        }}
+      />
     </AuthShell>
   );
 }

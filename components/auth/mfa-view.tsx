@@ -15,9 +15,12 @@ export interface MfaViewProps {
   busy: boolean;
   error: string | null;
   onSubmit: (code: string) => void;
+  /** UX-15: com app reserva cadastrado, troca o app usado na verificação (ex.: "Usar o app reserva"). */
+  switchLabel?: string;
+  onSwitch?: () => void;
 }
 
-export function MfaView({ mode, qr, secret, busy, error, onSubmit }: MfaViewProps) {
+export function MfaView({ mode, qr, secret, busy, error, onSubmit, switchLabel, onSwitch }: MfaViewProps) {
   const [code, setCode] = useState("");
   const [showSecret, setShowSecret] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -144,6 +147,11 @@ export function MfaView({ mode, qr, secret, busy, error, onSubmit }: MfaViewProp
               "Verificar"
             )}
           </Button>
+          {mode === "verify" && switchLabel && onSwitch && (
+            <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={onSwitch} disabled={busy}>
+              {switchLabel}
+            </Button>
+          )}
         </form>
       )}
 
