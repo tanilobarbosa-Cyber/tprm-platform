@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g (23/12/2026)
+
+Motivo: lista de Operações (ROPA), página 21 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Registro vivo, revisado em ciclo | ICO, quadro de auditoria de prestação de contas ("records of processing and lawful basis": revisão regular e registro de quem revisou); OneTrust Data Mapping (inventário com revisão periódica e avaliação disparada pelo registro) | Revisão anual, a mesma regra do indicador PRIV-07 (12 meses); a coluna Revisão mostra a data ou "Venceu há N dias", e a aba Para revisar junta as vencidas |
+| Triagem de impacto ligada à operação | OneTrust (avaliação de limiar antes do DPIA); Resolução CD/ANPD nº 2/2022 | "Falta a triagem de RIPD" e o botão "Fazer triagem" quando a operação viva não tem triagem concluída (regra do PRIV-02) |
+| Recorte por dado sensível | LGPD art. 11 e art. 14; prática de inventário por categoria de dado | Aba Com dado sensível, que inclui dado de criança e adolescente |
+| Exportar o registro | LGPD art. 37 (manter o registro) e art. 38 (a ANPD pode pedir); ICO (registro disponível ao regulador) | Exportar CSV com a mesma visão da tela, sessão com MFA, papéis que leem o ROPA, acesso de visitante e auditor registrado |
+
+Diferenças do desenho, com motivo:
+- "Falta o RIPD" virou "Falta a triagem de RIPD": o que falta é a triagem (art. 4º da Resolução CD/ANPD nº 2/2022), que diz se o relatório é necessário. Escrever "RIPD" daria a entender que todo tratamento precisa do relatório.
+- Os selos Sensível, Criança e Transferência continuam embaixo do nome: o desenho não tem a coluna Atenção, e sem os selos a lista perderia essa informação.
+- A operação encerrada aparece em Todas com "Encerrada" na Revisão, porque o registro guarda o histórico.
+
 ## Conferência com o mercado da UX-17f3c (23/12/2026)
 
 Motivo: o fornecedor ficou mais exigente (tier subiu) depois de o questionário ser montado. Pedido de Tanilo: validar se o mercado faz assim.
