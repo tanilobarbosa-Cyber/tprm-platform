@@ -76,6 +76,10 @@ export async function updateVendor(id: string, fd: FormData) {
   const { supabase } = await requireStaff();
   const fields = vendorFields(fd);
   if (!fields.name || !fields.service_category) return fail(`/painel/fornecedores/${id}/editar`, "Nome e categoria são obrigatórios.");
+  // UX-17d (090): o motivo vai junto só quando foi escrito. Se a edição mudar o tier, o banco exige
+  // um motivo novo (vendors_zz_tier_reason) e ele fica na trilha com o tier antigo e o novo.
+  const reason = text(fd, "change_reason", 500);
+  if (reason) fields.change_reason = reason;
 
   // Desde a migração 075 o banco não grava na trilha nem mexe no updated_at quando nada mudou;
   // comparar o updated_at antes e depois diz à pessoa se houve mudança.

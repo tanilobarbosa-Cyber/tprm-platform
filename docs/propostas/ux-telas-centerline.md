@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17d (23/12/2026)
+
+Motivo: Editar fornecedor, página 14 do desenho. Uma página por PR: as páginas 16, 18, 19 e 20 viram a UX-17e, e as fatias seguintes andam uma letra (17f Privacidade e Riscos, 17g Indicadores, Modelo, Áreas e Visitantes, 17h portal e tour). Com migração (090).
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| A classificação manda no que se exige do fornecedor | [ProcessUnity, modelo de tiering](https://www.processunity.com/resources/blogs/how-to-build-a-vendor-risk-tiering-model/) e [risco inerente](https://www.processunity.com/third-party-risk-management/inherent-risk/) (o tier define a profundidade da diligência e a frequência da reavaliação) | Quadro "O que vai mudar" ao lado: o que mudou, o tier de antes e o de depois e, se o tier muda, o que o tier novo exige (questionário, parecer, reavaliação) |
+| Mudar o tier pede justificativa registrada | [OneTrust, gestão de risco de fornecedores](https://onetrust.com/products/vendor-risk-management/) (classificação com trilha) e guia interagências de 2023 dos EUA (decisões de risco documentadas) | Motivo obrigatório quando o tier muda, conferido também pelo banco (migração 090); o motivo entra na trilha no mesmo registro do tier antigo e do novo |
+| Cadastro em partes | Desenho p.14 (Dados e acesso, Identificação, Dependência do negócio) | Três abas num só formulário; campo obrigatório vazio numa aba fechada abre a aba dele |
+
+Diferenças do desenho, com motivo:
+- O desenho usa "Leitura" e "Alteração" no acesso aos sistemas. O modelo de tier (vendors_compute) separa "só recebe dados" de "acessa nossos sistemas", então a tela usa esses dois nomes. Trocar exigiria mudar a regra do tier, fora do escopo travado.
+- "Como se integra" é a resposta sim, não ou ainda não sei, e os cenários ficam logo abaixo, porque é isso que o banco usa no cálculo.
+- O botão diz "Salvar alterações" quando o tier não muda, e o motivo fica opcional.
+
 ## Conferência com o mercado da UX-17c (23/12/2026)
 
 Motivo: Avaliações, página 17 do desenho. Uma página por PR daqui em diante em Terceiros: o resto (páginas 14, 16, 18 a 20) vira a UX-17d, e as fatias seguintes andam uma letra (17e Privacidade e Riscos, 17f Indicadores, Modelo, Áreas e Visitantes, 17g portal e tour). Com migração (089).
