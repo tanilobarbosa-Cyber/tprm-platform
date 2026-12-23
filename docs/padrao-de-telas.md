@@ -115,9 +115,9 @@ A coluna Desenho é a página do PDF.
 
 | Tela | Arquivo | Desenho |
 |---|---|---|
-| Página inicial | `app/page.tsx` | 49 |
+| Página inicial (UX-15d) | `app/page.tsx`, `components/marca/linha.tsx` | 49 |
 | Página não encontrada (pública e no painel) | `app/not-found.tsx`, `app/painel/not-found.tsx`, `app/painel/[...resto]/page.tsx` | 54 |
-| Entrar (equipe) | `app/login/page.tsx` | 46, 47 |
+| Entrar (equipe; três portas na UX-15d) | `app/login/page.tsx`, `components/auth/auth-shell.tsx`, `components/auth/portas.tsx` | 46, 47 |
 | Código MFA (UX-15c: Perdi o acesso ao app) | `app/mfa/page.tsx`, `components/auth/mfa-view.tsx` | 46, 47 |
 | Esqueci a senha (UX-15c) | `app/login/esqueci/page.tsx`, `components/auth/esqueci-senha.tsx` | 47 |
 | Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |

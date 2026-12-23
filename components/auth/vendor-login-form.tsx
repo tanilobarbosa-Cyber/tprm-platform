@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert } from "@/components/ui/alert";
+import { PortasDeEntrada, type Porta } from "@/components/auth/portas";
 
 /**
  * Sign-in with a one-time code sent by e-mail (no password). Used by vendor contacts
@@ -19,7 +20,8 @@ export function VendorLoginForm({
   intro = "Informe o e-mail cadastrado pela empresa contratante. Enviaremos um código de acesso.",
   placeholder = "voce@fornecedor.com",
   redirectTo = "/fornecedor",
-}: { title?: string; intro?: string; placeholder?: string; redirectTo?: string } = {}) {
+  porta = "fornecedor",
+}: { title?: string; intro?: string; placeholder?: string; redirectTo?: string; porta?: Porta } = {}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -67,8 +69,15 @@ export function VendorLoginForm({
           : `Se ${email} estiver cadastrado, você recebeu um código. Ele vale por poucos minutos.`}
       </p>
 
+      {/* UX-15d (página 46): as três portas, com a atual marcada. Só no passo do e-mail. */}
+      {step === "email" && (
+        <div className="mt-6">
+          <PortasDeEntrada atual={porta} />
+        </div>
+      )}
+
       {step === "email" ? (
-        <form onSubmit={sendCode} className="mt-8 space-y-5">
+        <form onSubmit={sendCode} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <Input id="email" type="email" required autoComplete="email" placeholder={placeholder} value={email} onChange={(e) => setEmail(e.target.value)} />
