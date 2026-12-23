@@ -18,10 +18,15 @@ export interface MfaViewProps {
   /** UX-15: com app reserva cadastrado, troca o app usado na verificação (ex.: "Usar o app reserva"). */
   switchLabel?: string;
   onSwitch?: () => void;
+  /** UX-15c (item 29): "Perdi o acesso ao app" pede ajuda ao administrador. Resolve true se o pedido saiu. */
+  onHelp?: () => Promise<boolean>;
+  /** Há app reserva e a verificação ainda está no principal: o painel de ajuda oferece usar o reserva. */
+  podeUsarReserva?: boolean;
 }
 
-export function MfaView({ mode, qr, secret, busy, error, onSubmit, switchLabel, onSwitch }: MfaViewProps) {
+export function MfaView({ mode, qr, secret, busy, error, onSubmit, switchLabel, onSwitch, onHelp, podeUsarReserva }: MfaViewProps) {
   const [code, setCode] = useState("");
+  const [ajuda, setAjuda] = useState<"fechada" | "aberta" | "enviando" | "pedida" | "erro">("fechada");
   const [showSecret, setShowSecret] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -153,6 +158,58 @@ export function MfaView({ mode, qr, secret, busy, error, onSubmit, switchLabel, 
             </Button>
           )}
         </form>
+      )}
+
+      {mode === "verify" && onHelp && (
+        <div className="mt-4 border-t pt-4">
+          {ajuda === "fechada" ? (
+            <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => setAjuda("aberta")} aria-expanded={false}>
+              Perdi o acesso ao app
+            </Button>
+          ) : (
+            <section id="mfa-ajuda" aria-labelledby="mfa-ajuda-titulo" className="space-y-3 text-sm">
+              <h2 id="mfa-ajuda-titulo" className="font-semibold">Perdeu o app autenticador?</h2>
+              {podeUsarReserva && onSwitch && (
+                <p>
+                  Você tem um app reserva.{" "}
+                  <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => { onSwitch(); setAjuda("fechada"); }}>
+                    Usar o app reserva
+                  </Button>
+                </p>
+              )}
+              <p className="font-medium">{podeUsarReserva ? "Perdeu os dois?" : "Não tem app reserva?"}</p>
+              <p className="text-muted-foreground">
+                Peça ajuda ao administrador. Ele confere quem é você por outro canal antes de liberar um app novo. Ninguém da
+                equipe pede a sua senha ou o seu código.
+              </p>
+              {ajuda === "pedida" ? (
+                <Alert variant="success" role="status">
+                  <Check aria-hidden="true" />
+                  <span>Pedido enviado ao administrador. Quando ele liberar, entre de novo e cadastre o app novo.</span>
+                </Alert>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={ajuda === "enviando"}
+                  onClick={async () => {
+                    setAjuda("enviando");
+                    setAjuda((await onHelp()) ? "pedida" : "erro");
+                  }}
+                >
+                  {ajuda === "enviando" && <Loader2 className="animate-spin" aria-hidden="true" />} Pedir ajuda
+                </Button>
+              )}
+              {ajuda === "erro" && (
+                <Alert variant="destructive" role="alert">
+                  <AlertCircle aria-hidden="true" />
+                  <span>Não foi possível enviar agora. Tente de novo em um minuto.</span>
+                </Alert>
+              )}
+            </section>
+          )}
+        </div>
       )}
 
       <div aria-live="assertive" className="mt-4">

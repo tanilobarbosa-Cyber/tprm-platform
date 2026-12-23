@@ -118,7 +118,8 @@ A coluna Desenho é a página do PDF.
 | Página inicial | `app/page.tsx` | 49 |
 | Página não encontrada (pública e no painel) | `app/not-found.tsx`, `app/painel/not-found.tsx`, `app/painel/[...resto]/page.tsx` | 54 |
 | Entrar (equipe) | `app/login/page.tsx` | 46, 47 |
-| Código MFA | `app/mfa/page.tsx` | 46, 47 |
+| Código MFA (UX-15c: Perdi o acesso ao app) | `app/mfa/page.tsx`, `components/auth/mfa-view.tsx` | 46, 47 |
+| Esqueci a senha (UX-15c) | `app/login/esqueci/page.tsx`, `components/auth/esqueci-senha.tsx` | 47 |
 | Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |
 | Entrar (fornecedor) | `app/fornecedor/entrar/page.tsx` | 46 |
 | Início do fornecedor | `app/fornecedor/page.tsx` | 40, 45 |
@@ -157,7 +158,7 @@ A coluna Desenho é a página do PDF.
 | Ficha do controle | `app/painel/biblioteca/[codigo]/page.tsx` | 32 (botão Abrir; sem página própria no desenho) |
 | Modelo do scorecard | `app/painel/modelo-scorecard/page.tsx` | 34, 35 |
 | Trilha de auditoria | `app/painel/trilha/page.tsx` | 36 |
-| Áreas e pessoas | `app/painel/areas/page.tsx` | 37 |
+| Áreas e pessoas (UX-15c: leitura primeiro, Editar por linha) | `app/painel/areas/page.tsx` | 37 |
 | Visitantes da demo | `app/painel/visitantes/page.tsx` | 38 |
 | Minha conta (UX-15 e UX-15b: Segurança, Avisos por e-mail, Aparência e Meu papel) | `app/painel/conta/page.tsx`, `app/painel/conta/actions.ts`, `components/conta/seguranca.tsx`, `components/conta/aparencia.tsx`, `lib/conta/papeis.ts`, `lib/conta/avisos.ts` | 39 |
 | Aprovações (só redireciona para Aceites) | `app/painel/aprovacoes/page.tsx` | não se aplica |

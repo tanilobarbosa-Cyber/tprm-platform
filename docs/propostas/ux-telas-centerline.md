@@ -84,6 +84,25 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-15c (23/12/2026)
+
+Motivo: item 29 (ajuda no acesso; páginas 46 e 47) e item 32 (Áreas e pessoas só em leitura; página 37). Migração 085.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| "Esqueci a senha" que não revela se o e-mail existe | [OWASP Forgot Password Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) (mesma resposta para e-mail que existe ou não; código de uso único e curto) | A tela sempre diz "se o e-mail estiver cadastrado, o código chegou"; o e-mail leva só um código, sem link |
+| Recuperar a senha não pode pular o MFA | OWASP (a recuperação não deve contornar o segundo fator); [Supabase Auth](https://github.com/supabase/auth/blob/master/internal/api/user.go): quem tem MFA só troca a senha com sessão AAL2 | Depois do código do e-mail, a tela pede o código do app (principal ou reserva) antes de aceitar a senha nova; no fim, as outras sessões se encerram |
+| Perdeu o app e não tem reserva: o administrador libera depois de confirmar a identidade | Okta e Microsoft Entra: "reset MFA" pelo administrador, com verificação da pessoa antes; [Supabase](https://supabase.com/docs/reference/javascript/auth-admin-mfa-deletefactor) apaga o fator pelo lado do servidor | "Pedir ajuda" só avisa os administradores (sem MFA, um pedido aberto por vez); "Liberar novo app" exige admin com MFA, motivo dizendo como confirmou, nunca para si mesmo, encerra as sessões da pessoa e fica na trilha |
+| Link para o fornecedor na tela da equipe | Portais de TPRM (OneTrust, ProcessUnity) separam a entrada do fornecedor da entrada da equipe | "Sou fornecedor" leva a `/fornecedor/entrar` |
+| Tela de administração de pessoas: leitura primeiro, editar por linha | Padrão de Okta, Entra e Google Admin (lista só leitura, painel de edição ao lado) | Tabela só leitura; "Editar" abre um painel ao lado com área, app autenticador e desligamento; o desligamento mostra antes o que passa para o gestor |
+
+Diferenças do desenho, com motivo:
+- Desativar: o desenho tem "Quem recebe" para escolher e "Motivo". Hoje o banco transfere sempre para o gestor da área (regra da migração 042, documentada em `docs/rbac.md`); a tela mostra quem recebe, sem escolha. Escolher outra pessoa e registrar motivo é mudança de regra: fica para depois da demo.
+- A aba "Revisão de acessos" do desenho é função nova (campanha periódica de revisão): fica para depois da demo, no ROADMAP.
+- O código do e-mail e do app ficam em campos simples, não em 6 quadradinhos, na tela de "Esqueci a senha": o gerenciador de senhas e o celular preenchem sozinhos (`autocomplete="one-time-code"`). A tela do código do login continua com os quadradinhos.
+
+Resultado: no caminho certo.
+
 ## Conferência com o mercado da UX-15b (23/12/2026)
 
 Motivo: abas Avisos por e-mail e Aparência da Minha conta (página 39), que faltavam na UX-15. Migração 084.

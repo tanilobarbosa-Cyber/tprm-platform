@@ -295,6 +295,11 @@
         "confirmation": {
           "subject": "Seu código de acesso à Centerline",
           "content_path": "./supabase/templates/codigo.html"
+        },
+        // UX-15c: "Esqueci a senha" manda só um código (sem link), digitado em /login/esqueci.
+        "recovery": {
+          "subject": "Código para criar uma senha nova na Centerline",
+          "content_path": "./supabase/templates/recuperar_senha.html"
         }
       },
 

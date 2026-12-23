@@ -14,6 +14,9 @@ create schema auth; create schema storage; create schema extensions; create sche
 grant usage on schema auth, storage, extensions to anon, authenticated, service_role, supabase_auth_admin;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz default now(), raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz);
 grant select on auth.users to supabase_auth_admin;
+-- UX-15c (085): apps autenticadores e sessões, só o necessário para reset_member_mfa e member_access_info.
+create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, friendly_name text, factor_type text default 'totp', status text default 'verified', created_at timestamptz default now());
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, created_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true),''),'{}')::jsonb $$;
 create function auth.role() returns text language sql stable as $$ select current_user::text $$;

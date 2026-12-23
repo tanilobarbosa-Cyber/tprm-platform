@@ -49,6 +49,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Trilha de auditoria | ✅ | — | — | — | — | — | — | — | RLS: admin ou auditor, com MFA (migração 064) |
 | Log de acesso | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 | Visitantes e lista de cadastro liberado | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
+| Liberar app autenticador novo (quem perdeu o celular) | ✅ | — | — | — | — | — | — | — | `reset_member_mfa()`: admin com MFA, nunca para si, motivo; `mfa_resets` + trilha (migração 085). Admin e auditor leem as liberações |
+| Pedir ajuda no acesso | 👤 | 👤 | 👤 | 👤 | 👤 | 👤 | — | — | `request_access_help()`: só a própria pessoa, sem MFA, só avisa os administradores (migração 085) |
 
 ### 3.2 Escrita
 

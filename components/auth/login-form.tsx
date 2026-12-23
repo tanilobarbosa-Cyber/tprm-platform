@@ -35,7 +35,7 @@ export function LoginForm() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">Entrar</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Entrar na equipe</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Acesse com seu e-mail e senha. Em seguida, confirme com o app autenticador.
       </p>
@@ -102,6 +102,15 @@ export function LoginForm() {
             "Entrar"
           )}
         </Button>
+        {/* UX-15c (item 29): ajuda no acesso na própria tela, como na página 47 do desenho. */}
+        <div className="flex flex-wrap justify-between gap-3 text-sm">
+          <a href="/login/esqueci" className="font-medium text-primary-text underline underline-offset-4">
+            Esqueci a senha
+          </a>
+          <a href="/fornecedor/entrar" className="font-medium text-primary-text underline underline-offset-4">
+            Sou fornecedor
+          </a>
+        </div>
       </form>
 
       <p className="mt-8 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
