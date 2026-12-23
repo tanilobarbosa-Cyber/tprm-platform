@@ -32,6 +32,8 @@ export function friendlyDbError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
   const ours = [
     "Só administrador ou auditor, com MFA, exporta a trilha",
+    // UX-17d (090): mudança de tier pede motivo.
+    "Esta mudança altera o tier: escreva o motivo",
     // UX-17c (089): cobrar o fornecedor.
     "Somente analista ou admin com MFA pode cobrar",
     "Só dá para cobrar questionário",

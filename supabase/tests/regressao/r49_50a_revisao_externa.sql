@@ -111,7 +111,7 @@ select t_ok(scorecard_model_last_review() is not null, 'G-07: membro lê a data'
 -- ======================================================================================================
 reset role;
 update vendors set next_review_at = current_date - 1 where name = 'Vend Sens Pouco Ltda';
-update vendors set t_volume = 'alto' where name = 'Vend Sens Pouco Ltda';  -- Tier 3 vira Tier 1
+update vendors set t_volume = 'alto', change_reason = 'Volume cresceu (teste G-08)' where name = 'Vend Sens Pouco Ltda';  -- Tier 3 vira Tier 1 (090: com motivo)
 select t_ok((select tier from vendors where name = 'Vend Sens Pouco Ltda') = 1, 'G-08: cenário muda o tier');
 select t_ok((select next_review_at from vendors where name = 'Vend Sens Pouco Ltda') = current_date - 1,
             'G-08: reavaliação vencida continua vencida depois da mudança de tier');

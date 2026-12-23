@@ -5,7 +5,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { FlashMessage } from "@/components/vendors/flash";
-import { VendorForm, type VendorValues } from "@/components/vendors/vendor-form";
+import type { VendorValues } from "@/components/vendors/vendor-form";
+import { VendorEditor } from "@/components/vendors/vendor-editor";
 import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../../../LogoutButton";
@@ -35,14 +36,16 @@ export default async function EditarFornecedorPage({
 
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
-      <div className="mx-auto max-w-4xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
         <div>
           <BackLink href={`/painel/fornecedores/${id}`} label="Voltar ao fornecedor" />
           <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: data.name, href: `/painel/fornecedores/${id}` }, { label: "Editar" }]} />
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Editar fornecedor</h1>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Editar {data.name}</h1>
+          <p className="text-sm text-muted-foreground">Cadastro em três partes. O que muda na classificação aparece ao lado antes de salvar.</p>
         </div>
         <FlashMessage />
-        <VendorForm action={updateVendor.bind(null, id)} values={data as VendorValues} submitLabel="Salvar alterações" areas={areas ?? []} />
+        {/* UX-17d (página 14): abas e "O que vai mudar"; o motivo da mudança de tier fica na trilha (090). */}
+        <VendorEditor action={updateVendor.bind(null, id)} values={data as VendorValues} areas={areas ?? []} vendorId={id} />
       </div>
     </AppShell>
   );
