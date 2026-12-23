@@ -95,6 +95,12 @@ export default function MfaPage() {
               : "Perdeu o celular? Usar o app reserva"
             : undefined
         }
+        podeUsarReserva={verified.length > 1 && !verified.find((f) => f.id === factorId)?.reserva}
+        onHelp={async () => {
+          // UX-15c: só avisa os administradores (migração 085); nenhum acesso muda aqui.
+          const { error } = await createClient().rpc("request_access_help");
+          return !error;
+        }}
         onSwitch={() => {
           const next = verified.find((f) => f.id !== factorId);
           if (next) {

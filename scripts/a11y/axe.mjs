@@ -20,7 +20,7 @@ const allMenu = MENU.flatMap((g) => g.items.map((i) => i.href));
 // Admin passa por todas as telas do menu e pelas fichas; os outros papéis, pela Início e
 // pelas telas que são do dia a dia deles (o que cada um vê muda o conteúdo da página).
 const PLAN = [
-  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo", "/painel/biblioteca?aba=obrigatorios", "/painel/biblioteca?aba=setor", "/painel/biblioteca/TP-IAM-01"] },
+  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo", "/painel/biblioteca?aba=obrigatorios", "/painel/biblioteca?aba=setor", "/painel/biblioteca/TP-IAM-01", "/painel/areas?aba=areas&area=nova"] },
   { email: "analista@example.com", pages: ["/painel", "/painel/avaliacoes", "/painel/solicitacoes", "/painel/achados", "/painel/biblioteca?aba=obrigatorios"] },
   { email: "dono.ti@example.com", pages: ["/painel", "/painel/riscos", "/painel/riscos/aceites", "/painel/achados"] },
   { email: "encarregado@example.com", pages: ["/painel", "/painel/privacidade/ropa", "/painel/privacidade/ripd"] },
@@ -28,7 +28,7 @@ const PLAN = [
   { email: "comite@example.com", pages: ["/painel", "/painel/indicadores", "/painel/conta", "/painel/conta?aba=papel", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia"] },
   { email: "auditor@example.com", pages: ["/painel", "/painel/trilha", "/painel/trilha?periodo=tudo"] },
 ];
-const PUBLIC = ["/", "/login", "/fornecedor/entrar", "/visitante"];
+const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante"];
 
 async function firstDetail(page, list, pattern) {
   await page.goto(BASE + list);

@@ -34,7 +34,7 @@ export async function createArea(fd: FormData) {
     return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
-  redirect(`${PATH}?ok=area`);
+  redirect(`${PATH}?aba=areas&ok=area`);
 }
 
 export async function setAreaManager(areaId: string, fd: FormData) {
@@ -53,7 +53,7 @@ export async function setAreaManager(areaId: string, fd: FormData) {
     return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
-  redirect(`${PATH}?ok=gestor`);
+  redirect(`${PATH}?aba=areas&ok=gestor`);
 }
 
 export async function setMemberArea(userId: string, fd: FormData) {
@@ -65,7 +65,7 @@ export async function setMemberArea(userId: string, fd: FormData) {
     return fail(friendlyDbError(error.message));
   }
   revalidatePath(PATH);
-  redirect(`${PATH}?ok=pessoa`);
+  redirect(`${PATH}?aba=pessoas&ok=pessoa`);
 }
 
 /** Offboarding: the database moves vendors and open risks to the area manager and flags them. */
@@ -80,5 +80,23 @@ export async function deactivateMember(userId: string, fd: FormData) {
   }
   revalidatePath(PATH);
   revalidatePath("/painel/fornecedores");
-  redirect(`${PATH}?ok=desativada`);
+  redirect(`${PATH}?aba=pessoas&ok=desativada`);
+}
+
+/**
+ * UX-15c (migração 085): libera um app autenticador novo para quem perdeu o celular e não tem reserva.
+ * O banco confere de novo: só admin com MFA, nunca para si mesmo, motivo de 10 caracteres ou mais.
+ */
+export async function resetMemberMfa(userId: string, fd: FormData) {
+  if (!UUID.test(userId)) redirect(PATH);
+  if (fd.get("confirm") !== "on") return fail("Marque que confirmou quem é a pessoa.");
+  const { supabase } = await requireAdmin();
+  const reason = String(fd.get("reason") ?? "").trim().slice(0, 500);
+  const { error } = await supabase.rpc("reset_member_mfa", { p_user: userId, p_reason: reason });
+  if (error) {
+    console.error("[areas] reset mfa", error.message);
+    return fail(friendlyDbError(error.message));
+  }
+  revalidatePath(PATH);
+  redirect(`${PATH}?aba=pessoas&ok=app_liberado`);
 }

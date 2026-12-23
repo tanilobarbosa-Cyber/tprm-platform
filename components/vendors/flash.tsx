@@ -31,6 +31,7 @@ const OK: Record<string, string> = {
   convite: "Convite liberado. O sistema não envia e-mail: copie a mensagem abaixo e envie você mesmo.",
   visitante_renovado: "Acesso renovado e registrado na trilha de auditoria.",
   avisos_email: "Avisos por e-mail salvos. O sino continua mostrando todos os avisos.",
+  app_liberado: "App novo liberado e registrado na trilha. A pessoa recebeu aviso e cadastra o app no próximo login.",
   visitante_encerrado: "Acesso encerrado. A pessoa não vê mais nada a partir de agora.",
   gestor: "Gestor da área atualizado. Fornecedores e riscos abertos da área que estavam sem dono passaram para ele, marcados para confirmação.",
   pessoa: "Área da pessoa atualizada.",
