@@ -3,22 +3,23 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app/app-shell";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { Label } from "@/components/ui/label";
 import { requireStaff } from "@/lib/vendors/session";
-import { DEPTH, DOMAIN, FRAMEWORK_KIND, REG_FLAG_SHORT, ROLE_LABEL, SECTORS, SOLUTION_TYPES } from "@/lib/vendors/labels";
+import { DOMAIN, FRAMEWORK_KIND, REG_FLAG_SHORT, ROLE_LABEL, SECTORS } from "@/lib/vendors/labels";
 import { setOrgSector } from "./actions";
 import { MandatoryControls, type MandatoryGap, type MandatoryRow } from "@/components/library/mandatory-controls";
+import { PrazosCorrecao } from "@/components/library/prazos";
+import { Abas } from "@/components/ui/abas";
+import { LIB_SITUACAO, libFiltrar, libFiltro, libHref, libNormasLigadas, libPagina, normaCurta, ordenarNormas, type LibControle } from "@/lib/biblioteca/lista";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
-import { plural } from "@/lib/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Biblioteca de controles" };
@@ -79,23 +80,219 @@ export default async function BibliotecaPage({
   const reqs = (rq ?? []) as Requirement[];
   const mappings = (mp ?? []) as Mapping[];
   const reqById = new Map(reqs.map((r) => [r.id, r]));
-  const fwById = new Map(frameworks.map((f) => [f.id, f]));
 
-  const selected = frameworks.find((f) => f.code === sp.fw);
-  const q = (sp.q ?? "").trim().toLowerCase().slice(0, 100);
-  const controls = ((ct ?? []) as Control[])
-    .map((c) => ({
-      ...c,
-      reqs: mappings
-        .filter((m) => m.control_id === c.id)
-        .map((m) => reqById.get(m.requirement_id))
-        .filter((r): r is Requirement => !!r),
-    }))
-    .filter((c) => !selected || c.reqs.some((r) => r.framework_id === selected.id))
-    .filter((c) => !q || `${c.code} ${c.title} ${c.question}`.toLowerCase().includes(q))
-    .filter((c) => !sp.dominio || c.domain === sp.dominio);
+  const ordemNormas = ordenarNormas(frameworks.map((x) => x.code));
+  const f = libFiltro(sp, Object.keys(DOMAIN), ordemNormas);
+  const todos: LibControle[] = ((ct ?? []) as Control[]).map((c) => {
+    const ids = new Set(mappings.filter((m) => m.control_id === c.id).map((m) => reqById.get(m.requirement_id)?.framework_id));
+    return { ...c, normas: frameworks.filter((x) => ids.has(x.id)).map((x) => x.code) };
+  });
+  const filtrados = libFiltrar(todos, f);
+  const pg = libPagina(filtrados, f.pagina);
+  const ativos = todos.filter((c) => c.active).length;
+  const vigentes = mandatory.filter((m) => m.status === "aprovado").length;
+  const canPropose = role === "analyst" || role === "ciso";
+  const sla = {
+    critico: Number(org?.sla_critico ?? 15),
+    alto: Number(org?.sla_alto ?? 30),
+    medio: Number(org?.sla_medio ?? 90),
+    baixo: Number(org?.sla_baixo ?? 180),
+  };
+  const filtrando = !!(f.q || f.assunto || f.norma || f.situacao !== "ativo");
 
-  const domains = Object.keys(DOMAIN).filter((d) => controls.some((c) => c.domain === d));
+  const painelControles = (
+    <div className="space-y-4">
+      <form action="/painel/biblioteca" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end" role="search" aria-label="Filtrar controles">
+        <div className="space-y-1">
+          <Label htmlFor="q">Buscar</Label>
+          <Input id="q" name="q" maxLength={60} placeholder="Código, título ou pergunta" defaultValue={f.q} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="assunto">Assunto</Label>
+          <Select id="assunto" name="assunto" defaultValue={f.assunto}>
+            <option value="">Todos</option>
+            {Object.entries(DOMAIN).map(([k, l]) => (
+              <option key={k} value={k}>{l}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="norma">Norma</Label>
+          <Select id="norma" name="norma" defaultValue={f.norma}>
+            <option value="">Todas</option>
+            {ordemNormas.map((code) => (
+              <option key={code} value={code}>{normaCurta(code)}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="situacao">Situação</Label>
+          <Select id="situacao" name="situacao" defaultValue={f.situacao}>
+            {Object.entries(LIB_SITUACAO).map(([k, l]) => (
+              <option key={k} value={k}>{l}</option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex gap-2">
+          <Button type="submit">Filtrar</Button>
+          {filtrando && (
+            <Link href="/painel/biblioteca" className={buttonVariants({ variant: "outline" })}>Limpar</Link>
+          )}
+        </div>
+      </form>
+
+      <Card className="p-5">
+        {pg.total === 0 ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {todos.length === 0
+              ? "A biblioteca ainda não foi carregada."
+              : "Nenhum controle com esses filtros. Tente outro assunto ou norma, ou clique em Limpar."}
+          </p>
+        ) : (
+          <>
+            <div className="rola-x relative overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="sr-only">Controles da biblioteca, página {pg.atual} de {pg.paginas}</caption>
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th scope="col" className="py-2 pr-3 font-medium">Controle</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Assunto</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Peso</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Normas ligadas</th>
+                    <th scope="col" className="py-2 font-medium"><span className="sr-only">Ação</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pg.itens.map((c) => (
+                    <tr key={c.id} className="border-b last:border-0">
+                      <td className="py-3 pr-3">
+                        <p className="font-medium">{c.title}</p>
+                        <p className="font-mono text-xs text-muted-foreground">
+                          {c.code}
+                          {!c.active && <span className="ml-2 font-sans">· inativo</span>}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-3">{DOMAIN[c.domain] ?? c.domain}</td>
+                      <td className="py-3 pr-3 tabular-nums">{c.weight}</td>
+                      <td className="py-3 pr-3">{libNormasLigadas(c.normas, ordemNormas)}</td>
+                      <td className="py-3 text-right">
+                        <Link href={`/painel/biblioteca/${c.code}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                          Abrir<span className="sr-only"> {c.title}</span>
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <nav aria-label="Páginas da lista" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {pg.de} a {pg.ate} de {pg.total}
+              </p>
+              <div className="flex gap-2">
+                {pg.atual > 1 ? (
+                  <Link href={libHref({ ...f, aba: "controles", pagina: pg.atual - 1 })} className={buttonVariants({ variant: "outline" })}>Anterior</Link>
+                ) : (
+                  <span aria-disabled="true" className={cn(buttonVariants({ variant: "outline" }), "pointer-events-none opacity-50")}>Anterior</span>
+                )}
+                {pg.atual < pg.paginas ? (
+                  <Link href={libHref({ ...f, aba: "controles", pagina: pg.atual + 1 })} className={buttonVariants({ variant: "outline" })}>Próxima</Link>
+                ) : (
+                  <span aria-disabled="true" className={cn(buttonVariants({ variant: "outline" }), "pointer-events-none opacity-50")}>Próxima</span>
+                )}
+              </div>
+            </nav>
+          </>
+        )}
+      </Card>
+      <p className="text-xs text-muted-foreground">
+        Textos de controle próprios. ISO/IEC, SOC 2 (AICPA), CIS, CSA e PCI DSS aparecem só pelo número do requisito e por um título curto
+        nosso; o texto das normas não é reproduzido. Para montar um questionário com estes controles, use{" "}
+        <Link href="/painel/questionarios" className="font-medium text-primary underline underline-offset-2">Questionários</Link>.
+      </p>
+    </div>
+  );
+
+  const painelSetor = (
+    <div className="space-y-4">
+      <Card id="setor" className="grid scroll-mt-20 gap-4 p-5 lg:grid-cols-[1fr_22rem]">
+        <div>
+          <h2 className="font-semibold">Setor da sua empresa: {SECTORS[sector as keyof typeof SECTORS] ?? sector}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            O setor liga um pacote de normas, que o questionário já sugere marcado. As marcações do fornecedor (ex.: dados de
+            cartão, rede de operação) puxam o restante.
+          </p>
+          <p className="mt-2 text-sm">
+            {sectorFw.length ? (
+              <>Pacote ativo: {sectorFw.map((x) => x.name).join(" · ")}</>
+            ) : (
+              <span className="text-muted-foreground">Sem pacote do setor: o questionário sugere só pelas marcações do fornecedor.</span>
+            )}
+          </p>
+          {org?.change_reason && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Última troca em {fmtDate(String(org.updated_at))}: {org.change_reason}
+            </p>
+          )}
+        </div>
+        {role === "admin" ? (
+          <ActionForm action={setOrgSector} className="space-y-2">
+            <Label htmlFor="sector">Trocar setor</Label>
+            <Select id="sector" name="sector" defaultValue={sector}>
+              {Object.entries(SECTORS).map(([k, l]) => (
+                <option key={k} value={k}>{l}</option>
+              ))}
+            </Select>
+            <Label htmlFor="reason">Motivo (vai para a trilha de auditoria)</Label>
+            <Input id="reason" name="reason" required minLength={10} maxLength={500} placeholder="Ex.: empresa fictícia passou a ser do setor de energia" />
+            <Button type="submit" variant="outline" className="w-full">Salvar setor</Button>
+          </ActionForm>
+        ) : (
+          <p className="self-center text-xs text-muted-foreground">Só o administrador troca o setor.</p>
+        )}
+      </Card>
+      <section aria-labelledby="normas-titulo" className="space-y-3">
+        <h2 id="normas-titulo" className="font-semibold">Normas da biblioteca</h2>
+        <p className="text-sm text-muted-foreground">Clique numa norma para ver os controles ligados a ela.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {frameworks.map((x) => {
+            const total = reqs.filter((r) => r.framework_id === x.id).length;
+            return (
+              <Link
+                key={x.id}
+                href={libHref({ norma: x.code })}
+                className="rounded-xl border bg-card p-4 transition-colors hover:border-primary"
+              >
+                <p className="text-sm font-semibold">{x.name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {[x.version, FRAMEWORK_KIND[x.kind], x.jurisdiction].filter(Boolean).join(" · ")}
+                </p>
+                <p className="mt-2 text-xs">
+                  <span className="font-medium tabular-nums">{total}</span> requisitos ligados
+                  {x.licensed && <span className="text-muted-foreground"> · só o número (texto protegido)</span>}
+                </p>
+                <p className={cn("mt-1 text-xs", x.mapping_verified ? "text-primary" : "text-muted-foreground")}>
+                  {x.mapping_verified ? "Números conferidos na fonte oficial" : "Ligação feita pelo autor, a conferir antes de auditoria"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {x.checked_on ? `Vigência conferida em ${fmtDate(x.checked_on)}` : "Vigência ainda não conferida"}
+                </p>
+                {(x.sectors?.length || x.vendor_flags?.length) ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Ativa por:{" "}
+                    {[
+                      ...(x.sectors ?? []).map((y) => `setor ${SECTORS[y as keyof typeof SECTORS]?.split(" (")[0].toLowerCase() ?? y}`),
+                      ...(x.vendor_flags ?? []).map((y) => REG_FLAG_SHORT[y] ?? y),
+                    ].join(", ")}
+                  </p>
+                ) : null}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
 
   return (
     <AppShell active="/painel/biblioteca" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -104,219 +301,47 @@ export default async function BibliotecaPage({
           <div>
             <Breadcrumbs items={[{ label: "Biblioteca de controles" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Biblioteca de controles</h1>
-            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-              Cada controle tem texto próprio e é mapeado para vários frameworks ao mesmo tempo. Uma resposta do fornecedor
-              vale para todos os frameworks mapeados.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Cada controle vale para várias normas ao mesmo tempo.</p>
           </div>
-          <Link href="/painel/questionarios" className="text-sm font-medium text-primary hover:underline">
-            Montar questionário →
-          </Link>
+          {f.aba === "obrigatorios" && canPropose ? (
+            <a href="#propor" className={buttonVariants()}>Propor obrigatório</a>
+          ) : (
+            <Link href="/painel/questionarios" className={buttonVariants({ variant: "outline" })}>Montar questionário</Link>
+          )}
         </div>
 
         <ReadOnlyNotice role={role} />
-        {sp.sec !== "obrigatorios" && <FlashMessage ok={sp.ok} />}
+        {!sp.sec && <FlashMessage ok={sp.ok} />}
 
-        <Card id="setor" className="grid gap-4 p-5 lg:grid-cols-[1fr_22rem]">
-          <div>
-            <h2 className="font-semibold">Setor da sua empresa: {SECTORS[sector as keyof typeof SECTORS] ?? sector}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              O setor liga um pacote de normas, que o questionário já sugere marcado. As marcações do fornecedor (ex.: dados de
-              cartão, rede de operação) puxam o restante.
-            </p>
-            <p className="mt-2 text-sm">
-              {sectorFw.length ? (
-                <>Pacote ativo: {sectorFw.map((f) => f.name).join(" · ")}</>
-              ) : (
-                <span className="text-muted-foreground">Sem pacote setorial: o questionário sugere só pelas marcações do fornecedor.</span>
-              )}
-            </p>
-            {org?.change_reason && (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Última troca em {fmtDate(String(org.updated_at))}: {org.change_reason}
-              </p>
-            )}
-          </div>
-          {role === "admin" ? (
-            <ActionForm action={setOrgSector} className="space-y-2">
-              <Label htmlFor="sector">Trocar setor</Label>
-              <Select id="sector" name="sector" defaultValue={sector}>
-                {Object.entries(SECTORS).map(([k, l]) => (
-                  <option key={k} value={k}>{l}</option>
-                ))}
-              </Select>
-              <Label htmlFor="reason">Motivo (vai para a auditoria)</Label>
-              <Input id="reason" name="reason" required minLength={10} maxLength={500} placeholder="Ex.: empresa fictícia passou a ser do setor de energia" />
-              <Button type="submit" variant="outline" className="w-full">Salvar setor</Button>
-            </ActionForm>
-          ) : (
-            <p className="self-center text-xs text-muted-foreground">Só o administrador troca o setor.</p>
-          )}
-        </Card>
-
-        <Card id="sla" className="grid scroll-mt-6 gap-4 p-5 lg:grid-cols-[1fr_22rem]">
-          <div>
-            <h2 className="font-semibold">SLA de correção dos achados</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Prazo, em dias, para corrigir um achado de cada severidade. O banco calcula o prazo na criação do achado; mudar o SLA
-              vale só para achados novos.
-            </p>
-            <p className="mt-2 text-sm">
-              Crítico {org?.sla_critico ?? 15} · Alto {org?.sla_alto ?? 30} · Moderado {org?.sla_medio ?? 90} · Baixo {org?.sla_baixo ?? 180} dias
-            </p>
-          </div>
-          <p className="self-center text-xs text-muted-foreground">
-            O SLA faz parte do modelo de avaliação: muda só pela versão aprovada do modelo (etapa 2 do ROADMAP), não por um
-            perfil sozinho.
-          </p>
-        </Card>
-
-        <MandatoryControls
-          rows={mandatory}
-          gaps={gaps}
-          role={role}
-          userId={userId}
-          noneAt={(org?.mandatory_none_at as string | null | undefined) ?? null}
-          noneNote={(org?.mandatory_none_note as string | null | undefined) ?? null}
-          flash={sp.sec === "obrigatorios" ? { ok: sp.ok } : undefined}
-          controlCodes={((ct ?? []) as Control[]).filter((c) => c.active).map((c) => ({ code: c.code, title: c.title }))}
+        <Abas
+          label="Partes da biblioteca"
+          inicial={f.aba}
+          abas={[
+            { id: "controles", label: "Controles", count: ativos },
+            { id: "obrigatorios", label: "Obrigatórios da empresa", count: vigentes },
+            { id: "prazos", label: "Prazos de correção" },
+            { id: "setor", label: "Setor da empresa" },
+          ]}
+          ancoras={{ controles: "controles", sla: "prazos", setor: "setor", obrigatorios: "obrigatorios" }}
+          paineis={{
+            controles: <div id="controles">{painelControles}</div>,
+            obrigatorios: (
+              <MandatoryControls
+                rows={mandatory}
+                gaps={gaps}
+                role={role}
+                userId={userId}
+                noneAt={(org?.mandatory_none_at as string | null | undefined) ?? null}
+                noneNote={(org?.mandatory_none_note as string | null | undefined) ?? null}
+                flash={sp.sec === "obrigatorios" ? { ok: sp.ok } : undefined}
+                controlCodes={((ct ?? []) as Control[]).filter((c) => c.active).map((c) => ({ code: c.code, title: c.title }))}
+                sla={sla}
+              />
+            ),
+            prazos: <PrazosCorrecao sla={sla} />,
+            setor: painelSetor,
+          }}
         />
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {frameworks.map((f) => {
-            const total = reqs.filter((r) => r.framework_id === f.id).length;
-            const active = selected?.id === f.id;
-            return (
-              <Link
-                key={f.id}
-                href={active ? "/painel/biblioteca#controles" : `/painel/biblioteca?fw=${f.code}#controles`}
-                aria-current={active ? "true" : undefined}
-                className={cn("rounded-xl border bg-card p-4 transition-colors hover:border-primary", active && "border-primary ring-1 ring-primary")}
-              >
-                <p className="text-sm font-semibold">{f.name}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {[f.version, FRAMEWORK_KIND[f.kind], f.jurisdiction].filter(Boolean).join(" · ")}
-                </p>
-                <p className="mt-2 text-xs">
-                  <span className="font-medium tabular-nums">{total}</span> requisitos mapeados
-                  {f.licensed && <span className="text-muted-foreground"> · só IDs (texto protegido)</span>}
-                </p>
-                <p className={cn("mt-1 text-xs", f.mapping_verified ? "text-primary" : "text-muted-foreground")}>
-                  {f.mapping_verified ? "IDs conferidos na fonte oficial" : "Crosswalk do autor, sujeito a revisão"}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {f.checked_on ? `Vigência conferida em ${fmtDate(f.checked_on)}` : "Vigência ainda não conferida"}
-                </p>
-                {(f.sectors?.length || f.vendor_flags?.length) ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Ativa por:{" "}
-                    {[
-                      ...(f.sectors ?? []).map((x) => `setor ${SECTORS[x as keyof typeof SECTORS]?.split(" (")[0].toLowerCase() ?? x}`),
-                      ...(f.vendor_flags ?? []).map((x) => REG_FLAG_SHORT[x] ?? x),
-                    ].join(", ")}
-                  </p>
-                ) : null}
-              </Link>
-            );
-          })}
-        </div>
-
-        <form action="/painel/biblioteca#controles" className="flex flex-wrap items-end gap-3" role="search">
-          {selected && <input type="hidden" name="fw" value={selected.code} />}
-          <div className="min-w-48 flex-1">
-            <label htmlFor="q" className="sr-only">Buscar controle</label>
-            <Input id="q" name="q" placeholder="Buscar por código, título ou pergunta" defaultValue={sp.q ?? ""} />
-          </div>
-          <div>
-            <label htmlFor="dominio" className="sr-only">Domínio</label>
-            <Select id="dominio" name="dominio" defaultValue={sp.dominio ?? ""}>
-              <option value="">Todos os domínios</option>
-              {Object.entries(DOMAIN).map(([k, l]) => (
-                <option key={k} value={k}>{l}</option>
-              ))}
-            </Select>
-          </div>
-          <Button type="submit" variant="outline">Filtrar</Button>
-        </form>
-
-        {/* Anchor target: clicking a framework card filters the list below and jumps here,
-            so the result is visible instead of the page reloading at the top. */}
-        <div id="controles" className="scroll-mt-20">
-          {selected ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary bg-primary/5 px-3 py-2 text-sm">
-              <span>
-                <span className="font-medium">{plural(controls.length, "controle", "controles")}</span> {controls.length === 1 ? "mapeado" : "mapeados"} para{" "}
-                <span className="font-medium">{selected.name}</span>
-                {selected.version && ` ${selected.version}`}. Os IDs dele aparecem destacados em cada controle.
-              </span>
-              <Link href="/painel/biblioteca#controles" className="font-medium text-primary hover:underline">
-                Limpar filtro
-              </Link>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {plural(controls.length, "controle", "controles")}. Clique num framework acima para ver só os controles dele.
-            </p>
-          )}
-        </div>
-
-        {domains.map((d) => (
-          <section key={d} aria-labelledby={`d-${d}`} className="space-y-3">
-            <h2 id={`d-${d}`} className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{DOMAIN[d]}</h2>
-            <div className="grid gap-3 lg:grid-cols-2">
-              {controls
-                .filter((c) => c.domain === d)
-                .map((c) => (
-                  <Card key={c.id} className={cn("space-y-3 p-4", !c.active && "opacity-60")}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-xs text-muted-foreground">{c.code}</p>
-                        <p className="font-medium">{c.title}</p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Badge variant="outline" className="whitespace-nowrap">Peso {c.weight}</Badge>
-                        {c.origin === "customizado" && <Badge>Próprio</Badge>}
-                      </div>
-                    </div>
-                    <p className="text-sm">{c.question}</p>
-                    {c.evidence_hint && <p className="text-xs text-muted-foreground">Evidência: {c.evidence_hint}</p>}
-                    <p className="text-xs text-muted-foreground">
-                      {DEPTH[c.depth]}
-                      {c.solution_types && ` · ${c.solution_types.map((s) => SOLUTION_TYPES[s as keyof typeof SOLUTION_TYPES] ?? s).join(", ")}`}
-                    </p>
-                    <ul className="flex flex-wrap gap-1.5" aria-label="Requisitos mapeados">
-                      {c.reqs
-                        .sort((a, b) => (fwById.get(a.framework_id)?.code ?? "").localeCompare(fwById.get(b.framework_id)?.code ?? ""))
-                        .map((r) => (
-                          <li
-                            key={r.id}
-                            title={r.short_title}
-                            className={cn(
-                              "rounded-md border px-1.5 py-0.5 font-mono text-[11px]",
-                              selected?.id === r.framework_id ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground",
-                            )}
-                          >
-                            {fwById.get(r.framework_id)?.code} {r.ref}
-                          </li>
-                        ))}
-                    </ul>
-                  </Card>
-                ))}
-            </div>
-          </section>
-        ))}
-
-        {controls.length === 0 && (
-          <Card className="p-10 text-center text-sm text-muted-foreground">
-            Nenhum controle. Rode a carga da biblioteca (supabase/library/biblioteca.sql) ou mude o filtro.
-          </Card>
-        )}
-
-        <p className="text-xs text-muted-foreground">
-          Textos de controle próprios. ISO/IEC, SOC 2 (AICPA), CIS, CSA e PCI DSS aparecem só pelo ID de referência e por um título curto
-          nosso; o texto das normas não é reproduzido. O crosswalk foi elaborado pelo autor do projeto: onde indicado, os IDs
-          foram conferidos na fonte oficial; nos demais, use como referência e valide antes de uma auditoria.
-        </p>
       </div>
     </AppShell>
   );

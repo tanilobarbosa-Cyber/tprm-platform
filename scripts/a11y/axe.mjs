@@ -20,8 +20,8 @@ const allMenu = MENU.flatMap((g) => g.items.map((i) => i.href));
 // Admin passa por todas as telas do menu e pelas fichas; os outros papéis, pela Início e
 // pelas telas que são do dia a dia deles (o que cada um vê muda o conteúdo da página).
 const PLAN = [
-  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo"] },
-  { email: "analista@example.com", pages: ["/painel", "/painel/avaliacoes", "/painel/solicitacoes", "/painel/achados"] },
+  { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo", "/painel/biblioteca?aba=obrigatorios", "/painel/biblioteca?aba=setor", "/painel/biblioteca/TP-IAM-01"] },
+  { email: "analista@example.com", pages: ["/painel", "/painel/avaliacoes", "/painel/solicitacoes", "/painel/achados", "/painel/biblioteca?aba=obrigatorios"] },
   { email: "dono.ti@example.com", pages: ["/painel", "/painel/riscos", "/painel/riscos/aceites", "/painel/achados"] },
   { email: "encarregado@example.com", pages: ["/painel", "/painel/privacidade/ropa", "/painel/privacidade/ripd"] },
   { email: "ciso@example.com", pages: ["/painel", "/painel/modelo-scorecard", "/painel/riscos/apetite"] },

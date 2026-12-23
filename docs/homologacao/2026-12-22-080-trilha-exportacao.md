@@ -18,3 +18,7 @@ Ambiente: homologação (https://tprm-platform-eta.vercel.app e Supabase de homo
 4. **Papel "Admin"** no painel da exportação. Agora "Administrador".
 
 Conferido no CSV: a troca da chave do recibo de evidência (073) aparece na trilha só com a data da troca, sem a chave.
+
+## Reteste da UX-12b (22/12/2026, 21h47 a 21h48)
+
+Como Administrador, com "Últimos 7 dias": a tela mostrava 1.725 registros. A primeira exportação saiu com **1.725 linhas** e a segunda com 1.726, porque a primeira exportação também entrou na trilha. As duas aparecem no topo como "Tanilo Barbosa, Administrador, Exportou a trilha (N linhas)". O "Contato Teste" aparece com o papel "Fornecedor", sem o papel técnico do banco. Achados corrigidos.
