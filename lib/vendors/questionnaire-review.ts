@@ -102,3 +102,45 @@ export function pendingList(items: ReviewItem[], answers: ReviewAnswer[], filesA
   }
   return out;
 }
+
+// ---------------------------------------------------------------------
+// UX-14 (item 37, páginas 41 e 42): uma seção por vez.
+// ---------------------------------------------------------------------
+
+export type Passo = { id: string; titulo: string };
+
+/** Ordem dos passos: integração, as seções e, por último, "Revisar e enviar" (só quando dá para enviar). */
+export function passos(sections: Section[], comRevisar: boolean): Passo[] {
+  return [
+    { id: "integracao", titulo: "Integração" },
+    ...sections.map((s) => ({ id: s.key, titulo: s.title })),
+    ...(comRevisar ? [{ id: "revisar", titulo: "Revisar e enviar" }] : []),
+  ];
+}
+
+/**
+ * Passo de uma âncora antiga ou de um link "Completar": "#q-6" abre a seção da pergunta 6,
+ * "#s-dados" a seção, "#revisar" e "#integracao" o próprio passo. Âncora desconhecida = null.
+ */
+export function passoDaAncora(ancora: string, sections: Section[], lista: Passo[]): string | null {
+  const a = ancora.replace(/^#/, "");
+  const q = /^q-(\d+)$/.exec(a);
+  if (q) return sections.find((s) => s.positions.includes(Number(q[1])))?.key ?? null;
+  const id = a.startsWith("s-") ? a.slice(2) : a;
+  return lista.some((p) => p.id === id) ? id : null;
+}
+
+/** Passo anterior e seguinte, para os botões "Voltar: X" e "Próxima: Y". */
+export function vizinhos(lista: Passo[], atual: string): { antes: Passo | null; depois: Passo | null } {
+  const i = lista.findIndex((p) => p.id === atual);
+  if (i < 0) return { antes: null, depois: null };
+  return { antes: lista[i - 1] ?? null, depois: lista[i + 1] ?? null };
+}
+
+/** Quadro "Resumo" do Revisar e enviar: quantas respostas de cada tipo e quantos arquivos. */
+export function resumoRespostas(answers: ReviewAnswer[], arquivos: number) {
+  const conta = (k: string) => answers.filter((a) => a.answer === k).length;
+  // "Não" na pergunta de entrada grava N/A no banco (061): conta como "Não se aplica".
+  const naEntrada = answers.filter((a) => a.gate_answer === "nao" && !a.answer).length;
+  return { sim: conta("sim"), parcial: conta("parcial"), nao: conta("nao"), na: conta("na") + naEntrada, arquivos };
+}

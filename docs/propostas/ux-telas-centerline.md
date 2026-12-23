@@ -84,6 +84,15 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-14 (22/12/2026)
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| 37 Uma seção por vez | Portais de questionário de TPRM ([OneTrust Vendorpedia](https://www.onetrust.com/products/third-party-risk-exchange/), [ProcessUnity](https://www.processunity.com/)) e o padrão de formulário em etapas do [GOV.UK Design System](https://design-system.service.gov.uk/patterns/question-pages/) ("uma coisa por página" e "verifique suas respostas" antes de enviar) | O questionário mostra uma seção por vez, com "Voltar" e "Próxima" e a lista de seções ao lado dizendo "Pronta" ou "N de M". As perguntas que já abrem prontas aparecem resumidas, com "Alterar resposta". "Revisar e enviar" virou um passo próprio: o que falta, com um botão "Completar" que leva à pergunta, a declaração com o nome de quem envia e o quadro "Resumo" (Sim, Parcial, Não, Não se aplica, arquivos) |
+| Cópia das respostas | Mesmo padrão de "verifique suas respostas" | "Imprimir ou salvar cópia em PDF" mostra todas as seções e abre a impressão do navegador, sem gerar arquivo no servidor |
+
+Resultado: no caminho certo. Diferenças em relação às páginas 41, 42 e 44, com motivo: (1) o item 38 (pedido de complemento por pergunta, página 43) vai para a UX-14b, porque precisa de migração: hoje o analista devolve o questionário inteiro com motivo (076), e pedir complemento de uma pergunta só, com as outras travadas e o arquivo antigo guardado, exige mudança no banco; (2) "Baixar cópia das respostas" virou "Imprimir ou salvar cópia em PDF", pela impressão do navegador; (3) "Salvo às" fica no alto da lista de seções, onde já estava; (4) a pergunta aberta mostra o campo "O que o arquivo comprova" de uma linha, como na U1; (5) só leitura (depois do envio) mostra todas as seções de uma vez, para ler e imprimir; (6) o convite no celular (página 44, à esquerda) já é o da S1 e não mudou.
+
 ## Conferência com o mercado da UX-13 (22/12/2026)
 
 | Item | Referência | O que fizemos |

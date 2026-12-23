@@ -133,8 +133,8 @@ export default async function ControlePage({ params }: { params: Promise<{ codig
                 <ul className="space-y-1">
                   {obrigatorios.map((o) => (
                     <li key={o.id} className="text-sm">
-                      {SITUACAO_OBRIGATORIO[o.status] ?? o.status}: {(EFEITO_SIMPLES[o.effect] ?? o.effect).toLowerCase()}, vale para{" "}
-                      {valePara(o, SOLUTION_TYPES).toLowerCase()}
+                      <span className="font-medium">{SITUACAO_OBRIGATORIO[o.status] ?? o.status}.</span> Se não cumprir: {EFEITO_SIMPLES[o.effect] ?? o.effect}.
+                      Vale para: {valePara(o, SOLUTION_TYPES)}.
                     </li>
                   ))}
                 </ul>
