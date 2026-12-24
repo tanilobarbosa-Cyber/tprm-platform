@@ -31,6 +31,7 @@ export async function requireStaff() {
 export function friendlyDbError(message: string | undefined): string {
   if (!message) return "Não foi possível salvar.";
   const ours = [
+    "A simulação só existe para proposta",
     "Só administrador ou auditor, com MFA, exporta a trilha",
     // UX-17d (090): mudança de tier pede motivo.
     "Esta mudança altera o tier: escreva o motivo",

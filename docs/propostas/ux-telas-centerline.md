@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17h4 (23/12/2026)
+
+Motivo: proposta de mudança do modelo com o efeito antes da decisão, página 35 do desenho.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Simular a mudança de regra com dados que já existem | [IBM ODM, teste e simulação](https://www.ibm.com/docs/SSQP76_8.5.1/com.ibm.odm.dserver.rules.designer.test/topics/tpc_testsimulation.html): análise "e se" para avaliar o impacto de mudar regras, em geral com histórico | "Se fosse aplicada hoje", com as respostas e os pareceres reais de cada fornecedor com decisão vigente |
+| Quem propõe não aprova; versão e motivo guardados | Já conferido na D1 ([decisão explicável](decisao-explicavel-fornecedor.md)) | Regras do banco mantidas (067): CISO propõe, comitê decide |
+
+Diferenças do desenho, com motivo:
+- A proposta fica na aba Propostas, e não em uma página à parte. O aviso do sino e os e-mails já enviados levam para lá, e só existe uma proposta por vez.
+- "Ver a simulação completa" abre na própria tela, com nota e veredito de hoje e da proposta por fornecedor.
+- A simulação compara a nota exata. Uma subida de 85,9 para 86,0 conta, porque pode mudar o veredito.
+- Para o CISO que propôs, no lugar da decisão aparece "Cancelar a proposta".
+
 ## Conferência da UX-17h3 (23/12/2026)
 
 Motivo: Modelo do scorecard, página 34 do desenho. A tela mostra as mesmas regras de antes, já comparadas com o mercado na D1 ([decisão explicável](decisao-explicavel-fornecedor.md)): versão com aprovação separada, histórico que não se apaga e versão gravada em cada decisão. Esta fatia só muda a ordem e a leitura. A comparação sobre simular o efeito antes de aprovar fica na fatia da página 35.

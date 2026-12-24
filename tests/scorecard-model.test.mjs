@@ -200,3 +200,17 @@ test("UX-17h3: abas, pesos à vista e uso da versão", async () => {
   assert.equal(textoUso(1), "Usada em 1 decisão.");
   assert.equal(textoUso(15), "Usada em 15 decisões.");
 });
+
+test("UX-17h4: efeito da proposta em números", async () => {
+  const { notaExata, resumoSimulacao, textoMudam } = await import("../lib/vendors/model-proposal.ts");
+  const r = (a, b, va, vb) => ({ vendor_id: "x", vendor_name: "Sintético", assessment_id: "y", score_now: a, score_new: b, verdict_now: va, verdict_new: vb });
+  assert.deepEqual(resumoSimulacao([]), { total: 0, mudam: 0, sobem: 0, caem: 0 });
+  assert.deepEqual(
+    resumoSimulacao([r(85.9, 86, "condicional_b", "aprovado"), r(90, 88.5, "aprovado", "aprovado"), r(70, 70, "condicional_a", "condicional_a"), r(null, null, "inconclusivo", "inconclusivo")]),
+    { total: 4, mudam: 1, sobem: 1, caem: 1 },
+  );
+  assert.equal(textoMudam(0, 15), "Nenhum de 15 fornecedores");
+  assert.equal(textoMudam(1, 1), "1 de 1 fornecedor");
+  assert.equal(notaExata(85.95), "85,95");
+  assert.equal(notaExata(null), "sem nota");
+});

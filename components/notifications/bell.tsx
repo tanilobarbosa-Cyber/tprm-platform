@@ -38,7 +38,7 @@ export async function NotificationBell() {
         </span>
         <Bell className="size-5" aria-hidden="true" />
         {novos > 0 && (
-          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 group-data-[visto]:hidden flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+          <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 group-data-[visto]:hidden flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
             {novos > 9 ? "9+" : novos}
           </span>
         )}
