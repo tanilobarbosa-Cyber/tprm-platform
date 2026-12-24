@@ -110,3 +110,30 @@ export const PROPOSAL_STATUS: Record<string, string> = {
   recusada: "Recusada",
   cancelada: "Cancelada pelo CISO",
 };
+
+/** UX-17h4 (página 35, migração 093): uma linha da simulação, um fornecedor com decisão vigente. */
+export type SimRow = {
+  vendor_id: string; vendor_name: string; assessment_id: string;
+  score_now: number | null; score_new: number | null; verdict_now: string | null; verdict_new: string | null;
+};
+
+/** Conta o efeito da proposta. Compara a nota exata do banco: 85,9 para 86,0 é subida, mesmo sem mudar a nota exibida. */
+export function resumoSimulacao(rows: SimRow[]): { total: number; mudam: number; sobem: number; caem: number } {
+  const dif = (r: SimRow) => (r.score_now === null || r.score_new === null ? 0 : Number(r.score_new) - Number(r.score_now));
+  return {
+    total: rows.length,
+    mudam: rows.filter((r) => r.verdict_now !== r.verdict_new).length,
+    sobem: rows.filter((r) => dif(r) > 0).length,
+    caem: rows.filter((r) => dif(r) < 0).length,
+  };
+}
+
+/** "Nenhum de 15 fornecedores", "1 de 15 fornecedores". */
+export function textoMudam(mudam: number, total: number): string {
+  return `${mudam === 0 ? "Nenhum" : mudam} de ${total} ${total === 1 ? "fornecedor" : "fornecedores"}`;
+}
+
+/** Nota com até duas casas, como o banco calcula (sem arredondar para cima). */
+export function notaExata(n: number | null): string {
+  return n === null ? "sem nota" : Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}

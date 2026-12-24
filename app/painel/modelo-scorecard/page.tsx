@@ -24,9 +24,11 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Abas } from "@/components/ui/abas";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { ModelProposalForm } from "@/components/scorecard/model-proposal-form";
-import { PARAM_LABEL, PROPOSAL_STATUS, modelDiff, type ModelConfig } from "@/lib/vendors/model-proposal";
+import { PARAM_LABEL, PROPOSAL_STATUS, modelDiff, notaExata, resumoSimulacao, textoMudam, type ModelConfig, type SimRow } from "@/lib/vendors/model-proposal";
 import { cancelModelProposal, decideModel, reviewModel } from "./actions";
 import { LogoutButton } from "../LogoutButton";
 import { ActionForm } from "@/components/ui/action-form";
@@ -125,6 +127,14 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
   const reviewDue = reviewReady ? new Date(new Date(lastReviewAt as string).setFullYear(new Date(lastReviewAt as string).getFullYear() + 1)) : null;
   const reviewLate = !!reviewDue && reviewDue.getTime() < Date.now();
   const canReview = reviewReady && role === "committee" && !pending && !!model?.matches;
+
+  // Migração 093: efeito da proposta nos fornecedores com decisão vigente. Erro = a 093 ainda não rodou.
+  const { data: simData, error: simErr } = pending ? await supabase.rpc("simulate_scorecard_proposal", { p_id: pending.id }) : { data: null, error: null };
+  if (simErr) console.error("[modelo] simular", simErr.message);
+  const simulacao = simData ? (simData as SimRow[]) : null;
+  const efeito = resumoSimulacao(simulacao ?? []);
+  const mudancas = pending && vigente ? modelDiff(vigente.config, pending.config) : [];
+  const somaPesos = (c: ModelConfig) => Object.values(c.domains).reduce((s, d) => s + d.weight, 0);
 
   const domains = (dm ?? []) as ScoreDomain[];
   const grades = (gr ?? []) as ScoreBand[];
@@ -424,7 +434,132 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
     </>
   );
 
-  const propostasPainel = flowReady ? (
+  const propostaPendente = pending && vigente && (
+    <section aria-labelledby="proposta-titulo" className="space-y-6">
+      <div>
+        <h2 id="proposta-titulo" className="text-lg font-semibold">Proposta de mudança</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Enviada por {pending.proposed_by_name ?? "CISO"} em {when(pending.proposed_at)}, a partir da versão {pending.base_version}. Espera o comitê.
+        </p>
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        <Card className="p-5 text-sm">
+          <h3 className="font-semibold">O que muda</h3>
+          <table className="mt-3 w-full">
+            <caption className="sr-only">O que muda na proposta</caption>
+            <thead className="border-b text-left text-muted-foreground">
+              <tr><th scope="col" className="py-2 pr-3 font-medium">Item</th><th scope="col" className="py-2 pr-3 text-right font-medium">Hoje</th><th scope="col" className="py-2 text-right font-medium">Proposta</th></tr>
+            </thead>
+            <tbody>
+              {mudancas.map((r) => (
+                <tr key={r.section + r.key} className="border-b last:border-0">
+                  <td className="py-2 pr-3">{diffLabel(r.section, r.key)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{r.from}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums">{r.to}</td>
+                </tr>
+              ))}
+              {mudancas.some((r) => r.section === "domains") && (
+                <tr>
+                  <td className="py-2 pr-3">Soma dos {Object.keys(pending.config.domains).length} assuntos</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{somaPesos(vigente.config)}</td>
+                  <td className="py-2 text-right tabular-nums">{somaPesos(pending.config)}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          <p className="mt-3 text-xs text-muted-foreground">Motivo</p>
+          <p className="font-medium">{pending.reason}</p>
+          <p className="mt-3 text-xs text-muted-foreground">Código de conferência da proposta: <code>{shortHash(pending.config_sha256)}</code></p>
+        </Card>
+
+        <Card className="p-5 text-sm">
+          <h3 className="font-semibold">Se fosse aplicada hoje</h3>
+          {simulacao === null ? (
+            <p className="mt-3 text-muted-foreground">A simulação não está disponível neste ambiente. Confira o efeito com o CISO antes de decidir.</p>
+          ) : simulacao.length === 0 ? (
+            <p className="mt-3 text-muted-foreground">Nenhum fornecedor com decisão vigente para simular.</p>
+          ) : (
+            <>
+              <dl className="mt-3 space-y-3">
+                <div><dt className="text-xs text-muted-foreground">Mudariam de veredito</dt><dd className="font-semibold">{textoMudam(efeito.mudam, efeito.total)}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Notas que subiriam</dt><dd className="font-semibold tabular-nums">{efeito.sobem}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Notas que cairiam</dt><dd className="font-semibold tabular-nums">{efeito.caem}</dd></div>
+              </dl>
+              <p className="mt-3 text-xs text-muted-foreground">Só simulação. Decisões já tomadas não mudam.</p>
+            </>
+          )}
+        </Card>
+      </div>
+
+      {simulacao !== null && simulacao.length > 0 && (
+        <Detalhe titulo="Ver a simulação completa" resumo={plural(simulacao.length, "fornecedor", "fornecedores")}>
+          <p className="text-sm text-muted-foreground">
+            Fornecedores com decisão vigente. As duas notas usam as respostas e os pareceres de hoje; só o modelo muda. Primeiro, quem mudaria de veredito.
+          </p>
+          <table className="mt-3 w-full text-sm">
+            <caption className="sr-only">Nota e veredito de cada fornecedor hoje e com a proposta</caption>
+            <thead className="border-b text-left text-muted-foreground">
+              <tr>
+                <th scope="col" className="py-2 pr-3 font-medium">Fornecedor</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">Nota hoje</th>
+                <th scope="col" className="py-2 pr-3 text-right font-medium">Com a proposta</th>
+                <th scope="col" className="py-2 pr-3 font-medium">Veredito hoje</th>
+                <th scope="col" className="py-2 font-medium">Com a proposta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {simulacao.map((r) => (
+                <tr key={r.vendor_id} className="border-b align-top last:border-0">
+                  <td className="py-2 pr-3">
+                    <Link href={`/painel/fornecedores/${r.vendor_id}/perfil-risco?avaliacao=${r.assessment_id}`} className="text-primary-text hover:underline">{r.vendor_name}</Link>
+                  </td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{notaExata(r.score_now)}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums">{notaExata(r.score_new)}</td>
+                  <td className="py-2 pr-3">{r.verdict_now ? vl(r.verdict_now) : "–"}</td>
+                  <td className={cn("py-2", r.verdict_now !== r.verdict_new && "font-semibold")}>
+                    {r.verdict_new ? vl(r.verdict_new) : "–"}
+                    {r.verdict_now !== r.verdict_new && <span className="ml-1 text-xs font-normal text-muted-foreground">(muda)</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Detalhe>
+      )}
+
+      {role === "committee" && pending.proposed_by !== userId && (
+        <Card className="p-5">
+          <h3 className="font-semibold">Decisão do comitê</h3>
+          <form className="mt-3 space-y-3">
+            <div className="space-y-1">
+              <Label htmlFor="parecer">Justificativa</Label>
+              <Textarea id="parecer" name="note" required minLength={10} maxLength={1000} rows={3} aria-describedby="parecer-ajuda" />
+              <p id="parecer-ajuda" className="text-xs text-muted-foreground">Mínimo de 10 caracteres. Fica no histórico da versão e na trilha de auditoria.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" formAction={decideModel.bind(null, pending.id, true)}>Aprovar e colocar em uso</Button>
+              <Button type="submit" variant="outline" formAction={decideModel.bind(null, pending.id, false)}>Recusar com motivo</Button>
+            </div>
+          </form>
+        </Card>
+      )}
+      {role === "ciso" && pending.proposed_by === userId && (
+        <Card className="p-5">
+          <h3 className="font-semibold">Cancelar a proposta</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Quem propôs não decide. Se algo mudou, cancele e envie outra.</p>
+          <ActionForm action={cancelModelProposal.bind(null, pending.id)} className="mt-3 flex flex-wrap items-center gap-2">
+            <Input name="note" required minLength={10} maxLength={1000} placeholder="Por que cancelar (mínimo 10 caracteres)" className="h-9 w-72" aria-label="Motivo do cancelamento" />
+            <Button type="submit" size="sm" variant="outline">Cancelar proposta</Button>
+          </ActionForm>
+        </Card>
+      )}
+      {role !== "committee" && !(role === "ciso" && pending.proposed_by === userId) && (
+        <p className="text-sm text-muted-foreground">Só o comitê aprova ou recusa, e nunca quem propôs.</p>
+      )}
+    </section>
+  );
+
+  const propostasPainel = propostaPendente ? propostaPendente : flowReady ? (
           <Card id="proposta" className="space-y-4 p-5">
             <div>
               <h2 className="font-semibold">Mudar o modelo</h2>
@@ -433,48 +568,6 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                 para as decisões seguintes; as decisões já gravadas guardam a versão que usaram. Mudança direta no banco é recusada.
               </p>
             </div>
-
-            {pending && vigente && (
-              <div className="rounded-md border border-warning/40 bg-warning/5 p-4 text-sm">
-                <p className="font-medium">Proposta aguardando o comitê</p>
-                <p className="mt-1 text-muted-foreground">
-                  Proposta por {pending.proposed_by_name ?? "CISO"} em {when(pending.proposed_at)}, a partir da versão {pending.base_version}.
-                </p>
-                <p className="mt-2"><span className="font-medium">Motivo:</span> {pending.reason}</p>
-                <table className="mt-3 w-full max-w-xl text-sm">
-                  <caption className="sr-only">O que muda na proposta</caption>
-                  <thead className="border-b text-left text-muted-foreground">
-                    <tr><th scope="col" className="py-1 pr-3 font-medium">Item</th><th scope="col" className="py-1 pr-3 text-right font-medium">Hoje</th><th scope="col" className="py-1 text-right font-medium">Proposto</th></tr>
-                  </thead>
-                  <tbody>
-                    {modelDiff(vigente.config, pending.config).map((r) => (
-                      <tr key={r.section + r.key} className="border-b last:border-0">
-                        <td className="py-1 pr-3">{diffLabel(r.section, r.key)}</td>
-                        <td className="py-1 pr-3 text-right tabular-nums">{r.from}</td>
-                        <td className="py-1 text-right font-medium tabular-nums">{r.to}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="mt-2 text-xs text-muted-foreground">Hash do modelo proposto: <code>{shortHash(pending.config_sha256)}</code>.</p>
-                {role === "committee" && pending.proposed_by !== userId && (
-                  <form className="mt-3 flex flex-wrap items-center gap-2">
-                    <Input name="note" required minLength={10} maxLength={1000} placeholder="Parecer do comitê (mínimo 10 caracteres)" className="h-9 w-80" aria-label="Parecer do comitê" />
-                    <Button type="submit" size="sm" formAction={decideModel.bind(null, pending.id, true)}>Aprovar versão nova</Button>
-                    <Button type="submit" size="sm" variant="outline" formAction={decideModel.bind(null, pending.id, false)}>Recusar</Button>
-                  </form>
-                )}
-                {role === "ciso" && pending.proposed_by === userId && (
-                  <ActionForm action={cancelModelProposal.bind(null, pending.id)} className="mt-3 flex flex-wrap items-center gap-2">
-                    <Input name="note" required minLength={10} maxLength={1000} placeholder="Por que cancelar (mínimo 10 caracteres)" className="h-9 w-72" aria-label="Motivo do cancelamento" />
-                    <Button type="submit" size="sm" variant="outline">Cancelar proposta</Button>
-                  </ActionForm>
-                )}
-                {role !== "committee" && !(role === "ciso" && pending.proposed_by === userId) && (
-                  <p className="mt-3 text-xs text-muted-foreground">Só o comitê aprova ou recusa.</p>
-                )}
-              </div>
-            )}
 
             {canPropose && vigente && <div id="propor" className="scroll-mt-6"><ModelProposalForm current={vigente.config} /></div>}
             {!pending && role !== "ciso" && (
