@@ -22,9 +22,9 @@ const allMenu = MENU.flatMap((g) => g.items.map((i) => i.href));
 const PLAN = [
   { email: "admin@example.com", pages: [...allMenu, "@fornecedor", "@fornecedor-editar", "@fornecedor-nota", "@ropa", "@risco", "/painel/fornecedores/novo", "/painel/achados/novo", "/painel/biblioteca?aba=obrigatorios", "/painel/biblioteca?aba=setor", "/painel/biblioteca/TP-IAM-01", "/painel/areas?aba=areas&area=nova"] },
   { email: "analista@example.com", pages: ["/painel", "/painel/avaliacoes", "/painel/solicitacoes", "/painel/solicitacoes/nova", "/painel/solicitacoes?aba=recusadas", "/painel/avaliacoes?aba=fornecedor", "/painel/achados", "/painel/biblioteca?aba=obrigatorios", "/painel/questionarios?aba=criados", "/painel/questionarios/montar?perfil=essencial", "/painel/questionarios/montar?passo=1", "/painel/questionarios/montar?perfil=essencial&passo=3", "/painel/questionarios/montar?perfil=essencial&passo=4"] },
-  { email: "dono.ti@example.com", pages: ["/painel", "/painel/riscos", "/painel/riscos/aceites", "/painel/achados"] },
+  { email: "dono.ti@example.com", pages: ["/painel", "/painel/riscos", "/painel/riscos/aceites", "/painel/achados", "/painel/indicadores"] },
   { email: "encarregado@example.com", pages: ["/painel", "/painel/privacidade/ropa", "/painel/privacidade/ropa/nova", "/painel/privacidade/ripd"] },
-  { email: "ciso@example.com", pages: ["/painel", "/painel/modelo-scorecard", "/painel/riscos/apetite"] },
+  { email: "ciso@example.com", pages: ["/painel", "/painel/modelo-scorecard", "/painel/riscos/apetite", "/painel/indicadores?aba=privacidade"] },
   { email: "comite@example.com", pages: ["/painel", "/painel/indicadores", "/painel/conta", "/painel/conta?aba=papel", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia"] },
   { email: "auditor@example.com", pages: ["/painel", "/painel/trilha", "/painel/trilha?periodo=tudo"] },
 ];

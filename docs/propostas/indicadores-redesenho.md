@@ -1,6 +1,7 @@
 # Proposta: redesenho da tela de Indicadores
 
 Status: **aprovada por Tanilo em 16/12/2026 e implementada no mesmo dia.** A migração 047 fecha a leitura direta da foto da empresa pelo dono de risco, e a 048 cria a foto por área, que devolve a ele a tendência do próprio escopo.
+**Substituída na tela pela UX-17h1 em 23/12/2026** (Riscos como núcleo, página 30; ver [conferência](ux-telas-centerline.md)). Continuam valendo a ordem por gravidade, a tendência pela foto diária e as migrações 047 e 048.
 Mockup (dados sintéticos da homologação): [Redesenho da tela de Indicadores](https://claude.ai/artifact/QQCc3v3iQFkvoBDWdJ7QjF).
 
 ## 1. Por que mexer

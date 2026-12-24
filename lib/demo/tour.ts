@@ -78,7 +78,7 @@ export function buildTourSteps(ids: { xi: string | null; offboarding: string | n
       target: '[data-tour="indicadores"]',
       title: "O programa medido",
       body:
-        "Trinta indicadores de Privacidade, TPRM e Riscos, no formato da ISO/IEC 27004 e da NIST SP 800-55, com meta e faixa. Fim do tour: para rever, use \"Rever o tour\" no topo da página.",
+        "Os riscos acima do apetite ficam no centro; embaixo, quanto vem de Privacidade e de Terceiros. São 31 indicadores com meta e faixa, no formato da ISO/IEC 27004 e da NIST SP 800-55. Fim do tour: para rever, use \"Rever o tour\" no topo da página.",
     },
   ];
 }

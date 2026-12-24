@@ -12,7 +12,7 @@ export function Sparkline({ trend, width = 96, height = 24 }: { trend: Trend; wi
   const step = v.length > 1 ? width / (v.length - 1) : 0;
   const points = v.map((y, i) => `${(i * step).toFixed(1)},${(height - 2 - ((y - min) / span) * (height - 4)).toFixed(1)}`).join(" ");
   const tone =
-    trend.label === "Piorando" ? "text-destructive" : trend.label === "Melhorando" ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground";
+    trend.label === "Piorando" ? "text-destructive" : trend.label === "Melhorando" ? "text-success-text" : "text-muted-foreground";
   return (
     <span className={`inline-flex items-center gap-2 text-xs ${tone}`}>
       {v.length > 1 && (

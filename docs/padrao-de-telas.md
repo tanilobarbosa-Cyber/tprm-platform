@@ -128,7 +128,7 @@ A coluna Desenho é a página do PDF.
 | Convite do questionário | `app/portal/[token]/page.tsx` | 44, 48 |
 | Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |
 | Início (tarefas por papel, UX-6) | `app/painel/page.tsx`, `components/app/inicio.tsx`, `lib/inicio/` | 3, 50, 51 |
-| Indicadores | `app/painel/indicadores/page.tsx` | 30 |
+| Indicadores (UX-17h1: Riscos como núcleo) | `app/painel/indicadores/page.tsx`, `components/indicators/nucleo.tsx`, `components/indicators/modulo.tsx`, `lib/indicators/tela.ts` | 30 |
 | Detalhe do indicador | `app/painel/indicadores/[code]/page.tsx` | 31 |
 | Solicitações | `app/painel/solicitacoes/page.tsx` | 11 |
 | Nova solicitação | `app/painel/solicitacoes/nova/page.tsx` | 12 |
