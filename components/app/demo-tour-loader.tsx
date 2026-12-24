@@ -11,7 +11,7 @@ export async function DemoTourLoader({ visitante }: { visitante: boolean }) {
   const { data, error } = await supabase
     .from("vendors")
     .select(
-      "id, vendor_decisions(id, assessment_id, status, computed_verdict, final_score, is_exception, decided_at, exception_valid_until), vendor_risks(id, status, residual_score), processing_activity_vendors(activity_id, ended_at)",
+      "id, vendor_decisions(id, assessment_id, status, computed_verdict, final_score, is_exception, decided_at, exception_valid_until, assessments(answer_reviews(verdict))), vendor_risks(id, status, residual_score), processing_activity_vendors(activity_id, ended_at)",
     )
     .eq("is_demo", true)
     .eq("name", TOUR_VENDOR)

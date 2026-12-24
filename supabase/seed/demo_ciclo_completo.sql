@@ -145,7 +145,7 @@ begin
   perform public.review_answer(c_a, 11, 'na_aceito', 'Contrato e nota externa mostram operação só no Brasil; sem transferência internacional.');
   perform public.review_answer(c_a, 12, 'na_aceito', 'Escopo do contrato não inclui dados de saúde.');
   perform pg_temp.act_as('postgres');
-  update public.vendors set domain = 'epsilon.example.com' where id = v_vendor and domain is null;
+  update public.vendors set domain = 'epsilon.example.com' where id = v_vendor and domain is distinct from 'epsilon.example.com'; -- na homologação o teste de tela deixou example.com
   perform pg_temp.act_as('admin');
   perform public.record_external_scan(v_vendor, 'epsilon.example.com', '{
     "email": {"spf": "soft", "dmarc": "none"},
