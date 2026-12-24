@@ -115,7 +115,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### PRIV-04 · Operador fora do ROPA
 - **Objetivo:** algum fornecedor que trata dado pessoal não aparece em nenhuma operação do inventário?
 - **Tipo:** implementação · antecedente.
-- **Fórmula:** fornecedores vivos com `privacy_role in ('operador', 'suboperador', 'controlador_conjunto')` sem vínculo ativo em operação viva.
+- **Fórmula:** fornecedores vivos com `privacy_role in ('operador', 'suboperador', 'controlador_conjunto')` sem vínculo ativo em operação viva. Para o dono de risco, conta os fornecedores que ele vê e olha as operações de todas as áreas (092), igual à lista.
 - **Meta:** **0**.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Enc · cliente GRC e Enc.
