@@ -32,7 +32,9 @@ select t_ok((select count(*) >= 1 from audit_log where entity = 'assessments' an
               and (after->>'reminder_count')::int = 1 and actor_id = '00000000-0000-0000-0000-00000000000b'),
             'A cobrança fica na trilha com quem cobrou');
 
-update assessments set reminded_at = now() - interval '2 days', due_date = current_date - 1 where id = :'a';
+-- Ontem no dia de São Paulo (a função compara com esse dia). current_date do CI está em UTC e,
+-- entre 0h e 3h UTC, "ontem" em UTC ainda é hoje em São Paulo: o teste falhava nessa janela.
+update assessments set reminded_at = now() - interval '2 days', due_date = (now() at time zone 'America/Sao_Paulo')::date - 1 where id = :'a';
 set role authenticated; select t_as('0b');
 select t_ok(t_errmsg(format('select remind_assessment(%L)', :'a')) like 'Prazo vencido%', 'Vencido pede prorrogar antes de cobrar');
 reset role;
