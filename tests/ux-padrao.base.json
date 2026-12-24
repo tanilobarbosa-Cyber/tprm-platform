@@ -3,8 +3,6 @@
   "termo-tecnico": {},
   "cor-fora-do-token": {
     "app/painel/avaliacoes/[id]/page.tsx": 8,
-    "app/painel/indicadores/page.tsx": 6,
-    "components/indicators/sparkline.tsx": 2,
     "components/library/mandatory-controls.tsx": 4,
     "components/vendors/actions-section.tsx": 1,
     "components/vendors/findings-section.tsx": 1,

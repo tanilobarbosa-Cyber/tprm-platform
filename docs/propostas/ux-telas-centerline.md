@@ -84,6 +84,25 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17h1 (23/12/2026)
+
+Motivo: Indicadores, página 30 do desenho. Tanilo pediu em 23/12/2026 números certos, boas práticas de mercado e a tela pensada no risco como núcleo, com os dois módulos (Privacidade e Terceiros). O desenho novo foi aprovado por ele em card no mesmo dia, antes do código. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Risco contra o apetite em primeiro lugar | [SmartSuite, painel de apetite para executivos](https://www.smartsuite.com/grc-foundation/executive-board-reporting/how-to-build-a-risk-appetite-dashboard-for-executives) (faixa por assunto, tendência e detalhe por clique; lida em parte); [Milliman, desenho e relato de KRI](https://in.milliman.com/-/media/milliman/pdfs/2020-articles/articles/11-17-20-kri-design-considerations-reporting.ashx) (faixas ligadas ao apetite) | Bloco Riscos no topo: riscos acima do apetite, abertos por assunto com o limite de cada um, e o risco mais alto pelo nome |
+| Poucos números primeiro, o resto embaixo | Milliman (excesso de KRI pesa no relato); [Onspring, KRI para a diretoria](https://onspring.com/how-to-present-kris-effectively-to-your-board-a-coaching-guide/feed/) (destacar de três a cinco) | Cada módulo mostra só os 3 mais graves; os 31 ficam nas abas |
+| Limite ao lado do valor, tendência e clique até o dado | Onspring (limite claro, histórico, clique que abre o dado); [ServiceNow, métricas no IRM](https://www.servicenow.com/docs/r/zurich/governance-risk-compliance/grc-risk-management-workspace/using-metrics-in-irm.html) (tendências, exceções e limites estourados) | Meta em palavras embaixo do valor; tendência a partir de 3 medidas; o link diz quantos itens abre ("Ver os 8 riscos") |
+
+Diferenças do desenho, com motivo:
+- Bloco Riscos e os dois módulos acima das abas: pedido de Tanilo (risco como núcleo).
+- Selo "Crítico fora da meta" ou "Fora da meta" no cartão: a cor sozinha não diz a gravidade.
+- Tabela "Ainda sem número", com o motivo: indicador sem dado não pode parecer "na meta".
+- A abertura por assunto só aparece quando soma igual ao número oficial do banco (RISK-03). Se não bater, a tela mostra só o número oficial, nunca dois números diferentes.
+- "O mesmo risco pode ser de Privacidade e de um fornecedor": os dois módulos não somam o total, e a tela diz isso.
+- CISO e comitê seguem vendo só os totais de Privacidade; o cartão mostra o que o indicador mede, sem nomes.
+- "Quem responde" e "quem acompanha" (ServiceNow, dono da métrica) ficam no detalhe, página 31 (UX-17h2).
+
 ## Conferência com o mercado da UX-17g9 (23/12/2026)
 
 Motivo: Apetite de risco, página 29 do desenho. Sem migração.
