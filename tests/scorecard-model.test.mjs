@@ -185,3 +185,18 @@ test("peso que valeu: só domínios com nota dividem o peso (etapa 4 cancelada)"
   assert.equal(w.ia, null);
   assert.deepEqual(effectiveWeights([{ domain: "x", weight: 5, score: null }]), { x: null });
 });
+
+test("UX-17h3: abas, pesos à vista e uso da versão", async () => {
+  const { abaDoModelo, pesosPrincipais, textoUso } = await import("../lib/vendors/scorecard-model.ts");
+  assert.equal(abaDoModelo(undefined), "em-uso");
+  assert.equal(abaDoModelo("versoes"), "versoes");
+  assert.equal(abaDoModelo("<script>"), "em-uso");
+  const p = pesosPrincipais(domainRows(seedDomains, controls));
+  assert.equal(p.principais.length, 9);
+  assert.equal(p.outros.length, 5);
+  assert.equal(p.principais.reduce((s, d) => s + d.weight, 0) + p.somaOutros, 100, "nenhum peso some da tela");
+  assert.equal(textoUso(null), "");
+  assert.match(textoUso(0), /Nenhuma/);
+  assert.equal(textoUso(1), "Usada em 1 decisão.");
+  assert.equal(textoUso(15), "Usada em 15 decisões.");
+});

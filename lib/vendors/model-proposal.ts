@@ -67,10 +67,10 @@ export function proposalProblems(cfg: ModelConfig): string[] {
   const p: string[] = [];
   const doms = Object.entries(cfg.domains);
   const sum = doms.reduce((s, [, d]) => s + d.weight, 0);
-  if (sum !== 100) p.push(`Os pesos dos domínios precisam somar 100 (soma agora: ${sum}).`);
-  if (doms.some(([, d]) => !Number.isInteger(d.weight) || d.weight < 0 || d.weight > 50)) p.push("Cada peso de domínio vai de 0 a 50, sem casas decimais.");
+  if (sum !== 100) p.push(`Os pesos dos assuntos precisam somar 100 (soma agora: ${sum}).`);
+  if (doms.some(([, d]) => !Number.isInteger(d.weight) || d.weight < 0 || d.weight > 50)) p.push("Cada peso de assunto vai de 0 a 50, sem casas decimais.");
   const zeroCrit = doms.filter(([, d]) => d.critical && d.weight === 0).map(([k]) => k);
-  if (zeroCrit.length) p.push(`Domínio crítico não pode ter peso 0 (${zeroCrit.join(", ")}).`);
+  if (zeroCrit.length) p.push(`Assunto crítico não pode ter peso 0 (${zeroCrit.join(", ")}).`);
   const g = GRADE_ORDER.map((k) => cfg.grades[k]);
   if (g[4] !== 0 || g.some((x, i) => i > 0 && !(g[i - 1] > x))) p.push("Faixas de conceito fora de ordem: A > B > C > D > E, e E começa em 0.");
   const v = VERDICT_ORDER.map((k) => cfg.verdicts[k]?.min_score);

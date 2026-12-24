@@ -9,8 +9,10 @@ import { DOMAIN, GRADE_CLASS, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } f
 import {
   bandRanges,
   domainRows,
-  lastChange,
+  abaDoModelo,
   modelChecks,
+  pesosPrincipais,
+  textoUso,
   weightDistribution,
   shortHash,
   type ModelControl,
@@ -19,7 +21,8 @@ import {
   type ScoreVerdict,
 } from "@/lib/vendors/scorecard-model";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Abas } from "@/components/ui/abas";
 import { Input } from "@/components/ui/input";
 import { FlashMessage } from "@/components/vendors/flash";
 import { ModelProposalForm } from "@/components/scorecard/model-proposal-form";
@@ -97,6 +100,15 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
   const flowReady = !prErr;
   const proposals = (prData ?? []) as Proposal[];
   const versions = (mvData ?? []) as ModelVersion[];
+  // Quantas decisões usaram cada versão, no escopo de quem vê (a RLS filtra). Só a contagem vem do banco.
+  const usos = new Map(
+    await Promise.all(
+      versions.map(async (v) => {
+        const { count, error } = await supabase.from("vendor_decisions").select("id", { count: "exact", head: true }).eq("model_version", v.version);
+        return [v.version, error ? null : count] as const;
+      }),
+    ),
+  );
   const pending = proposals.find((p) => p.status === "pendente");
   const vigente = versions.find((v) => v.status === "vigente");
   const byVersion = new Map(proposals.filter((p) => p.approved_version).map((p) => [p.approved_version as string, p]));
@@ -129,42 +141,57 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
   const rows = domainRows(domains, controls);
   const dist = weightDistribution(controls);
   const checks = modelChecks(domains, grades, verdicts, controls);
-  const changed = lastChange(domains, grades, verdicts, blockers);
   const byDimension = (d: string) => domains.filter((x) => x.dimension === d).reduce((s, x) => s + x.weight, 0);
   const allOk = checks.every((c) => c.ok);
   const empty = domains.length === 0;
 
-  return (
-    <AppShell active="/painel/modelo-scorecard" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
-      <div className="mx-auto max-w-6xl space-y-6">
-        <div>
-          <Breadcrumbs items={[{ label: "Modelo do scorecard" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Modelo do scorecard</h1>
-          <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-            Os pesos, as faixas e os bloqueios que o sistema usa hoje para calcular a nota, o conceito e o veredito sugerido de cada
-            fornecedor. A decisão final continua humana: o analista revisa e o aprovador assina.
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {changed ? `Última mudança no modelo: ${new Date(changed).toLocaleString("pt-BR", { timeZone: TZ })}.` : "Sem data de mudança registrada."}
-          </p>
-        </div>
+  const usadaEm = (v: string) => usos.get(v) ?? null;
+  const { principais, outros, somaOutros } = pesosPrincipais(rows);
+  const maior = rows[0]?.weight ?? 0;
+  const barra = (d: (typeof rows)[number]) => (
+    <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-x-3 gap-y-1 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_2rem]">
+      <span>{DOMAIN[d.id] ?? d.id}</span>
+      <span aria-hidden className="order-last col-span-2 h-2 overflow-hidden rounded-full bg-muted sm:order-none sm:col-span-1">
+        <span className="block h-full rounded-full bg-primary" style={{ width: `${maior > 0 ? (d.weight / maior) * 100 : 0}%` }} />
+      </span>
+      <span className="text-right font-semibold tabular-nums">{d.weight}</span>
+    </li>
+  );
 
-        {model && (
-          <Card className={cn("p-5 text-sm", !model.matches && "border-destructive/40 bg-destructive/5")}>
-            <h2 className="font-semibold">Versão do modelo</h2>
-            <p className="mt-1">
-              Versão vigente <span className="font-semibold">{model.version}</span>, desde {new Date(model.valid_from).toLocaleDateString("pt-BR", { timeZone: TZ })}.
-              Hash registrado <code className="rounded bg-muted px-1">{shortHash(model.registered_sha256)}</code>.
-            </p>
-            {model.matches ? (
-              <p className="mt-1 text-success">✓ O modelo em uso hoje é exatamente o da versão registrada.</p>
-            ) : (
-              <p className="mt-1 font-medium text-destructive">
-                ✗ O modelo em uso hoje (hash <code>{shortHash(model.current_sha256)}</code>) não confere com a versão registrada: alguém mexeu
-                nos pesos, faixas, vereditos, bloqueios ou parâmetros direto no banco. As decisões novas saem marcadas.
+  const emUso = empty ? (
+    <Card className="p-5 text-sm text-muted-foreground">Nenhum peso encontrado. O modelo ainda não foi configurado neste ambiente: fale com o dono da plataforma.</Card>
+  ) : (
+    <>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] [&>*]:min-w-0">
+        <Card className="p-5">
+          <h2 className="font-semibold">Peso por assunto</h2>
+          <ul className="mt-4 space-y-3">{principais.map(barra)}</ul>
+          {outros.length > 0 && (
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer font-medium text-primary-text hover:underline">
+                {outros.length === 1 ? `Ver o outro assunto, que pesa ${somaOutros}` : `Ver os outros ${outros.length} assuntos, que somam ${somaOutros}`}
+              </summary>
+              <ul className="mt-3 space-y-3">{outros.map(barra)}</ul>
+            </details>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          {model && (
+            <Card className="p-5 text-sm">
+              <h2 className="text-xs text-muted-foreground">Versão em uso</h2>
+              <p className="mt-1 text-xl font-semibold">{model.version}</p>
+              <p className="mt-2">
+                Desde {new Date(model.valid_from).toLocaleDateString("pt-BR", { timeZone: TZ })}. {textoUso(usadaEm(model.version))}
               </p>
-            )}
-            <p className="mt-2 text-muted-foreground">{model.note}</p>
+              {model.matches ? (
+                <p className="mt-2 font-semibold">Conferida: igual à versão registrada.</p>
+              ) : (
+                <p className="mt-2 font-semibold text-destructive">Não confere com a versão registrada.</p>
+              )}
+              <p className="mt-2 text-xs text-muted-foreground">
+                Código de conferência: <code className="rounded bg-muted px-1">{shortHash(model.registered_sha256)}</code>
+              </p>
             {reviewReady && reviewDue && (
               <div className="mt-3 border-t pt-3">
                 <p className={cn(reviewLate ? "font-medium text-destructive" : "text-muted-foreground")}>
@@ -182,16 +209,222 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                 )}
               </div>
             )}
-            <p className="mt-2 text-muted-foreground">
-              Decisões no seu escopo: {model.decisions_total}. Anteriores ao versionamento: {model.decisions_unversioned}. Com modelo que não
-              conferia: {model.decisions_hash_mismatch}. Cada decisão nova grava a versão, o hash e o modelo inteiro na foto.
-            </p>
+            </Card>
+          )}
+          <Card className="p-5 text-sm">
+            <h2 className="font-semibold">Faixas do veredito</h2>
+            <ul className="mt-3 space-y-2">
+              {bandRanges(verdicts).map((v) => (
+                <li key={v.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span>
+                    {VERDICT_SHORT[v.id] ?? v.label}
+                    {v.requires_plan && <span className="ml-2 text-xs text-muted-foreground">exige plano de ação</span>}
+                  </span>
+                  <span className="font-semibold tabular-nums">{v.min_score} a {v.max}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted-foreground">Um controle de bloqueio pode vetar com qualquer nota.</p>
           </Card>
+        </div>
+      </div>
+
+      {drift.length > 0 && (
+            <Card className="rola-x relative overflow-x-auto p-5">
+              <h2 className="font-semibold">Decisões afetadas pela regra atual</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Decisões vigentes tomadas em outra versão da regra, ou cujo veredito calculado hoje seria outro. A foto da decisão não muda: o
+                analista confirma por escrito ou manda reavaliar, no perfil de risco do fornecedor.
+              </p>
+              {drift.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Nenhuma decisão vigente afetada.</p>
+              ) : (
+                <table className="mt-3 w-full text-sm">
+                  <caption className="sr-only">Decisões vigentes afetadas pela regra atual da nota</caption>
+                  <thead className="border-b text-left text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="py-2 pr-3 font-medium">Fornecedor</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Regra da decisão</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Calculado na decisão</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Calculado hoje</th>
+                      <th scope="col" className="py-2 font-medium">Revisão</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drift.map((d) => (
+                      <tr key={d.decision_id} className="border-b align-top last:border-0">
+                        <td className="py-2 pr-3">
+                          <Link href={`/painel/fornecedores/${d.vendor_id}/perfil-risco?avaliacao=${d.assessment_id}`} className="text-primary hover:underline">{d.vendor_name}</Link>
+                        </td>
+                        <td className="py-2 pr-3 font-mono text-xs">{d.decision_rule ?? "–"}</td>
+                        <td className="py-2 pr-3">{vl(d.computed_then)}</td>
+                        <td className={cn("py-2 pr-3", d.verdict_changes && "font-medium text-warning")}>{d.computed_now ? vl(d.computed_now) : "–"}</td>
+                        <td className="py-2">{d.reviewed_outcome === "confirmada" ? "Confirmada" : d.reviewed_outcome === "reavaliar" ? "Reavaliar" : "Pendente"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
+      )}
+
+      <section aria-labelledby="detalhes-calculo" className="space-y-3">
+        <h2 id="detalhes-calculo" className="font-semibold">Como a nota é calculada</h2>
+        <Detalhe titulo="Conferência do modelo" resumo={allOk ? "Tudo certo" : "Precisa de atenção"} aberto={!allOk}>
+
+              <ul className="mt-3 space-y-1 text-sm">
+                {checks.map((c) => (
+                  <li key={c.text} className={cn("flex items-start gap-2", c.ok ? "text-success" : "text-destructive")}>
+                    <span aria-hidden>{c.ok ? "✓" : "✗"}</span>
+                    <span>
+                      <span className="sr-only">{c.ok ? "Certo: " : "Problema: "}</span>
+                      {c.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {!allOk && (
+                // Só a régua única pendente não estraga a nota: a letra fica desalinhada do veredito (achado da homologação da 2.4b).
+                <p className={cn("mt-3 text-sm", checks.slice(0, 4).every((c) => c.ok) ? "text-muted-foreground" : "text-destructive")}>
+                  {checks.slice(0, 4).every((c) => c.ok)
+                    ? "A nota e o veredito seguem certos; só a letra do conceito ainda usa outra régua. Proponha uma versão alinhada."
+                    : "O modelo tem problema. A nota dos fornecedores pode não fazer sentido até isso ser corrigido."}
+                </p>
+              )}
+        </Detalhe>
+        <Detalhe titulo="Controles de cada assunto" resumo={plural(rows.reduce((s, d) => s + d.controls.length, 0), "controle ativo", "controles ativos")}>
+
+              <p className="mt-1 text-sm text-muted-foreground">
+                Segurança soma {byDimension("seguranca")} e Privacidade soma {byDimension("privacidade")}. Dentro de cada assunto, cada
+                controle pesa pela sua criticidade (1 a 5). Assunto sem pergunta respondida sai da conta e os pesos restantes são
+                redistribuídos.
+              </p>
+              <table className="mt-3 w-full text-sm">
+                <caption className="sr-only">Peso de cada assunto no cálculo da nota</caption>
+                <thead className="border-b text-left text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="py-2 pr-3 font-medium">Assunto</th>
+                    <th scope="col" className="py-2 pr-3 font-medium">Dimensão</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Peso</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-medium">Participação</th>
+                    <th scope="col" className="py-2 font-medium">Controles ativos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((d) => (
+                    <tr key={d.id} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-3 font-medium">{DOMAIN[d.id] ?? d.id}</td>
+                      <td className="py-2 pr-3">{DIMENSION[d.dimension] ?? d.dimension}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{d.weight}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{pct(d.share)}</td>
+                      <td className="py-2">
+                        {d.controls.length === 0 ? (
+                          <span className="text-muted-foreground">nenhum</span>
+                        ) : (
+                          <details>
+                            <summary className="cursor-pointer">{plural(d.controls.length, "controle", "controles")}</summary>
+                            <ul className="mt-1 space-y-0.5 text-xs">
+                              {d.controls.map((c) => (
+                                <li key={c.code}>
+                                  <span className="font-mono">{c.code}</span> · {c.title} · peso {c.weight}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Criticidade dos controles ativos:{" "}
+                {([5, 4, 3, 2, 1] as const).map((w, i) => (
+                  <span key={w}>
+                    {i > 0 && " · "}peso {w}: {dist[w]}
+                  </span>
+                ))}
+                .
+              </p>
+        </Detalhe>
+        <Detalhe titulo="Faixas de conceito" resumo="De A a E">
+
+                <ul className="mt-3 space-y-1 text-sm">
+                  {bandRanges(grades).map((g) => (
+                    <li key={g.id} className="flex items-center gap-2">
+                      <Badge className={cn("border-transparent", GRADE_CLASS[g.id])}>{g.id}</Badge>
+                      <span className="tabular-nums">
+                        {g.min_score} a {g.max}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+        </Detalhe>
+        {(evidenceMin !== null || simDiscount !== null) && (
+          <Detalhe titulo="Regras que limitam a nota" resumo="Evidência, assuntos críticos e respostas que faltam">
+                {evidenceMin !== null && (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    Confiança da nota: com menos de {evidenceMin}% das respostas &quot;sim&quot; e &quot;parcial&quot; comprovadas pela evidência,
+                    a confiança fica baixa e o scorecard pede diligência adicional.
+                  </p>
+                )}
+                {simDiscount !== null && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+                    <li>&quot;Sim&quot; com parecer &quot;só declara&quot; ou &quot;insuficiente&quot; vale {simDiscount}, não 100. A confiança baixa também limita o veredito: as duas punições são intencionais (uma pesa na nota, a outra no grau de certeza).</li>
+                    {criticalDomains.length > 0 && (
+                      <li>Assuntos críticos ({criticalDomains.join(", ")}): abaixo de 25 em fornecedor Tier 1, veta; abaixo de 50, no máximo condicional A. A média dos outros assuntos não compensa.</li>
+                    )}
+                    {coverageMin !== null && (
+                      <li>Inconclusivo: sem resposta que pontua, com menos de {coverageMin}% do peso respondido com nota (N/A não pontua), ou com assunto crítico sem nota em Tier 1 (N/A de pergunta de entrada aceito pelo analista conta como "não se aplica", não como sem nota). Só cabe vetado até completar.</li>
+                    )}
+                    <li>A faixa compara a nota exata, sem arredondar: 85,9 não atinge 86. A nota exibida é truncada.</li>
+                  </ul>
+                )}
+          </Detalhe>
         )}
+        <Detalhe titulo="Controles de bloqueio" resumo={plural(blockers.filter((b) => b.active).length, "ativo", "ativos")}>
 
-        <FlashMessage ok={sp.ok} />
+              <p className="mt-1 text-sm text-muted-foreground">
+                Falha num controle de bloqueio leva o veredito sugerido a vetado, qualquer que seja a nota. Falha é &quot;não&quot;, &quot;parcial&quot;,
+                evidência insuficiente ou que contradiz, ou N/A recusado; controle de bloqueio não aceita N/A e, se faltar no questionário,
+                conta como não avaliado.
+              </p>
+              {blockers.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Nenhum bloqueio cadastrado.</p>
+              ) : (
+                <table className="mt-3 w-full text-sm">
+                  <caption className="sr-only">Controles que bloqueiam o veredito</caption>
+                  <thead className="border-b text-left text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="py-2 pr-3 font-medium">Controle</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Motivo</th>
+                      <th scope="col" className="py-2 pr-3 font-medium">Vale para</th>
+                      <th scope="col" className="py-2 font-medium">Situação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {blockers.map((b) => (
+                      <tr key={b.id} className="border-b align-top last:border-0">
+                        <td className="py-2 pr-3 font-mono">{b.id}</td>
+                        <td className="py-2 pr-3">{b.reason}</td>
+                        <td className="py-2 pr-3">
+                          {b.tier_max ? `Tier 1${b.tier_max > 1 ? ` a ${b.tier_max}` : ""}` : "Todos os tiers"}
+                          {b.only_sensitive && ", só com dado pessoal sensível"}
+                        </td>
+                        <td className="py-2">
+                          {b.active ? <Badge variant="success">Ativo</Badge> : <Badge variant="outline">Inativo</Badge>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+        </Detalhe>
+      </section>
+    </>
+  );
 
-        {flowReady ? (
+  const propostasPainel = flowReady ? (
           <Card id="proposta" className="space-y-4 p-5">
             <div>
               <h2 className="font-semibold">Mudar o modelo</h2>
@@ -243,7 +476,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               </div>
             )}
 
-            {canPropose && vigente && <ModelProposalForm current={vigente.config} />}
+            {canPropose && vigente && <div id="propor" className="scroll-mt-6"><ModelProposalForm current={vigente.config} /></div>}
             {!pending && role !== "ciso" && (
               <p className="text-sm text-muted-foreground">Nenhuma proposta pendente. Só o CISO propõe versão nova.</p>
             )}
@@ -258,227 +491,27 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               O fluxo de proposta pelo CISO e aprovação pelo comitê ainda não está ligado neste ambiente. Fale com o dono da plataforma.
             </p>
           </Card>
-        )}
+        );
 
-        {empty ? (
-          <Card className="p-5 text-sm text-muted-foreground">Nenhum peso encontrado. O modelo ainda não foi configurado neste ambiente: fale com o dono da plataforma.</Card>
-        ) : (
-          <>
-            <Card className="p-5">
-              <h2 className="font-semibold">Conferência do modelo</h2>
-              <ul className="mt-3 space-y-1 text-sm">
-                {checks.map((c) => (
-                  <li key={c.text} className={cn("flex items-start gap-2", c.ok ? "text-success" : "text-destructive")}>
-                    <span aria-hidden>{c.ok ? "✓" : "✗"}</span>
-                    <span>
-                      <span className="sr-only">{c.ok ? "Certo: " : "Problema: "}</span>
-                      {c.text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {!allOk && (
-                // Só a régua única pendente não estraga a nota: a letra fica desalinhada do veredito (achado da homologação da 2.4b).
-                <p className={cn("mt-3 text-sm", checks.slice(0, 4).every((c) => c.ok) ? "text-muted-foreground" : "text-destructive")}>
-                  {checks.slice(0, 4).every((c) => c.ok)
-                    ? "A nota e o veredito seguem certos; só a letra do conceito ainda usa outra régua. Proponha uma versão alinhada."
-                    : "O modelo tem problema. A nota dos fornecedores pode não fazer sentido até isso ser corrigido."}
-                </p>
-              )}
-            </Card>
-
-            <Card className="rola-x relative overflow-x-auto p-5">
-              <h2 className="font-semibold">Peso por domínio</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Segurança soma {byDimension("seguranca")} e Privacidade soma {byDimension("privacidade")}. Dentro de cada domínio, cada
-                controle pesa pela sua criticidade (1 a 5). Domínio sem pergunta respondida sai da conta e os pesos restantes são
-                redistribuídos.
-              </p>
-              <table className="mt-3 w-full text-sm">
-                <caption className="sr-only">Peso de cada domínio no cálculo da nota</caption>
-                <thead className="border-b text-left text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="py-2 pr-3 font-medium">Domínio</th>
-                    <th scope="col" className="py-2 pr-3 font-medium">Dimensão</th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">Peso</th>
-                    <th scope="col" className="py-2 pr-3 text-right font-medium">Participação</th>
-                    <th scope="col" className="py-2 font-medium">Controles ativos</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((d) => (
-                    <tr key={d.id} className="border-b align-top last:border-0">
-                      <td className="py-2 pr-3 font-medium">{DOMAIN[d.id] ?? d.id}</td>
-                      <td className="py-2 pr-3">{DIMENSION[d.dimension] ?? d.dimension}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{d.weight}</td>
-                      <td className="py-2 pr-3 text-right tabular-nums">{pct(d.share)}</td>
-                      <td className="py-2">
-                        {d.controls.length === 0 ? (
-                          <span className="text-muted-foreground">nenhum</span>
-                        ) : (
-                          <details>
-                            <summary className="cursor-pointer">{plural(d.controls.length, "controle", "controles")}</summary>
-                            <ul className="mt-1 space-y-0.5 text-xs">
-                              {d.controls.map((c) => (
-                                <li key={c.code}>
-                                  <span className="font-mono">{c.code}</span> · {c.title} · peso {c.weight}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Criticidade dos controles ativos:{" "}
-                {([5, 4, 3, 2, 1] as const).map((w, i) => (
-                  <span key={w}>
-                    {i > 0 && " · "}peso {w}: {dist[w]}
-                  </span>
-                ))}
-                .
-              </p>
-            </Card>
-
-            <div className="grid gap-6 md:grid-cols-2 [&>*]:min-w-0">
-              <Card className="p-5">
-                <h2 className="font-semibold">Faixas de conceito</h2>
-                <ul className="mt-3 space-y-1 text-sm">
-                  {bandRanges(grades).map((g) => (
-                    <li key={g.id} className="flex items-center gap-2">
-                      <Badge className={cn("border-transparent", GRADE_CLASS[g.id])}>{g.id}</Badge>
-                      <span className="tabular-nums">
-                        {g.min_score} a {g.max}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-              <Card className="p-5">
-                <h2 className="font-semibold">Faixas de veredito sugerido</h2>
-                <ul className="mt-3 space-y-1 text-sm">
-                  {bandRanges(verdicts).map((v) => (
-                    <li key={v.id} className="flex flex-wrap items-center gap-2">
-                      <Badge className={cn("border-transparent", VERDICT_CLASS[v.id])}>{v.label}</Badge>
-                      <span className="tabular-nums">
-                        {v.min_score} a {v.max}
-                      </span>
-                      {v.requires_plan && <span className="text-xs text-muted-foreground">exige plano de ação</span>}
-                    </li>
-                  ))}
-                </ul>
-                {evidenceMin !== null && (
-                  <p className="mt-3 text-xs text-muted-foreground">
-                    Confiança da nota: com menos de {evidenceMin}% das respostas &quot;sim&quot; e &quot;parcial&quot; comprovadas pela evidência,
-                    a confiança fica baixa e o scorecard pede diligência adicional.
-                  </p>
-                )}
-                {simDiscount !== null && (
-                  <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
-                    <li>&quot;Sim&quot; com parecer &quot;só declara&quot; ou &quot;insuficiente&quot; vale {simDiscount}, não 100. A confiança baixa também limita o veredito: as duas punições são intencionais (uma pesa na nota, a outra no grau de certeza).</li>
-                    {criticalDomains.length > 0 && (
-                      <li>Domínios críticos ({criticalDomains.join(", ")}): abaixo de 25 em fornecedor Tier 1, veta; abaixo de 50, no máximo condicional A. A média dos outros domínios não compensa.</li>
-                    )}
-                    {coverageMin !== null && (
-                      <li>Inconclusivo: sem resposta que pontua, com menos de {coverageMin}% do peso respondido com nota (N/A não pontua), ou com domínio crítico sem nota em Tier 1 (N/A de pergunta de entrada aceito pelo analista conta como "não se aplica", não como sem nota). Só cabe vetado até completar.</li>
-                    )}
-                    <li>A faixa compara a nota exata, sem arredondar: 85,9 não atinge 86. A nota exibida é truncada.</li>
-                  </ul>
-                )}
-              </Card>
-            </div>
-
-            <Card className="rola-x relative overflow-x-auto p-5">
-              <h2 className="font-semibold">Bloqueios</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Falha num controle de bloqueio leva o veredito sugerido a vetado, qualquer que seja a nota. Falha é &quot;não&quot;, &quot;parcial&quot;,
-                evidência insuficiente ou que contradiz, ou N/A recusado; controle de bloqueio não aceita N/A e, se faltar no questionário,
-                conta como não avaliado.
-              </p>
-              {blockers.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">Nenhum bloqueio cadastrado.</p>
-              ) : (
-                <table className="mt-3 w-full text-sm">
-                  <caption className="sr-only">Controles que bloqueiam o veredito</caption>
-                  <thead className="border-b text-left text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="py-2 pr-3 font-medium">Controle</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Motivo</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Vale para</th>
-                      <th scope="col" className="py-2 font-medium">Situação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {blockers.map((b) => (
-                      <tr key={b.id} className="border-b align-top last:border-0">
-                        <td className="py-2 pr-3 font-mono">{b.id}</td>
-                        <td className="py-2 pr-3">{b.reason}</td>
-                        <td className="py-2 pr-3">
-                          {b.tier_max ? `Tier 1${b.tier_max > 1 ? ` a ${b.tier_max}` : ""}` : "Todos os tiers"}
-                          {b.only_sensitive && ", só com dado pessoal sensível"}
-                        </td>
-                        <td className="py-2">
-                          {b.active ? <Badge variant="success">Ativo</Badge> : <Badge variant="outline">Inativo</Badge>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </Card>
-
-            <Card className="rola-x relative overflow-x-auto p-5">
-              <h2 className="font-semibold">Decisões afetadas pela regra atual</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Decisões vigentes tomadas em outra versão da regra, ou cujo veredito calculado hoje seria outro. A foto da decisão não muda: o
-                analista confirma por escrito ou manda reavaliar, no perfil de risco do fornecedor.
-              </p>
-              {drift.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">Nenhuma decisão vigente afetada.</p>
-              ) : (
-                <table className="mt-3 w-full text-sm">
-                  <caption className="sr-only">Decisões vigentes afetadas pela regra atual da nota</caption>
-                  <thead className="border-b text-left text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="py-2 pr-3 font-medium">Fornecedor</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Regra da decisão</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Calculado na decisão</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Calculado hoje</th>
-                      <th scope="col" className="py-2 font-medium">Revisão</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {drift.map((d) => (
-                      <tr key={d.decision_id} className="border-b align-top last:border-0">
-                        <td className="py-2 pr-3">
-                          <Link href={`/painel/fornecedores/${d.vendor_id}/perfil-risco?avaliacao=${d.assessment_id}`} className="text-primary hover:underline">{d.vendor_name}</Link>
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-xs">{d.decision_rule ?? "–"}</td>
-                        <td className="py-2 pr-3">{vl(d.computed_then)}</td>
-                        <td className={cn("py-2 pr-3", d.verdict_changes && "font-medium text-warning")}>{d.computed_now ? vl(d.computed_now) : "–"}</td>
-                        <td className="py-2">{d.reviewed_outcome === "confirmada" ? "Confirmada" : d.reviewed_outcome === "reavaliar" ? "Reavaliar" : "Pendente"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </Card>
-          </>
-        )}
-
-        {flowReady && versions.length > 0 && (
+  const versoesPainel = versions.length > 0 ? (
           <Card className="rola-x relative overflow-x-auto p-5">
             <h2 className="font-semibold">Histórico de versões</h2>
             <p className="mt-1 text-sm text-muted-foreground">Nenhuma versão se edita nem se apaga. Cada decisão aponta a versão que usou.</p>
+            {model && (model.decisions_unversioned > 0 || model.decisions_hash_mismatch > 0) && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {[
+                  model.decisions_unversioned > 0 && `${plural(model.decisions_unversioned, "decisão é anterior", "decisões são anteriores")} ao controle de versões`,
+                  model.decisions_hash_mismatch > 0 && `${plural(model.decisions_hash_mismatch, "decisão usou", "decisões usaram")} um modelo que não conferia com o registrado`,
+                ].filter(Boolean).join("; ")}.
+              </p>
+            )}
             <table className="mt-3 w-full text-sm">
               <caption className="sr-only">Versões do modelo do scorecard</caption>
               <thead className="border-b text-left text-muted-foreground">
                 <tr>
                   <th scope="col" className="py-2 pr-3 font-medium">Versão</th>
                   <th scope="col" className="py-2 pr-3 font-medium">Vigência</th>
+                  <th scope="col" className="py-2 pr-3 text-right font-medium">Decisões</th>
                   <th scope="col" className="py-2 pr-3 font-medium">Proposta e aprovação</th>
                   <th scope="col" className="py-2 font-medium">Motivo</th>
                 </tr>
@@ -494,6 +527,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
                         <div className="text-xs text-muted-foreground"><code>{shortHash(v.config_sha256)}</code></div>
                       </td>
                       <td className="py-2 pr-3 text-xs">{when(v.valid_from)} até {v.valid_to ? when(v.valid_to) : "hoje"}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{usadaEm(v.version) ?? "–"}</td>
                       <td className="py-2 pr-3 text-xs">
                         {p ? (
                           <>Proposta por {p.proposed_by_name ?? "CISO"} ({when(p.proposed_at)}). Aprovada por {p.decided_by_name ?? "comitê"} ({when(p.decided_at)}): {p.decision_note}</>
@@ -520,8 +554,79 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
               </details>
             )}
           </Card>
+  ) : (
+    <Card className="p-5 text-sm text-muted-foreground">Nenhuma versão registrada neste ambiente.</Card>
+  );
+
+  return (
+    <AppShell active="/painel/modelo-scorecard" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <Breadcrumbs items={[{ label: "Modelo do scorecard" }]} />
+            <h1 className="text-2xl font-semibold tracking-tight">Modelo do scorecard</h1>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              Os pesos e as faixas que geram o veredito sugerido. A decisão final continua humana: o analista revisa e o aprovador assina.
+            </p>
+          </div>
+          {canPropose && (
+            <a href="?aba=propostas#propor" className={buttonVariants()}>
+              Propor mudança
+            </a>
+          )}
+        </div>
+
+        <FlashMessage ok={sp.ok} />
+
+        {model && !model.matches && (
+          <Card role="alert" className="border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <p className="font-medium text-destructive">O modelo em uso não confere com a versão {model.version}</p>
+            <p className="mt-1">
+              Alguém mudou pesos, faixas, bloqueios ou regras direto no banco, fora da aprovação do comitê (código de hoje{" "}
+              <code>{shortHash(model.current_sha256)}</code>). As decisões novas saem marcadas. Fale com o dono da plataforma antes de decidir.
+            </p>
+          </Card>
         )}
+        {pending && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+            <p className="text-sm">
+              <span className="font-medium">Há uma mudança esperando o comitê</span>, enviada por {pending.proposed_by_name ?? "CISO"} em {when(pending.proposed_at)}.
+            </p>
+            {/* <a> e não Link: a mesma rota com outra aba precisa reabrir as abas. */}
+            <a href="?aba=propostas" className={buttonVariants({ variant: "outline" })}>
+              Ver proposta
+            </a>
+          </div>
+        )}
+
+        <Abas
+          label="Modelo do scorecard"
+          inicial={abaDoModelo(sp.aba)}
+          abas={[
+            { id: "em-uso", label: "Em uso" },
+            { id: "propostas", label: "Propostas", count: pending ? 1 : 0 },
+            { id: "versoes", label: "Versões", count: versions.length },
+          ]}
+          paineis={{ "em-uso": emUso, propostas: propostasPainel, versoes: versoesPainel }}
+          ancoras={{ proposta: "propostas", propor: "propostas" }}
+        />
       </div>
     </AppShell>
+  );
+}
+
+/** Parte do cálculo que fica fechada até alguém querer conferir. */
+function Detalhe({ titulo, resumo, aberto = false, children }: { titulo: string; resumo: string; aberto?: boolean; children: React.ReactNode }) {
+  return (
+    <Card className="overflow-hidden">
+      <details open={aberto}>
+        <summary className="cursor-pointer p-4 text-sm">
+          <span className="font-medium">{titulo}</span> <span className="text-muted-foreground">· {resumo}</span>
+        </summary>
+        <div className="rola-x relative overflow-x-auto border-t p-4 [&>*:first-child]:mt-0">
+{children}
+        </div>
+      </details>
+    </Card>
   );
 }
