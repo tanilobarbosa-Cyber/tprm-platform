@@ -203,12 +203,12 @@ export function AppShell({
         </header>
         <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none sm:p-8">
           {roleKey === "auditor" && (
-            <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
+            <p role="status" className="mx-auto mb-6 max-w-6xl rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
               Modo auditor: você lê tudo, inclusive a trilha de auditoria, mas não altera nada. Seu acesso fica registrado.
             </p>
           )}
           {roleKey === "visitante" && (
-            <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
+            <p role="status" className="mx-auto mb-6 max-w-6xl rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
               Você está em modo leitura. Pode abrir tudo, sem alterar nada. Os dados são sintéticos.
             </p>
           )}

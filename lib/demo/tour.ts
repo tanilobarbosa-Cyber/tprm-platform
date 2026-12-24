@@ -29,6 +29,8 @@ export type TourCaso = {
   ropaId: string | null;
   nota: number | null;
   vetado: boolean;
+  /** O analista marcou alguma prova como "contradiz": só assim a parada 2 conta essa história. */
+  contradiz: boolean;
   /** Duração da exceção aprovada pelo comitê, em meses; null quando não houve exceção. */
   mesesExcecao: number | null;
 };
@@ -46,6 +48,7 @@ export type TourStep = {
 
 export type TourState = { status: "active" | "done"; step: number; palpite?: Palpite };
 
+type Um<T> = T | T[] | null;
 type Decisao = {
   id: string;
   assessment_id: string | null;
@@ -55,6 +58,7 @@ type Decisao = {
   is_exception: boolean | null;
   decided_at: string;
   exception_valid_until: string | null;
+  assessments?: Um<{ answer_reviews: { verdict: string }[] | null }>;
 };
 export type LinhaCaso = {
   id: string;
@@ -69,6 +73,7 @@ const meses = (de: string, ate: string) => Math.max(1, Math.round((Date.parse(at
 export function montarCaso(v: LinhaCaso | null | undefined): TourCaso | null {
   if (!v) return null;
   const d = (v.vendor_decisions ?? []).filter((x) => x.status === "vigente").sort((a, b) => Date.parse(b.decided_at) - Date.parse(a.decided_at))[0];
+  const a = Array.isArray(d?.assessments) ? d.assessments[0] : d?.assessments;
   const r = (v.vendor_risks ?? []).filter((x) => x.status === "aceito").sort((a, b) => (b.residual_score ?? 0) - (a.residual_score ?? 0))[0];
   const p = (v.processing_activity_vendors ?? []).find((x) => !x.ended_at);
   return {
@@ -79,6 +84,7 @@ export function montarCaso(v: LinhaCaso | null | undefined): TourCaso | null {
     ropaId: p?.activity_id ?? null,
     nota: d?.final_score ?? null,
     vetado: d?.computed_verdict === "vetado",
+    contradiz: (a?.answer_reviews ?? []).some((x) => x.verdict === "contradiz"),
     mesesExcecao: d?.is_exception && d.exception_valid_until ? meses(d.decided_at, d.exception_valid_until) : null,
   };
 }
@@ -103,8 +109,10 @@ export function buildTourSteps(c: TourCaso | null): TourStep[] {
       modulo: "Terceiros",
       path: c?.assessmentId ? `/painel/avaliacoes/${c.assessmentId}` : "/painel/avaliacoes",
       target: '[data-tour="contradiz"]',
-      title: "Ela disse sim. A prova diz não.",
-      body: "A Épsilon respondeu que usa conexão segura. O relatório que ela mesma enviou mostra versões antigas ligadas. O analista marcou: contradiz.",
+      title: c?.contradiz ? "Ela disse sim. A prova diz não." : "Cada resposta pede uma prova",
+      body: c?.contradiz
+        ? "A Épsilon respondeu que usa conexão segura. O relatório que ela mesma enviou mostra versões antigas ligadas. O analista marcou: contradiz."
+        : "O fornecedor responde e envia o documento. O analista lê e diz se ele comprova, se é insuficiente ou se contradiz a resposta.",
     },
     {
       id: "decisao",
