@@ -193,3 +193,24 @@ export function fraseAntes(unit: IndicatorRow["unit"], e: Evolucao): string {
   const v = `${textoMedida(unit, p.valor)}${unit === "dias" ? (p.valor === 1 ? " dia" : " dias") : ""}`;
   return `${p.valor === 1 || unit === "percentual" || p.valor === 0 ? "Era" : "Eram"} ${v} em ${diaMes(p.dia)}.`;
 }
+
+/** Altura do gráfico de evolução, em px (h-44), e o espaço que o número ocupa. */
+export const ALTURA_GRAFICO = 176;
+const NUMERO = 24;
+const FOLGA = 4;
+
+/**
+ * Onde escrever o número da barra sem que a linha da meta passe por ele: dentro da barra, no topo;
+ * se a linha cruza ali, dentro, na base; se não cabe, acima da barra (e acima da linha, se ela estiver no caminho).
+ * Devolve a distância até a base do gráfico, em px.
+ */
+export function lugarDoNumero(valor: number, meta: number | null, topo: number, cabeNaLargura: boolean): { dentro: boolean; base: number } {
+  const alto = (ALTURA_GRAFICO * valor) / topo;
+  const linha = meta !== null && meta > 0 ? (ALTURA_GRAFICO * meta) / topo : null;
+  const cruza = (base: number) => linha !== null && linha > base - FOLGA && linha < base + NUMERO + FOLGA;
+  if (cabeNaLargura && alto >= NUMERO + 2 * FOLGA) {
+    for (const base of [alto - NUMERO - FOLGA, FOLGA]) if (!cruza(base)) return { dentro: true, base };
+  }
+  const acima = alto + FOLGA;
+  return { dentro: false, base: linha !== null && cruza(acima) ? linha + FOLGA : acima };
+}

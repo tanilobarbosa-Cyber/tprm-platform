@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { IndicatorGroup, IndicatorRow } from "@/lib/indicators/catalog";
-import { textoMedida, type Evolucao } from "@/lib/indicators/detalhe";
+import { lugarDoNumero, textoMedida, type Evolucao } from "@/lib/indicators/detalhe";
 import { dia } from "@/lib/datas";
 
 /** Cor do módulo só na última barra; as outras ficam neutras (página 31). Nunca indica gravidade. */
@@ -9,7 +9,8 @@ const COR: Record<IndicatorGroup, string> = { riscos: "bg-module-risk", privacid
 /** Barras de evolução contra a meta. O leitor de tela recebe a tabela com os mesmos números. */
 export function GraficoEvolucao({ evolucao, unit, meta, grupo }: { evolucao: Evolucao; unit: IndicatorRow["unit"]; meta: number | null; grupo: IndicatorGroup }) {
   const b = evolucao.barras;
-  const topo = Math.max(...b.map((x) => x.valor), meta ?? 0) || 1;
+  // Percentual sempre de 0 a 100, para a altura da barra e da meta dizer a verdade.
+  const topo = Math.max(...b.map((x) => x.valor), meta ?? 0, unit === "percentual" ? 100 : 0) || 1;
   const pct = (v: number) => `${(100 * v) / topo}%`;
   return (
     <figure>
@@ -17,18 +18,25 @@ export function GraficoEvolucao({ evolucao, unit, meta, grupo }: { evolucao: Evo
         <div className="flex h-full items-end gap-1 sm:gap-2">
           {b.map((x, i) => {
             const ultima = i === b.length - 1;
-            // Fundo do cartão no número: a linha da meta passa por trás dele, sem riscar.
             // Número só onde muda, na primeira e na última: o resto se lê pela altura.
             const mostra = i === 0 || ultima || (b[i - 1].valor !== x.valor && b.length <= 8);
+            const texto = textoMedida(unit, x.valor);
+            // Dentro da barra só quando ela é larga o bastante; a linha da meta nunca passa pelo número.
+            const lugar = lugarDoNumero(x.valor, meta, topo, b.length <= 8 && texto.length <= 4);
             return (
-              <div key={x.dia} className="flex h-full min-w-0 max-w-14 flex-1 items-end">
-                <div className={cn("relative min-h-px w-full rounded-t", ultima ? COR[grupo] : "bg-muted-foreground/40")} style={{ height: pct(x.valor) }}>
-                  {mostra && (
-                    <span className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded bg-card px-1 whitespace-nowrap text-sm font-semibold tabular-nums">
-                      {textoMedida(unit, x.valor)}
-                    </span>
-                  )}
-                </div>
+              <div key={x.dia} className="relative flex h-full min-w-0 max-w-14 flex-1 items-end">
+                <div className={cn("min-h-px w-full rounded-t", ultima ? COR[grupo] : "bg-muted-foreground/40")} style={{ height: pct(x.valor) }} />
+                {mostra && (
+                  <span
+                    className={cn(
+                      "absolute left-1/2 flex h-6 -translate-x-1/2 items-center text-xs font-semibold whitespace-nowrap tabular-nums sm:text-sm",
+                      lugar.dentro && ultima ? "text-card" : "text-foreground",
+                    )}
+                    style={{ bottom: lugar.base }}
+                  >
+                    {texto}
+                  </span>
+                )}
               </div>
             );
           })}
