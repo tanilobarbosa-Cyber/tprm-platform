@@ -159,7 +159,7 @@ A coluna Desenho é a página do PDF.
 | Apetite de risco | `app/painel/riscos/apetite/page.tsx` | 29 |
 | Biblioteca de controles | `app/painel/biblioteca/page.tsx` | 32, 33 |
 | Ficha do controle | `app/painel/biblioteca/[codigo]/page.tsx` | 32 (botão Abrir; sem página própria no desenho) |
-| Modelo do scorecard | `app/painel/modelo-scorecard/page.tsx` | 34, 35 |
+| Modelo do scorecard (UX-17h3: em uso, propostas e versões; a 35 vem na fatia seguinte) | `app/painel/modelo-scorecard/page.tsx`, `components/scorecard/model-proposal-form.tsx`, `lib/vendors/scorecard-model.ts` | 34, 35 |
 | Trilha de auditoria | `app/painel/trilha/page.tsx` | 36 |
 | Áreas e pessoas (UX-15c: leitura primeiro, Editar por linha) | `app/painel/areas/page.tsx` | 37 |
 | Visitantes da demo | `app/painel/visitantes/page.tsx` | 38 |

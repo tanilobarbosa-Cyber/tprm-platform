@@ -59,12 +59,12 @@ export function modelChecks(domains: ScoreDomain[], grades: ScoreBand[], verdict
   const v = (id: string) => verdicts.find((x) => x.id === id)?.min_score;
   const alignedOk = g("A") === v("aprovado") && g("B") === v("condicional_b") && g("C") === v("condicional_a");
   return [
-    { ok: total === 100, text: total === 100 ? "Pesos por domínio somam 100." : `Pesos por domínio somam ${total}, não 100.` },
+    { ok: total === 100, text: total === 100 ? "Pesos por assunto somam 100." : `Pesos por assunto somam ${total}, não 100.` },
     { ok: gradesOk, text: gradesOk ? "Faixas de conceito em ordem (A > B > C > D > E = 0)." : "Faixas de conceito fora de ordem." },
     { ok: verdictsOk, text: verdictsOk ? "Faixas de veredito em ordem, com vetado = 0." : "Faixas de veredito fora de ordem." },
     {
       ok: weightless.length === 0,
-      text: weightless.length === 0 ? "Todo domínio com controle ativo tem peso." : `Domínio com controle ativo e sem peso: ${weightless.join(", ")}.`,
+      text: weightless.length === 0 ? "Todo assunto com controle ativo tem peso." : `Assunto com controle ativo e sem peso: ${weightless.join(", ")}.`,
     },
     {
       ok: alignedOk,
@@ -109,4 +109,23 @@ export function decisionModelLine(d: DecisionModel): { tone: "muted" | "warning"
     };
   }
   return { tone: "muted", text: `Modelo ${d.model_version} · hash ${shortHash(d.config_sha256)}, conferido com a versão registrada.` };
+}
+
+/** UX-17h3 (página 34): abas da tela e as barras de peso. */
+export type AbaModelo = "em-uso" | "propostas" | "versoes";
+export function abaDoModelo(q: string | undefined): AbaModelo {
+  return q === "propostas" || q === "versoes" ? q : "em-uso";
+}
+
+/** Os assuntos de maior peso ficam à vista; os outros abrem num clique, com a soma deles. */
+export function pesosPrincipais<T extends { weight: number }>(rows: T[], n = 9): { principais: T[]; outros: T[]; somaOutros: number } {
+  const outros = rows.slice(n);
+  return { principais: rows.slice(0, n), outros, somaOutros: outros.reduce((s, d) => s + d.weight, 0) };
+}
+
+/** "Usada em 15 decisões." A contagem já vem no escopo de quem vê; null = o banco não respondeu. */
+export function textoUso(n: number | null): string {
+  if (n === null) return "";
+  if (n === 0) return "Nenhuma decisão usou esta versão ainda.";
+  return n === 1 ? "Usada em 1 decisão." : `Usada em ${n} decisões.`;
 }

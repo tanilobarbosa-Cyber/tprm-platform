@@ -84,6 +84,16 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência da UX-17h3 (23/12/2026)
+
+Motivo: Modelo do scorecard, página 34 do desenho. A tela mostra as mesmas regras de antes, já comparadas com o mercado na D1 ([decisão explicável](decisao-explicavel-fornecedor.md)): versão com aprovação separada, histórico que não se apaga e versão gravada em cada decisão. Esta fatia só muda a ordem e a leitura. A comparação sobre simular o efeito antes de aprovar fica na fatia da página 35.
+
+Diferenças do desenho, com motivo:
+- "Como a nota é calculada" fica embaixo, em blocos fechados: conferência, controles, conceitos, limites e bloqueios. O desenho não os mostra, e o auditor precisa deles. O bloco da conferência abre sozinho quando algo não confere.
+- A revisão anual do comitê (TPRM-11) fica no cartão da versão, porque é lá que se vê se ela está em dia.
+- "Propor mudança" só aparece para o CISO, sem proposta pendente e com o modelo conferido. É a regra do banco. No desenho, o botão aparece para o analista.
+- "Decisões que a regra atual mudaria" só aparece quando existe alguma.
+
 ## Conferência com o mercado da UX-17h2 (23/12/2026)
 
 Motivo: detalhe do indicador, página 31 do desenho, aprovado por Tanilo em 23/12/2026 junto com a página 30. Fontes: as páginas lidas para a UX-17h1 e a ficha dos indicadores do projeto. Sem migração.

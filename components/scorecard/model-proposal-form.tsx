@@ -48,7 +48,7 @@ export function ModelProposalForm({ current }: { current: ModelConfig }) {
   return (
     <ActionForm action={proposeModel} className="space-y-4">
       <fieldset>
-        <legend className="text-sm font-medium">Peso por domínio (0 a 50, soma 100)</legend>
+        <legend className="text-sm font-medium">Peso por assunto (0 a 50, soma 100)</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {domainIds.map((k) => {
             const changed = Number(vals[`w_${k}`]) !== current.domains[k].weight;
