@@ -3,13 +3,16 @@
  * Resposta usam só o que a visão risk_register (025) já traz. "Acima do apetite" é o above_appetite
  * do banco; "aceite que vence" é aceite aprovado com validade nos próximos 30 dias (o mesmo número que
  * o painel já mostrava); aceite vencido ou invalidado sem aceite novo segue a regra da 021.
+ * UX-17g7 (Tanilo, card de 23/12/2026): quatro cartões clicáveis acima das abas e "aceito N vezes",
+ * contado no histórico de risk_acceptances (aceites aprovados, vigentes ou já vencidos/invalidados).
  * Datas em AAAA-MM-DD, no dia de São Paulo (quem chama passa `hoje` de lib/datas).
  */
 
 export const ABAS_RISCOS = [
   { id: "abertos", label: "Abertos" },
   { id: "acima", label: "Acima do apetite" },
-  { id: "aceites", label: "Aceites que vencem" },
+  { id: "aceitos", label: "Aceitos" },
+  { id: "acao", label: "Pedem ação" },
   { id: "encerrados", label: "Encerrados" },
 ] as const;
 export type AbaRiscos = (typeof ABAS_RISCOS)[number]["id"];
@@ -24,6 +27,9 @@ export type RiscoLista = {
   acceptance_valid_until: string | null;
   last_closed_acceptance_status: "vencido" | "invalidado" | null;
   above_appetite: boolean;
+  next_review_at?: string | null;
+  /** Quantas vezes o risco foi aceito com carta (aprovado alguma vez). */
+  vezes_aceito?: number;
 };
 
 const dia = (iso: string) => iso.slice(0, 10);
@@ -45,12 +51,47 @@ export function aceiteVenceLogo(r: RiscoLista, hoje: string): boolean {
   return v >= hoje && v <= emDias(hoje, 30);
 }
 
+/** Aceite com carta valendo hoje. */
+export function aceiteVigente(r: RiscoLista, hoje: string): boolean {
+  return r.acceptance_status === "aprovado" && !!r.acceptance_valid_until && dia(r.acceptance_valid_until) >= hoje;
+}
+
+/** Pede ação de alguém: sem dono, revisão vencida, aceite vencido ou invalidado, ou sem prazo. */
+export function pedeAcao(r: RiscoLista, hoje: string): boolean {
+  if (r.status === "encerrado") return false;
+  if (!r.risk_owner_id || aceiteCaducou(r, hoje)) return true;
+  if (r.next_review_at && dia(r.next_review_at) < hoje) return true;
+  return !r.acceptance_status && !r.due_date;
+}
+
 export function naAba(aba: AbaRiscos, r: RiscoLista, hoje: string): boolean {
   if (aba === "encerrados") return r.status === "encerrado";
   if (r.status === "encerrado") return false;
   if (aba === "acima") return r.above_appetite;
-  if (aba === "aceites") return aceiteVenceLogo(r, hoje);
+  if (aba === "aceitos") return aceiteVigente(r, hoje);
+  if (aba === "acao") return pedeAcao(r, hoje);
   return true;
+}
+
+/** Selo da linha: risco aceito de novo (a "exceção perpétua" que a auditoria procura). */
+export function seloRenovado(r: RiscoLista): string | null {
+  const n = r.vezes_aceito ?? 0;
+  return n >= 2 ? `aceito ${n} vezes` : null;
+}
+
+export type Cartoes = { abertos: number; acima: number; aceitos: number; renovados: number; vencemLogo: number; acao: number };
+
+export function cartoes(lista: RiscoLista[], hoje: string): Cartoes {
+  const abertos = lista.filter((r) => r.status !== "encerrado");
+  const aceitos = abertos.filter((r) => aceiteVigente(r, hoje));
+  return {
+    abertos: abertos.length,
+    acima: abertos.filter((r) => r.above_appetite).length,
+    aceitos: aceitos.length,
+    renovados: aceitos.filter((r) => (r.vezes_aceito ?? 0) >= 2).length,
+    vencemLogo: aceitos.filter((r) => aceiteVenceLogo(r, hoje)).length,
+    acao: abertos.filter((r) => pedeAcao(r, hoje)).length,
+  };
 }
 
 const RESPOSTA = { tratar: "Tratar", aceitar: "Aceitar", evitar: "Evitar", transferir: "Transferir" } as const;
@@ -78,7 +119,8 @@ export function proximoPasso(r: RiscoLista, hoje: string): { label: string; dest
   if (!r.risk_owner_id) return { label: "Definir dono", destaque: true };
   if (aceiteCaducou(r, hoje)) return { label: "Revisar aceite", destaque: true };
   if (r.acceptance_status) return { label: "Ver aceite", destaque: false };
-  if (!r.due_date) return { label: "Definir prazo", destaque: true };
+  // Prazo do risco nasce do achado ou do plano; a revisão não muda o prazo (review_risk, 072). Sem promessa de "Definir".
+  if (!r.due_date) return { label: "Ver o que falta", destaque: true };
   if (r.response === "tratar") return { label: "Ver plano", destaque: false };
   return { label: "Ver ficha", destaque: false };
 }

@@ -7,11 +7,19 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { requireStaff } from "@/lib/vendors/session";
-import { CELL_CLASS, LEVEL_CLASS, LEVEL_LABEL, RESPONSES, RISK_CATEGORIES, RISK_SOURCES, RISK_STATUS, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
+import { ACTIVE_RISK_CATEGORIES, CELL_CLASS, LEVEL_CLASS, LEVEL_LABEL, RESPONSES, RISK_CATEGORIES, RISK_SOURCES, RISK_STATUS, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { celulas, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "@/lib/riscos/ficha";
 import { canReadAuditLog } from "@/lib/rbac";
 import { dia, hojeISO } from "@/lib/datas";
 import { Alert } from "@/components/ui/alert";
+import { ActionForm } from "@/components/ui/action-form";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, Textarea } from "@/components/ui/field";
+import { CloseRiskForm } from "@/components/vendors/close-risk-form";
+import { FlashMessage } from "@/components/vendors/flash";
+import { reviewRiskFromSheet } from "@/app/painel/fornecedores/findings-actions";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 
@@ -22,7 +30,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Risco = {
   id: string;
-  vendor_id: string;
+  vendor_id: string | null;
+  source_ref: string | null;
   title: string;
   category: keyof typeof RISK_CATEGORIES;
   source: keyof typeof RISK_SOURCES;
@@ -55,33 +64,46 @@ type Risco = {
 
 /**
  * Ficha do risco (UX-11, item 39; página 27 do desenho): um risco inteiro numa página, vindo do
- * Registro de riscos. Só leitura com a sessão da pessoa (RLS de vendor_risks, escopo 040); as
- * ações ficam na aba Riscos da ficha do fornecedor, que é para onde os botões levam.
+ * Registro de riscos, com a sessão da pessoa (RLS de vendor_risks, escopo 040). UX-17g7: revisar e
+ * encerrar ficam aqui também, para qualquer origem (o risco de privacidade não tem fornecedor);
+ * o banco (review_risk 072, close_vendor_risk 073) confere papel, escopo e trilha.
  */
-export default async function FichaRiscoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FichaRiscoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!UUID.test(id)) notFound();
   const { supabase, name, role } = await requireStaff();
 
   const { data } = await supabase
     .from("vendor_risks")
     .select(
-      "id, vendor_id, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason",
+      "id, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason",
     )
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
   const r = data as Risco;
 
-  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }] = await Promise.all([
+  const semFornecedor = !r.vendor_id;
+  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }] = await Promise.all([
     supabase.from("risk_register").select("appetite, above_appetite").eq("id", id).maybeSingle(),
-    supabase.from("vendors").select("name").eq("id", r.vendor_id).maybeSingle(),
+    semFornecedor ? Promise.resolve({ data: null }) : supabase.from("vendors").select("name, status").eq("id", r.vendor_id!).maybeSingle(),
     // Mesma ordem da aba Riscos da ficha do fornecedor, para o link cair no risco certo (#risco-N).
-    supabase.from("vendor_risks").select("id").eq("vendor_id", r.vendor_id).order("residual_score", { ascending: false }).order("created_at"),
+    semFornecedor
+      ? Promise.resolve({ data: [] })
+      : supabase.from("vendor_risks").select("id").eq("vendor_id", r.vendor_id!).order("residual_score", { ascending: false }).order("created_at"),
     supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at").eq("risk_id", id),
     supabase.from("risk_review_requests").select("status, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
     supabase.rpc("list_members"),
     supabase.from("remediation_actions").select("id, status").eq("risk_id", id),
+    // Risco de privacidade nasce da triagem de RIPD (037): a ficha leva de volta à triagem.
+    r.source === "privacidade" ? supabase.from("ripd_screenings").select("id, code").eq("risk_id", id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const nomes = new Map(((members ?? []) as { user_id: string; display_name: string; role: string }[]).map((m) => [m.user_id, m]));
   const quem = (uid: string | null) => {
@@ -89,8 +111,14 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
     return m ? `${m.display_name}${m.role && ROLE_LABEL[m.role as keyof typeof ROLE_LABEL] ? `, ${ROLE_LABEL[m.role as keyof typeof ROLE_LABEL]}` : ""}` : null;
   };
   const n = ((irmaos ?? []) as { id: string }[]).findIndex((x) => x.id === id) + 1;
-  const fichaFornecedor = `/painel/fornecedores/${r.vendor_id}?aba=riscos#risco-${n}`;
-  const planoUrl = `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
+  const fichaFornecedor = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=riscos#risco-${n}`;
+  const planoUrl = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
+  const tri = triagem as { id: string; code: string } | null;
+  const v = vendor as { name: string; status: string } | null;
+  const offboarding = v?.status === "em_offboarding" || v?.status === "encerrado";
+  const origem = semFornecedor
+    ? `${RISK_SOURCES[r.source] ?? r.source}, ${tri?.code ?? r.source_ref ?? "sem referência"}`
+    : `${RISK_SOURCES[r.source] ?? r.source}, ${v?.name ?? "fornecedor"}`;
   const equipe = role === "admin" || role === "analyst";
   const aberto = r.status !== "encerrado";
   // Revisão vencida é ponto de auditoria: o risco ficou sem a revisão periódica no prazo (achado da homologação da UX-11).
@@ -111,20 +139,23 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
             <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight">{r.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {/* Sem ponto duplo quando o nome termina em ponto (ex.: "S.A."). */}
-              {`Origem: ${RISK_SOURCES[r.source] ?? r.source}, ${vendor?.name ?? "fornecedor"}`.replace(/\.$/, "")}. Dono: {dono}. {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}.
+              {`Origem: ${origem}`.replace(/\.$/, "")}. Dono: {dono}. {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}.
             </p>
           </div>
           {equipe && aberto && (
             <div className="flex flex-wrap gap-2">
-              <Link href={fichaFornecedor} className={buttonVariants({ variant: "outline" })}>
+              {/* UX-17g7: revisar e encerrar ficam na própria ficha, venha o risco de onde vier. <a> para reabrir o details. */}
+              <a href="?revisar=1#revisar" className={buttonVariants({ variant: "outline" })}>
                 Editar
-              </Link>
-              <Link href={fichaFornecedor} className={buttonVariants({ variant: "outline" })}>
+              </a>
+              <a href="?encerrar=1#encerrar" className={buttonVariants({ variant: "outline" })}>
                 Encerrar risco
-              </Link>
+              </a>
             </div>
           )}
         </div>
+
+        <FlashMessage ok={sp.ok} />
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <Card className="p-5">
@@ -170,12 +201,24 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
                 </div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Link href={planoUrl} className={buttonVariants()}>
-                  Ver plano de ação{acoesAbertas ? ` (${acoesAbertas})` : ""}
-                </Link>
+                {planoUrl && (
+                  <Link href={planoUrl} className={buttonVariants()}>
+                    Ver plano de ação{acoesAbertas ? ` (${acoesAbertas})` : ""}
+                  </Link>
+                )}
+                {tri && (
+                  <Link href={`/painel/privacidade/ripd/${tri.id}`} className={buttonVariants({ variant: planoUrl ? "outline" : "default" })}>
+                    Ver a triagem {tri.code}
+                  </Link>
+                )}
                 {equipe && aberto && (
-                  <Link href={fichaFornecedor} className={buttonVariants({ variant: "outline" })}>
+                  <a href="?revisar=1#revisar" className={buttonVariants({ variant: "outline" })}>
                     Mudar resposta
+                  </a>
+                )}
+                {equipe && aberto && fichaFornecedor && !r.risk_owner_id && (
+                  <Link href={fichaFornecedor} className={buttonVariants({ variant: "outline" })}>
+                    Definir dono
                   </Link>
                 )}
               </div>
@@ -187,6 +230,13 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
                   ))}
                 </ul>
               </details>
+              {aberto && !r.due_date && r.response !== "aceitar" && (
+                <Alert variant="warning" className="mt-3">
+                  {semFornecedor
+                    ? "Sem prazo: o risco de privacidade nasce da triagem sem prazo, e a revisão ainda não define prazo (fica para depois da demo). Registre o prazo combinado na nota da revisão."
+                    : "Sem prazo: o prazo vem do achado ou do plano de ação do fornecedor. Abra o plano para definir."}
+                </Alert>
+              )}
               {r.next_review_at && aberto && (revisaoVencida ? (
                 <Alert variant="warning" className="mt-3">
                   Revisão vencida desde {dia(r.next_review_at)}. Revise o risco para confirmar a nota e a resposta.
@@ -210,17 +260,99 @@ export default async function FichaRiscoPage({ params }: { params: Promise<{ id:
                 ))}
               </ol>
               {r.closure_reason && <p className="mt-3 text-sm text-muted-foreground">Motivo do encerramento: {r.closure_reason}</p>}
-              <Link
-                href={canReadAuditLog(role) ? `/painel/trilha?registro=${r.id}&periodo=tudo` : `/painel/fornecedores/${r.vendor_id}?aba=historico`}
-                className="mt-3 inline-block text-sm font-medium text-primary-text underline underline-offset-2"
-              >
-                Ver tudo
-              </Link>
+              {(canReadAuditLog(role) || r.vendor_id) && (
+                <Link
+                  href={canReadAuditLog(role) ? `/painel/trilha?registro=${r.id}&periodo=tudo` : `/painel/fornecedores/${r.vendor_id}?aba=historico`}
+                  className="mt-3 inline-block text-sm font-medium text-primary-text underline underline-offset-2"
+                >
+                  Ver tudo
+                </Link>
+              )}
             </Card>
           </div>
         </div>
+
+        {equipe && aberto && (
+          <div className="grid items-start gap-5 lg:grid-cols-2">
+            <Card id="revisar" className="scroll-mt-6 p-5">
+              <details open={sp.revisar === "1"}>
+                <summary className="cursor-pointer text-lg font-semibold">Revisar o risco</summary>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Notas antes e depois dos controles, alvo, categoria e resposta. Queda grande (dois níveis ou mais de 8 pontos) vira pedido para o CISO ou o comitê aprovar. Para aceitar o risco, use o aceite com alçada.
+                </p>
+                <ActionForm action={reviewRiskFromSheet.bind(null, r.id)} className="mt-4 space-y-4">
+                  <fieldset className="grid grid-cols-2 gap-3">
+                    <legend className="mb-1 text-sm font-medium">Antes dos controles (P × I)</legend>
+                    <Numero name="likelihood" label="Probabilidade" v={r.likelihood} />
+                    <Numero name="impact" label="Impacto" v={r.impact} />
+                  </fieldset>
+                  <fieldset className="grid grid-cols-2 gap-3">
+                    <legend className="mb-1 text-sm font-medium">Hoje (P × I, até o de antes)</legend>
+                    <Numero name="residual_likelihood" label="Probabilidade" v={r.residual_likelihood} />
+                    <Numero name="residual_impact" label="Impacto" v={r.residual_impact} />
+                  </fieldset>
+                  <fieldset className="grid grid-cols-3 gap-3">
+                    <legend className="mb-1 text-sm font-medium">Alvo (opcional)</legend>
+                    <Numero name="target_likelihood" label="Probabilidade" v={r.target_likelihood} opcional max={r.likelihood} />
+                    <Numero name="target_impact" label="Impacto" v={r.target_impact} opcional max={r.impact} />
+                    <div>
+                      <Label htmlFor="target_date">Até</Label>
+                      <Input id="target_date" name="target_date" type="date" defaultValue={r.target_date ?? ""} />
+                    </div>
+                  </fieldset>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label htmlFor="category">Categoria</Label>
+                      <Select id="category" name="category" defaultValue={r.category in ACTIVE_RISK_CATEGORIES ? r.category : ""}>
+                        {!(r.category in ACTIVE_RISK_CATEGORIES) && <option value="">{RISK_CATEGORIES[r.category]} (manter)</option>}
+                        {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
+                          <option key={k} value={k}>{l}</option>
+                        ))}
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="response">Resposta</Label>
+                      <Select id="response" name="response" defaultValue={r.response === "aceitar" ? "" : r.response}>
+                        {r.response === "aceitar" && <option value="">Aceitar (manter)</option>}
+                        <option value="tratar">Tratar</option>
+                        <option value="evitar">Evitar</option>
+                        <option value="transferir">Transferir</option>
+                      </Select>
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="note">O que mudou</Label>
+                    <Textarea id="note" name="note" required minLength={10} maxLength={1000} rows={2} placeholder="Ex.: o fornecedor ativou MFA; a probabilidade caiu de 4 para 2." />
+                    <p className="mt-1 text-xs text-muted-foreground">Vai para a trilha de auditoria.</p>
+                  </div>
+                  <Button type="submit">Registrar revisão</Button>
+                </ActionForm>
+              </details>
+            </Card>
+
+            <Card id="encerrar" className="scroll-mt-6 p-5">
+              <details open={sp.encerrar === "1"}>
+                <summary className="cursor-pointer text-lg font-semibold">Encerrar o risco</summary>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Quando o risco deixou de existir. Motivo obrigatório; o arquivo de evidência, se houver, fica com o hash e não pode ser trocado.
+                </p>
+                {/* 041 + 046: o banco exige motivo e, em offboarding, o arquivo ou a referência da evidência. */}
+                <CloseRiskForm vendorId={r.vendor_id} riskId={r.id} offboarding={offboarding} fromSheet wide />
+              </details>
+            </Card>
+          </div>
+        )}
       </div>
     </AppShell>
+  );
+}
+
+function Numero({ name, label, v, opcional = false, max = 5 }: { name: string; label: string; v: number | null; opcional?: boolean; max?: number }) {
+  return (
+    <div>
+      <Label htmlFor={name}>{label}</Label>
+      <Input id={name} name={name} type="number" min={1} max={max} required={!opcional} defaultValue={v ?? ""} />
+    </div>
   );
 }
 

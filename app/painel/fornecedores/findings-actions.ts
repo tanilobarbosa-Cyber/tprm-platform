@@ -214,6 +214,22 @@ export async function moveAction(vendorId: string, actionId: string, fd: FormDat
 
 export async function reviewRisk(vendorId: string, riskId: string, fd: FormData) {
   check(vendorId, riskId);
+  return reviewRiskTo(riskId, fd, `/painel/fornecedores/${vendorId}`, "#riscos");
+}
+
+/**
+ * UX-17g7: a ficha do risco (página 27) revisa qualquer risco, com ou sem fornecedor (risco de
+ * privacidade vem da triagem de RIPD e não tem ficha de fornecedor). O banco (review_risk, 072)
+ * confere papel, escopo, MFA e a queda grande; aqui só se escolhe para onde voltar.
+ */
+export async function reviewRiskFromSheet(riskId: string, fd: FormData) {
+  if (!UUID.test(riskId)) redirect("/painel/riscos");
+  return reviewRiskTo(riskId, fd, `/painel/riscos/${riskId}`, "");
+}
+
+const SHEET_RESPONSES = new Set(["tratar", "evitar", "transferir"]); // aceitar só pelo fluxo de aceite (alçada)
+
+async function reviewRiskTo(riskId: string, fd: FormData, path: string, hash: string): Promise<never> {
   const tl = fd.get("target_likelihood") ? int15(fd, "target_likelihood") : null;
   const ti = fd.get("target_impact") ? int15(fd, "target_impact") : null;
   const tdate = text(fd, "target_date", 10);
@@ -221,6 +237,7 @@ export async function reviewRisk(vendorId: string, riskId: string, fd: FormData)
   const il = fd.get("likelihood") ? int15(fd, "likelihood") : null;
   const ii = fd.get("impact") ? int15(fd, "impact") : null;
   const cat = text(fd, "category", 40);
+  const rsp = text(fd, "response", 20);
   const { supabase } = await requireStaff();
   const { data, error } = await supabase.rpc("review_risk", {
     p_risk: riskId,
@@ -233,14 +250,16 @@ export async function reviewRisk(vendorId: string, riskId: string, fd: FormData)
     p_likelihood: il,
     p_impact: ii,
     p_category: Object.hasOwn(ACTIVE_RISK_CATEGORIES, cat) ? cat : null,
+    p_response: SHEET_RESPONSES.has(rsp) ? rsp : null,
   });
   if (error) {
     console.error("[risks] review", error.message);
-    return redirectWithError(`/painel/fornecedores/${vendorId}#riscos`, friendlyDbError(error.message));
+    return redirectWithError(`${path}${hash}`, friendlyDbError(error.message));
   }
-  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  revalidatePath(path);
+  revalidatePath(`/painel/riscos/${riskId}`);
   // null = big drop: the database saved a pending request and changed nothing (CISO or committee decides).
-  redirect(`/painel/fornecedores/${vendorId}?ok=${data == null ? "revisao_risco_pendente" : "revisao_risco"}#riscos`);
+  redirect(`${path}?ok=${data == null ? "revisao_risco_pendente" : "revisao_risco"}${hash}`);
 }
 
 /** CISO or committee decides a big-drop review (058). The database checks role, MFA, scope and that the approver is not the requester. */
@@ -315,11 +334,15 @@ export async function setActionVisibility(vendorId: string, actionId: string, vi
 // private bucket with the analyst's own session (Storage policy: staff, open risk, r/<risk>/);
 // here the server reads it back, checks the real type from its first bytes and computes SHA-256.
 export async function closeRisk(
-  vendorId: string,
+  vendorId: string | null,
   riskId: string,
   input: { reason: string; evidence: string; filePath: string | null; fileName: string | null },
+  fromSheet = false,
 ): Promise<{ ok: false; error: string } | void> {
-  check(vendorId, riskId);
+  // UX-17g7: null = risco sem fornecedor (privacidade), encerrado pela ficha do risco.
+  if (vendorId === null) {
+    if (!UUID.test(riskId)) redirect("/painel/riscos");
+  } else check(vendorId, riskId);
   const { supabase } = await requireStaff();
   let sha256: string | null = null;
   let receipt: string | null = null;
@@ -348,6 +371,8 @@ export async function closeRisk(
     console.error("[risks] close", error.message);
     return { ok: false, error: friendlyDbError(error.message) };
   }
-  revalidatePath(`/painel/fornecedores/${vendorId}`);
+  revalidatePath(`/painel/riscos/${riskId}`);
+  if (vendorId) revalidatePath(`/painel/fornecedores/${vendorId}`);
+  if (fromSheet || !vendorId) redirect(`/painel/riscos/${riskId}?ok=risco_encerrado`);
   redirect(`/painel/fornecedores/${vendorId}?ok=risco_encerrado#riscos`);
 }

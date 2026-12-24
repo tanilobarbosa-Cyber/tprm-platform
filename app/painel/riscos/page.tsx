@@ -19,7 +19,7 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { dia, hojeISO } from "@/lib/datas";
-import { ABAS_RISCOS, aceiteCaducou, naAba, proximoPasso, resumo, textoResposta, type AbaRiscos } from "@/lib/riscos/lista";
+import { ABAS_RISCOS, cartoes, naAba, proximoPasso, seloRenovado, textoResposta, type AbaRiscos } from "@/lib/riscos/lista";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Registro de riscos" };
@@ -47,6 +47,7 @@ type Row = {
   last_closed_acceptance_status: "vencido" | "invalidado" | null;
   appetite: number | null;
   above_appetite: boolean;
+  vezes_aceito?: number;
 };
 
 export default async function RiscosPage({
@@ -70,26 +71,30 @@ export default async function RiscosPage({
   if (error) console.error("[risks] register", error.message);
   const rows = (data ?? []) as Row[];
 
+  // "Aceito N vezes" (UX-17g7): aceites aprovados alguma vez, contados no histórico (mesma RLS).
+  const { data: aceitesData } = await supabase
+    .from("risk_acceptances")
+    .select("risk_id")
+    .in("status", ["aprovado", "vencido", "invalidado"])
+    .not("decided_at", "is", null)
+    .limit(5000);
+  const vezes = new Map<string, number>();
+  for (const a of (aceitesData ?? []) as { risk_id: string }[]) vezes.set(a.risk_id, (vezes.get(a.risk_id) ?? 0) + 1);
+  for (const r of rows) r.vezes_aceito = vezes.get(r.id) ?? 0;
+
   const { data: memberData } = await supabase.rpc("list_members");
   const members = (memberData ?? []) as { user_id: string; display_name: string }[];
   const ownerName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name;
 
   const hoje = hojeISO();
-  const abertos = rows.filter((r) => r.status !== "encerrado");
-  const semDono = abertos.filter((r) => !r.risk_owner_id).length;
-  const revisaoVencida = abertos.filter((r) => r.next_review_at && r.next_review_at.slice(0, 10) < hoje).length;
-  const caducados = abertos.filter((r) => aceiteCaducou(r, hoje)).length;
-  const alertas = [
-    semDono > 0 && `${semDono} sem dono`,
-    revisaoVencida > 0 && `${revisaoVencida} com revisão vencida`,
-    caducados > 0 && `${caducados} com aceite vencido ou invalidado`,
-  ].filter(Boolean) as string[];
+  const c = cartoes(rows, hoje);
   const inicial = ABAS_RISCOS.some((a) => a.id === sp.aba) ? (sp.aba as AbaRiscos) : sp.apetite === "acima" ? "acima" : "abertos";
   const daAba = (aba: AbaRiscos) => rows.filter((r) => naAba(aba, r, hoje));
   const vazio: Record<AbaRiscos, string> = {
     abertos: "Nenhum risco aberto.",
     acima: "Nenhum risco acima do apetite.",
-    aceites: "Nenhum aceite vence nos próximos 30 dias.",
+    aceitos: "Nenhum risco aceito com carta valendo hoje.",
+    acao: "Nenhum risco pedindo ação: todos têm dono, prazo e revisão em dia.",
     encerrados: "Nenhum risco encerrado.",
   };
 
@@ -130,6 +135,11 @@ export default async function RiscosPage({
                     )}
                     {r.vendor_is_critical && ", crítico"}
                     {dono ? ` · Dono: ${dono}` : r.risk_owner_id ? "" : " · Sem dono"}
+                    {seloRenovado(r) && (
+                      <Badge variant="warning" className="ml-2 align-middle text-[10px]">
+                        {seloRenovado(r)}
+                      </Badge>
+                    )}
                     {r.is_demo && <Badge variant="outline" className="ml-2 align-middle text-[10px]">demo</Badge>}
                   </p>
                 </td>
@@ -177,13 +187,20 @@ export default async function RiscosPage({
           </a>
         </div>
 
-        {/* Pedido do Tanilo (22/12): o total acima da tabela. */}
-        <div data-tour="registro" className="space-y-4">
-          <p className="text-sm">
-            <span className="font-semibold">{resumo(rows)}</span>
-            {alertas.length > 0 && <span className="text-muted-foreground">. {alertas.join(", ")}.</span>}
-          </p>
-
+        {/* Pedido do Tanilo (22/12) e card de 23/12/2026: os números grandes ao abrir; cada cartão abre a aba. */}
+        <div data-tour="registro" className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
+            <Cartao href="?aba=abertos" label="Abertos" valor={c.abertos} />
+            <Cartao href="?aba=acima" label="Acima do apetite" valor={c.acima} destaque={c.acima > 0} nota="Pedem tratamento ou aceite do comitê" />
+            <Cartao
+              href="?aba=aceitos"
+              label="Aceitos com carta"
+              valor={c.aceitos}
+              nota={`${c.renovados} ${c.renovados === 1 ? "aceito" : "aceitos"} 2 vezes ou mais${c.vencemLogo ? `, ${c.vencemLogo} vence${c.vencemLogo === 1 ? "" : "m"} em 30 dias` : ""}`}
+              alerta={c.renovados > 0}
+            />
+            <Cartao href="?aba=acao" label="Pedem ação" valor={c.acao} alerta={c.acao > 0} nota="Sem dono, sem prazo, revisão ou aceite vencido" />
+          </div>
         <Abas
           label="Riscos"
           inicial={inicial}
@@ -220,3 +237,20 @@ const TEXT_CLASS: Record<RiskLevel, string> = {
   alto: "text-risk-alto-text",
   critico: "text-risk-critico-text",
 };
+
+function Cartao({ href, label, valor, nota, destaque, alerta }: { href: string; label: string; valor: number; nota?: string; destaque?: boolean; alerta?: boolean }) {
+  // <a>, não Link: a mesma rota com outra ?aba= precisa recarregar para a aba abrir (padrão da UX-17g2).
+  return (
+    <a
+      href={href}
+      className={cn(
+        "block rounded-xl border bg-card p-4 transition-colors hover:bg-muted/40 focus-visible:outline-2",
+        destaque && "border-destructive/40 bg-destructive/5",
+      )}
+    >
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className={cn("mt-1 text-3xl font-semibold tabular-nums", destaque && "text-destructive", alerta && "text-warning-text")}>{valor}</p>
+      {nota && <p className="mt-1 text-xs text-muted-foreground">{nota}</p>}
+    </a>
+  );
+}
