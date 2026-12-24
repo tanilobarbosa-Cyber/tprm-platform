@@ -91,7 +91,7 @@ $$;
 
 commit;
 
--- Check: 5 operations, 4 links.
+-- Check: 5 operations, 5 links.
 select p.code, p.name, p.has_sensitive, p.has_children, count(l.vendor_id) as fornecedores
 from public.processing_activities p
 left join public.processing_activity_vendors l on l.activity_id = p.id
