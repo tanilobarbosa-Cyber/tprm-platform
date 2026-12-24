@@ -1,4 +1,4 @@
--- Contato sintético do portal do fornecedor no Supabase LOCAL, com um questionário aberto (UX-17i1).
+-- Contato sintético do portal do fornecedor no Supabase LOCAL, com um questionário e uma correção abertos (UX-17i1).
 -- Sem ele o axe e o teste de corte não alcançam as telas do portal. Só dados fictícios.
 \set ON_ERROR_STOP 1
 begin;
@@ -16,4 +16,9 @@ insert into public.assessments (questionnaire_id, vendor_id, contact_name, conta
 values (:'q', :'v', 'Contato Épsilon', 'contato@example.com', current_date + 10) returning id as a \gset
 -- O retorno é o link do convite: não vai para a saída.
 select public.send_assessment(:'a') is not null as enviado;
+-- Correção pedida ao fornecedor: as cargas deste ambiente não trazem plano de ação para a Épsilon.
+insert into public.findings (vendor_id, assessment_id, item_position, answer, title, description, severity, origin)
+values (:'v', :'a', 1, 'parcial', 'Achado sintético', 'Achado sintético para o teste do portal.', 'medio', 'manual') returning id as f \gset
+insert into public.remediation_actions (finding_id, vendor_id, title, owner_party, due_date, status)
+values (:'f', :'v', 'Corrigir: item sintético', 'fornecedor', current_date + 20, 'aberta');
 commit;
