@@ -3,6 +3,7 @@ import { Brand } from "@/components/brand";
 import { LinhaCenterline } from "@/components/marca/linha";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { REPO } from "@/lib/links";
 
 /**
  * Página inicial (página 49 do desenho, UX-15d). Diz para que serve antes de falar da tecnologia,
@@ -10,7 +11,6 @@ import { buttonVariants } from "@/components/ui/button";
  * Diferenças do desenho (motivo na conferência da UX-15d): sem números no painel escuro (a página
  * é pública e não lê dados) e sem "Ver o tour em vídeo" enquanto o vídeo não existir.
  */
-const REPO = "https://github.com/tanilobarbosa-Cyber/tprm-platform";
 
 const modulos = [
   { titulo: "Terceiros", texto: "Do pedido à decisão, com portal do fornecedor e scorecard versionado." },

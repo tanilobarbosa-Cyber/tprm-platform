@@ -84,6 +84,21 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17i2 (23/12/2026)
+
+Motivo: visita guiada e fim da visita, páginas 50 e 51 do desenho.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Tour curto, com texto curto em cada passo | [Elastic UI, guia de tour](https://eui.elastic.co/pr_8515/new-docs/docs/display/tour/guidelines): quanto mais passos, menos gente termina | Cinco passos, e o primeiro texto ficou menor |
+| Sair e recomeçar quando quiser | Mesma página: botão de pular no rodapé do passo e tour que pode ser reiniciado | "Pular", Esc, "Continuar" ao sair da tela e "Rever o tour" no topo |
+
+Diferenças do desenho, com motivo:
+- O cartão do tour fica no canto da tela, e não ao lado da lista, porque acompanha a pessoa pelas cinco telas.
+- "O que aconteceu por último" não usa a trilha de auditoria, que o visitante não pode ler. São datas que ele já vê nas fichas.
+- O texto do fim fala do fornecedor crítico ao risco encerrado, que é o que o tour mostra; ele não passa pelo pedido de contratação.
+- Os nomes dos três pontos são links, para levar à tela.
+
 ## Conferência com o mercado da UX-17i1 (23/12/2026)
 
 Motivo: portal do fornecedor, páginas 40 e 45 do desenho.

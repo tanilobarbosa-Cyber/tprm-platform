@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Compass, Eye, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass, X } from "lucide-react";
+import { TourFim } from "@/components/app/tour-fim";
 import { Button } from "@/components/ui/button";
 import { TOUR_STORAGE_KEY, parseTourState, type TourState, type TourStep } from "@/lib/demo/tour";
 
@@ -10,13 +11,14 @@ import { TOUR_STORAGE_KEY, parseTourState, type TourState, type TourStep } from 
  * Tour guiado da demo. Só leitura: o estado ("já vi", passo atual) fica no localStorage do
  * navegador e nunca vai para o banco. Abre sozinho no primeiro acesso do visitante (autoStart);
  * "Rever o tour" no topo recomeça do passo 1. O balão não é modal: quem lê pode explorar a tela;
- * Esc ou "Pular tour" encerram. Sem biblioteca de terceiros nem script externo (CSP inalterada).
+ * Esc ou "Pular" encerram, e "Concluir" abre o fim da visita (tour-fim.tsx). Sem biblioteca de terceiros nem script externo (CSP inalterada).
  */
 export function DemoTour({ steps, autoStart }: { steps: TourStep[]; autoStart: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [state, setState] = useState<TourState | null>(null);
   const [ready, setReady] = useState(false);
+  const [fim, setFim] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const save = useCallback((s: TourState) => {
@@ -77,7 +79,15 @@ export function DemoTour({ steps, autoStart }: { steps: TourStep[]; autoStart: b
     return () => window.removeEventListener("keydown", onKey);
   }, [onStepPage, finish]);
 
-  const restart = () => go(0);
+  const restart = () => {
+    setFim(false);
+    go(0);
+  };
+  // Só quem chega ao último passo vê "Você viu o ciclo inteiro"; quem pula sai direto (página 51).
+  const concluir = () => {
+    finish();
+    setFim(true);
+  };
 
   const trigger = (
     <Button type="button" variant="ghost" size="sm" onClick={restart} className="gap-1.5" aria-label="Rever o tour da demo">
@@ -86,7 +96,13 @@ export function DemoTour({ steps, autoStart }: { steps: TourStep[]; autoStart: b
     </Button>
   );
 
-  if (!ready || !state || state.status === "done" || !step) return trigger;
+  if (!ready || !state || state.status === "done" || !step)
+    return (
+      <>
+        {trigger}
+        {fim && <TourFim onClose={() => setFim(false)} />}
+      </>
+    );
 
   // Active tour, but the person navigated elsewhere: offer to resume instead of covering the page.
   if (!onStepPage) {
@@ -129,8 +145,8 @@ export function DemoTour({ steps, autoStart }: { steps: TourStep[]; autoStart: b
         >
           <X className="size-4" aria-hidden="true" />
         </button>
-        <p className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-xs text-primary">
-          Tour da demo · 2 minutos
+        <p className="mb-1 text-xs font-medium text-primary-text" aria-live="polite">
+          Tour, passo {i + 1} de {steps.length}
         </p>
         <h2 id="tour-title" ref={titleRef} tabIndex={-1} className="pr-6 text-lg font-semibold outline-none">
           {step.title}
@@ -138,19 +154,16 @@ export function DemoTour({ steps, autoStart }: { steps: TourStep[]; autoStart: b
         <p id="tour-body" className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {step.body}
         </p>
-        {i === 0 && (
-          <p className="mt-3 flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm">
-            <Eye className="size-4" aria-hidden="true" /> Você entra como visitante: lê tudo e não altera nada.
-          </p>
-        )}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground" aria-live="polite">
-            {i + 1} de {steps.length}
-          </span>
+        <div className="mt-4 flex gap-1.5" aria-hidden="true">
+          {steps.map((s, k) => (
+            <span key={s.id} className={`h-1 w-10 rounded-full ${k <= i ? "bg-primary" : "bg-muted-foreground/30"}`} />
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
           <div className="flex gap-2">
             {i === 0 ? (
               <Button type="button" variant="outline" size="sm" onClick={finish}>
-                Pular tour
+                Pular
               </Button>
             ) : (
               <Button type="button" variant="outline" size="sm" onClick={() => go(i - 1)}>
@@ -158,7 +171,7 @@ export function DemoTour({ steps, autoStart }: { steps: TourStep[]; autoStart: b
               </Button>
             )}
             {last ? (
-              <Button type="button" size="sm" onClick={finish}>
+              <Button type="button" size="sm" onClick={concluir}>
                 Concluir
               </Button>
             ) : (

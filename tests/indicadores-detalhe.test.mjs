@@ -76,3 +76,13 @@ test("dias com número quebrado saem em português (achado do teste de tela da U
   assert.equal(d.situacao("12.0 dias"), "12 dias");
   assert.equal(d.situacao("3.5 dias"), "3,5 dias");
 });
+
+test("a linha da meta nunca passa pelo número da barra", () => {
+  assert.equal(d.lugarDoNumero(85, 95, 100, true).dentro, true);
+  assert.deepEqual(d.lugarDoNumero(100, 95, 100, true), { dentro: true, base: 4 });
+  for (const topo of [95, 100]) for (let valor = 0; valor <= topo; valor++) for (const meta of [null, 5, 20, 50, 95]) for (const cabe of [true, false]) {
+    const { base } = d.lugarDoNumero(valor, meta, topo, cabe);
+    const linha = meta === null ? -100 : (d.ALTURA_GRAFICO * meta) / topo;
+    assert.ok(linha <= base - 4 || linha >= base + 28, `valor ${valor}, meta ${meta}, topo ${topo}`);
+  }
+});
