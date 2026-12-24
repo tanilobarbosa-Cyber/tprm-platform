@@ -1,5 +1,7 @@
 # Proposta: tour guiado do visitante na demo
 
+> **Substituída em 24/12/2026** pela 2ª versão, com um caso só (Épsilon) e palpite: veja [ux-telas-centerline.md](ux-telas-centerline.md).
+
 Status: **aprovada por Tanilo em 16/12/2026** e implementada (`lib/demo/tour.ts`, `components/app/demo-tour.tsx`, `supabase/seed/demo_historia.sql`).
 
 Mockup do passo 1: [`../screenshots/tour-visitante-passo1.png`](../screenshots/tour-visitante-passo1.png) (componente real sobre a Visão geral, dados fictícios).

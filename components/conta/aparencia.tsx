@@ -4,16 +4,16 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 
 /**
- * Minha conta > Aparência (UX-15b): claro, escuro ou igual ao sistema.
+ * Minha conta > Aparência (UX-15b): claro (o padrão), escuro ou igual ao sistema.
  * A escolha fica neste navegador (localStorage "tema"), como no GitHub e no Slack para o tema
  * do aparelho; não vai para o banco. O script de app/layout.tsx aplica antes de pintar a página.
  */
 type Tema = "claro" | "escuro" | "sistema";
 
 const OPCOES: { id: Tema; titulo: string; detalhe: string }[] = [
-  { id: "sistema", titulo: "Igual ao sistema", detalhe: "Segue o claro ou escuro do seu computador ou celular" },
   { id: "claro", titulo: "Claro", detalhe: "Fundo claro sempre" },
   { id: "escuro", titulo: "Escuro", detalhe: "Fundo escuro sempre" },
+  { id: "sistema", titulo: "Igual ao sistema", detalhe: "Segue o claro ou escuro do seu computador ou celular" },
 ];
 
 export function aplicarTema(tema: Tema) {
@@ -22,20 +22,19 @@ export function aplicarTema(tema: Tema) {
 }
 
 export function Aparencia() {
-  const [tema, setTema] = useState<Tema>("sistema");
+  const [tema, setTema] = useState<Tema>("claro");
   const [salvo, setSalvo] = useState(false);
 
   useEffect(() => {
     const t = localStorage.getItem("tema");
     // Leitura do navegador só depois de montar (o servidor não sabe a escolha).
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (t === "claro" || t === "escuro") setTema(t);
+    if (t === "sistema" || t === "escuro") setTema(t);
   }, []);
 
   function escolher(t: Tema) {
     setTema(t);
-    if (t === "sistema") localStorage.removeItem("tema");
-    else localStorage.setItem("tema", t);
+    localStorage.setItem("tema", t);
     aplicarTema(t);
     setSalvo(true);
   }

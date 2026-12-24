@@ -205,7 +205,7 @@ begin
   insert into public.risk_acceptances (risk_id, justification, valid_until, compensating_controls)
   values (v_risk,
     'Fornecedor crítico em operação; a criptografia em repouso está no plano de remediação e a troca do fornecedor levaria 6 meses.',
-    current_date + 90,
+    current_date + 88, -- até 3 meses: folga para mês curto e para a virada do dia em UTC
     'Acesso ao banco só por VPN com MFA, revisão mensal de acessos, logs de consulta enviados ao cliente e cláusula de aviso de incidente em 24 horas no aditivo.')
   returning id into v_acc;
   perform pg_temp.act_as_user((select risk_owner_id from public.vendor_risks where id = v_risk));
@@ -213,7 +213,7 @@ begin
   values (v_acc, 'owner', 'aprovado', 'Dono do negócio ciente do risco e das condições.');
   perform pg_temp.act_as('committee');
   insert into public.acceptance_approvals (acceptance_id, level, decision, note)
-  values (v_acc, 'committee', 'aprovado', 'Comitê aprova por 90 dias, com reavaliação no vencimento.');
+  values (v_acc, 'committee', 'aprovado', 'Comitê aprova por até 3 meses, com reavaliação no vencimento.');
 
   -- 8. a second vendor still answering (pipeline has more than one stage)
   perform pg_temp.act_as('admin');

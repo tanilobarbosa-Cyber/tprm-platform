@@ -4,6 +4,7 @@ import { RIPD_READERS } from "@/lib/privacy/ripd";
 import Link from "next/link";
 import { NotificationBell } from "@/components/notifications/bell";
 import { DemoTourLoader } from "@/components/app/demo-tour-loader";
+import { TemaBotao } from "@/components/app/tema-botao";
 import {
   BarChart3,
   Building2,
@@ -173,8 +174,9 @@ export function AppShell({
           </Link>
           {/* UX-4, item 10: em 320 px (zoom de 400%) ficam só Menu, sino e Sair (ícone com nome para leitor de tela). */}
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-            {/* Tour da demo: abre sozinho para o visitante; o admin só o revê (para conferir). */}
-            {(roleKey === "visitante" || isAdmin) && <DemoTourLoader autoStart={roleKey === "visitante"} />}
+            {/* Tour da demo: o visitante começa pelo palpite na Início; o admin só o revê (para conferir). */}
+            {(roleKey === "visitante" || isAdmin) && <DemoTourLoader visitante={roleKey === "visitante"} />}
+            <TemaBotao />
             <NotificationBell />
             {/* UX-15: nome e papel levam à Minha conta (página 39 do desenho). */}
             <Link

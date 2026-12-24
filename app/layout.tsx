@@ -15,10 +15,10 @@ export const metadata: Metadata = {
 };
 
 // Tema (UX-15b, Minha conta > Aparência): roda antes de pintar a página para não piscar o tema errado.
-// "tema" no localStorage = "claro" ou "escuro"; sem valor = igual ao sistema (segue o aparelho, inclusive
-// se ele mudar com a página aberta). Texto fixo, sem dado de fora: a CSP já permite script inline do próprio site.
+// "tema" no localStorage = "claro", "escuro" ou "sistema" (segue o aparelho, inclusive se ele mudar com
+// a página aberta). Sem valor, abre no claro (24/12/2026): é a primeira impressão de quem visita. Texto fixo, sem dado de fora: a CSP já permite script inline do próprio site.
 const TEMA_SCRIPT = `(function(){try{var t=localStorage.getItem("tema");var m=window.matchMedia("(prefers-color-scheme: dark)");
-function a(){var e=t==="escuro"||(t!=="claro"&&m.matches);document.documentElement.dataset.tema=e?"escuro":"claro"}
+function a(){var e=t==="escuro"||(t==="sistema"&&m.matches);document.documentElement.dataset.tema=e?"escuro":"claro"}
 a();m.addEventListener("change",function(){t=localStorage.getItem("tema");a()})}catch(e){}})()`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { MENU } from "../../lib/nav/menu.ts";
 import { entrarNoPortal, telasDoPortal } from "./portal.mjs";
+import { percorrerTour, usarTema } from "./tour.mjs";
 import { totp } from "./totp.mjs";
 
 const BASE = process.env.A11Y_BASE_URL ?? "http://127.0.0.1:3000";
@@ -61,6 +62,9 @@ const results = [];
 async function check(page, who, path) {
   await page.goto(BASE + path);
   await page.waitForLoadState("networkidle");
+  await medir(page, who, path);
+}
+async function medir(page, who, path) {
   const m = await measure(page);
   results.push({ who, path, ...m, ok: m.scrollWidth <= WIDTH + 1 });
 }
@@ -69,12 +73,14 @@ const browser = await chromium.launch(process.env.A11Y_CHROMIUM ? { executablePa
 const ctxOpts = { viewport: { width: WIDTH, height: 720 }, locale: "pt-BR", timezoneId: "America/Sao_Paulo", colorScheme: "dark" };
 try {
   let ctx = await browser.newContext(ctxOpts);
+  await usarTema(ctx, "dark");
   let page = await ctx.newPage();
   for (const p of PUBLIC) await check(page, "sem login", p);
   await ctx.close();
 
   for (const email of ["admin@example.com", "analista@example.com", "auditor@example.com"]) {
     ctx = await browser.newContext(ctxOpts);
+    await usarTema(ctx, "dark");
     page = await ctx.newPage();
     await login(page, email);
     const pages = email === "admin@example.com" ? [...allMenu, "/painel/questionarios/montar?perfil=essencial", "/painel/questionarios/montar?perfil=essencial&passo=3"] : ["/painel"];
@@ -93,8 +99,17 @@ try {
     for (const p of pages) await check(page, email.split("@")[0], p);
     await ctx.close();
   }
+  // Tour do visitante: Início, seis paradas e o fim.
+  ctx = await browser.newContext(ctxOpts);
+  await usarTema(ctx, "dark");
+  page = await ctx.newPage();
+  await login(page, "visitante@example.com");
+  await check(page, "visitante", "/painel");
+  await percorrerTour(page, BASE, (nome) => medir(page, "visitante", nome));
+  await ctx.close();
   // UX-17i1: portal do fornecedor.
   ctx = await browser.newContext(ctxOpts);
+  await usarTema(ctx, "dark");
   await entrarNoPortal(ctx, state, BASE);
   page = await ctx.newPage();
   for (const p of await telasDoPortal(page, BASE)) await check(page, "contato", p);

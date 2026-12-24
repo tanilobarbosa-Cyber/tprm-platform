@@ -38,7 +38,7 @@ export function textoConvite(c: { nome: string; email: string; dias: number; val
     "",
     `O convite vale até ${c.valeAte}. Depois do primeiro acesso, você tem ${c.dias} ${c.dias === 1 ? "dia" : "dias"} para ver tudo, sem alterar nada.`,
     "",
-    "Todos os dados são sintéticos. Sugestão de roteiro: abra o fornecedor Épsilon e siga da avaliação até a carta de aceite.",
+    "Todos os dados são sintéticos. Ao entrar, dê seu palpite sobre o fornecedor Épsilon e faça o tour, de 2 minutos.",
     "",
     "Tanilo Barbosa",
   ].join("\n");

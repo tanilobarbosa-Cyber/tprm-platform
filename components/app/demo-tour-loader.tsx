@@ -1,20 +1,23 @@
 import { createClient } from "@/lib/supabase/server";
 import { DemoTour } from "@/components/app/demo-tour";
-import { TOUR_OFFBOARDING_VENDOR, TOUR_XI_VENDOR, buildTourSteps } from "@/lib/demo/tour";
+import { TOUR_VENDOR, buildTourSteps, montarCaso, type LinhaCaso } from "@/lib/demo/tour";
 
 /**
- * Resolves the demo vendors of the tour by name (seed ids are generated, not fixed) and renders
- * the tour. Read only, through RLS: if the person cannot see a vendor, the step falls back to the
- * vendor list. Only demo rows (is_demo) are looked up.
+ * Acha o caso do tour pelo nome (os ids das cargas mudam) numa consulta só, pela RLS de quem está
+ * vendo. O que não existir vira a lista do módulo. Só linhas da demo (is_demo).
  */
-export async function DemoTourLoader({ autoStart }: { autoStart: boolean }) {
+export async function DemoTourLoader({ visitante }: { visitante: boolean }) {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("vendors")
-    .select("id, name")
+    .select(
+      "id, vendor_decisions(id, assessment_id, status, computed_verdict, final_score, is_exception, decided_at, exception_valid_until), vendor_risks(id, status, residual_score), processing_activity_vendors(activity_id, ended_at)",
+    )
     .eq("is_demo", true)
-    .in("name", [TOUR_XI_VENDOR, TOUR_OFFBOARDING_VENDOR]);
-  const idOf = (name: string) => data?.find((v) => v.name === name)?.id ?? null;
-  const steps = buildTourSteps({ xi: idOf(TOUR_XI_VENDOR), offboarding: idOf(TOUR_OFFBOARDING_VENDOR) });
-  return <DemoTour steps={steps} autoStart={autoStart} />;
+    .eq("name", TOUR_VENDOR)
+    .limit(1)
+    .maybeSingle();
+  if (error) console.error("[tour]", error.message);
+  const caso = montarCaso(data as unknown as LinhaCaso | null);
+  return <DemoTour steps={buildTourSteps(caso)} caso={caso} visitante={visitante} />;
 }

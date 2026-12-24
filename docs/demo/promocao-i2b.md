@@ -85,8 +85,8 @@ Cada script numa query nova, nesta ordem:
 1. `supabase/seed/demo_roles.sql`: cria os perfis (papel e nome fictício) dos usuários do passo 4.
 2. `supabase/seed/demo_ajuste_gestores.sql`: troca os gestores das áreas com motivo gravado, lota os gestores novos e passa os fornecedores e os riscos em aberto para o novo dono. O fornecedor que estava sem dono (Xi Data Center, Tier 1 crítico) vai para o Gerente de TI marcado como "dono transferido: confirme", o mesmo caminho da migração 046. Esperado no resultado: 8 áreas, nenhuma "(SEM GESTOR)", no máximo 2 em "detalhe" e nenhuma linha "SEM DONO".
    Risco aceito, encerrado ou com aceite pendente não muda de dono: quem assinou continua registrado.
-3. `supabase/seed/demo_ropa.sql`: 5 operações fictícias no ROPA e o papel no tratamento de 4 fornecedores.
-4. `supabase/seed/demo_historia.sql`: a história do tour do visitante. Confirma o Gerente de TI como dono do Xi Data Center e cria o risco "Restauração do backup da folha sem teste" em tratamento. Esperado no resultado: as 4 linhas preenchidas, nenhuma "FALTA".
+3. `supabase/seed/demo_ropa.sql`: 5 operações fictícias no ROPA e o papel no tratamento de 5 fornecedores.
+4. `supabase/seed/demo_historia.sql`: a história da 1ª versão do tour do visitante. Confirma o Gerente de TI como dono do Xi Data Center e cria o risco "Restauração do backup da folha sem teste" em tratamento. Esperado no resultado: as 4 linhas preenchidas, nenhuma "FALTA".
 
 Tudo o que os scripts mudam vai para a trilha de auditoria como "dono do banco (SQL Editor)", com o motivo no próprio registro.
 
@@ -128,7 +128,7 @@ Como **visitante** (uma conta de visitante que já exista; não convide um e-mai
 - [ ] Lê fornecedores, riscos, ROPA e triagens; não consegue gravar nada.
 - [ ] Não vê os contatos do portal do fornecedor nem o e-mail de contato das avaliações (038 e 039).
 - [ ] Abre Indicadores e lê os números; abrir a tela não grava foto (visitante não grava).
-- [ ] **Tour**: numa janela anônima, o tour abre sozinho na Visão geral e passa pelos 5 passos (Visão geral, Xi Data Center, Registro de riscos, Teta com o risco encerrado e o PDF, Indicadores). "Pular tour" e Esc fecham; "Rever o tour" no topo recomeça. Nada é gravado no banco (o estado fica no navegador).
+- [ ] **Tour** (2ª versão, 24/12/2026): numa janela anônima, a Início pergunta "Você aprovaria?" sobre a Épsilon. O palpite abre seis paradas (ficha, avaliação, decisão, ROPA, risco e Indicadores) e o fim compara palpite, cálculo e comitê. "Sair" e Esc fecham; "Rever o tour" volta à pergunta. Nada é gravado no banco (o estado fica no navegador).
 
 Como **Encarregado** (opcional, pede MFA no primeiro acesso):
 

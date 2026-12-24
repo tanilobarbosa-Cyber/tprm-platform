@@ -24,6 +24,17 @@ run supabase/seed/demo_areas.sql
 run supabase/seed/demo_ajuste_gestores.sql
 run supabase/seed/demo_ropa.sql
 run supabase/seed/demo_historia.sql
+# Ciclo completo da Épsilon, o caso do tour do visitante. Os PDFs ficam só registrados no Storage: o teste
+# não abre arquivo. De quebra, uma migração que quebre essas cargas aparece aqui, e não na promoção.
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'
+insert into storage.objects (bucket_id, name, metadata)
+select 'evidencias', format('q/de3a0000-0000-4000-8000-000000000001/%s/de3e0000-0000-4000-8000-%s.pdf', pos, lpad(arq::text, 12, '0')),
+       '{"size": 21000, "mimetype": "application/pdf"}'::jsonb
+from (values (1, 5), (2, 1), (3, 2), (5, 4), (10, 9)) as x(pos, arq)
+on conflict do nothing;
+SQL
+run supabase/seed/demo_integracao_obrigatorios.sql
+run supabase/seed/demo_ciclo_completo.sql
 run scripts/a11y/portal.sql
 # Visitante da demo (papel só leitura, 027), para o teste de papel na tela (UX-1, item 8).
 psql "$DB_URL" -v ON_ERROR_STOP=1 -q <<'SQL'

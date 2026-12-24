@@ -129,7 +129,7 @@ A coluna Desenho é a página do PDF.
 | Convite do questionário | `app/portal/[token]/page.tsx` | 44, 48 |
 | Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |
 | Início (tarefas por papel, UX-6) | `app/painel/page.tsx`, `components/app/inicio.tsx`, `lib/inicio/` | 3 |
-| Início do visitante, tour e fim da visita (UX-17i2) | `app/painel/page.tsx`, `components/app/inicio-visitante.tsx`, `components/app/demo-tour.tsx`, `components/app/tour-fim.tsx` | 50, 51 |
+| Início do visitante e tour (2ª versão, 24/12/2026) | `app/painel/page.tsx`, `components/app/inicio-visitante.tsx`, `components/app/tour-palpite.tsx`, `components/app/demo-tour.tsx`, `components/app/tour-linha.tsx`, `components/app/tour-fim.tsx` | Desenho próprio de 24/12/2026 (substitui 50 e 51) |
 | Indicadores (UX-17h1: Riscos como núcleo) | `app/painel/indicadores/page.tsx`, `components/indicators/nucleo.tsx`, `components/indicators/modulo.tsx`, `lib/indicators/tela.ts` | 30 |
 | Detalhe do indicador (UX-17h2: ficha, evolução e onde resolver) | `app/painel/indicadores/[code]/page.tsx`, `components/indicators/evolucao.tsx`, `lib/indicators/detalhe.ts` | 31 |
 | Solicitações | `app/painel/solicitacoes/page.tsx` | 11 |
