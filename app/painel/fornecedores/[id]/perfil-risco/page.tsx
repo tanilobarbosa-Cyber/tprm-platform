@@ -353,7 +353,7 @@ export default async function PerfilRiscoPage({
             {mandatoryBlock.length > 0 ? (
               <span className={cn("ml-2 mt-2 inline-block rounded-full px-3 py-1 text-sm font-semibold", VERDICT_CLASS.vetado)}>Bloqueado: controle obrigatório</span>
             ) : mandatoryAccept.length > 0 ? (
-              <span className="ml-2 mt-2 inline-block rounded-full bg-warning/15 px-3 py-1 text-sm font-semibold text-warning">Só aprova com aceite formal</span>
+              <span className="ml-2 mt-2 inline-block rounded-full bg-warning/15 px-3 py-1 text-sm font-semibold text-warning-text">Só aprova com aceite formal</span>
             ) : null}
           </div>
           {s.tiering?.outdated && (
@@ -638,7 +638,7 @@ function DecisionCard({ d, vLabel, modelReady = false }: { d: Decision; vLabel: 
       <p className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full px-3 py-1 font-semibold", VERDICT_CLASS[d.verdict])}>{vLabel(d.verdict)}</span>
         <span className="text-muted-foreground">{DECISION_STATUS[d.status]}</span>
-        {d.is_exception && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">Exceção ao calculado ({vLabel(d.computed_verdict).split(" (")[0]})</span>}
+        {d.is_exception && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-text">Exceção ao calculado ({vLabel(d.computed_verdict).split(" (")[0]})</span>}
       </p>
       <p>{d.justification}</p>
       {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}

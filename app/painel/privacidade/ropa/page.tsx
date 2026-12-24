@@ -79,7 +79,7 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
                     <ul>
                       {r.terceiros.map((t) => (
                         <li key={t.vendor_id}>
-                          <Link href={`/painel/fornecedores/${t.vendor_id}#tratamento`} className="hover:underline">{t.name}</Link>
+                          <Link href={`/painel/fornecedores/${t.vendor_id}#tratamento`} className="inline-block min-h-6 hover:underline">{t.name}</Link>
                         </li>
                       ))}
                     </ul>

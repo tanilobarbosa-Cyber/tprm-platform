@@ -2,7 +2,7 @@
 -- TPRM Platform - DEMO ROPA (after migration 036, demo_seed.sql and
 -- demo_areas.sql). FICTITIOUS DATA ONLY.
 --
--- * classifies the role in the processing (migration 035) of 4 demo
+-- * classifies the role in the processing (migration 035) of 5 demo
 --   vendors that still have none (only where the tiering says they
 --   handle personal data)
 -- * creates 5 fictitious processing operations (ROPA), one of them
@@ -22,7 +22,7 @@ update public.vendors v
 set privacy_role = 'operador',
     privacy_role_note = 'Classificação inicial da demo (dado fictício)'
 where v.is_demo and v.privacy_role is null and v.t_data_type in ('pessoal', 'sensivel')
-  and v.name in ('Beta Folha S.A.', 'Pi Benefícios Ltda', 'Mi Consultoria S.A.', 'Xi Data Center S.A.');
+  and v.name in ('Beta Folha S.A.', 'Pi Benefícios Ltda', 'Mi Consultoria S.A.', 'Xi Data Center S.A.', 'Épsilon Analytics Ltda');
 
 -- 2. Operations (code ROPA-NNN comes from the database).
 insert into public.processing_activities
@@ -67,7 +67,9 @@ from (values
   ('Folha de pagamento (fictícia)', 'Beta Folha S.A.', 'Nome, CPF fictício, salário e conta'),
   ('Folha de pagamento (fictícia)', 'Xi Data Center S.A.', 'Hospedagem do sistema de folha'),
   ('Benefícios e plano de saúde (fictício)', 'Pi Benefícios Ltda', 'Nome, dependentes e dados do plano'),
-  ('Campanhas de e-mail marketing (fictícias)', 'Mi Consultoria S.A.', 'Nome e e-mail')
+  ('Campanhas de e-mail marketing (fictícias)', 'Mi Consultoria S.A.', 'Nome e e-mail'),
+  -- a Épsilon é o caso do tour do visitante (lib/demo/tour.ts)
+  ('Campanhas de e-mail marketing (fictícias)', 'Épsilon Analytics Ltda', 'Nome, e-mail e histórico de compras')
 ) as x(activity, vendor, shared)
 join public.processing_activities p on p.is_demo and p.name = x.activity
 join public.vendors v on v.is_demo and v.name = x.vendor

@@ -104,8 +104,8 @@ export function FindingsSection({
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="achados-title" className="font-semibold">Achados</h2>
           <p className="text-sm text-muted-foreground">
-            {open.length} abertos
-            {overdue > 0 && <span className="font-medium text-destructive"> · {overdue} vencidos</span>}
+            {open.length} {open.length === 1 ? "aberto" : "abertos"}
+            {overdue > 0 && <span className="font-medium text-destructive"> · {overdue} {overdue === 1 ? "vencido" : "vencidos"}</span>}
             {unlinked > 0 && <> · {unlinked} sem risco ligado</>}
           </p>
         </div>

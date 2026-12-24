@@ -84,6 +84,23 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Tour do visitante, 2ª versão (24/12/2026)
+
+Motivo: Tanilo fez o tour da UX-17i2 na homologação e não gostou. A tela do passo 3 parava longe do risco citado, o passo 4 mostrava um risco sem motivo registrado, a história usava dois fornecedores e o cartão cobria a tabela. Desenho novo aprovado por ele em 24/12/2026; substitui as páginas 50 e 51.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Quem escolhe começar termina mais | [Chameleon](https://www.chameleon.io/blog/mastering-product-tours) (dado de quem vende a ferramenta): 67% de conclusão contra 31% nos que abrem sozinhos após um tempo | O tour não abre sozinho: começa pelo palpite na Início |
+| Poucos passos | Mesma página: 74% com 4 passos e 16% com 7 ou mais | Seis paradas, para passar pelos três módulos e pelos indicadores (pedido de Tanilo). Fica acima do ideal, com motivo |
+| Texto curto | [Navattic](https://www.navattic.com/blog/best-practices-building-interactive-demos): 25 a 30 palavras por passo | No máximo 30 palavras por parada, conferido em teste |
+
+Decisões:
+- **Um caso só, a Épsilon:** ela respondeu "Sim", a própria prova mostrou o contrário, o cálculo vetou e o comitê abriu exceção.
+- **Palpite antes da resposta:** ideia nossa, sem referência de mercado. Fica no navegador, nada vai para o banco.
+- **Barra no rodapé** em vez de cartão: a página ganha o mesmo espaço embaixo, e o destaque fica na área livre (WCAG 2.4.11).
+- **Tema claro para quem nunca escolheu**, com sol e lua no topo. "Igual ao sistema" continua em Minha conta.
+- "O que aconteceu por último" saiu da Início do visitante: dado de teste aparecia em destaque e não ajudava a decidir.
+
 ## Conferência com o mercado da UX-17i2 (23/12/2026)
 
 Motivo: visita guiada e fim da visita, páginas 50 e 51 do desenho.

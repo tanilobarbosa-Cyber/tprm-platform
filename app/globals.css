@@ -179,7 +179,12 @@
 [data-tour-active] {
   outline: 2px solid var(--primary);
   outline-offset: 4px;
-  scroll-margin: 6rem;
+}
+/* Barra do tour no rodapé: a página ganha o mesmo espaço embaixo, e o foco nunca fica atrás dela. */
+#conteudo::after {
+  content: "";
+  display: block;
+  height: var(--tour-barra, 0px);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-tour-active] {
@@ -198,6 +203,7 @@ summary {
    atrás dele (WCAG 2.4.11). */
 html {
   scroll-padding-top: 5rem;
+  scroll-padding-bottom: var(--tour-barra, 0px);
 }
 
 /* UX-5, item 30: caixa de tabela que rola para o lado mostra uma sombra na borda onde há mais conteúdo

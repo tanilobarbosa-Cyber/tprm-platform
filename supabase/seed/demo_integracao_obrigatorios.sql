@@ -93,15 +93,15 @@ begin
 
   -- 1. integração entre sistemas (analista) ----------------------------
   v_admin := pg_temp.act_as('admin');
-  update public.vendors set integration_answer_analyst = 'nao', integration_scenarios = '{}'
+  update public.vendors set change_reason = 'Carga da demo: resposta de integração revisada', integration_answer_analyst = 'nao', integration_scenarios = '{}'
    where is_demo and name = 'Tau Transportes S.A.';
-  update public.vendors set integration_answer_analyst = 'sim', integration_scenarios = '{conector,api}', integration_essential = true
+  update public.vendors set change_reason = 'Carga da demo: resposta de integração revisada', integration_answer_analyst = 'sim', integration_scenarios = '{conector,api}', integration_essential = true
    where is_demo and name = 'Iota CRM S.A.';
-  update public.vendors set integration_answer_analyst = 'nao_sei'
+  update public.vendors set change_reason = 'Carga da demo: resposta de integração revisada', integration_answer_analyst = 'nao_sei'
    where is_demo and name = 'Sigma Call Center Ltda';
-  update public.vendors set integration_answer_analyst = 'nao'
+  update public.vendors set change_reason = 'Carga da demo: resposta de integração revisada', integration_answer_analyst = 'nao'
    where is_demo and name = 'Pi Benefícios Ltda';
-  update public.vendors set integration_answer_analyst = 'sim', integration_scenarios = '{saas}'
+  update public.vendors set change_reason = 'Carga da demo: resposta de integração revisada', integration_answer_analyst = 'sim', integration_scenarios = '{saas}'
    where id = v_eta;
   -- the vendor's own answer (as the portal does; simulated here because demo
   -- vendors have no portal login): Pi says it WILL integrate through an API
@@ -193,7 +193,7 @@ begin
   insert into public.risk_acceptances (risk_id, justification, valid_until, compensating_controls)
   values (v_risk,
     'Plano Enterprise com SSO só no próximo ciclo orçamentário; a operação de telecom não pode esperar a troca.',
-    current_date + 90,
+    current_date + 88, -- até 3 meses: folga para mês curto e para a virada do dia em UTC
     'MFA obrigatório no login local, revisão mensal de acessos com evidência, desligamento no mesmo dia e upgrade para o plano com SSO em até 3 meses.')
   returning id into v_acc;
   for v_level in select unnest(required_levels) from public.risk_acceptances where id = v_acc loop

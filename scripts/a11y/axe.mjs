@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import { MENU } from "../../lib/nav/menu.ts";
 import { entrarNoPortal, telasDoPortal } from "./portal.mjs";
+import { percorrerTour, usarTema } from "./tour.mjs";
 import { totp } from "./totp.mjs";
 
 const BASE = process.env.A11Y_BASE_URL ?? "http://127.0.0.1:3000";
@@ -28,7 +29,7 @@ const PLAN = [
   { email: "ciso@example.com", pages: ["/painel", "/painel/modelo-scorecard", "/painel/modelo-scorecard?aba=propostas", "/painel/modelo-scorecard?aba=versoes", "/painel/riscos/apetite", "/painel/indicadores?aba=privacidade", "/painel/indicadores/PRIV-02"] },
   { email: "comite@example.com", pages: ["/painel", "/painel/indicadores", "/painel/conta", "/painel/conta?aba=papel", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia"] },
   { email: "auditor@example.com", pages: ["/painel", "/painel/trilha", "/painel/trilha?periodo=tudo"] },
-  // UX-17i2: Início do visitante, com o primeiro passo do tour aberto.
+  // Início do visitante; o tour é percorrido inteiro mais abaixo.
   { email: "visitante@example.com", pages: ["/painel"] },
 ];
 const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante/entrar"];
@@ -55,8 +56,11 @@ const results = [];
 async function check(page, who, path, scheme) {
   const resp = await page.goto(BASE + path);
   await page.waitForLoadState("networkidle");
+  await analisar(page, who, path, scheme, resp?.status() ?? 0);
+}
+async function analisar(page, who, path, scheme, status = 200) {
   const r = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  results.push({ who, path, scheme, status: resp?.status() ?? 0, url: page.url(), violations: r.violations });
+  results.push({ who, path, scheme, status, url: page.url(), violations: r.violations });
 }
 
 const browser = await chromium.launch(
@@ -65,6 +69,7 @@ const browser = await chromium.launch(
 try {
   for (const scheme of ["dark", "light"]) {
     const ctx = await browser.newContext({ colorScheme: scheme, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+    await usarTema(ctx, scheme);
     const page = await ctx.newPage();
     for (const p of PUBLIC) await check(page, "sem login", p, scheme);
     await ctx.close();
@@ -73,6 +78,7 @@ try {
     // Admin nos dois temas (todas as telas); os demais só no tema escuro, o padrão do app.
     for (const scheme of email === "admin@example.com" ? ["dark", "light"] : ["dark"]) {
       const ctx = await browser.newContext({ colorScheme: scheme, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+      await usarTema(ctx, scheme);
       const page = await ctx.newPage();
       await login(page, email);
       for (let p of pages) {
@@ -95,9 +101,19 @@ try {
       await ctx.close();
     }
   }
+  // Tour do visitante, nos dois temas: seis paradas e o fim.
+  for (const scheme of ["dark", "light"]) {
+    const ctx = await browser.newContext({ colorScheme: scheme, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+    await usarTema(ctx, scheme);
+    const page = await ctx.newPage();
+    await login(page, "visitante@example.com");
+    await percorrerTour(page, BASE, (nome) => analisar(page, "visitante", nome, scheme));
+    await ctx.close();
+  }
   // UX-17i1: portal do fornecedor nos dois temas (quem usa é gente de fora).
   for (const scheme of ["dark", "light"]) {
     const ctx = await browser.newContext({ colorScheme: scheme, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+    await usarTema(ctx, scheme);
     await entrarNoPortal(ctx, state, BASE);
     const page = await ctx.newPage();
     for (const p of await telasDoPortal(page, BASE)) await check(page, "contato", p, scheme);

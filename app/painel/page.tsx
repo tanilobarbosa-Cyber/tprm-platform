@@ -17,12 +17,12 @@ export default async function PainelPage() {
   const { supabase, userId, name, role } = await requireStaff();
   const hoje = hojeISO();
   const soLeitura = isReadOnlyRole(role);
-  // UX-17i2 (página 50): o visitante da demo tem Início própria, com a linha dos módulos.
+  // O visitante da demo tem Início própria: um caso para decidir, que começa o tour.
   if (role === "visitante") {
-    const { n, ultimos } = await carregarVisitante(supabase);
+    const { n, caso } = await carregarVisitante(supabase);
     return (
       <AppShell user={{ name, role: ROLE_LABEL[role] ?? role }} logout={<LogoutButton />}>
-        <InicioVisitante name={name.split(" ")[0]} n={n} ultimos={ultimos} />
+        <InicioVisitante name={name.split(" ")[0]} n={n} caso={caso} />
       </AppShell>
     );
   }

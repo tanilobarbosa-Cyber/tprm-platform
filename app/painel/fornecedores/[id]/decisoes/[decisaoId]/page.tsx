@@ -99,13 +99,13 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           </ul>
         )}
 
-        <Card className="p-5">
+        <Card data-tour="decisao" className="p-5">
           <h2 className="font-semibold">Decisão</h2>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <span className={cn("rounded-full px-3 py-1 font-semibold", VERDICT_CLASS[d.verdict])}>{vLabel(d.verdict)}</span>
             <span className="text-muted-foreground">{DECISION_STATUS[d.status] ?? d.status}</span>
             {d.is_exception && (
-              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">Exceção ao calculado ({vLabel(d.computed_verdict)})</span>
+              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-text">Exceção ao calculado ({vLabel(d.computed_verdict)})</span>
             )}
           </p>
           <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -149,7 +149,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           )}
         </Card>
 
-        <Card className="p-5 text-sm">
+        <Card className="rola-x relative overflow-x-auto p-5 text-sm">
           <h2 className="font-semibold">Condições: achados abertos na data</h2>
           {snap.findings_open ? (
             snap.findings_open.length === 0 ? (
@@ -187,7 +187,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           )}
         </Card>
 
-        <Card className="p-5 text-sm">
+        <Card className="rola-x relative overflow-x-auto p-5 text-sm">
           <h2 className="font-semibold">Modelo do scorecard usado</h2>
           {d.model_version ? (
             <>

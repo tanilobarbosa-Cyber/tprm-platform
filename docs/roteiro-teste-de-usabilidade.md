@@ -26,7 +26,7 @@ Pedido de Tanilo em 23/12/2026. O Claude no navegador recebe uma tarefa por vez,
 Quem é: gestor que recebeu o link e nunca viu a plataforma.
 
 1. Em uma frase, o que esta plataforma faz e para quem?
-2. Faça a visita guiada até o fim. O que você faria em seguida?
+2. Dê um palpite no caso da Início e siga o tour até o fim. Por que o fornecedor foi vetado, e por que mesmo assim continua ativo?
 3. Que fornecedor hospeda a folha de pagamento, e quem responde por ele na empresa?
 4. A empresa está dentro do limite de risco que aceita? Mostre um risco que passa do limite.
 5. Que indicador crítico está fora da meta, e por quanto?

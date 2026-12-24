@@ -21,9 +21,8 @@ import { RISK_CATEGORIES } from "@/lib/vendors/labels";
 const COM_QUEM: Record<string, string> = { owner: "o dono do risco", ciso: "o CISO", committee: "o comitê" };
 import { canSeeRipd, canFillRipd } from "@/lib/privacy/ripd";
 import { canSeeRopa } from "@/lib/privacy/ropa";
-import type { NumerosVisitante } from "@/components/app/inicio-visitante";
-import { isOff, type IndicatorRow } from "@/lib/indicators/catalog";
-import { acontecimentos, type Acontecimento } from "@/lib/inicio/visitante";
+import { TOUR_VENDOR } from "@/lib/demo/tour";
+import { casoInicio, type CasoInicio, type LinhaCasoInicio, type NumerosVisitante } from "@/lib/inicio/visitante";
 import { plural } from "@/lib/plural";
 import { isReadOnlyRole } from "@/lib/rbac";
 import { desde, diasEntre, type Aguardando, type Tarefa } from "@/lib/inicio/tarefas";
@@ -450,26 +449,29 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
 }
 
 /** Início do visitante (UX-17i2): só leitura, com a RLS e as funções que ele já podia usar. */
-export async function carregarVisitante(supabase: Db): Promise<{ n: NumerosVisitante; ultimos: Acontecimento[] }> {
+export async function carregarVisitante(supabase: Db): Promise<{ n: NumerosVisitante; caso: CasoInicio | null }> {
   const head = { count: "exact" as const, head: true };
   const ativos = ["aberto", "em_tratamento"];
-  const [forn, crit, risc, acima, priv, core, decisoes, respostas, enviadas, validadas] = await Promise.all([
+  const [forn, crit, oper, risc, acima, caso] = await Promise.all([
     supabase.from("vendors").select("id", head).neq("status", "encerrado"),
     supabase.from("vendors").select("id", head).neq("status", "encerrado").eq("is_critical", true),
+    supabase.from("processing_activities").select("id", head),
     supabase.from("risk_register").select("id", head).in("status", ativos),
     supabase.from("risk_register").select("id", head).in("status", ativos).eq("above_appetite", true),
-    supabase.rpc("privacy_indicators"),
-    supabase.rpc("tprm_risk_indicators"),
-    supabase.from("vendor_decisions").select("id, vendor_id, decided_at, vendors(name)").order("decided_at", { ascending: false }).limit(5),
-    supabase.from("assessments").select("id, submitted_at, vendors(name)").not("submitted_at", "is", null).order("submitted_at", { ascending: false }).limit(5),
-    supabase.from("remediation_actions").select("id, vendor_id, submitted_at, vendors(name)").not("submitted_at", "is", null).order("submitted_at", { ascending: false }).limit(5),
-    supabase.from("remediation_actions").select("id, vendor_id, validated_at, vendors(name)").eq("status", "concluida").not("validated_at", "is", null).order("validated_at", { ascending: false }).limit(5),
+    supabase
+      .from("vendors")
+      .select(
+        "name, is_critical, vendor_decisions(status, decided_at, assessments(assessment_answers(answer), answer_evidence_files(id), answer_reviews(position, verdict), questionnaires(questionnaire_items(position, code))))",
+      )
+      .eq("is_demo", true)
+      .eq("name", TOUR_VENDOR)
+      .limit(1)
+      .maybeSingle(),
   ]);
-  const linhas = (r: { data: unknown }) => (r.data ?? []) as Record<string, unknown>[];
-  const foraDaMeta = priv.error || core.error ? null : [...linhas(priv), ...linhas(core)].filter((r) => isOff(r as unknown as IndicatorRow)).length;
+  if (caso.error) console.error("[inicio visitante]", caso.error.message);
   return {
-    n: { fornecedores: forn.count ?? 0, criticos: crit.count ?? 0, riscos: risc.count ?? 0, acima: acima.count ?? 0, foraDaMeta },
-    ultimos: acontecimentos({ decisoes: linhas(decisoes), respostas: linhas(respostas), enviadas: linhas(enviadas), validadas: linhas(validadas) }),
+    n: { fornecedores: forn.count ?? 0, criticos: crit.count ?? 0, operacoes: oper.count ?? 0, riscos: risc.count ?? 0, acima: acima.count ?? 0 },
+    caso: casoInicio(caso.data as unknown as LinhaCasoInicio | null),
   };
 }
 

@@ -188,7 +188,7 @@ export default async function RiscosPage({
         </div>
 
         {/* Pedido do Tanilo (22/12) e card de 23/12/2026: os números grandes ao abrir; cada cartão abre a aba. */}
-        <div data-tour="registro" className="space-y-5">
+        <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
             <Cartao href="?aba=abertos" label="Abertos" valor={c.abertos} />
             <Cartao href="?aba=acima" label="Acima do apetite" valor={c.acima} destaque={c.acima > 0} nota="Pedem tratamento ou aceite do comitê" />

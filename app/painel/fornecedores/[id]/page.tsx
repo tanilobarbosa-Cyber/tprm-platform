@@ -344,7 +344,7 @@ export default async function FornecedorPage({
         <div>
           <BackLink href="/painel/fornecedores" label="Voltar para fornecedores" />
           <Breadcrumbs items={[{ label: "Fornecedores", href: "/painel/fornecedores" }, { label: vendor.name }]} />
-          <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
+          <div data-tour="fornecedor" className="mt-1 rounded-lg flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
                 {vendor.name}
@@ -553,7 +553,7 @@ export default async function FornecedorPage({
                   </Card>
                 </div>
 
-                <Card data-tour="dono-negocio" className="flex flex-wrap items-start justify-between gap-4 p-5">
+                <Card className="flex flex-wrap items-start justify-between gap-4 p-5">
                   <div className="flex items-start gap-3">
                     <span className="mt-0.5 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
                       <UserRoundCheck className="size-4" />

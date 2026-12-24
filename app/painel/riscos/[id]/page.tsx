@@ -158,7 +158,7 @@ export default async function FichaRiscoPage({
         <FlashMessage ok={sp.ok} />
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
-          <Card className="p-5">
+          <Card data-tour="matriz" className="p-5">
             <h2 className="text-lg font-semibold">Onde o risco está</h2>
             <div className="mt-4 grid grid-cols-[1.5rem_repeat(5,minmax(0,1fr))] gap-1.5" role="img" aria-label={`Matriz 5 por 5. Antes dos controles: probabilidade ${r.likelihood}, impacto ${r.impact}. Hoje: probabilidade ${r.residual_likelihood}, impacto ${r.residual_impact}.${r.target_score != null ? ` Alvo: probabilidade ${r.target_likelihood}, impacto ${r.target_impact}.` : ""}`}>
               {celulas(r).map((c) => (

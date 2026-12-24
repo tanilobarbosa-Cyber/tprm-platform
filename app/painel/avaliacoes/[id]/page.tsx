@@ -492,7 +492,7 @@ export default async function AvaliacaoPage({
                 const reviewable = x && (x.answer === "sim" || x.answer === "parcial" || x.answer === "na");
                 const reviewOptions = x?.answer === "na" ? NA_REVIEW : EVIDENCE_REVIEW;
                 return (
-                  <tr key={i.position} id={`q${i.position}`} className="border-b align-top last:border-0">
+                  <tr key={i.position} id={`q${i.position}`} data-tour={r?.verdict === "contradiz" ? "contradiz" : undefined} className="border-b align-top last:border-0">
                     <td className="py-2.5 pr-3 tabular-nums">{i.position}</td>
                     <td className="py-2.5 pr-3">
                       <span className="text-xs text-muted-foreground">{DOMAIN[i.domain]} · {i.code} · peso {i.weight}</span>

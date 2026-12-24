@@ -337,7 +337,7 @@ export function QuestionnaireForm(props: {
             {/* Com pergunta de entrada, ela vem primeiro; a pergunta principal só aparece com "Sim". */}
             {gated ? i.gate_question : i.question}
             {i.mandatory && (
-              <span className="ml-2 inline-flex items-center gap-1 rounded bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning">
+              <span className="ml-2 inline-flex items-center gap-1 rounded bg-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-warning-text">
                 <ShieldAlert className="size-3" aria-hidden="true" /> Obrigatório
               </span>
             )}
