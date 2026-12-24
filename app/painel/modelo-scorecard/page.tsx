@@ -494,7 +494,7 @@ export default async function ModeloScorecardPage({ searchParams }: { searchPara
       {simulacao !== null && simulacao.length > 0 && (
         <Detalhe titulo="Ver a simulação completa" resumo={plural(simulacao.length, "fornecedor", "fornecedores")}>
           <p className="text-sm text-muted-foreground">
-            Fornecedores com decisão vigente. As duas notas usam as respostas e os pareceres de hoje; só o modelo muda. Primeiro, quem mudaria de veredito.
+            Fornecedores com decisão vigente. As duas notas usam as respostas e os pareceres de hoje; só o modelo muda. Primeiro, quem mudaria de veredito. Falha em controle crítico limita o veredito a condicional A, mesmo com nota alta.
           </p>
           <table className="mt-3 w-full text-sm">
             <caption className="sr-only">Nota e veredito de cada fornecedor hoje e com a proposta</caption>

@@ -123,7 +123,8 @@ A coluna Desenho é a página do PDF.
 | Esqueci a senha (UX-15c) | `app/login/esqueci/page.tsx`, `components/auth/esqueci-senha.tsx` | 47 |
 | Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |
 | Entrar (fornecedor) | `app/fornecedor/entrar/page.tsx` | 46 |
-| Início do fornecedor | `app/fornecedor/page.tsx` | 40, 45 |
+| Início do fornecedor (UX-17i1) | `app/fornecedor/page.tsx`, `components/portal/cabecalho.tsx`, `lib/portal/inicio.ts` | 40 |
+| Plano de ação do fornecedor (UX-17i1) | `app/fornecedor/acao/[id]/page.tsx`, `components/portal/evidence-form.tsx`, `lib/portal/acao.ts` | 45 |
 | Questionário do fornecedor | `app/fornecedor/questionario/[id]/page.tsx` | 41 a 44 |
 | Convite do questionário | `app/portal/[token]/page.tsx` | 44, 48 |
 | Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |

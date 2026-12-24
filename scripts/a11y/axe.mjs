@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
 import { MENU } from "../../lib/nav/menu.ts";
+import { entrarNoPortal, telasDoPortal } from "./portal.mjs";
 import { totp } from "./totp.mjs";
 
 const BASE = process.env.A11Y_BASE_URL ?? "http://127.0.0.1:3000";
@@ -91,6 +92,14 @@ try {
       }
       await ctx.close();
     }
+  }
+  // UX-17i1: portal do fornecedor nos dois temas (quem usa é gente de fora).
+  for (const scheme of ["dark", "light"]) {
+    const ctx = await browser.newContext({ colorScheme: scheme, locale: "pt-BR", timezoneId: "America/Sao_Paulo" });
+    await entrarNoPortal(ctx, state, BASE);
+    const page = await ctx.newPage();
+    for (const p of await telasDoPortal(page, BASE)) await check(page, "contato", p, scheme);
+    await ctx.close();
   }
 } finally {
   await browser.close();
