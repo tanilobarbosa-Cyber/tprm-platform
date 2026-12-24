@@ -1,0 +1,61 @@
+/**
+ * Aceites de risco, UX-17g8 (página 28 do desenho). Sem regra nova: quem pode assinar vem de
+ * my_pending_approvals (banco: papel, dono do risco e segregação de funções). Aqui só se decide
+ * em que aba cada aceite aparece. Datas em AAAA-MM-DD, no dia de São Paulo (`hoje` de lib/datas).
+ */
+
+export const ABAS_ACEITES = [
+  { id: "espera", label: "Esperando você" },
+  { id: "vigentes", label: "Vigentes" },
+  { id: "vencem", label: "Vencem em 30 dias" },
+  { id: "historico", label: "Histórico" },
+] as const;
+export type AbaAceites = (typeof ABAS_ACEITES)[number]["id"];
+
+export type AceiteLista = {
+  id: string;
+  status: "pendente" | "aprovado" | "rejeitado" | "vencido" | "invalidado";
+  valid_until: string;
+};
+
+export function emDias(hoje: string, dias: number): string {
+  const [a, m, d] = hoje.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+}
+
+/** Aprovado e ainda dentro da validade (o vencido que a rotina ainda não fechou vai para o Histórico). */
+export function vigente(a: AceiteLista, hoje: string): boolean {
+  return a.status === "aprovado" && a.valid_until.slice(0, 10) >= hoje;
+}
+
+/** Vigente que vence nos próximos 30 dias, inclusive hoje (mesma janela do aviso da 086). */
+export function venceLogo(a: AceiteLista, hoje: string): boolean {
+  return vigente(a, hoje) && a.valid_until.slice(0, 10) <= emDias(hoje, 30);
+}
+
+/**
+ * Abas em que o aceite aparece. "Esperando você" mostra todo pedido pendente (quem não assina
+ * acompanha), e o contador conta só os que esperam a assinatura desta pessoa.
+ */
+export function abasDoAceite(a: AceiteLista, hoje: string): AbaAceites[] {
+  if (a.status === "pendente") return ["espera"];
+  if (vigente(a, hoje)) return venceLogo(a, hoje) ? ["vigentes", "vencem"] : ["vigentes"];
+  return ["historico"];
+}
+
+export function contar(lista: AceiteLista[], hoje: string, naFila: Set<string>): Record<AbaAceites, number> {
+  const c: Record<AbaAceites, number> = { espera: 0, vigentes: 0, vencem: 0, historico: 0 };
+  for (const a of lista) {
+    for (const aba of abasDoAceite(a, hoje)) if (aba !== "espera") c[aba]++;
+  }
+  c.espera = lista.filter((a) => a.status === "pendente" && naFila.has(a.id)).length;
+  return c;
+}
+
+export const SITUACAO_ACEITE: Record<AceiteLista["status"], string> = {
+  pendente: "Esperando assinatura",
+  aprovado: "Aprovado",
+  rejeitado: "Recusado",
+  vencido: "Vencido",
+  invalidado: "Invalidado (o risco mudou)",
+};

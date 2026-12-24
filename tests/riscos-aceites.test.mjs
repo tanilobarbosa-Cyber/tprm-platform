@@ -1,0 +1,22 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { abasDoAceite, contar, venceLogo, vigente } from "../lib/riscos/aceites.ts";
+
+const hoje = "2026-12-23";
+const a = (id, status, valid_until) => ({ id, status, valid_until });
+
+test("aceite vai para a aba certa", () => {
+  assert.deepEqual(abasDoAceite(a("1", "pendente", "2027-06-01"), hoje), ["espera"]);
+  assert.deepEqual(abasDoAceite(a("2", "aprovado", "2027-06-01"), hoje), ["vigentes"]);
+  assert.deepEqual(abasDoAceite(a("3", "aprovado", "2027-01-10"), hoje), ["vigentes", "vencem"]);
+  assert.deepEqual(abasDoAceite(a("4", "aprovado", "2026-12-01"), hoje), ["historico"]);
+  assert.deepEqual(abasDoAceite(a("5", "rejeitado", "2027-06-01"), hoje), ["historico"]);
+  assert.equal(vigente(a("6", "aprovado", hoje), hoje), true);
+  assert.equal(venceLogo(a("7", "aprovado", "2027-01-22"), hoje), true);
+  assert.equal(venceLogo(a("8", "aprovado", "2027-01-23"), hoje), false);
+});
+
+test("contador de Esperando você conta só a fila da pessoa", () => {
+  const lista = [a("1", "pendente", "2027-06-01"), a("2", "pendente", "2027-06-01"), a("3", "aprovado", "2027-01-10"), a("4", "vencido", "2026-11-01")];
+  assert.deepEqual(contar(lista, hoje, new Set(["2"])), { espera: 1, vigentes: 1, vencem: 1, historico: 1 });
+});
