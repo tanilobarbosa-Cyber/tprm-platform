@@ -2,108 +2,318 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app/app-shell";
+import { Abas } from "@/components/ui/abas";
+import { ActionForm } from "@/components/ui/action-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/field";
+import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { APPROVAL_LEVEL, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
+import { ABAS_ACEITES, abasDoAceite, contar, SITUACAO_ACEITE, venceLogo, type AbaAceites, type AceiteLista } from "@/lib/riscos/aceites";
 import { cn } from "@/lib/utils";
+import { dia, diaHora, hojeISO } from "@/lib/datas";
 import { LogoutButton } from "../../LogoutButton";
-import { dia } from "@/lib/datas";
+import { assinarAceite } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Aceites de risco" };
 
-type Pending = { acceptance_id: string; level: string; risk_id: string; vendor_id: string };
-type RiskRow = { id: string; title: string; residual_score: number };
-type VendorRow = { id: string; name: string; is_critical: boolean };
-type AccRow = { id: string; justification: string; valid_until: string };
+type Pending = { acceptance_id: string; level: string; risk_id: string; vendor_id: string | null };
 
-type AllRow = {
-  id: string;
+type Row = AceiteLista & {
   risk_id: string;
-  status: string;
-  valid_until: string;
+  justification: string;
+  compensating_controls: string | null;
+  requested_by: string | null;
   created_at: string;
+  decided_at: string | null;
+  decision_note: string | null;
   required_levels: string[];
   above_appetite: boolean;
-  vendor_risks: { title: string; residual_score: number; vendor_id: string | null } | null;
+  vendor_risks: {
+    title: string;
+    residual_score: number;
+    vendor_id: string | null;
+    source_ref: string | null;
+    risk_owner_id: string | null;
+    vendors: { name: string } | null;
+  } | null;
   risk_acceptance_letters: { id: string } | { id: string }[] | null;
 };
 
-const ACC_STATUS: Record<string, string> = {
-  pendente: "Pendente",
-  aprovado: "Aprovado",
-  rejeitado: "Rejeitado",
-  vencido: "Vencido",
-  invalidado: "Invalidado",
-};
+type Sig = { acceptance_id: string; level: string; decision: string; note: string | null; approver_id: string | null; decided_at: string };
 
-export default async function AceitesPage() {
-  const { supabase, name, role } = await requireStaff();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  // Database decides what this user may sign (role, ownership, segregation of duties).
-  const { data: queue } = await supabase.rpc("my_pending_approvals");
-  const items = (queue ?? []) as Pending[];
+export default async function AceitesPage({ searchParams }: { searchParams: Promise<{ aba?: string; id?: string; ok?: string }> }) {
+  const sp = await searchParams;
+  const { supabase, name, role, userId } = await requireStaff();
+  const hoje = hojeISO();
 
-  const [{ data: risks }, { data: vendors }, { data: accs }] = items.length
+  // O banco decide o que esta pessoa pode assinar (papel, dono do risco, segregação de funções).
+  const [{ data: queue }, { data: allData, error: allErr }, { data: memberData }] = await Promise.all([
+    supabase.rpc("my_pending_approvals"),
+    supabase
+      .from("risk_acceptances")
+      .select(
+        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, vendor_risks(title, residual_score, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
+      )
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.rpc("list_members"),
+  ]);
+  if (allErr) console.error("[aceites] lista", allErr.message);
+  const fila = (queue ?? []) as Pending[];
+  const naFila = new Set(fila.map((p) => p.acceptance_id));
+  const all = (allData ?? []) as unknown as Row[];
+  const members = (memberData ?? []) as { user_id: string; display_name: string }[];
+  const nome = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
+  const n = contar(all, hoje, naFila);
+
+  // Aba inicial: a pedida, senão a da fila, senão Vigentes. O aceite aberto à direita vem de ?id=.
+  const pedida = ABAS_ACEITES.find((a) => a.id === sp.aba)?.id;
+  const escolhido = UUID.test(sp.id ?? "") ? all.find((a) => a.id === sp.id) : undefined;
+  const inicial: AbaAceites = pedida ?? (escolhido ? abasDoAceite(escolhido, hoje)[0] : all.some((a) => a.status === "pendente") ? "espera" : "vigentes");
+  const daAba = (aba: AbaAceites) =>
+    all
+      .filter((a) => abasDoAceite(a, hoje).includes(aba))
+      // Na fila da pessoa primeiro; depois o que vence antes.
+      .sort((x, y) => Number(naFila.has(y.id)) - Number(naFila.has(x.id)) || (aba === "historico" ? 0 : x.valid_until.localeCompare(y.valid_until)));
+  const aberto = escolhido ?? daAba(inicial)[0];
+
+  // Assinaturas e apetite só do aceite aberto.
+  const [{ data: sigData }, { data: regData }] = aberto
     ? await Promise.all([
-        supabase.from("vendor_risks").select("id, title, residual_score").in("id", items.map((i) => i.risk_id)),
-        supabase.from("vendors").select("id, name, is_critical").in("id", items.map((i) => i.vendor_id)),
-        supabase.from("risk_acceptances").select("id, justification, valid_until, created_at").in("id", items.map((i) => i.acceptance_id)),
+        supabase.from("acceptance_approvals").select("acceptance_id, level, decision, note, approver_id, decided_at").eq("acceptance_id", aberto.id),
+        supabase.from("risk_register").select("appetite").eq("id", aberto.risk_id).maybeSingle(),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
+    : [{ data: [] }, { data: null }];
+  const sigs = (sigData ?? []) as Sig[];
+  const limite = (regData as { appetite: number | null } | null)?.appetite ?? null;
 
-  // Every acceptance, newest first, with its frozen letter when approved.
-  const { data: allData, error: allErr } = await supabase
-    .from("risk_acceptances")
-    .select("id, risk_id, status, valid_until, created_at, required_levels, above_appetite, vendor_risks(title, residual_score, vendor_id), risk_acceptance_letters(id)")
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (allErr) console.error("[acceptances] list", allErr.message);
-  const all = (allData ?? []) as unknown as AllRow[];
-
-  // 058 (C2.1): big drops of a risk wait for CISO or committee. RLS limits to risks in scope.
+  // 058 (C2.1): quedas grandes de risco esperam o CISO ou o comitê. A RLS limita aos riscos do escopo.
   const { data: dropData } =
     role === "ciso" || role === "committee"
       ? await supabase
           .from("risk_review_requests")
-          .select("id, before_residual, res_likelihood, res_impact, requested_at, vendor_risks(title, vendor_id)")
+          .select("id, risk_id, before_residual, res_likelihood, res_impact, requested_at, vendor_risks(title, vendor_id)")
           .eq("status", "pendente")
           .order("requested_at")
       : { data: [] };
   const drops = (dropData ?? []) as unknown as {
     id: string;
+    risk_id: string;
     before_residual: number;
     res_likelihood: number;
     res_impact: number;
     requested_at: string;
     vendor_risks: { title: string; vendor_id: string | null } | null;
   }[];
-  const today = new Date().toISOString().slice(0, 10);
+
+  // Sem ponto final no nome ("S.A."), para a frase seguinte não sair com "..".
+  const origem = (a: Row) =>
+    (a.vendor_risks?.vendors?.name ?? (a.vendor_risks?.source_ref ? `Privacidade, ${a.vendor_risks.source_ref}` : "Sem fornecedor")).replace(/\.$/, "");
+
+  const lista = (aba: AbaAceites) => {
+    const itens = daAba(aba);
+    if (itens.length === 0) {
+      const vazio: Record<AbaAceites, string> = {
+        espera: "Nenhum pedido de aceite em aberto.",
+        vigentes: "Nenhum aceite vigente.",
+        vencem: "Nenhum aceite vence nos próximos 30 dias.",
+        historico: "Nada no histórico ainda.",
+      };
+      return <p className="text-sm text-muted-foreground">{vazio[aba]}</p>;
+    }
+    return (
+      <ul className="space-y-2">
+        {itens.map((a) => {
+          const atual = aberto?.id === a.id;
+          return (
+            <li key={a.id}>
+              {/* <a> e não Link: a mesma rota com outro ?id= precisa abrir o aceite à direita. */}
+              <a
+                href={`?aba=${aba}&id=${a.id}`}
+                aria-current={atual ? "true" : undefined}
+                className={cn(
+                  "block rounded-lg border p-3 text-sm hover:bg-muted/50",
+                  atual && "border-primary bg-primary/10 hover:bg-primary/10",
+                )}
+              >
+                <span className="flex flex-wrap items-center gap-2 font-medium">
+                  {a.vendor_risks?.title ?? "Risco"}
+                  {naFila.has(a.id) && <Badge variant="warning">Falta você</Badge>}
+                </span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {origem(a)}.{" "}
+                  {a.status === "pendente"
+                    ? `Pedido em ${dia(a.created_at)}`
+                    : a.status === "aprovado"
+                      ? `Até ${dia(a.valid_until)}${venceLogo(a, hoje) ? ", vence em breve" : ""}`
+                      : `${SITUACAO_ACEITE[a.status]}${a.decided_at ? ` em ${dia(a.decided_at)}` : ""}`}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    );
+  };
+
+  const detalhe = aberto && (() => {
+    const r = aberto.vendor_risks;
+    const lvl = riskLevel(r?.residual_score ?? 0);
+    const letter = Array.isArray(aberto.risk_acceptance_letters) ? aberto.risk_acceptance_letters[0] : aberto.risk_acceptance_letters;
+    const minhaVez = fila.find((p) => p.acceptance_id === aberto.id)?.level;
+    return (
+      <Card className="space-y-5 p-5" aria-labelledby="aceite-titulo">
+        <div>
+          <h2 id="aceite-titulo" className="text-lg font-semibold">
+            <Link href={`/painel/riscos/${aberto.risk_id}`} className="hover:underline">{r?.title ?? "Risco"}</Link>
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {origem(aberto)}. {SITUACAO_ACEITE[aberto.status]}
+            {aberto.above_appetite && " · acima do apetite"}.
+          </p>
+        </div>
+        <dl className="grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">Risco hoje</dt>
+            <dd className="mt-0.5">
+              <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
+                {r?.residual_score}, {LEVEL_LABEL[lvl]}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Limite aceito</dt>
+            <dd className="mt-0.5 font-medium">{limite ?? "Sem apetite definido"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">{aberto.status === "pendente" ? "Validade pedida" : "Validade"}</dt>
+            <dd className="mt-0.5 font-medium tabular-nums">{dia(aberto.valid_until)}</dd>
+          </div>
+          <div className="sm:col-span-3">
+            <dt className="text-muted-foreground">Motivo</dt>
+            <dd className="mt-0.5 font-medium">{aberto.justification}</dd>
+          </div>
+          <div className="sm:col-span-3">
+            <dt className="text-muted-foreground">O que reduz o risco até lá</dt>
+            <dd className="mt-0.5 font-medium">{aberto.compensating_controls || "Não informado no pedido."}</dd>
+          </div>
+          <div className="sm:col-span-3">
+            <dt className="text-muted-foreground">Pedido</dt>
+            <dd className="mt-0.5">{nome(aberto.requested_by) ?? "Carga de demonstração"}, em {diaHora(aberto.created_at)}</dd>
+          </div>
+        </dl>
+
+        <section aria-labelledby="assinaturas" className="border-t pt-4">
+          <h3 id="assinaturas" className="font-semibold">Assinaturas</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Baixo e moderado: dono do risco. Alto: dono e CISO. Crítico, fornecedor crítico ou acima do apetite: dono e comitê. Quem
+            registrou o risco ou pediu o aceite não assina, e ninguém assina dois níveis. O banco garante as regras.
+          </p>
+          <ol className="mt-3 divide-y">
+            {aberto.required_levels.map((level) => {
+              const sig = sigs.find((s) => s.level === level);
+              const quem = level === "owner" ? nome(r?.risk_owner_id ?? null) : null;
+              return (
+                <li key={level} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+                  <div>
+                    <p className="font-medium">{APPROVAL_LEVEL[level]}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {sig ? nome(sig.approver_id) ?? "–" : quem ?? (level === "owner" ? "Dono do risco" : APPROVAL_LEVEL[level])}
+                      {sig?.note && `: "${sig.note}"`}
+                    </p>
+                  </div>
+                  <p className={cn("text-right text-sm", minhaVez === level && "font-semibold")}>
+                    {sig
+                      ? `${sig.decision === "aprovado" ? "Assinou" : "Recusou"} em ${diaHora(sig.decided_at)}`
+                      : aberto.status !== "pendente"
+                        ? "Não assinou"
+                        : minhaVez === level
+                          ? "Falta você"
+                          : "Aguardando"}
+                  </p>
+                </li>
+              );
+            })}
+          </ol>
+
+          {aberto.status === "pendente" && minhaVez && (
+            <ActionForm action={assinarAceite.bind(null, aberto.id, minhaVez)} className="mt-2 space-y-3">
+              <div className="space-y-2">
+                <Label htmlFor="note">Nota {minhaVez === "owner" ? "do dono do risco" : minhaVez === "ciso" ? "do CISO" : "do comitê"}</Label>
+                <Textarea id="note" name="note" rows={3} maxLength={1000} aria-describedby="note-ajuda" />
+                <p id="note-ajuda" className="text-xs text-muted-foreground">Opcional para assinar; para recusar, escreva o motivo (mínimo 10 caracteres). Vai para a trilha de auditoria.</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" name="decision" value="aprovado">Assinar o aceite</Button>
+                <Button type="submit" name="decision" value="rejeitado" variant="outline">Recusar com motivo</Button>
+              </div>
+            </ActionForm>
+          )}
+          {aberto.status === "pendente" && !minhaVez && (
+            <p className="mt-2 text-sm text-muted-foreground">Este pedido não espera a sua assinatura.</p>
+          )}
+          {aberto.decision_note && aberto.status !== "pendente" && (
+            <p className="mt-2 text-sm">
+              <span className="text-muted-foreground">Nota da decisão: </span>
+              {aberto.decision_note}
+            </p>
+          )}
+          {letter && (
+            <Link href={`/painel/riscos/aceites/${aberto.id}/carta`} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+              Ver a carta de aceite
+            </Link>
+          )}
+        </section>
+      </Card>
+    );
+  })();
+
+  const painel = (aba: AbaAceites) => (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <Card className="h-fit space-y-3 p-5">
+        <h2 className="font-semibold">{aba === "espera" ? "Pedidos" : ABAS_ACEITES.find((a) => a.id === aba)?.label}</h2>
+        {lista(aba)}
+      </Card>
+      {/* O detalhe só vai na aba aberta, para não repetir o formulário (ids) nas abas escondidas. */}
+      {aba === inicial ? detalhe || <Card className="p-5 text-sm text-muted-foreground">Escolha um aceite na lista.</Card> : (
+        <Card className="h-fit p-5 text-sm text-muted-foreground">Escolha um aceite na lista para ver o risco, o motivo e as assinaturas.</Card>
+      )}
+    </div>
+  );
 
   return (
     <AppShell active="/painel/riscos/aceites" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-6">
         <div>
-          <Breadcrumbs items={[{ label: "Registro de riscos", href: "/painel/riscos" }, { label: "Aceites de risco" }]} />
+          <Breadcrumbs items={[{ label: "Riscos", href: "/painel/riscos" }, { label: "Aceites de risco" }]} />
           <h1 className="text-2xl font-semibold tracking-tight">Aceites de risco</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            O dono do risco assina sempre; o CISO ou o comitê entram conforme a alçada e o apetite. Cada aceite aprovado gera uma carta
-            congelada com hash, que serve de evidência para auditoria. Abaixo, primeiro o que espera a sua assinatura. Seu papel: {role ? ROLE_LABEL[role] : "sem papel"}.
+            Riscos que a empresa decide manter, por tempo limitado. Cada aceite aprovado gera uma carta congelada com hash, que serve de evidência
+            para auditoria.
           </p>
         </div>
+        <FlashMessage ok={sp.ok} />
 
         {drops.length > 0 && (
           <Card className="space-y-2 p-5">
-            <h2 className="font-semibold">Quedas de risco aguardando você</h2>
+            <h2 className="font-semibold">Quedas de risco esperando você</h2>
             <p className="text-sm text-muted-foreground">Revisões que baixam o risco dois níveis ou mais de 8 pontos. O risco só muda depois da sua aprovação.</p>
             <ul className="space-y-1 text-sm">
               {drops.map((d) => (
                 <li key={d.id}>
-                  <Link href={d.vendor_risks?.vendor_id ? `/painel/fornecedores/${d.vendor_risks.vendor_id}#quedas` : "/painel/riscos"} className="font-medium hover:underline">
+                  {/* A aprovação da queda fica na ficha do fornecedor (aba Quedas); sem fornecedor, abre a ficha do risco. */}
+                  <Link href={d.vendor_risks?.vendor_id ? `/painel/fornecedores/${d.vendor_risks.vendor_id}#quedas` : `/painel/riscos/${d.risk_id}`} className="font-medium hover:underline">
                     {d.vendor_risks?.title ?? "Risco"}
                   </Link>{" "}
                   <span className="text-muted-foreground">
-                    residual {d.before_residual} → {d.res_likelihood * d.res_impact} · pedido em {dia(d.requested_at)}
+                    residual {d.before_residual} para {d.res_likelihood * d.res_impact}, pedido em {dia(d.requested_at)}
                   </span>
                 </li>
               ))}
@@ -111,102 +321,12 @@ export default async function AceitesPage() {
           </Card>
         )}
 
-        <Card className="rola-x relative overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Aceites aguardando a sua assinatura</caption>
-            <thead className="border-b text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Fornecedor</th>
-                <th scope="col" className="px-4 py-3 font-medium">Risco</th>
-                <th scope="col" className="px-4 py-3 font-medium">Residual</th>
-                <th scope="col" className="px-4 py-3 font-medium">Seu nível</th>
-                <th scope="col" className="px-4 py-3 font-medium">Validade pedida</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((i) => {
-                const r = ((risks ?? []) as RiskRow[]).find((x) => x.id === i.risk_id);
-                const v = ((vendors ?? []) as VendorRow[]).find((x) => x.id === i.vendor_id);
-                const a = ((accs ?? []) as AccRow[]).find((x) => x.id === i.acceptance_id);
-                const lvl = riskLevel(r?.residual_score ?? 0);
-                return (
-                  <tr key={`${i.acceptance_id}-${i.level}`} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      <Link href={i.vendor_id ? `/painel/fornecedores/${i.vendor_id}#aceites` : "/painel/riscos"} className="font-medium hover:underline">{v?.name}</Link>
-                      {v?.is_critical && <span className="block text-xs text-warning">Fornecedor crítico</span>}
-                    </td>
-                    <td className="px-4 py-3">
-                      {r?.title}
-                      <span className="block text-xs text-muted-foreground line-clamp-1">{a?.justification}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", LEVEL_CLASS[lvl])}>
-                        {r?.residual_score} · {LEVEL_LABEL[lvl]}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">{APPROVAL_LEVEL[i.level]}</td>
-                    <td className="px-4 py-3 tabular-nums">
-                      {a?.valid_until ? dia(a.valid_until) : "–"}
-                    </td>
-                  </tr>
-                );
-              })}
-              {items.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Nada aguardando a sua assinatura.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
-
-        <Card className="rola-x relative overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <caption className="px-4 pt-4 text-left font-semibold">Todos os aceites</caption>
-            <thead className="border-b text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Risco</th>
-                <th scope="col" className="px-4 py-3 font-medium">Alçada</th>
-                <th scope="col" className="px-4 py-3 font-medium">Situação</th>
-                <th scope="col" className="px-4 py-3 font-medium">Validade</th>
-                <th scope="col" className="px-4 py-3 font-medium">Carta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {all.map((a) => {
-                const letter = Array.isArray(a.risk_acceptance_letters) ? a.risk_acceptance_letters[0] : a.risk_acceptance_letters;
-                const expired = a.status === "aprovado" && a.valid_until < today;
-                return (
-                  <tr key={a.id} className="border-b last:border-0">
-                    <td className="px-4 py-3">
-                      {a.vendor_risks?.vendor_id ? (
-                        <Link href={`/painel/fornecedores/${a.vendor_risks.vendor_id}#riscos`} className="font-medium hover:underline">{a.vendor_risks?.title}</Link>
-                      ) : (
-                        <span className="font-medium">{a.vendor_risks?.title}</span>
-                      )}
-                      <span className="block text-xs text-muted-foreground">residual {a.vendor_risks?.residual_score}{a.above_appetite && " · acima do apetite"}</span>
-                    </td>
-                    <td className="px-4 py-3 text-xs">{a.required_levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")}</td>
-                    <td className={cn("px-4 py-3 text-xs", expired && "font-medium text-destructive")}>{expired ? "Vencido (aguarda rotina)" : ACC_STATUS[a.status] ?? a.status}</td>
-                    <td className="px-4 py-3 text-xs tabular-nums">{dia(a.valid_until)}</td>
-                    <td className="px-4 py-3 text-xs">
-                      {letter ? (
-                        <Link href={`/painel/riscos/aceites/${a.id}/carta`} className="font-medium text-primary hover:underline">Ver carta</Link>
-                      ) : (
-                        "–"
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-              {all.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-muted-foreground">Nenhum aceite registrado.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
+        <Abas
+          label="Aceites de risco"
+          inicial={inicial}
+          abas={ABAS_ACEITES.map((a) => ({ id: a.id, label: a.label, count: n[a.id] }))}
+          paineis={Object.fromEntries(ABAS_ACEITES.map((a) => [a.id, painel(a.id)]))}
+        />
       </div>
     </AppShell>
   );

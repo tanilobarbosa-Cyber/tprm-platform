@@ -84,6 +84,20 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g8 (23/12/2026)
+
+Motivo: Aceites de risco, página 28 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Fila de quem assina, com o pedido ao lado | [ServiceNow IRM: risk response](https://www.servicenow.com/community/grc-articles/risk-response-in-irm-risk-management/ta-p/3511939) (aceite com aprovação e prazo); padrão de lista e detalhe da página 4 (Decisões, UX-8) | Abas Esperando você, Vigentes, Vencem em 30 dias e Histórico; lista à esquerda e o aceite aberto à direita com risco hoje, limite aceito, validade, motivo e o que reduz o risco até lá |
+| Assinatura por alçada, imutável | [NIST SP 800-37 Rev. 2](https://csrc.nist.gov/pubs/sp/800/37/r2/final) (aceite por quem tem autoridade); regras da 003, 021 e 025 | Lista de assinaturas com quem e quando, "Falta você", "Assinar o aceite" e "Recusar com motivo" (mínimo 10 caracteres, checado também no banco). Funciona para risco de qualquer origem, inclusive privacidade |
+
+Diferenças do desenho, com motivo:
+- "Esperando você" lista todo pedido em aberto, para quem não assina acompanhar; o número da aba conta só os que esperam a assinatura da pessoa.
+- A tabela "Todos os aceites" virou as abas Vigentes e Histórico, com "Ver a carta de aceite" no detalhe.
+- "Quedas de risco esperando você" (CISO e comitê) fica acima das abas: é outra fila de aprovação que já existia nesta tela.
+
 ## Conferência com o mercado da UX-17g7 (23/12/2026)
 
 Motivo: Ficha do risco, página 27 do desenho, e os cartões do Registro de riscos (página 26) que Tanilo aprovou em card em 23/12/2026 ("Sim, 4 cartões e selo"). Sem migração.
