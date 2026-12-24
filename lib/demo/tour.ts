@@ -40,9 +40,9 @@ export function buildTourSteps(ids: { xi: string | null; offboarding: string | n
       path: "/painel",
       href: "/painel",
       target: '[data-tour="modulos"]',
-      title: "Riscos no centro, TPRM e Privacidade como origens",
+      title: "Riscos no centro",
       body:
-        "A empresa é fictícia e todos os dados são sintéticos. Este quadro mostra os três módulos: Terceiros e Privacidade (LGPD) alimentam o registro de riscos, que é o núcleo. Nas próximas telas você segue um fornecedor crítico até o risco encerrado com evidência.",
+        "Terceiros e Privacidade alimentam o mesmo registro. Agora você segue um fornecedor crítico até o risco encerrado. A empresa é fictícia e os dados são sintéticos.",
     },
     {
       id: "fornecedor-critico",
@@ -78,7 +78,7 @@ export function buildTourSteps(ids: { xi: string | null; offboarding: string | n
       target: '[data-tour="indicadores"]',
       title: "O programa medido",
       body:
-        "Os riscos acima do apetite ficam no centro; embaixo, quanto vem de Privacidade e de Terceiros. São 31 indicadores com meta e faixa, no formato da ISO/IEC 27004 e da NIST SP 800-55. Fim do tour: para rever, use \"Rever o tour\" no topo da página.",
+        "Os riscos acima do apetite ficam no centro; embaixo, quanto vem de Privacidade e de Terceiros. São 31 indicadores com meta e faixa, no formato da ISO/IEC 27004 e da NIST SP 800-55.",
     },
   ];
 }

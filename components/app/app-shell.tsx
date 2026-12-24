@@ -207,7 +207,7 @@ export function AppShell({
           )}
           {roleKey === "visitante" && (
             <p role="status" className="mb-6 rounded-md border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
-              Modo visitante: você vê a demo com dados sintéticos, mas não altera nada. Botões de ação vão recusar.
+              Você está em modo leitura. Pode abrir tudo, sem alterar nada. Os dados são sintéticos.
             </p>
           )}
           {children}

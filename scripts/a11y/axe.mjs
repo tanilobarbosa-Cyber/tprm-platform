@@ -28,6 +28,8 @@ const PLAN = [
   { email: "ciso@example.com", pages: ["/painel", "/painel/modelo-scorecard", "/painel/modelo-scorecard?aba=propostas", "/painel/modelo-scorecard?aba=versoes", "/painel/riscos/apetite", "/painel/indicadores?aba=privacidade", "/painel/indicadores/PRIV-02"] },
   { email: "comite@example.com", pages: ["/painel", "/painel/indicadores", "/painel/conta", "/painel/conta?aba=papel", "/painel/conta?aba=avisos", "/painel/conta?aba=aparencia"] },
   { email: "auditor@example.com", pages: ["/painel", "/painel/trilha", "/painel/trilha?periodo=tudo"] },
+  // UX-17i2: Início do visitante, com o primeiro passo do tour aberto.
+  { email: "visitante@example.com", pages: ["/painel"] },
 ];
 const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante/entrar"];
 
