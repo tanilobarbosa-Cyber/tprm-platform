@@ -84,6 +84,20 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17g9 (23/12/2026)
+
+Motivo: Apetite de risco, página 29 do desenho. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Limite por assunto em palavras e quantos riscos passam dele | [ISO 31000](https://www.iso.org/standard/65694.html) (critérios de risco definidos pela direção); [NIST IR 8286](https://csrc.nist.gov/pubs/ir/8286/final) (apetite e tolerância ligados ao registro de riscos) | Tabela Assunto, Limite, Acima dele (mesma conta da visão `risk_register`, 025, com link para o Registro), O que isso quer dizer e Revisão |
+| Mudança proposta com o efeito à vista | Fluxo da 025 (o CISO propõe, o comitê aprova, quem propôs não aprova) | Aviso no topo "O CISO propôs reduzir X de A para B" com quantos riscos passam a ficar (ou deixam de ficar) acima do limite; abas Vigente, Propostas e Histórico; "Propor mudança" só para o CISO |
+
+Diferenças do desenho, com motivo:
+- "Aprovado por" saiu da tabela do vigente e ficou no Histórico, que mostra quem propôs e quem decidiu cada versão.
+- Proposta que não muda o número (só a declaração ou a revisão) diz "O limite não muda" em vez de "de 6 para 6".
+- "Acima dele" abre o Registro de riscos na aba Acima do apetite (sem filtro por assunto, que é função nova).
+
 ## Conferência com o mercado da UX-17g8 (23/12/2026)
 
 Motivo: Aceites de risco, página 28 do desenho. Sem migração.

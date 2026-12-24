@@ -13,8 +13,11 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { decideAppetite, proposeAppetite } from "../actions";
-import { dia } from "@/lib/datas";
+import { dia, hojeISO } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { Abas } from "@/components/ui/abas";
+import { buttonVariants } from "@/components/ui/button";
+import { ABAS_APETITE, acimaDoLimite, efeitoProposta, textoAcima, verbo, type AbaApetite, type RiscoApetite } from "@/lib/riscos/apetite";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Apetite de risco" };
@@ -48,14 +51,18 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const { supabase, name, role, userId } = await requireStaff();
 
-  const { data, error } = await supabase
-    .from("risk_appetite")
-    .select("id, category, max_residual, statement, next_review_at, superseded_at, rationale, status, proposed_by, proposed_at, decided_by, decided_at, decision_note")
-    .order("proposed_at", { ascending: false });
+  const [{ data, error }, { data: memberData }, { data: regData }] = await Promise.all([
+    supabase
+      .from("risk_appetite")
+      .select("id, category, max_residual, statement, next_review_at, superseded_at, rationale, status, proposed_by, proposed_at, decided_by, decided_at, decision_note")
+      .order("proposed_at", { ascending: false }),
+    supabase.rpc("list_members"),
+    // Mesma conta da visão risk_register (025): residual acima do apetite, risco não encerrado. A RLS limita ao escopo.
+    supabase.from("risk_register").select("category, residual_score, status").limit(5000),
+  ]);
   if (error) console.error("[appetite] list", error.message);
   const rows = (data ?? []) as Appetite[];
-
-  const { data: memberData } = await supabase.rpc("list_members");
+  const riscos = (regData ?? []) as RiscoApetite[];
   const members = (memberData ?? []) as { user_id: string; display_name: string }[];
   const who = (uid: string | null) => (uid ? members.find((m) => m.user_id === uid)?.display_name ?? "–" : "carga inicial (sintética)");
 
@@ -64,75 +71,99 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
     row: rows.find((r) => r.category === c && r.status === "vigente"),
     proposal: rows.find((r) => r.category === c && r.status === "proposto"),
   }));
-  const today = new Date().toISOString().slice(0, 10);
+  const limiteAtual = (c: string) => current.find((x) => x.category === c)?.row?.max_residual ?? null;
+  const propostas = rows.filter((r) => r.status === "proposto");
+  const historico = rows.filter((r) => r.status !== "proposto");
+  const today = hojeISO();
   const canPropose = role === "ciso"; // admin is a technical role: never proposes business risk
   const isCommittee = role === "committee";
+  const aba: AbaApetite = ABAS_APETITE.find((a) => a.id === sp.aba)?.id ?? "vigente";
 
-  return (
-    <AppShell active="/painel/riscos/apetite" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div>
-          <Breadcrumbs items={[{ label: "Registro de riscos", href: "/painel/riscos" }, { label: "Apetite de risco" }]} />
-          <h1 className="text-2xl font-semibold tracking-tight">Apetite de risco</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            O apetite é o maior risco residual que a empresa aceita em cada categoria. Acima dele, o aceite exige o comitê e vale no
-            máximo 3 meses. O CISO propõe, o comitê aprova, e quem propôs não aprova. O admin é papel técnico e não decide apetite. Nada é editado ou apagado: cada
-            mudança é uma nova versão, guardada na trilha.
-          </p>
-        </div>
-
-        <FlashMessage ok={sp.ok} />
-
-        <Card className="rola-x relative overflow-x-auto p-0">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Apetite vigente por categoria</caption>
-            <thead className="border-b text-left text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-medium">Categoria</th>
-                <th scope="col" className="px-4 py-3 font-medium">Apetite (residual máximo)</th>
-                <th scope="col" className="px-4 py-3 font-medium">Declaração de apetite</th>
-                <th scope="col" className="px-4 py-3 font-medium">Aprovado por</th>
-                <th scope="col" className="px-4 py-3 font-medium">Próxima revisão</th>
-              </tr>
-            </thead>
-            <tbody>
-              {current.map(({ category, row, proposal }) => (
+  const vigente = (
+    <div className="space-y-4">
+      {current
+        .filter((c) => c.proposal)
+        .map(({ category, row, proposal }) => (
+          <div key={proposal!.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
+            <div className="text-sm">
+              <p className="font-medium">
+                O CISO propôs {verbo(row?.max_residual, proposal!.max_residual)} {ACTIVE_RISK_CATEGORIES[category]}
+                {row && row.max_residual !== proposal!.max_residual ? ` de ${row.max_residual} para ${proposal!.max_residual}` : ` em ${proposal!.max_residual}`}
+              </p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {efeitoProposta(riscos, category, row?.max_residual, proposal!.max_residual)} Espera o comitê desde {fmt(proposal!.proposed_at)}.
+              </p>
+            </div>
+            {/* <a> e não Link: a mesma rota com outra aba precisa reabrir as abas. */}
+            <a href="?aba=propostas" className={buttonVariants({ variant: "outline" })}>
+              Ver proposta
+            </a>
+          </div>
+        ))}
+      <Card className="rola-x relative overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Apetite vigente por assunto</caption>
+          <thead className="border-b text-left text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-4 py-3 font-medium">Assunto</th>
+              <th scope="col" className="px-4 py-3 font-medium">Limite</th>
+              <th scope="col" className="whitespace-nowrap px-4 py-3 font-medium">Acima dele</th>
+              <th scope="col" className="px-4 py-3 font-medium">O que isso quer dizer</th>
+              <th scope="col" className="px-4 py-3 font-medium">Revisão</th>
+            </tr>
+          </thead>
+          <tbody>
+            {current.map(({ category, row }) => {
+              const acima = acimaDoLimite(riscos, category, row?.max_residual);
+              const vencida = !!row?.next_review_at && row.next_review_at < today;
+              return (
                 <tr key={category} className="border-b align-top last:border-0">
                   <td className="px-4 py-3 font-medium">{ACTIVE_RISK_CATEGORIES[category]}</td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     {row ? (
-                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium tabular-nums", LEVEL_CLASS[riskLevel(row.max_residual)])}>
-                        até {row.max_residual} · {LEVEL_LABEL[riskLevel(row.max_residual)]}
-                      </span>
+                      <>
+                        <span className="font-semibold tabular-nums">{row.max_residual}</span>, {LEVEL_LABEL[riskLevel(row.max_residual)]}
+                      </>
                     ) : (
-                      <span className="text-xs font-medium text-destructive">sem apetite definido</span>
+                      <span className="text-xs font-medium text-destructive">Sem apetite definido</span>
                     )}
-                    {proposal && <Badge variant="outline" className="mt-1 block w-fit text-[10px]">proposta: até {proposal.max_residual}</Badge>}
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{row?.statement ?? "–"}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {row ? `${who(row.decided_by)} em ${fmt(row.decided_at)}` : "–"}
+                  <td className="whitespace-nowrap px-4 py-3">
+                    {acima > 0 ? (
+                      <a href="/painel/riscos?aba=acima" className="font-medium text-destructive hover:underline">
+                        {textoAcima(acima)}
+                      </a>
+                    ) : (
+                      textoAcima(acima)
+                    )}
                   </td>
-                  <td className={cn("px-4 py-3 text-xs", row?.next_review_at && row.next_review_at < today && "font-medium text-destructive")}>
+                  <td className="px-4 py-3">{row?.statement ?? "–"}</td>
+                  <td className={cn("whitespace-nowrap px-4 py-3 tabular-nums", vencida && "font-medium text-destructive")}>
                     {fmt(row?.next_review_at ?? null)}
-                    {row?.next_review_at && row.next_review_at < today && <span className="block">revisão vencida</span>}
+                    {vencida && <span className="block text-xs">revisão vencida</span>}
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+              );
+            })}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
 
-        {rows.some((r) => r.status === "proposto") && (
-          <Card className="space-y-3 p-5">
-            <h2 className="font-semibold">Propostas aguardando o comitê</h2>
-            {rows.filter((r) => r.status === "proposto").map((p) => (
+  const propostasPainel = (
+    <div className="space-y-4">
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold">Propostas esperando o comitê</h2>
+        {propostas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma proposta esperando o comitê.</p>}
+            {propostas.map((p) => (
               <div key={p.id} className="space-y-2 rounded-lg border p-4 text-sm">
                 <p>
-                  <span className="font-medium">{ACTIVE_RISK_CATEGORIES[p.category]}</span>: até {p.max_residual} · proposto por {who(p.proposed_by)} em {fmt(p.proposed_at)}
+                  <span className="font-medium">{ACTIVE_RISK_CATEGORIES[p.category]}</span>: {limiteAtual(p.category) === p.max_residual ? `limite segue ${p.max_residual}` : `de ${limiteAtual(p.category) ?? "sem limite"} para ${p.max_residual}`}, proposto por {who(p.proposed_by)} em {fmt(p.proposed_at)}
                 </p>
                 <p>{p.statement}</p>
                 <p className="text-muted-foreground">Justificativa: {p.rationale}</p>
+                <p className="text-xs text-muted-foreground">{efeitoProposta(riscos, p.category, limiteAtual(p.category), p.max_residual)}</p>
                 {isCommittee && p.proposed_by !== userId ? (
                   <ActionForm action={decideAppetite.bind(null, p.id)} className="space-y-2">
                     <Label htmlFor={`n-${p.id}`} className="text-xs">Parecer do comitê (vai para a trilha de auditoria)</Label>
@@ -147,11 +178,9 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
                 )}
               </div>
             ))}
-          </Card>
-        )}
-
-        {canPropose && (
-          <Card className="p-5">
+      </Card>
+      {canPropose && (
+          <Card id="propor" className="scroll-mt-6 p-5">
             <h2 className="font-semibold">Propor novo apetite</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               A proposta só vale depois da aprovação do comitê. Se o novo apetite for menor, aceites abertos acima dele sem o comitê são invalidados e o risco volta para revisão.
@@ -183,11 +212,14 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
               </div>
             </ActionForm>
           </Card>
-        )}
+      )}
+    </div>
+  );
 
-        <Card className="rola-x relative overflow-x-auto p-0">
+  const historicoPainel = (
+    <Card className="rola-x relative overflow-x-auto p-0">
           <table className="w-full text-sm">
-            <caption className="px-4 pt-4 text-left font-semibold">Histórico</caption>
+            <caption className="sr-only">Histórico de versões do apetite</caption>
             <thead className="border-b text-left text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">Categoria</th>
@@ -199,7 +231,7 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {historico.map((r) => (
                 <tr key={r.id} className="border-b align-top last:border-0">
                   <td className="px-4 py-3">{ACTIVE_RISK_CATEGORIES[r.category]}</td>
                   <td className="px-4 py-3 tabular-nums">{r.max_residual}</td>
@@ -216,7 +248,37 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
               ))}
             </tbody>
           </table>
-        </Card>
+    </Card>
+  );
+
+  return (
+    <AppShell active="/painel/riscos/apetite" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <Breadcrumbs items={[{ label: "Riscos", href: "/painel/riscos" }, { label: "Apetite de risco" }]} />
+            <h1 className="text-2xl font-semibold tracking-tight">Apetite de risco</h1>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+              O maior risco que a empresa aceita sem pedir ao comitê. Acima dele, o aceite exige o comitê e vale no máximo 3 meses. O
+              CISO propõe, o comitê aprova, e quem propôs não aprova. Cada mudança vira uma versão nova, guardada na trilha.
+            </p>
+          </div>
+          {canPropose && (
+            <a href="?aba=propostas#propor" className={buttonVariants()}>
+              Propor mudança
+            </a>
+          )}
+        </div>
+
+        <FlashMessage ok={sp.ok} />
+
+        <Abas
+          label="Apetite de risco"
+          inicial={aba}
+          abas={ABAS_APETITE.map((a) => ({ id: a.id, label: a.label, count: a.id === "propostas" ? propostas.length : undefined }))}
+          paineis={{ vigente, propostas: propostasPainel, historico: historicoPainel }}
+          ancoras={{ propor: "propostas" }}
+        />
       </div>
     </AppShell>
   );
