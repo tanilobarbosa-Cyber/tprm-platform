@@ -18,6 +18,7 @@ const DETAIL = [
   ["/painel/avaliacoes", /^\/painel\/avaliacoes\/[0-9a-f-]{36}$/],
   ["/painel/privacidade/ropa", /^\/painel\/privacidade\/ropa\/[0-9a-f-]{36}$/],
   ["/painel/riscos", /^\/painel\/riscos\/[0-9a-f-]{36}$/],
+  ["/painel/indicadores", /^\/painel\/indicadores\/(PRIV|TPRM|RISK)-\d{2}$/],
   ["/painel/questionarios?aba=criados", /^\/painel\/questionarios\/[0-9a-f-]{36}$/],
 ];
 const PUBLIC = ["/", "/login", "/login/esqueci", "/fornecedor/entrar", "/visitante/entrar"];
