@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { MENU } from "../../lib/nav/menu.ts";
+import { entrarNoPortal, telasDoPortal } from "./portal.mjs";
 import { totp } from "./totp.mjs";
 
 const BASE = process.env.A11Y_BASE_URL ?? "http://127.0.0.1:3000";
@@ -92,6 +93,12 @@ try {
     for (const p of pages) await check(page, email.split("@")[0], p);
     await ctx.close();
   }
+  // UX-17i1: portal do fornecedor.
+  ctx = await browser.newContext(ctxOpts);
+  await entrarNoPortal(ctx, state, BASE);
+  page = await ctx.newPage();
+  for (const p of await telasDoPortal(page, BASE)) await check(page, "contato", p);
+  await ctx.close();
 } finally {
   await browser.close();
 }

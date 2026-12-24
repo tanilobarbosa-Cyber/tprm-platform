@@ -27,9 +27,9 @@ export async function vendorSubmitEvidence(actionId: string, fd: FormData) {
     p_evidence: String(fd.get("evidence") ?? "").slice(0, 2000),
     p_comment: String(fd.get("comment") ?? "").slice(0, 1000),
   });
-  if (error) return redirectWithError("/fornecedor#acoes", vendorError(error.message));
+  if (error) return redirectWithError(`/fornecedor/acao/${actionId}`, vendorError(error.message));
   revalidatePath("/fornecedor");
-  redirect("/fornecedor?ok=evidencia#acoes");
+  redirect(`/fornecedor/acao/${actionId}?ok=evidencia`);
 }
 
 /**

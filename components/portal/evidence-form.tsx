@@ -8,11 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/field";
 import { registerEvidence, vendorSubmitEvidence } from "@/app/fornecedor/actions";
-import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_MAX_FILES, EVIDENCE_TYPES, formatBytes } from "@/lib/evidence/rules";
+import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_MAX_FILES, EVIDENCE_TYPES } from "@/lib/evidence/rules";
 import { plural } from "@/lib/plural";
 
 /**
- * Vendor evidence: description (required), optional note and up to 5 files
+ * Vendor evidence: description (required) and up to 5 files
  * (PDF, PNG, JPG, 5 MB each). Files go straight to the private bucket with
  * the vendor's session; the server checks and registers each one.
  */
@@ -57,19 +57,10 @@ export function EvidenceForm({ actionId, alreadySent, defaultEvidence }: { actio
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3">
+    <form onSubmit={onSubmit} className="space-y-4">
       <div className="space-y-1">
-        <Label htmlFor={`ev-${actionId}`} className="text-xs">Descrição da evidência (mín. 10 caracteres)</Label>
-        <Textarea id={`ev-${actionId}`} name="evidence" required minLength={10} maxLength={2000} defaultValue={defaultEvidence}
-          placeholder="O que foi corrigido e o que prova a correção" />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor={`cm-${actionId}`} className="text-xs">Observação (opcional)</Label>
-        <Textarea id={`cm-${actionId}`} name="comment" maxLength={1000} rows={2} placeholder="Ex.: ver página 3 do relatório anexo" />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor={`fl-${actionId}`} className="flex items-center gap-1 text-xs">
-          <Paperclip className="size-3" aria-hidden="true" /> Arquivos (opcional · PDF, PNG ou JPG · até {formatBytes(EVIDENCE_MAX_BYTES)} cada · restam {room})
+        <Label htmlFor={`fl-${actionId}`} className="flex items-center gap-1">
+          <Paperclip className="size-4" aria-hidden="true" /> {alreadySent > 0 ? "Anexar outro arquivo" : "Anexar arquivo"}
         </Label>
         <input
           ref={fileRef}
@@ -77,10 +68,19 @@ export function EvidenceForm({ actionId, alreadySent, defaultEvidence }: { actio
           type="file"
           multiple
           disabled={room === 0}
+          aria-describedby={`fl-${actionId}-dica`}
           accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
           className="block w-full text-sm file:mr-3 file:rounded-md file:border file:bg-card file:px-3 file:py-1.5 file:text-sm"
         />
-        <p className="text-[11px] text-muted-foreground">Depois de enviado, o arquivo não pode ser trocado nem apagado (trilha de auditoria).</p>
+        <p id={`fl-${actionId}-dica`} className="text-xs text-muted-foreground">
+          PDF, PNG ou JPG, até 5 MB cada. {room === 0 ? "O limite de arquivos desta correção acabou." : `Cabem mais ${room}.`} Depois de enviado, o arquivo não pode ser trocado nem apagado (trilha de auditoria).
+        </p>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`ev-${actionId}`} className="block">O que mudou</Label>
+        <Textarea id={`ev-${actionId}`} name="evidence" required minLength={10} maxLength={2000} defaultValue={defaultEvidence}
+          placeholder="Ex.: a política agora traz o prazo de cada dado e a forma de descarte" aria-describedby={`ev-${actionId}-dica`} />
+        <p id={`ev-${actionId}-dica`} className="text-xs text-muted-foreground">Pelo menos 10 caracteres: o que foi corrigido e o que o arquivo mostra.</p>
       </div>
       {error && (
         <Alert variant="destructive" role="alert">
@@ -88,8 +88,8 @@ export function EvidenceForm({ actionId, alreadySent, defaultEvidence }: { actio
           <span>{error}</span>
         </Alert>
       )}
-      <Button type="submit" size="sm" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} {pending ? progress ?? "Enviando…" : "Enviar evidência"}
+      <Button type="submit" disabled={pending}>
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} {pending ? progress ?? "Enviando…" : "Enviar para análise"}
       </Button>
     </form>
   );

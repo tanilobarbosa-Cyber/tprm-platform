@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17i1 (23/12/2026)
+
+Motivo: portal do fornecedor, páginas 40 e 45 do desenho.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Avaliações e pendências do fornecedor no mesmo portal, com documento anexado à resposta | [ServiceNow, Third-party portal](https://www.servicenow.com/docs/r/governance-risk-compliance/third-party-risk-management/vendor-portal.html): o contato responde às avaliações atribuídas e envia documentos de apoio | Questionário e correção na mesma lista, por prazo, com o próximo passo no topo |
+| A equipe escolhe o que o fornecedor vê | Mesma página: a pendência só aparece com "Visible in third-party portal" marcado | A 095 respeita `visible_to_vendor`, e o que é interno não sai do banco |
+
+Diferenças do desenho, com motivo:
+- A etapa 1 é "Correção pedida", não "Plano combinado": o app não tem a troca de plano com o fornecedor (ROADMAP, item 19).
+- Sem "Pedir mais prazo": é regra nova (ROADMAP, item 18). A tela diz para falar com o analista.
+- O bloco "O que foi combinado" não aparece: não há esse texto no banco. No lugar, a tela mostra a pergunta que originou o pedido e o que costuma comprovar.
+- São até 5 arquivos por correção, e não 3: é o limite que o banco já usa.
+- "Já enviado" no lugar de "Já concluído", porque inclui o que ainda está em análise.
+
 ## Conferência com o mercado da UX-17h5 (23/12/2026)
 
 Motivo: Visitantes da demo, página 38 do desenho. Acesso de gente de fora com prazo, como convidado (guest) em diretório corporativo.

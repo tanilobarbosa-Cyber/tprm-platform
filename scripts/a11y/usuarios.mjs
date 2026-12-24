@@ -3,6 +3,7 @@
 // homologação ou a produção. Grava os segredos TOTP em A11Y_STATE (arquivo temporário).
 import { writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { CONTATO } from "./portal.mjs";
 import { totp } from "./totp.mjs";
 
 const url = process.env.SUPABASE_URL;
@@ -40,7 +41,8 @@ async function call(path, { token = service, method = "POST", body } = {}) {
 }
 
 const password = randomBytes(18).toString("base64url");
-const state = { password, users: {} };
+// url e anon: só o endereço e a chave pública do Supabase local, para o login do contato (portal.mjs).
+const state = { password, url, anon, users: {} };
 for (const email of EMAILS) {
   await call("/auth/v1/admin/users", { body: { email, password, email_confirm: true } });
   const s = await call("/auth/v1/token?grant_type=password", { token: anon, body: { email, password } });
@@ -52,5 +54,7 @@ for (const email of EMAILS) {
   });
   state.users[email] = { secret: f.totp.secret };
 }
+// Contato do portal do fornecedor: sem papel e sem MFA, como no app (entra com código por e-mail).
+await call("/auth/v1/admin/users", { body: { email: CONTATO, password, email_confirm: true } });
 writeFileSync(out, JSON.stringify(state), { mode: 0o600 });
 console.log(`${EMAILS.length} usuários sintéticos com MFA criados no Supabase local.`);

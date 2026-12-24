@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CircleAlert, CircleCheck, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { FlashError } from "@/components/ui/flash-error";
-import { Brand } from "@/components/brand";
+import { CabecalhoPortal } from "@/components/portal/cabecalho";
 import { Card } from "@/components/ui/card";
 import { QuestionnaireForm } from "@/components/portal/questionnaire-form";
 import type { AnswerFile } from "@/lib/evidence/rules";
@@ -90,18 +90,11 @@ export default async function VendorQuestionnairePage({
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="border-b bg-card">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Brand className="text-sm" />
-          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="size-4" aria-hidden="true" /> Portal do fornecedor
-          </span>
-        </div>
-      </header>
+      <CabecalhoPortal contato={q.contact_name} />
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        <Link href="/fornecedor#questionarios" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" /> Voltar ao portal
+        <Link href="/fornecedor" className="inline-flex min-h-6 items-center gap-1 text-sm font-medium text-primary-text underline underline-offset-4 print:hidden">
+          <ArrowLeft className="size-4" aria-hidden="true" /> Voltar ao início
         </Link>
         {comp ? (
         <div>
