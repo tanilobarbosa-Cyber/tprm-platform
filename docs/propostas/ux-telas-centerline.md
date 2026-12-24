@@ -84,6 +84,24 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17h2 (23/12/2026)
+
+Motivo: detalhe do indicador, página 31 do desenho, aprovado por Tanilo em 23/12/2026 junto com a página 30. Fontes: as páginas lidas para a UX-17h1 e a ficha dos indicadores do projeto. Sem migração.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Limite, histórico e clique até o dado | [Onspring, KRI para a diretoria](https://onspring.com/how-to-present-kris-effectively-to-your-board-a-coaching-guide/feed/) | Número de hoje, barras contra a meta e a lista que explica o número |
+| Métrica com dono | [ServiceNow, métricas no IRM](https://www.servicenow.com/docs/r/zurich/governance-risk-compliance/grc-risk-management-workspace/using-metrics-in-irm.html) | "Quem responde" e "Quem acompanha", com a frequência, em todos os 31 |
+| Fórmula, responsáveis e frequência | ISO/IEC 27004 e NIST SP 800-55, já usadas na ficha do projeto (`indicadores-privacidade.md`) | "Como é calculado" em uma frase, conferida com o que o banco conta |
+
+Diferenças do desenho, com motivo:
+- Uma barra por dia até haver 2 meses de história; depois, uma por mês (6 meses). A plataforma só guarda medidas desde dezembro de 2026, e mês vazio seria dado inventado.
+- A última barra usa o número de hoje, igual ao número grande. O dono de risco vê a soma das áreas dele, e a tela avisa que ela pode diferir do número dele.
+- Colunas Item e Situação para todos, em vez de colunas por indicador (Severidade, Venceu, Com quem): são 31 listas diferentes, e a situação já diz isso em palavras.
+- O botão leva à ficha onde se resolve ("Abrir o risco", "Abrir a operação"). "Cobrar" e "Validar" ficam na ficha, com as confirmações de lá.
+- Linha sem destino certo (nome repetido ou fora do que a pessoa lê) fica sem botão.
+- CISO e comitê seguem sem a lista de Privacidade, na tela e no CSV (o banco recusa).
+
 ## Conferência com o mercado da UX-17h1 (23/12/2026)
 
 Motivo: Indicadores, página 30 do desenho. Tanilo pediu em 23/12/2026 números certos, boas práticas de mercado e a tela pensada no risco como núcleo, com os dois módulos (Privacidade e Terceiros). O desenho novo foi aprovado por ele em card no mesmo dia, antes do código. Sem migração.

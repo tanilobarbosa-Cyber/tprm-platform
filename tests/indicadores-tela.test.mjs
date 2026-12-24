@@ -29,7 +29,7 @@ test("link e resumo dizem o que a lista tem", () => {
   assert.equal(t.textoLink("RISK-03", 8), "Ver os 8 riscos");
   assert.equal(t.textoLink("PRIV-02", 5), "Ver as 5 operações");
   assert.equal(t.textoLink("TPRM-01", 1), "Ver o fornecedor");
-  assert.equal(t.textoLink("RISK-10", 2), "Ver os 2 itens");
+  assert.equal(t.textoLink("RISK-10", 2), "Ver as 2 áreas");
   assert.equal(t.textoLink("RISK-03", null), "Ver o indicador");
   assert.equal(t.resumoItens(["A", "B", "C", "D"]), "A, B e mais 2.");
   assert.equal(t.resumoItens(["A", "A"]), "A.");

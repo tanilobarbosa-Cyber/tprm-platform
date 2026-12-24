@@ -73,12 +73,17 @@ const ITEM: Record<string, ["o" | "a", string, string]> = {
   fornecedor: ["o", "fornecedor", "fornecedores"],
   risco: ["o", "risco", "riscos"],
   triagem: ["a", "triagem", "triagens"],
+  achado: ["o", "achado", "achados"],
+  acao: ["a", "ação", "ações"],
+  aceite: ["o", "aceite", "aceites"],
+  area: ["a", "área", "áreas"],
 };
 const ITEM_DO: Record<string, keyof typeof ITEM> = {
   "PRIV-01": "operacao", "PRIV-02": "operacao", "PRIV-03": "triagem", "PRIV-04": "fornecedor", "PRIV-05": "fornecedor",
   "PRIV-07": "operacao", "PRIV-08": "risco", "PRIV-09": "fornecedor", "PRIV-10": "triagem",
   "TPRM-01": "fornecedor", "TPRM-02": "fornecedor", "TPRM-03": "risco", "TPRM-04": "fornecedor", "TPRM-05": "fornecedor",
   "TPRM-07": "fornecedor", "TPRM-08": "risco", "TPRM-09": "fornecedor",
+  "TPRM-06": "achado", "RISK-02": "acao", "RISK-06": "aceite", "RISK-10": "area",
   "RISK-01": "risco", "RISK-03": "risco", "RISK-04": "risco", "RISK-05": "risco", "RISK-08": "risco", "RISK-09": "risco",
 };
 
@@ -88,6 +93,12 @@ export function textoLink(code: string, itens: number | null): string {
   const [art, um, varios] = ITEM[ITEM_DO[code]] ?? ["o", "item", "itens"];
   return itens === 1 ? `Ver ${art} ${um}` : `Ver ${art}s ${n1(itens)} ${varios}`;
 }
+
+/** "Os 8 riscos": título da lista no detalhe. */
+export const tituloLista = (code: string, itens: number) => {
+  const t = textoLink(code, itens).replace(/^Ver /, "");
+  return itens ? t[0].toUpperCase() + t.slice(1) : "A lista";
+};
 
 /** "A, B e mais 6.": os primeiros da lista, que já vem do banco com o mais grave na frente. */
 export function resumoItens(nomes: string[]): string {
@@ -104,7 +115,7 @@ export function resumoItens(nomes: string[]): string {
 export function motivoSemDados(r: Pick<IndicatorRow, "code" | "unit" | "direction">): string {
   if (r.direction === "info") return "Só acompanhamento, sem meta.";
   if (r.code === "RISK-07") return "Falta a fonte: depende do teste de controles, previsto para uma próxima etapa.";
-  if (r.code === "TPRM-06") return "Nenhum achado crítico ou alto aberto para medir.";
+  if (r.code === "TPRM-06") return "Nenhum achado aberto para medir.";
   if (r.code === "RISK-02") return "Nenhum tratamento concluído nos últimos 90 dias.";
   if (r.code === "PRIV-10") return "Nenhuma triagem concluída nos últimos 90 dias.";
   if (r.code === "TPRM-10") return "Nenhuma decisão tomada nos últimos 90 dias.";
@@ -146,7 +157,9 @@ export function montarNucleo(
   limites: Record<string, number | null>,
 ): Nucleo {
   const abertos = riscos.filter((r) => r.status === "aberto" || r.status === "em_tratamento");
-  const acima = abertos.filter((r) => r.above_appetite && !aceitos.has(r.id)).sort((a, b) => b.residual_score - a.residual_score);
+  const acima = abertos.filter((r) => r.above_appetite && !aceitos.has(r.id))
+    // Empate na nota: primeiro o que mais passa do limite do assunto dele.
+    .sort((a, b) => b.residual_score - a.residual_score || (a.appetite ?? 0) - (b.appetite ?? 0));
   const topo = acima[0];
   return {
     abertos: abertos.length,

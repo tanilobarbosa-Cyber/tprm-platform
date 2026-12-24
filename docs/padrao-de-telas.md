@@ -129,7 +129,7 @@ A coluna Desenho é a página do PDF.
 | Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |
 | Início (tarefas por papel, UX-6) | `app/painel/page.tsx`, `components/app/inicio.tsx`, `lib/inicio/` | 3, 50, 51 |
 | Indicadores (UX-17h1: Riscos como núcleo) | `app/painel/indicadores/page.tsx`, `components/indicators/nucleo.tsx`, `components/indicators/modulo.tsx`, `lib/indicators/tela.ts` | 30 |
-| Detalhe do indicador | `app/painel/indicadores/[code]/page.tsx` | 31 |
+| Detalhe do indicador (UX-17h2: ficha, evolução e onde resolver) | `app/painel/indicadores/[code]/page.tsx`, `components/indicators/evolucao.tsx`, `lib/indicators/detalhe.ts` | 31 |
 | Solicitações | `app/painel/solicitacoes/page.tsx` | 11 |
 | Nova solicitação | `app/painel/solicitacoes/nova/page.tsx` | 12 |
 | Fornecedores (UX-16b: visões, filtros sem botão, ações em lote) | `app/painel/fornecedores/page.tsx`, `components/vendors/filtros-auto.tsx`, `components/vendors/lote.tsx`, `lib/vendors/visoes.ts`, `lib/vendors/lista.ts` | 13 |
