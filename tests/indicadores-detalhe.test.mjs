@@ -69,3 +69,10 @@ test("empate na maior nota mostra o risco que mais passa do limite", () => {
   const r = (id, appetite) => ({ id, title: id, category: "seguranca", vendor_id: null, residual_score: 15, status: "aberto", appetite, above_appetite: true });
   assert.equal(montarNucleo([r("limite12", 12), r("limite9", 9)], new Set(), {}, {}).maisAlto.id, "limite9");
 });
+
+test("dias com número quebrado saem em português (achado do teste de tela da UX-17h2)", () => {
+  assert.equal(d.situacao("0.0 dias"), "Menos de 1 dia");
+  assert.equal(d.situacao("1.0 dias"), "1 dia");
+  assert.equal(d.situacao("12.0 dias"), "12 dias");
+  assert.equal(d.situacao("3.5 dias"), "3,5 dias");
+});

@@ -58,3 +58,25 @@ export function somarDias(iso: string, dias: number): string {
   d.setUTCDate(d.getUTCDate() + dias);
   return d.toISOString().slice(0, 10);
 }
+
+/** "Hoje", "Ontem" ou a data, para a coluna Último acesso (Áreas e pessoas, Visitantes). */
+export function ultimoAcesso(v: string | null, agora: Date = new Date()): string {
+  if (!v) return "Nunca entrou";
+  const d = hojeISO(new Date(v));
+  const hoje = hojeISO(agora);
+  if (d === hoje) return "Hoje";
+  return d === somarDias(hoje, -1) ? "Ontem" : dia(v);
+}
+
+/** "Faltam 30 dias" no calendário de Brasília (Visitantes da demo). */
+export function faltam(ate: string, agora: Date = new Date()): string {
+  const ms = Date.parse(hojeISO(new Date(ate))) - Date.parse(hojeISO(agora));
+  const n = Math.round(ms / 86_400_000);
+  if (n <= 0) return "Termina hoje";
+  return n === 1 ? "Falta 1 dia" : `Faltam ${n} dias`;
+}
+
+/** O convite vale 7 dias a partir da criação (migrações 014 e 028). */
+export function conviteValeAte(criado: string): string {
+  return dia(new Date(new Date(criado).getTime() + 7 * 86_400_000));
+}

@@ -84,6 +84,22 @@ Uma fatia por PR, na homologação primeiro. Tudo dentro da etapa 5.3, depois da
 | UX-4 Leitura e celular | 10, 11 | Sem corte a 320 px; base `termo-tecnico` zerada; passada com leitor de tela |
 | UX-5 a UX-17, antes da demo (decisão de Tanilo em 22/12/2026) | Prioridades 2 e 3 (ordem no ROADMAP 5.3) | Uma tela por PR; print ao lado da página do desenho (claro e escuro); diferença só com motivo escrito |
 
+## Conferência com o mercado da UX-17h5 (23/12/2026)
+
+Motivo: Visitantes da demo, página 38 do desenho. Acesso de gente de fora com prazo, como convidado (guest) em diretório corporativo.
+
+| Item | Referência | O que fizemos |
+|---|---|---|
+| Convite que ninguém usou pode ser refeito | [Microsoft Entra, convidar usuário externo](https://learn.microsoft.com/en-us/entra/external-id/add-users-administrator): convite pendente tem "Resend invitation" | Aba Convites abertos, com a mensagem pronta; convite vencido ganha "Convidar de novo" (a 094 corrige o banco, que recusava) |
+| Acesso com prazo, que acaba sozinho se ninguém estender | [Microsoft Entra, acesso de usuários externos](https://learn.microsoft.com/en-us/entra/id-governance/entitlement-management-external-users): o acesso expira pela política e a pessoa é bloqueada | De 1 a 30 dias, "Faltam N dias" na lista, Renovar e Encerrar na linha, aba Encerrados |
+
+Diferenças do desenho, com motivo:
+- A mensagem diz até quando o convite vale e quantos dias de acesso a pessoa terá, e não a data final do acesso: o prazo só começa a contar no primeiro acesso.
+- O painel do convite abre na aba Convites abertos, ao lado do convite a que pertence.
+- Renovar pede os dias numa janela, para o administrador não estender sem escolher o prazo.
+
+Página 37 (Áreas e pessoas): já estava alinhada desde a UX-15c. As duas partes que faltam (aba "Revisão de acessos" e escolher quem recebe com motivo ao desativar) são função nova e estão no item 9 da lista "Depois da demo".
+
 ## Conferência com o mercado da UX-17h4 (23/12/2026)
 
 Motivo: proposta de mudança do modelo com o efeito antes da decisão, página 35 do desenho.

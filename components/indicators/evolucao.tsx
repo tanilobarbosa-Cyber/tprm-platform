@@ -17,13 +17,14 @@ export function GraficoEvolucao({ evolucao, unit, meta, grupo }: { evolucao: Evo
         <div className="flex h-full items-end gap-1 sm:gap-2">
           {b.map((x, i) => {
             const ultima = i === b.length - 1;
+            // Fundo do cartão no número: a linha da meta passa por trás dele, sem riscar.
             // Número só onde muda, na primeira e na última: o resto se lê pela altura.
             const mostra = i === 0 || ultima || (b[i - 1].valor !== x.valor && b.length <= 8);
             return (
               <div key={x.dia} className="flex h-full min-w-0 max-w-14 flex-1 items-end">
                 <div className={cn("relative min-h-px w-full rounded-t", ultima ? COR[grupo] : "bg-muted-foreground/40")} style={{ height: pct(x.valor) }}>
                   {mostra && (
-                    <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-sm font-semibold tabular-nums">
+                    <span className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded bg-card px-1 whitespace-nowrap text-sm font-semibold tabular-nums">
                       {textoMedida(unit, x.valor)}
                     </span>
                   )}

@@ -29,7 +29,7 @@ const OK: Record<string, string> = {
   recusada: "Solicitação recusada com o motivo registrado.",
   cobrado: "Lembrete enviado aos contatos do fornecedor no portal. A cobrança ficou na trilha de auditoria.",
   area: "Área salva.",
-  convite: "Convite liberado. O sistema não envia e-mail: copie a mensagem abaixo e envie você mesmo.",
+  convite: "Convite liberado. O sistema não envia e-mail: copie a mensagem pronta e envie você mesmo.",
   visitante_renovado: "Acesso renovado e registrado na trilha de auditoria.",
   avisos_email: "Avisos por e-mail salvos. O sino continua mostrando todos os avisos.",
   app_liberado: "App novo liberado e registrado na trilha. A pessoa recebeu aviso e cadastra o app no próximo login.",
