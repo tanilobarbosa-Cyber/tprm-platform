@@ -162,7 +162,7 @@ A coluna Desenho é a página do PDF.
 | Modelo do scorecard (UX-17h3: em uso, propostas e versões; UX-17h4: proposta com simulação) | `app/painel/modelo-scorecard/page.tsx`, `components/scorecard/model-proposal-form.tsx`, `lib/vendors/scorecard-model.ts` | 34, 35 |
 | Trilha de auditoria | `app/painel/trilha/page.tsx` | 36 |
 | Áreas e pessoas (UX-15c: leitura primeiro, Editar por linha) | `app/painel/areas/page.tsx` | 37 |
-| Visitantes da demo | `app/painel/visitantes/page.tsx` | 38 |
+| Visitantes da demo (UX-17h5: com acesso, convites e encerrados) | `app/painel/visitantes/page.tsx`, `components/app/mensagem-convite.tsx`, `lib/visitantes.ts` | 38 |
 | Minha conta (UX-15 e UX-15b: Segurança, Avisos por e-mail, Aparência e Meu papel) | `app/painel/conta/page.tsx`, `app/painel/conta/actions.ts`, `components/conta/seguranca.tsx`, `components/conta/aparencia.tsx`, `lib/conta/papeis.ts`, `lib/conta/avisos.ts` | 39 |
 | Aprovações (só redireciona para Aceites) | `app/painel/aprovacoes/page.tsx` | não se aplica |
 

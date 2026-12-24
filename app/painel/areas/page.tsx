@@ -14,7 +14,7 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { LogoutButton } from "../LogoutButton";
 import { createArea, deactivateMember, resetMemberMfa, setAreaManager, setMemberArea } from "./actions";
-import { dia, hojeISO } from "@/lib/datas";
+import { dia, ultimoAcesso } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { plural } from "@/lib/plural";
 
@@ -27,16 +27,6 @@ type Acesso = { user_id: string; last_sign_in_at: string | null; has_app: boolea
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const editar = "inline-flex h-9 items-center rounded-md border bg-background px-3 text-sm font-medium hover:bg-accent";
-
-/** "Hoje", "Ontem" ou a data (horário de Brasília). */
-function ultimoAcesso(v: string | null): string {
-  if (!v) return "Nunca entrou";
-  const d = dia(v);
-  if (d === dia(new Date())) return "Hoje";
-  const ontem = new Date(`${hojeISO()}T12:00:00-03:00`);
-  ontem.setDate(ontem.getDate() - 1);
-  return d === dia(ontem) ? "Ontem" : d;
-}
 
 /**
  * Áreas e pessoas (UX-15c, item 32; página 37 do desenho): leitura primeiro. Só o administrador
