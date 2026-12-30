@@ -14,6 +14,7 @@ import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, DECISION_STATUS, DOMAIN, EVIDENCE_REVIEW, GRADE_CLASS, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL, type RiskLevel } from "@/lib/vendors/labels";
+import { fimDaValidade } from "@/lib/vendors/decision-sheet";
 import { cn } from "@/lib/utils";
 import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-model";
 import { LogoutButton } from "../../../LogoutButton";
@@ -643,7 +644,7 @@ function DecisionCard({ d, vLabel, modelReady = false }: { d: Decision; vLabel: 
       <p>{d.justification}</p>
       {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}
       {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {dia(d.exception_valid_until)}.</p>}
-      {d.valid_until && <p className="text-muted-foreground">Decisão vale até {dia(d.valid_until)} (próxima reavaliação).</p>}
+      {d.valid_until && <p className="text-muted-foreground">Decisão vale até {dia(d.valid_until)} ({fimDaValidade(d)}).</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>
       <p className="text-xs">
         <Link href={`/painel/fornecedores/${d.vendor_id}/decisoes/${d.id}`} className="text-primary hover:underline">Ver a ficha da decisão</Link>

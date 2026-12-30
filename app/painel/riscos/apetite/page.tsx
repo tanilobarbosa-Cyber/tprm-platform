@@ -114,7 +114,8 @@ export default async function ApetitePage({ searchParams }: { searchParams: Prom
           </thead>
           <tbody>
             {current.map(({ category, row }) => {
-              const acima = acimaDoLimite(riscos, category, row?.max_residual);
+              // Aceito com carta não conta: é o mesmo número do Registro, que este link abre.
+              const acima = acimaDoLimite(riscos.filter((r) => r.status !== "aceito"), category, row?.max_residual);
               const vencida = !!row?.next_review_at && row.next_review_at < today;
               return (
                 <tr key={category} className="border-b align-top last:border-0">

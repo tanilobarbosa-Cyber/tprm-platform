@@ -390,9 +390,9 @@ export default async function FornecedorPage({
                         </Link>
                       </li>
                       <li>
-                        <Link href={`/painel/fornecedores/${id}?aba=riscos#novo-risco`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
+                        <a href={`/painel/fornecedores/${id}?aba=riscos#novo-risco`} className="flex items-center gap-2 rounded px-3 py-2 hover:bg-accent">
                           <Plus className="size-4" aria-hidden="true" /> Registrar risco
-                        </Link>
+                        </a>
                       </li>
                     </>
                   )}
@@ -522,9 +522,10 @@ export default async function FornecedorPage({
                         )}
                       </>
                     )}
-                    <Link href={`/painel/fornecedores/${id}?aba=achados`} className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
+                    {/* <a>, não Link: na mesma página, o Link não troca a aba (padrão da UX-17g2). */}
+                    <a href={`/painel/fornecedores/${id}?aba=achados`} className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
                       Ver achados
-                    </Link>
+                    </a>
                   </Card>
 
                   <Card className="p-5">
@@ -547,9 +548,9 @@ export default async function FornecedorPage({
                         </div>
                       )}
                     </dl>
-                    <Link href={`/painel/fornecedores/${id}?aba=privacidade`} className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
+                    <a href={`/painel/fornecedores/${id}?aba=privacidade`} className="mt-3 inline-block text-sm font-medium text-primary underline underline-offset-4">
                       Ver em Privacidade
-                    </Link>
+                    </a>
                   </Card>
                 </div>
 

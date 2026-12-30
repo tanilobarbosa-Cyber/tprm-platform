@@ -24,6 +24,18 @@ set privacy_role = 'operador',
 where v.is_demo and v.privacy_role is null and v.t_data_type in ('pessoal', 'sensivel')
   and v.name in ('Beta Folha S.A.', 'Pi Benefícios Ltda', 'Mi Consultoria S.A.', 'Xi Data Center S.A.', 'Épsilon Analytics Ltda');
 
+-- 1b. Serviço em palavras de quem compra (teste de usabilidade de 24/12/2026): a lista mostra este texto,
+-- e "Troca de arquivos" ou "Software on-premise" não diziam o que o fornecedor faz. O tipo de solução,
+-- que escolhe os controles, não muda. Só troca o texto original da carga.
+update public.vendors v
+set service_category = x.novo
+from (values
+  ('Beta Folha S.A.', 'Integração via API', 'Cálculo da folha de pagamento'),
+  ('Xi Data Center S.A.', 'Software on-premise', 'Hospedagem do sistema de folha'),
+  ('Épsilon Analytics Ltda', 'Troca de arquivos', 'Análise de dados de clientes')
+) as x(nome, antigo, novo)
+where v.is_demo and v.name = x.nome and v.service_category = x.antigo;
+
 -- 2. Operations (code ROPA-NNN comes from the database).
 insert into public.processing_activities
   (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention,
@@ -60,12 +72,19 @@ from (values
 join public.business_areas a on a.name = x.area
 where not exists (select 1 from public.processing_activities p where p.is_demo and p.name = x.name);
 
+-- 2b. Base carregada antes de 24/12/2026: hospedagem é serviço, não dado compartilhado. O vínculo não se
+-- edita (037): encerra com motivo, e o passo 3 liga de novo com o texto certo.
+update public.processing_activity_vendors l
+set ended_at = now(), end_reason = 'Dado compartilhado descrito errado na carga da demo; ligado de novo.'
+from public.processing_activities p
+where p.id = l.activity_id and p.is_demo and l.ended_at is null and l.shared_data = 'Hospedagem do sistema de folha';
+
 -- 3. Vendors in each operation (only classified vendors are accepted by the database).
 insert into public.processing_activity_vendors (activity_id, vendor_id, shared_data)
 select p.id, v.id, x.shared
 from (values
   ('Folha de pagamento (fictícia)', 'Beta Folha S.A.', 'Nome, CPF fictício, salário e conta'),
-  ('Folha de pagamento (fictícia)', 'Xi Data Center S.A.', 'Hospedagem do sistema de folha'),
+  ('Folha de pagamento (fictícia)', 'Xi Data Center S.A.', 'Nome, CPF fictício e salário, no sistema de folha hospedado'),
   ('Benefícios e plano de saúde (fictício)', 'Pi Benefícios Ltda', 'Nome, dependentes e dados do plano'),
   ('Campanhas de e-mail marketing (fictícias)', 'Mi Consultoria S.A.', 'Nome e e-mail'),
   -- a Épsilon é o caso do tour do visitante (lib/demo/tour.ts)
@@ -94,7 +113,7 @@ commit;
 -- Check: 5 operations, 5 links.
 select p.code, p.name, p.has_sensitive, p.has_children, count(l.vendor_id) as fornecedores
 from public.processing_activities p
-left join public.processing_activity_vendors l on l.activity_id = p.id
+left join public.processing_activity_vendors l on l.activity_id = p.id and l.ended_at is null
 where p.is_demo
 group by p.id
 order by p.code;

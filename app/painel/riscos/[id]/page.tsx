@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, CELL_CLASS, LEVEL_CLASS, LEVEL_LABEL, RESPONSES, RISK_CATEGORIES, RISK_SOURCES, RISK_STATUS, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
-import { celulas, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "@/lib/riscos/ficha";
+import { celulas, controlesDaFicha, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "@/lib/riscos/ficha";
 import { canReadAuditLog } from "@/lib/rbac";
 import { dia, hojeISO } from "@/lib/datas";
 import { Alert } from "@/components/ui/alert";
@@ -177,10 +177,10 @@ export default async function FichaRiscoPage({
               <Campo t="Hoje" v={`${r.residual_score}, ${LEVEL_LABEL[nivel]}`} />
               <Campo t="Alvo" v={r.target_score != null ? `${r.target_score}${r.target_date ? ` até ${dia(r.target_date)}` : ""}` : "Sem alvo"} />
             </dl>
-            {r.existing_controls && (
+            {controlesDaFicha(r) && (
               <p className="mt-3 border-t pt-3 text-sm">
                 <span className="text-muted-foreground">Controles existentes: </span>
-                {r.existing_controls}
+                {controlesDaFicha(r)}
               </p>
             )}
           </Card>

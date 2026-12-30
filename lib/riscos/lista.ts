@@ -1,7 +1,7 @@
 /**
  * Lista do Registro de riscos, UX-17g6 (página 26 do desenho). Sem regra nova: as abas e a coluna
  * Resposta usam só o que a visão risk_register (025) já traz. "Acima do apetite" é o above_appetite
- * do banco; "aceite que vence" é aceite aprovado com validade nos próximos 30 dias (o mesmo número que
+ * do banco, sem os que têm aceite valendo (mesma conta do RISK-03 e da Início; teste de usabilidade de 24/12/2026); "aceite que vence" é aceite aprovado com validade nos próximos 30 dias (o mesmo número que
  * o painel já mostrava); aceite vencido ou invalidado sem aceite novo segue a regra da 021.
  * UX-17g7 (Tanilo, card de 23/12/2026): quatro cartões clicáveis acima das abas e "aceito N vezes",
  * contado no histórico de risk_acceptances (aceites aprovados, vigentes ou já vencidos/invalidados).
@@ -56,6 +56,11 @@ export function aceiteVigente(r: RiscoLista, hoje: string): boolean {
   return r.acceptance_status === "aprovado" && !!r.acceptance_valid_until && dia(r.acceptance_valid_until) >= hoje;
 }
 
+/** Acima do apetite e sem aceite valendo: a conta do RISK-03 (045), da Início e dos Indicadores. */
+export function acimaSemAceite(r: RiscoLista, hoje: string): boolean {
+  return r.above_appetite && !aceiteVigente(r, hoje);
+}
+
 /** Pede ação de alguém: sem dono, revisão vencida, aceite vencido ou invalidado, ou sem prazo. */
 export function pedeAcao(r: RiscoLista, hoje: string): boolean {
   if (r.status === "encerrado") return false;
@@ -67,7 +72,7 @@ export function pedeAcao(r: RiscoLista, hoje: string): boolean {
 export function naAba(aba: AbaRiscos, r: RiscoLista, hoje: string): boolean {
   if (aba === "encerrados") return r.status === "encerrado";
   if (r.status === "encerrado") return false;
-  if (aba === "acima") return r.above_appetite;
+  if (aba === "acima") return acimaSemAceite(r, hoje);
   if (aba === "aceitos") return aceiteVigente(r, hoje);
   if (aba === "acao") return pedeAcao(r, hoje);
   return true;
@@ -86,7 +91,7 @@ export function cartoes(lista: RiscoLista[], hoje: string): Cartoes {
   const aceitos = abertos.filter((r) => aceiteVigente(r, hoje));
   return {
     abertos: abertos.length,
-    acima: abertos.filter((r) => r.above_appetite).length,
+    acima: abertos.filter((r) => acimaSemAceite(r, hoje)).length,
     aceitos: aceitos.length,
     renovados: aceitos.filter((r) => (r.vezes_aceito ?? 0) >= 2).length,
     vencemLogo: aceitos.filter((r) => aceiteVenceLogo(r, hoje)).length,
@@ -123,12 +128,4 @@ export function proximoPasso(r: RiscoLista, hoje: string): { label: string; dest
   if (!r.due_date) return { label: "Ver o que falta", destaque: true };
   if (r.response === "tratar") return { label: "Ver plano", destaque: false };
   return { label: "Ver ficha", destaque: false };
-}
-
-/** Total acima da tabela (pedido do Tanilo em 22/12): "N riscos, N acima do apetite". */
-export function resumo(lista: RiscoLista[]): string {
-  const abertos = lista.filter((r) => r.status !== "encerrado");
-  const acima = abertos.filter((r) => r.above_appetite).length;
-  const n = abertos.length;
-  return `${n} ${n === 1 ? "risco aberto" : "riscos abertos"}, ${acima} acima do apetite`;
 }

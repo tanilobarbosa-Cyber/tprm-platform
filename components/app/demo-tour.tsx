@@ -126,7 +126,7 @@ export function DemoTour({ steps, caso, visitante }: { steps: TourStep[]; caso: 
   const trigger = (
     <Button type="button" variant="ghost" size="sm" onClick={restart} className="gap-1.5" aria-label="Rever o tour da demo">
       <Compass className="size-4" aria-hidden="true" />
-      <span className="hidden lg:inline">Rever o tour</span>
+      <span className="hidden sm:inline">Rever o tour</span>
     </Button>
   );
 

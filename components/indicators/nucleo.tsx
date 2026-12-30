@@ -66,7 +66,7 @@ export function NucleoRiscos({ principal, riscos, nucleo, trend }: { principal: 
 
         {nucleo && (
           <div>
-            <h3 className="text-sm font-semibold">Por assunto, com o limite do apetite</h3>
+            <h3 className="text-sm font-semibold">Riscos acima do limite de cada assunto</h3>
             <ul className="mt-2 space-y-1">
               {nucleo.porAssunto.map((a) => (
                 <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 py-1 text-sm sm:grid-cols-[11rem_minmax(0,1fr)_1.5rem_auto]">
@@ -76,9 +76,9 @@ export function NucleoRiscos({ principal, riscos, nucleo, trend }: { principal: 
                   </span>
                   <span className="text-right font-semibold tabular-nums">
                     {a.n}
-                    <span className="sr-only"> acima do limite,</span>
+                    <span className="sr-only"> {a.n === 1 ? "risco" : "riscos"}</span>
                   </span>
-                  <span className="w-20 text-xs text-muted-foreground">{a.limite === null ? "sem limite" : `limite ${a.limite}`}</span>
+                  <span className="w-28 text-xs text-muted-foreground">{a.limite === null ? "sem limite" : `acima da nota ${a.limite}`}</span>
                 </li>
               ))}
             </ul>
