@@ -117,6 +117,11 @@ export function friendlyDbError(message: string | undefined): string {
     "Aguarde 10 minutos",
     "O domínio analisado",
     "A origem do risco",
+    // 096: travas de integridade
+    "A marca de demonstração",
+    "A evidência enviada",
+    "O parecer da ação",
+    "Evidência registrada",
     "O fornecedor do risco",
     "Risco sem fornecedor",
     "Risco não é apagado",

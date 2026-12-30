@@ -83,3 +83,12 @@ As 6 tarefas foram concluídas, com facilidade média de 3,7 em 5: 1 sem dificul
 | Épsilon, Xi e Beta com serviço errado no cadastro | `demo_ropa.sql` corrigida |
 
 **Fica para depois da demo:** ROADMAP, itens 24 a 30.
+
+## Depois do merge das correções (PR 211, 30/12/2026)
+
+| Passo | Resultado |
+| --- | --- |
+| Rodar `demo_ropa.sql` de novo no SQL Editor | Ok (19h13): 5 operações e 5 vínculos com fornecedor (ROPA-003 a ROPA-007; 0, 1, 2, 2 e 0) |
+| Conferir como visitante a conta de "acima" | Ok (20h18): Início com 15 acima do limite, de 40 abertos sem aceite; Registro com 15 na aba "Acima do apetite", 44 abertos e 4 com aceite valendo |
+| Textos novos na Início | Ok: "É só um palpite: não aprova nem grava nada." e Épsilon com "Análise de dados de clientes" |
+| Links "Ver achados" e "Ver em Privacidade" | Conferidos no ambiente local; na homologação, junto do reteste por perfil |
