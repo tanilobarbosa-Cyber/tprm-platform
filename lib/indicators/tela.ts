@@ -26,7 +26,7 @@ export const NOME_TELA: Record<string, string> = {
   "PRIV-08": "Riscos de privacidade acima do apetite",
   "PRIV-09": "Operadores sem decisão vigente",
   "PRIV-10": "Tempo para concluir a triagem de RIPD",
-  "TPRM-01": "Fornecedores críticos com decisão vigente",
+  "TPRM-01": "Fornecedores críticos ou Tier 1 com decisão vigente",
   "TPRM-02": "Reavaliações no prazo",
   "TPRM-03": "Fornecedores com risco acima do apetite",
   "TPRM-04": "Fornecedores críticos sem dono",

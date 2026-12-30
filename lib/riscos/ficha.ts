@@ -42,6 +42,17 @@ export function situacaoApetite(residual: number, limite: number | null): string
   return residual > limite ? "Acima do limite" : "Dentro do limite";
 }
 
+/**
+ * "Controles existentes" da ficha. O risco que nasce de achado (008) ou de RIPD (037) grava "Residual igual
+ * ao inerente até...", e a revisão não troca esse texto. Depois que a nota baixa, a frase vira mentira:
+ * a ficha a esconde, e o registro no banco fica como está.
+ */
+export function controlesDaFicha(r: { existing_controls: string | null; inherent_score: number; residual_score: number }): string | null {
+  const t = r.existing_controls?.trim();
+  if (!t) return null;
+  return t.startsWith("Residual igual ao inerente") && r.residual_score < r.inherent_score ? null : t;
+}
+
 export type Evento = { quando: string; titulo: string; quem: string | null };
 
 type Aceite = { status: string; created_at: string; decided_at: string | null; decided_by: string | null; requested_by: string | null; valid_until: string; closed_at: string | null };

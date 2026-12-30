@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aceiteVenceLogo, cartoes, naAba, pedeAcao, proximoPasso, resumo, seloRenovado, textoResposta } from "../lib/riscos/lista.ts";
+import { aceiteVenceLogo, cartoes, naAba, pedeAcao, proximoPasso, seloRenovado, textoResposta } from "../lib/riscos/lista.ts";
 
 const hoje = "2026-12-23";
 const fmt = (iso) => iso.split("-").reverse().join("/");
@@ -34,8 +34,10 @@ test("abas: acima, aceites em 30 dias e encerrados", () => {
   assert.ok(naAba("encerrados", fim, hoje) && !naAba("abertos", fim, hoje));
   assert.equal(proximoPasso({ ...base, risk_owner_id: null }, hoje).label, "Definir dono");
   assert.equal(proximoPasso({ ...base, due_date: null }, hoje).label, "Ver o que falta");
-  assert.equal(resumo([base, acima, fim]), "2 riscos abertos, 1 acima do apetite");
-  assert.equal(resumo([acima]), "1 risco aberto, 1 acima do apetite");
+  // Mesma conta do RISK-03 e da Início: aceite valendo sai do "acima"; aceite vencido volta.
+  assert.ok(!naAba("acima", { ...longe, above_appetite: true }, hoje));
+  assert.ok(naAba("acima", { ...longe, above_appetite: true, acceptance_valid_until: "2026-12-01" }, hoje));
+  assert.equal(cartoes([acima, { ...longe, above_appetite: true }, fim], hoje).acima, 1);
 });
 
 test("cartões: aceitos, renovados e pedem ação", () => {

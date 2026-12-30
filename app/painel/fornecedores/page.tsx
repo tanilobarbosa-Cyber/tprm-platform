@@ -111,6 +111,7 @@ export default async function FornecedoresPage({
   const ownerName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name;
 
   const total = rows.length;
+  const encerrados = rows.filter((r) => r.status === "encerrado").length;
   const critical = rows.filter((r) => r.is_critical).length;
   const suggestedOnly = rows.filter((r) => r.critical_suggested && !r.is_critical).length;
   const today = hoje;
@@ -143,7 +144,8 @@ export default async function FornecedoresPage({
             <Breadcrumbs items={[{ label: "Fornecedores" }]} />
             <h1 className="text-2xl font-semibold tracking-tight">Fornecedores</h1>
             <p role="status" className="mt-1 text-sm text-muted-foreground">
-              {total} {total === 1 ? "fornecedor" : "fornecedores"}, {critical} {critical === 1 ? "crítico" : "críticos"}.
+              {total} {total === 1 ? "fornecedor" : "fornecedores"}, {critical} {critical === 1 ? "crítico" : "críticos"}
+              {encerrados > 0 && `, ${encerrados} ${encerrados === 1 ? "encerrado" : "encerrados"}`}.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

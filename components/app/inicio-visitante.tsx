@@ -14,7 +14,7 @@ export function InicioVisitante({ name, n, caso }: { name: string; n: NumerosVis
   const modulos: { id: keyof typeof BORDA; titulo: string; valor: number; texto: string; href: string }[] = [
     { id: "vendors", titulo: "Terceiros", valor: n.fornecedores, texto: `${n.fornecedores === 1 ? "fornecedor" : "fornecedores"}, ${plural(n.criticos, "crítico", "críticos")}`, href: "/painel/fornecedores" },
     { id: "privacy", titulo: "Privacidade", valor: n.operacoes, texto: `${n.operacoes === 1 ? "operação" : "operações"} com dados pessoais`, href: "/painel/privacidade/ropa" },
-    { id: "risk", titulo: "Riscos", valor: n.acima, texto: `acima do limite, de ${plural(n.riscos, "aberto", "abertos")}`, href: "/painel/riscos" },
+    { id: "risk", titulo: "Riscos", valor: n.acima, texto: `acima do limite, de ${plural(n.riscos, "aberto", "abertos")} sem aceite`, href: "/painel/riscos?aba=acima" },
   ];
   const fatos: [string, string][] = caso
     ? [
@@ -29,7 +29,7 @@ export function InicioVisitante({ name, n, caso }: { name: string; n: NumerosVis
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Olá, {name}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Aqui a empresa acompanha riscos, fornecedores e dados pessoais num lugar só.</p>
+        <p className="mt-1">Para equipes de segurança, privacidade e riscos: avaliar fornecedores e acompanhar riscos e dados pessoais num lugar só.</p>
       </div>
 
       {caso && (

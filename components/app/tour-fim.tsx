@@ -71,7 +71,7 @@ export function TourFim({ caso, palpite, onClose }: { caso: TourCaso | null; pal
             </a>
           </li>
         </ul>
-        <p className="mt-4 text-sm text-muted-foreground">Para refazer, use &quot;Rever o tour&quot; no topo da tela.</p>
+        <p className="mt-4 text-sm text-muted-foreground">Para refazer, use &quot;Rever o tour&quot;, o botão com a bússola no topo da tela.</p>
       </div>
     </dialog>
   );

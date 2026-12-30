@@ -93,3 +93,27 @@ export function effectiveWeights(domains: { domain: string; weight: number; scor
     domains.map((d) => [d.domain, total > 0 && d.score !== null && d.weight > 0 ? (100 * d.weight) / total : null]),
   );
 }
+
+/** O que acontece na data "Vale até": a exceção acaba, ou chega a reavaliação do fornecedor. */
+export function fimDaValidade(d: { valid_until: string | null; exception_valid_until: string | null }): string {
+  return d.exception_valid_until && d.valid_until?.slice(0, 10) === d.exception_valid_until.slice(0, 10) ? "fim da exceção" : "próxima reavaliação";
+}
+
+type FotoVeto = {
+  computed_verdict?: string;
+  final_score?: number | null;
+  blockers?: { code: string }[];
+  domain_floors?: { domain: string; score: number; effect?: string }[];
+  config?: { verdicts?: Record<string, { label: string; min?: number }> };
+};
+
+/** Por que o cálculo vetou, só com a foto e na ordem da régua do banco (056): bloqueio, piso de domínio, faixa. */
+export function motivoDoVeto(s: FotoVeto, nota: number | null, dominio: Record<string, string>): string | null {
+  if (s.computed_verdict !== "vetado") return null;
+  if (s.blockers?.length) return `controle de bloqueio com falha ou não avaliado (${s.blockers.map((b) => b.code).join(", ")})`;
+  const piso = s.domain_floors?.filter((f) => f.effect === "veta") ?? [];
+  if (piso.length) return `domínio crítico com nota muito baixa (${piso.map((f) => `${dominio[f.domain] ?? f.domain}, ${f.score}`).join("; ")})`;
+  const min = s.config?.verdicts?.condicional_a?.min;
+  if (min == null || nota == null || nota >= min) return null;
+  return `nota ${nota}, abaixo de ${min}, o mínimo para aprovar com condições`;
+}

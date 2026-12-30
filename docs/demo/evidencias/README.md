@@ -18,6 +18,14 @@ LGPD Tier 2 tem 13 perguntas (o MFA administrativo entrou na posição 1), entã
 
 O nome do arquivo não muda; só a pasta. A carga confere o caminho e para se faltar algum.
 
+Se a pasta `q` já existe no bucket, abra a `q` e arraste para dentro dela só a pasta `de3a0000-...`: o Storage não junta pastas de mesmo nome, cria outra chamada "(1).q". Antes da carga, confira no SQL Editor (tem de dar 5):
+
+```sql
+select count(*) as pdfs_no_lugar from storage.objects
+where bucket_id = 'evidencias'
+  and name like 'q/de3a0000-0000-4000-8000-000000000001/%/de3e0000-%.pdf';
+```
+
 ## Carga do ciclo curto (`supabase/seed/demo_ciclo_curto.sql`)
 
 Os arquivos não ficam no repositório: são o mesmo PDF genérico copiado em cada caminho. Gere a pasta com

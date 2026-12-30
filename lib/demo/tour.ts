@@ -121,7 +121,7 @@ export function buildTourSteps(c: TourCaso | null): TourStep[] {
       target: '[data-tour="decisao"]',
       title: excecao ? "O cálculo vetou. O comitê decidiu." : "A decisão fica registrada",
       body: excecao
-        ? `Nota ${c.nota ?? "baixa"} de 100, vetada. O comitê abriu uma exceção de ${mesesTexto(c.mesesExcecao!)}, com motivo e condições. Tudo congelado nesta ficha.`
+        ? `Nota ${c.nota ?? "baixa"} de 100, vetada. Trocar de fornecedor leva tempo, então o comitê abriu uma exceção de ${mesesTexto(c.mesesExcecao!)}, com plano de correção.`
         : "Quem decidiu, quando, por quê e com base em qual nota. Tudo fica congelado na ficha da decisão.",
     },
     {
@@ -148,7 +148,7 @@ export function buildTourSteps(c: TourCaso | null): TourStep[] {
       path: "/painel/indicadores",
       target: '[data-tour="indicadores"]',
       title: "Tudo vira um número para a diretoria",
-      body: "Cada falha que você viu chega aqui: quantos riscos passam do limite, de onde vêm e o que fazer primeiro.",
+      body: "Quantos riscos passam do limite, de onde vêm e o que fazer primeiro. O risco aceito da Épsilon sai desta conta enquanto o aceite vale.",
     },
   ];
 }

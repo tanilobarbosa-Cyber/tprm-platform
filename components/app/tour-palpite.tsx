@@ -14,6 +14,7 @@ export function TourPalpite() {
         <Button type="button" onClick={() => escolher("aprovaria")} className={cor}>Eu aprovaria</Button>
         <Button type="button" onClick={() => escolher("nao_aprovaria")} className={cor}>Eu não aprovaria</Button>
       </div>
+      <p className="mt-3 text-sm text-brand-panel-foreground/80">É só um palpite: não aprova nem grava nada.</p>
       <p className="mt-4 text-sm">
         <Link href="/painel/fornecedores" className="inline-block min-h-6 underline underline-offset-4">Prefiro explorar sozinho</Link>
       </p>

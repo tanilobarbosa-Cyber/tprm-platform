@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { Card } from "@/components/ui/card";
 import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, ANY_REVIEW, DECISION_STATUS, DOMAIN, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
-import { effectiveWeights, personLine, sheetWarnings, type DecisionSheet } from "@/lib/vendors/decision-sheet";
+import { effectiveWeights, fimDaValidade, motivoDoVeto, personLine, sheetWarnings, type DecisionSheet } from "@/lib/vendors/decision-sheet";
 import { shortHash } from "@/lib/vendors/scorecard-model";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../../LogoutButton";
@@ -32,7 +32,7 @@ type Snap = {
   evidence?: { pct: number | null; min_pct: number };
   scoring_coverage?: { pct: number; min_pct: number };
   blockers?: { code: string; title: string; reason: string }[];
-  domain_floors?: { domain: string; score: number; reason: string }[];
+  domain_floors?: { domain: string; score: number; reason: string; effect?: string }[];
   inconclusive_reasons?: string[];
   domains?: { domain: string; weight: number; score: number | null }[];
   gaps?: { position: number; code: string; answer: string; review: string | null }[];
@@ -40,7 +40,7 @@ type Snap = {
   findings_open?: { code: string | null; title: string; severity: string; is_blocker: boolean; due_date: string; actions: number }[];
   findings?: { open: number };
   external?: { domain: string; scanned_at: string; score: number | null; grade: string | null } | null;
-  config?: { rule_version?: string; verdicts?: Record<string, { label: string }> };
+  config?: { rule_version?: string; verdicts?: Record<string, { label: string; min?: number }> };
   model?: { version: string | null; sha256: string; hash_ok: boolean };
   tiering?: { assessment_tier: number | null; vendor_tier: number | null };
 };
@@ -65,6 +65,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
     !k ? "–" : (snap.config?.verdicts?.[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k).split(" (")[0];
   const warnings = sheetWarnings(s);
   const answers = snap.answers ?? null;
+  const veto = motivoDoVeto({ ...snap, computed_verdict: d.computed_verdict }, d.final_score, DOMAIN);
 
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -114,8 +115,8 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
               <dt className="text-muted-foreground">Quem aprovou a exceção</dt>
               <dd>{d.is_exception ? (s.approved_by ? `${personLine(s.approved_by, ROLE_LABEL)}, em ${when(d.approved_at)}` : "Ainda sem aprovação") : "Não se aplica (seguiu o calculado)"}</dd>
             </div>
-            <div><dt className="text-muted-foreground">Veredito calculado</dt><dd>{vLabel(d.computed_verdict)}</dd></div>
-            <div><dt className="text-muted-foreground">Vale até</dt><dd>{day(d.valid_until)} (próxima reavaliação)</dd></div>
+            <div><dt className="text-muted-foreground">Veredito calculado</dt><dd>{vLabel(d.computed_verdict)}{veto && `: ${veto}`}</dd></div>
+            <div><dt className="text-muted-foreground">Vale até</dt><dd>{day(d.valid_until)} ({fimDaValidade(d)})</dd></div>
             {d.is_exception && <div><dt className="text-muted-foreground">Exceção válida até</dt><dd>{day(d.exception_valid_until)}</dd></div>}
             <div className="sm:col-span-2"><dt className="text-muted-foreground">Justificativa</dt><dd className="whitespace-pre-line">{d.justification}</dd></div>
             {d.approval_note && <div className="sm:col-span-2"><dt className="text-muted-foreground">Nota da aprovação</dt><dd className="whitespace-pre-line">{d.approval_note}</dd></div>}

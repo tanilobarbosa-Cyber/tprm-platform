@@ -1,7 +1,7 @@
 // Unit tests for lib/riscos/ficha.ts (UX-11, ficha do risco). Run: npm test. Synthetic data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { celulas, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "../lib/riscos/ficha.ts";
+import { celulas, controlesDaFicha, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "../lib/riscos/ficha.ts";
 
 const dia = (iso) => iso.slice(0, 10).split("-").reverse().join("/");
 
@@ -55,4 +55,12 @@ test("histórico: aceite vencido e risco encerrado", () => {
   assert.equal(ev[0].titulo, "Risco encerrado");
   assert.ok(ev.some((e) => e.titulo === "Aceite venceu"));
   assert.ok(ev.some((e) => e.titulo === "Aceite aprovado"));
+});
+
+test("controles: a frase automática some quando a revisão baixou a nota; texto escrito fica", () => {
+  const auto = "Residual igual ao inerente até a correção do achado.";
+  assert.equal(controlesDaFicha({ existing_controls: auto, inherent_score: 16, residual_score: 16 }), auto);
+  assert.equal(controlesDaFicha({ existing_controls: auto, inherent_score: 16, residual_score: 12 }), null);
+  assert.equal(controlesDaFicha({ existing_controls: "VPN com MFA", inherent_score: 16, residual_score: 12 }), "VPN com MFA");
+  assert.equal(controlesDaFicha({ existing_controls: null, inherent_score: 16, residual_score: 12 }), null);
 });
