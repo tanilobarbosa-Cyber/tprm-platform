@@ -8,9 +8,9 @@ select t_as('0b');
 insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, business_owner_id, area_id, privacy_role, created_by) values
  ('Operador r67 Ltda','SaaS','saas','pessoal','nenhum','baixa','baixo','nao','00000000-0000-0000-0000-00000000000f','67000000-0000-4000-8000-0000000000a1','operador','00000000-0000-0000-0000-00000000000b')
 returning id as v \gset
-insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention)
+insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention, security_measures)
 values ('X', 'Operação r67', 'Tratar dados sintéticos da outra área', 'obrigacao_legal',
-        '67000000-0000-4000-8000-0000000000a2', '{clientes}', '{identificacao}', '1 ano')
+        '67000000-0000-4000-8000-0000000000a2', '{clientes}', '{identificacao}', '1 ano', 'Acesso por perfil com MFA')
 returning id as op \gset
 
 create function t_num() returns numeric language sql as $$ select value from privacy_indicators() where code = 'PRIV-04' $$;
@@ -27,7 +27,7 @@ select t_ok(t_num() = 0, 'E sai também do número (antes da 092, seguia contand
 reset role;
 select t_ok((select value from _privacy_indicator_values(false) where code = 'PRIV-04') = 0, 'O número da empresa também é 0');
 select t_as('0b');
-update processing_activities set status = 'encerrada' where id = :'op';
+update processing_activities set status = 'encerrada', close_reason = 'O serviço sintético acabou', data_destination = 'eliminados' where id = :'op';
 set role authenticated; select t_as('0f');
 select t_ok(t_num() = 1 and t_lista() = 1, 'Operação encerrada não vale: volta para o número e para a lista');
 reset role;

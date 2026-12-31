@@ -259,7 +259,7 @@ export const ASSESSMENT_STATUS_CLASS: Record<string, string> = {
 export const ANSWER_LABEL: Record<string, string> = { sim: "Sim", parcial: "Parcial", nao: "Não", na: "N/A" };
 
 /** "vencido" is computed: deadline passed and the vendor has not submitted yet. */
-export function effectiveStatus(status: string, dueDate: string, today = new Date().toISOString().slice(0, 10)): string {
+export function effectiveStatus(status: string, dueDate: string, today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })): string {
   return (status === "enviado" || status === "em_andamento") && dueDate < today ? "vencido" : status;
 }
 

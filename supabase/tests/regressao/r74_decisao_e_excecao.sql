@@ -105,8 +105,8 @@ update assessment_answers a set answer = 'na', na_justification = 'Não há tran
  where s.id = :'c' and a.assessment_id = s.id and a.position = i.position and i.code = 'TP-PRI-03';
 update vendors set privacy_role = 'operador' where id = :'x';
 insert into business_areas(name) values ('Área r74 Sint');
-insert into processing_activities(code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention, international_transfer, transfer_countries)
- select 'ROPA-974', 'Operação sintética', 'Finalidade sintética do teste', 'execucao_contrato', id, array['clientes'], array['contato'], '5 anos', true, 'Estados Unidos' from business_areas limit 1;
+insert into processing_activities(code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention, international_transfer, transfer_country_codes, transfer_mechanism, security_measures)
+ select 'ROPA-974', 'Operação sintética', 'Finalidade sintética do teste', 'execucao_contrato', id, array['clientes'], array['contato'], '5 anos', true, '{US}'::text[], 'clausulas_padrao', 'Acesso por perfil com MFA' from business_areas limit 1;
 insert into processing_activity_vendors(activity_id, vendor_id) select id, :'x' from processing_activities where name = 'Operação sintética';
 set role authenticated; select t_as('0b');
 select t_ok((select c -> 'conflicts' -> 0 ->> 'code' = 'transferencia_ropa_sim' from (select decision_context(:'c') c) q), 'Resposta "não há transferência" contra a ROPA vira aviso');

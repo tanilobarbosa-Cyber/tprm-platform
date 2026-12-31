@@ -32,7 +32,8 @@ export type LinhaRipd =
       /** 104: código da triagem concluída depois para a mesma operação. */
       trocadaPor?: string | null;
     } & Criterios)
-  | { tipo: "sem_triagem" };
+  /** 105: `mudou` traz o que mudou depois da última triagem concluída. */
+  | { tipo: "sem_triagem"; mudou?: string | null };
 
 const CURTO: Record<keyof Criterios, string> = {
   g_large_scale: "larga escala",
@@ -50,7 +51,7 @@ const primeira = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Coluna Motivo: os critérios marcados; sem alto risco, diz qual lado faltou. */
 export function motivo(l: LinhaRipd): string {
-  if (l.tipo === "sem_triagem") return "Triagem não iniciada";
+  if (l.tipo === "sem_triagem") return l.mudou ? `Mudou depois da triagem: ${l.mudou}` : "Triagem não iniciada";
   const g = GERAIS.filter((k) => l[k]).map((k) => CURTO[k]);
   const e = ESPECIFICOS.filter((k) => l[k]).map((k) => CURTO[k]);
   if (g.length && e.length) return primeira(juntar([...g, ...e]));

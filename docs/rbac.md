@@ -113,6 +113,9 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Criar e editar operação de tratamento | — | ✅ | — | — | — | ✅ | — | — |
 | Ligar operação a fornecedor (papel: operador, suboperador, controlador) | — | ✅ | — | — | — | ✅ | — | — |
 | Retirar fornecedor da operação (encerramento com motivo, sem apagar; 037) | — | ✅ | — | — | — | ✅ | — | — |
+| Revisar a operação, escrevendo o que foi conferido (105) | — | ✅ | — | — | — | ✅ | — | — |
+| Encerrar a operação (motivo e destino dos dados) e reabrir (105) | — | ✅ | — | — | — | ✅ | — | — |
+| Ver quantos riscos abertos a operação tem (`ropa_open_risks()`, 105) | ✅ | ✅ | 👤 | — | — | ✅ | D | — |
 | Preencher a triagem de RIPD | — | ✅ | 👤 | — | — | ✅ | — | — |
 | Concluir a triagem (parecer do Encarregado) | — | — | — | — | — | ✅ | — | — |
 | Devolver a triagem com perguntas (104) | — | — | — | — | — | ✅ | — | — |

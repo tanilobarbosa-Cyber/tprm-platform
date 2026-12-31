@@ -6,17 +6,17 @@ insert into business_areas(id, name) values ('51000000-0000-4000-8000-0000000000
 
 -- Três operações: legítimo interesse sem teste, consentimento de criança sem registro, obrigação legal
 set role authenticated; select t_as('0b');
-insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention, lia_ref)
+insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, security_measures, retention, lia_ref)
 values ('X', 'Newsletter sintetica', 'Enviar novidades a clientes que já compraram', 'legitimo_interesse',
-        '51000000-0000-4000-8000-0000000000a1', '{clientes}', '{identificacao,contato}', '2 anos', '   ')
+        '51000000-0000-4000-8000-0000000000a1', '{clientes}', '{identificacao,contato}', 'Acesso por perfil com MFA', '2 anos', '   ')
 returning id as li \gset
-insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, has_children, retention)
+insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, security_measures, has_children, retention)
 values ('X', 'Clube infantil sintetico', 'Cadastro no clube de vantagens infantil', 'consentimento',
-        '51000000-0000-4000-8000-0000000000a1', '{criancas}', '{identificacao}', true, '1 ano')
+        '51000000-0000-4000-8000-0000000000a1', '{criancas}', '{identificacao}', 'Acesso por perfil com MFA', true, '1 ano')
 returning id as ct \gset
-insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention, lia_ref, consent_evidence)
+insert into processing_activities (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, security_measures, retention, lia_ref, consent_evidence)
 values ('X', 'Folha sintetica', 'Pagar salários e recolher encargos', 'obrigacao_legal',
-        '51000000-0000-4000-8000-0000000000a1', '{colaboradores}', '{identificacao,financeiro}', '5 anos', 'LIA-X', 'qualquer')
+        '51000000-0000-4000-8000-0000000000a1', '{colaboradores}', '{identificacao,financeiro}', 'Acesso por perfil com MFA', '5 anos', 'LIA-X', 'qualquer')
 returning id as ob \gset
 reset role;
 

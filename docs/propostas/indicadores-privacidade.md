@@ -95,7 +95,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### PRIV-02 · Operação sem triagem de RIPD concluída
 - **Objetivo:** quanto do ROPA ainda não passou pela triagem de alto risco?
 - **Tipo:** implementação · antecedente.
-- **Fórmula:** operações vivas sem `ripd_screenings` com `status = 'concluida'` ÷ operações vivas. Recorte crítico: `has_sensitive` ou `has_children`.
+- **Fórmula:** operações vivas sem `ripd_screenings` com `status = 'concluida'` ÷ operações vivas. Recorte crítico: `has_sensitive` ou `has_children`. Desde a 105, a triagem só conta se foi concluída depois da última mudança importante (`material_changed_at`), e operação `planejada` não entra.
 - **Meta:** **0** no recorte crítico; ≤ 10% no total; rascunho parado há mais de 30 dias fica amarelo.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Enc · cliente Enc, Gestor (próprias áreas), Com (agregado).
@@ -115,7 +115,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### PRIV-04 · Operador fora do ROPA
 - **Objetivo:** algum fornecedor que trata dado pessoal não aparece em nenhuma operação do inventário?
 - **Tipo:** implementação · antecedente.
-- **Fórmula:** fornecedores vivos com `privacy_role in ('operador', 'suboperador', 'controlador_conjunto')` sem vínculo ativo em operação viva. Para o dono de risco, conta os fornecedores que ele vê e olha as operações de todas as áreas (092), igual à lista.
+- **Fórmula:** fornecedores vivos com `privacy_role in ('operador', 'suboperador', 'controlador_conjunto')` sem vínculo ativo em operação viva. Para o dono de risco, conta os fornecedores que ele vê e olha as operações de todas as áreas (092), igual à lista. Desde a 105, vínculo com operação `planejada` também vale.
 - **Meta:** **0**.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Enc · cliente GRC e Enc.

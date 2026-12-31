@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { hojeISO } from "@/lib/datas";
 import { indicatorsCsv, type IndicatorRow } from "@/lib/indicators/catalog";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export async function GET() {
   const [priv, core] = await Promise.all([supabase.rpc("privacy_indicators"), supabase.rpc("tprm_risk_indicators")]);
   if (priv.error || core.error) return text("Sem acesso aos indicadores.", 403);
   const rows = [...((priv.data ?? []) as IndicatorRow[]), ...((core.data ?? []) as IndicatorRow[])];
-  const day = rows[0]?.ref_date ?? new Date().toISOString().slice(0, 10);
+  const day = rows[0]?.ref_date ?? hojeISO();
   // BOM para o Excel abrir em UTF-8.
   return new NextResponse("﻿" + indicatorsCsv(rows), {
     headers: {

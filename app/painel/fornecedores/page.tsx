@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 import { purgeDemo } from "./actions";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
-import { hojeISO } from "@/lib/datas";
+import { hojeISO, somarDias } from "@/lib/datas";
 import { passoCurto, type EntradaFicha } from "@/lib/vendors/etapas";
 import { FiltrosAuto } from "@/components/vendors/filtros-auto";
 import { BarraDoLote, LOTE_FORM, MarcarTodos } from "@/components/vendors/lote";
@@ -85,7 +85,7 @@ export default async function FornecedoresPage({
   const visoes = [...VISOES_PRONTAS, ...salvas];
   const ativa = visaoAtiva(filtros, visoes);
   const questionarios = ((qData ?? []) as { id: string; name: string }[]).map((x) => ({ id: x.id, nome: x.name }));
-  const prazoMinimo = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+  const prazoMinimo = somarDias(hoje, 3);
   const rows = (data ?? []) as unknown as Row[];
   // UX-17a (página 13): decisão e próximo passo de cada linha, com a mesma regra da ficha (lib/vendors/etapas.ts).
   const vids = rows.map((r) => r.id);

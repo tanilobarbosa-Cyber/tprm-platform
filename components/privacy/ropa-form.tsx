@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
+import { TransferFields, paraTela } from "@/components/privacy/transfer-fields";
+import { guardaSemFim } from "@/lib/privacy/ropa-nova";
 import {
   CHILDREN_HINT,
   DATA_CATEGORIES,
@@ -59,6 +61,7 @@ function Fields({ v, areas, editing }: { v?: RopaValues; areas: { id: string; na
   const [basis, setBasis] = useState(v?.legal_basis ?? "");
   const [categories, setCategories] = useState<string[]>(v?.data_categories ?? []);
   const [subjects, setSubjects] = useState<string[]>(v?.data_subjects ?? []);
+  const [transfer, setTransfer] = useState(() => paraTela(v));
   const sensitive = categories.some((c) => SENSITIVE.includes(c));
   const children = subjects.includes("criancas");
   const toggle = (list: string[], k: string, on: boolean) => (on ? [...list, k] : list.filter((x) => x !== k));
@@ -123,7 +126,7 @@ function Fields({ v, areas, editing }: { v?: RopaValues; areas: { id: string; na
         <legend className="text-sm font-medium">Titulares (pelo menos um)</legend>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {Object.entries(DATA_SUBJECTS).map(([k, label]) => (
-            <label key={k} className="flex items-center gap-2 text-sm">
+            <label key={k} className="flex min-h-6 items-center gap-2 text-sm">
               <input type="checkbox" name="data_subjects" value={k} checked={subjects.includes(k)}
                 onChange={(e) => setSubjects(toggle(subjects, k, e.target.checked))} className="size-4" />
               {label}
@@ -140,7 +143,7 @@ function Fields({ v, areas, editing }: { v?: RopaValues; areas: { id: string; na
         </p>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {Object.entries(DATA_CATEGORIES).map(([k, label]) => (
-            <label key={k} className="flex items-center gap-2 text-sm">
+            <label key={k} className="flex min-h-6 items-center gap-2 text-sm">
               <input type="checkbox" name="data_categories" value={k} checked={categories.includes(k)}
                 onChange={(e) => setCategories(toggle(categories, k, e.target.checked))} className="size-4" />
               {label}
@@ -158,30 +161,39 @@ function Fields({ v, areas, editing }: { v?: RopaValues; areas: { id: string; na
         <div className="space-y-1.5">
           <Label htmlFor="retention">Retenção</Label>
           <Input id="retention" name="retention" required minLength={3} maxLength={500} defaultValue={v?.retention}
+            onChange={(e) => e.target.setCustomValidity(guardaSemFim(e.target.value) ? "Diga quando a guarda termina: um prazo ou um fato." : "")}
             placeholder="Ex.: 5 anos após o fim do contrato" />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="transfer_countries">Países da transferência internacional</Label>
-          <Input id="transfer_countries" name="transfer_countries" maxLength={300} defaultValue={v?.transfer_countries ?? ""}
-            placeholder="Só se houver transferência" />
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="international_transfer" defaultChecked={v?.international_transfer} className="size-4" />
-            Há transferência internacional
-          </label>
+        <div className="sm:col-span-2">
+          <TransferFields valor={transfer} onChange={setTransfer} />
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="security_measures">Medidas de segurança (resumo)</Label>
-          <Textarea id="security_measures" name="security_measures" maxLength={2000} defaultValue={v?.security_measures ?? ""}
+          <Textarea id="security_measures" name="security_measures" required minLength={10} maxLength={2000} defaultValue={v?.security_measures ?? ""}
             placeholder="Ex.: acesso por perfil com MFA, criptografia em repouso, trilha de auditoria." />
         </div>
         {editing && (
           <div className="space-y-1.5">
             <Label htmlFor="status">Status</Label>
             <Select id="status" name="status" defaultValue={v?.status ?? "ativa"}>
-              {Object.entries(ROPA_STATUS).map(([k, label]) => (
-                <option key={k} value={k}>{label}</option>
-              ))}
+              {/* 105: encerrar tem quadro próprio, com motivo e destino; planejada não volta depois que o uso começa. */}
+              {Object.entries(ROPA_STATUS)
+                .filter(([k]) => k !== "encerrada" && (k !== "planejada" || v?.status === "planejada"))
+                .map(([k, label]) => (
+                  <option key={k} value={k}>{k === "planejada" ? "Planejada (o uso ainda não começou)" : label}</option>
+                ))}
             </Select>
+          </div>
+        )}
+        {editing && (
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="review_note">O que foi conferido nesta revisão</Label>
+            <Textarea id="review_note" name="review_note" minLength={10} maxLength={1000} defaultValue={v?.review_note ?? ""}
+              aria-describedby="review_note_hint"
+              placeholder="Ex.: confirmado com a área que os dados, a base legal e a guarda continuam os mesmos." />
+            <p id="review_note_hint" className="text-xs text-muted-foreground">
+              Escreva para contar como revisão, com a data de hoje e o seu nome. Em branco, salva só a edição, e a data da última revisão não muda.
+            </p>
           </div>
         )}
       </div>

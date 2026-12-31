@@ -39,9 +39,9 @@ where v.is_demo and v.name = x.nome and v.service_category = x.antigo;
 -- 2. Operations (code ROPA-NNN comes from the database).
 insert into public.processing_activities
   (code, name, purpose, legal_basis, area_id, data_subjects, data_categories, retention,
-   international_transfer, transfer_countries, security_measures, status, is_demo)
+   international_transfer, transfer_country_codes, transfer_mechanism, transfer_countries, security_measures, status, is_demo)
 select 'seed', x.name, x.purpose, x.basis, a.id, x.subjects, x.categories, x.retention,
-       x.transfer, x.countries, x.measures, x.status, true
+       x.transfer, case when x.transfer then array['US'] end, case when x.transfer then 'clausulas_padrao' end, x.countries, x.measures, x.status, true
 from (values
   ('Folha de pagamento (fictícia)',
    'Calcular e pagar salários, recolher encargos e cumprir obrigações trabalhistas dos colaboradores.',
@@ -56,7 +56,7 @@ from (values
   ('Campanhas de e-mail marketing (fictícias)',
    'Enviar ofertas a clientes e potenciais clientes que aceitaram receber comunicação.',
    'consentimento', 'Marketing', '{clientes,prospects}', '{identificacao,contato,navegacao}',
-   'Até a retirada do consentimento ou 2 anos sem interação (prazo fictício)', true, 'Estados Unidos (ferramenta de envio fictícia)',
+   'Até a retirada do consentimento ou 2 anos sem interação (prazo fictício)', true, 'Ferramenta de envio fictícia',
    'Descadastro em um clique; registro do aceite com data e origem.', 'ativa'),
   ('Controle de acesso físico (fictício)',
    'Autenticar, no sistema eletrônico de controle de acesso, quem entra no prédio com digital, para evitar fraude na identificação e proteger as pessoas.',
@@ -71,6 +71,11 @@ from (values
 ) as x(name, purpose, basis, area, subjects, categories, retention, transfer, countries, measures, status)
 join public.business_areas a on a.name = x.area
 where not exists (select 1 from public.processing_activities p where p.is_demo and p.name = x.name);
+
+-- 2a. Base carregada antes da migração 105: país da lista e mecanismo legal na operação de campanhas.
+update public.processing_activities
+set transfer_country_codes = array['US'], transfer_mechanism = 'clausulas_padrao', transfer_countries = 'Ferramenta de envio fictícia'
+where is_demo and name = 'Campanhas de e-mail marketing (fictícias)' and international_transfer and transfer_country_codes is null;
 
 -- 2b. Base carregada antes de 24/12/2026: hospedagem é serviço, não dado compartilhado. O vínculo não se
 -- edita (037): encerra com motivo, e o passo 3 liga de novo com o texto certo.

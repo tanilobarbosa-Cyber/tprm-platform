@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { csvDe } from "@/lib/avaliacoes/lista";
-import { LEGAL_BASES, ROPA_STATUS, canSeeRopa } from "@/lib/privacy/ropa";
+import { LEGAL_BASES, ROPA_STATUS, TRANSFER_MECHANISMS, canSeeRopa } from "@/lib/privacy/ropa";
+import { nomesPaises } from "@/lib/privacy/paises";
 import { carregarOperacoes } from "@/lib/privacy/ropa-carregar";
 import { proximaRevisao, revisaoVencida } from "@/lib/privacy/ropa-lista";
 import { dia, hojeISO } from "@/lib/datas";
@@ -28,7 +29,7 @@ export async function GET() {
   const hoje = hojeISO();
   const rows = await carregarOperacoes(supabase, role);
   const corpo = csvDe(
-    ["codigo", "operacao", "area", "base_legal", "sensivel", "crianca", "transferencia", "terceiros", "status", "revisada_em", "proxima_revisao", "revisao_vencida", "triagem_ripd"],
+    ["codigo", "operacao", "area", "base_legal", "sensivel", "crianca", "transferencia", "paises", "mecanismo", "terceiros", "status", "revisada_em", "proxima_revisao", "revisao_vencida", "triagem_ripd"],
     rows.map((r) => {
       const prox = proximaRevisao(r.reviewed_at);
       return [
@@ -38,13 +39,15 @@ export async function GET() {
         LEGAL_BASES[r.legal_basis]?.split(" (")[0] ?? r.legal_basis,
         r.has_sensitive ? "sim" : "não",
         r.has_children ? "sim" : "não",
-        r.international_transfer ? "sim" : "não",
+        r.international_transfer ? "sim" : r.international_transfer === false ? "não" : "não sei",
+        nomesPaises(r.transfer_country_codes),
+        r.transfer_mechanism ? (TRANSFER_MECHANISMS[r.transfer_mechanism as keyof typeof TRANSFER_MECHANISMS] ?? r.transfer_mechanism) : "",
         r.terceiros.map((t) => t.name).join(", "),
         ROPA_STATUS[r.status as keyof typeof ROPA_STATUS] ?? r.status,
         r.reviewed_at ? dia(r.reviewed_at) : "",
         prox ? dia(prox) : "",
         revisaoVencida(r, hoje) ? "sim" : "não",
-        r.triagem === null ? "" : r.triagem === "concluida" ? "concluída" : r.triagem === "rascunho" ? "em rascunho" : "não feita",
+        r.triagem === null ? "" : r.triagem === "concluida" ? "concluída" : r.triagem === "rascunho" ? "em rascunho" : r.triagem === "mudou" ? "a refazer" : "não feita",
       ];
     }),
   );
