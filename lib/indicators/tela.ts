@@ -115,10 +115,10 @@ export function resumoItens(nomes: string[]): string {
 export function motivoSemDados(r: Pick<IndicatorRow, "code" | "unit" | "direction">): string {
   if (r.direction === "info") return "Só acompanhamento, sem meta.";
   if (r.code === "RISK-07") return "Falta a fonte: depende do teste de controles, previsto para uma próxima etapa.";
-  if (r.code === "TPRM-06") return "Nenhum achado aberto para medir.";
-  if (r.code === "RISK-02") return "Nenhum tratamento concluído nos últimos 90 dias.";
+  if (r.code === "TPRM-06") return "Nenhum achado crítico ou alto em aberto.";
+  if (r.code === "RISK-02") return "Nenhum tratamento concluído nos últimos 90 dias, e nenhum vencido em aberto.";
   if (r.code === "PRIV-10") return "Nenhuma triagem concluída nos últimos 90 dias.";
-  if (r.code === "TPRM-10") return "Nenhuma decisão tomada nos últimos 90 dias.";
+  if (r.code === "TPRM-10") return "Nenhuma decisão entrou em vigor nos últimos 90 dias.";
   return "Nada a medir hoje.";
 }
 

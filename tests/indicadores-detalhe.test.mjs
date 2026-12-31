@@ -86,3 +86,14 @@ test("a linha da meta nunca passa pelo número da barra", () => {
     assert.ok(linha <= base - 4 || linha >= base + 28, `valor ${valor}, meta ${meta}, topo ${topo}`);
   }
 });
+
+test("110: medidas da conta antiga saem da evolução, e os dias sem medida são contados", () => {
+  const f = (ref_date, formula_version, value = 1) => ({ code: "RISK-02", ref_date, value, denominator: 2, formula_version });
+  const snaps = [f("2026-12-28", 1), f("2027-01-02", 2), f("2027-01-01", 2)];
+  assert.deepEqual(d.mesmaConta(snaps, 2, "2027-01-02"), { snaps: snaps.slice(1), desde: "2027-01-01" });
+  assert.deepEqual(d.mesmaConta(snaps.slice(1), 2, "2027-01-02").desde, null);
+  assert.deepEqual(d.mesmaConta([f("2026-12-28", 1)], 2, "2026-12-31"), { snaps: [], desde: "2026-12-31" });
+  const evo = d.evolucao("percentual", [f("2026-12-24", 2), f("2026-12-25", 2), f("2026-12-31", 2)]);
+  assert.equal(d.diasSemMedida(evo), 5);
+  assert.equal(d.diasSemMedida({ por: "mes", barras: evo.barras }), 0);
+});

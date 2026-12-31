@@ -95,14 +95,14 @@ export const INDICATOR_OBJECTIVE: Record<string, string> = {
   "TPRM-07": "Fornecedores em offboarding que ainda têm risco aberto.",
   "TPRM-08": "Sentinela: fornecedor encerrado com risco aberto (o app barra; só o SQL Editor passa).",
   "TPRM-09": "Aprovações por exceção vencidas sem nova decisão.",
-  "TPRM-10": "Mediana de dias entre abrir a avaliação e decidir (últimos 90 dias).",
+  "TPRM-10": "Mediana de dias entre abrir a avaliação e a decisão entrar em vigor (últimos 90 dias).",
   "TPRM-11": "Modelo do scorecard vigente sem revisão do comitê (versão nova ou revisão sem mudança) há mais de 12 meses.",
   "RISK-01": "Riscos altos e críticos com a revisão em dia.",
-  "RISK-02": "Ações de tratamento concluídas dentro do prazo (últimos 90 dias).",
+  "RISK-02": "Ações concluídas dentro do prazo, contra as concluídas em 90 dias mais as vencidas em aberto.",
   "RISK-03": "Riscos abertos acima do apetite da categoria, sem aceite válido.",
   "RISK-04": "Riscos abertos há mais de 30 dias sem revisão nem alvo (aproximação).",
   "RISK-05": "Riscos abertos sem dono ativo.",
-  "RISK-06": "Sentinela: aceite aprovado sem todas as assinaturas da alçada ou autoaprovado.",
+  "RISK-06": "Sentinela: aceite aprovado sem todas as assinaturas, sem alçada registrada ou autoaprovado.",
   "RISK-07": "Controles críticos com falha no teste. A fonte ainda não existe: pede o vínculo risco x controle e o teste de controle.",
   "RISK-08": "Riscos altos e críticos sem controle descrito e com residual igual ao inerente (aproximação).",
   "RISK-09": "Riscos ainda marcados como aceitos sem aceite válido hoje.",
@@ -210,7 +210,7 @@ export function summarize(rows: IndicatorRow[]): GroupSummary {
   };
 }
 
-export type Snapshot = { code: string; ref_date: string; value: number | null; denominator: number | null };
+export type Snapshot = { code: string; ref_date: string; value: number | null; denominator: number | null; formula_version?: number };
 export type Trend = { label: "Melhorando" | "Piorando" | "Estável" | "Poucos dias"; values: number[] };
 
 /**

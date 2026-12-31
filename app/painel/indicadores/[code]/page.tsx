@@ -20,16 +20,16 @@ import {
   isOff,
   sumAreaSnapshots,
   trendOf,
-  type AreaSnapshot,
   type IndicatorRow,
   type Snapshot,
 } from "@/lib/indicators/catalog";
-import { FICHA, destino, evolucao, fonteDe, fraseAntes, refVisivel, situacao, type Fontes, type ItemIndicador } from "@/lib/indicators/detalhe";
+import { FICHA, destino, diasSemMedida, evolucao, fonteDe, fraseAntes, mesmaConta, refVisivel, situacao, type Fontes, type ItemIndicador } from "@/lib/indicators/detalhe";
+import { lerFotos } from "@/lib/indicators/fotos";
 import { NOME_TELA, metaCurta, motivoSemDados, nomeTela, textoCriticos, tituloLista } from "@/lib/indicators/tela";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { cn } from "@/lib/utils";
-import { hojeISO, somarMeses } from "@/lib/datas";
+import { dia, hojeISO, somarMeses } from "@/lib/datas";
 import { LogoutButton } from "../../LogoutButton";
 
 export const dynamic = "force-dynamic";
@@ -65,9 +65,7 @@ export default async function IndicadorDetalhePage({ params }: Props) {
   const [todos, lista, fotos, origem] = await Promise.all([
     supabase.rpc(privacy ? "privacy_indicators" : "tprm_risk_indicators"),
     allowed ? supabase.rpc(privacy ? "privacy_indicator_detail" : "tprm_risk_indicator_detail", { p_code: code }) : null,
-    porArea
-      ? supabase.from("indicator_area_snapshots").select("code, area_id, ref_date, value, denominator").eq("code", code).gte("ref_date", desde).order("ref_date").limit(5000)
-      : supabase.from("indicator_snapshots").select("code, ref_date, value, denominator").eq("code", code).gte("ref_date", desde).order("ref_date"),
+    lerFotos(supabase, porArea, desde, code),
     fonte ? supabase.from(FONTE[fonte][0]).select(FONTE[fonte][1]).limit(5000) : null,
   ]);
   const ind = ((todos.data ?? []) as IndicatorRow[]).find((r) => r.code === code);
@@ -75,8 +73,10 @@ export default async function IndicadorDetalhePage({ params }: Props) {
   const fontes: Fontes = fonte && origem?.data ? { [fonte]: origem.data } : {};
 
   const semSerie = porArea && ind && !hasAreaTrend(ind);
-  const snaps = porArea ? sumAreaSnapshots((fotos.data ?? []) as AreaSnapshot[]) : ((fotos.data ?? []) as unknown as Snapshot[]);
+  const conta = mesmaConta(fotos, ind?.formula_version ?? 1, hojeISO());
+  const snaps: Snapshot[] = porArea ? sumAreaSnapshots(conta.snaps) : conta.snaps;
   const evo = ind && !semSerie ? evolucao(ind.unit, snaps, porArea ? undefined : ind) : null;
+  const buracos = evo ? diasSemMedida(evo) : 0;
   const antes = ind && evo ? fraseAntes(ind.unit, evo) : "";
   const tendencia = ind && evo && evo.barras.length >= 3
     ? trendOf({ unit: "contagem", direction: ind.direction }, evo.barras.map((b) => ({ code, ref_date: b.dia, value: b.valor, denominator: null }))).label
@@ -147,12 +147,22 @@ export default async function IndicadorDetalhePage({ params }: Props) {
 
             <Card className="p-5">
               <h2 className="text-lg font-semibold">Evolução</h2>
+              {conta.desde && (
+                <p className="text-sm text-muted-foreground">
+                  A conta deste indicador mudou. A evolução começa em {dia(conta.desde)}, sem as medidas da conta antiga.
+                </p>
+              )}
               {evo && evo.barras.length >= 2 ? (
                 <>
                   <p className="text-sm text-muted-foreground">
                     {evo.por === "mes" ? "A última medida de cada mês." : "Uma medida por dia. Vira uma barra por mês quando houver 2 meses de história."}
                     {porArea && " Soma só as suas áreas, então pode diferir do número de hoje, que também conta o que é seu em outras áreas."}
                   </p>
+                  {buracos > 0 && (
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {buracos === 1 ? "Falta 1 dia" : `Faltam ${buracos} dias`} neste gráfico: a medida não foi gravada {buracos === 1 ? "nesse dia" : "nesses dias"}.
+                    </p>
+                  )}
                   <GraficoEvolucao evolucao={evo} unit={ind.unit} meta={ind.direction === "info" ? null : ind.target} grupo={grupo} />
                 </>
               ) : (
