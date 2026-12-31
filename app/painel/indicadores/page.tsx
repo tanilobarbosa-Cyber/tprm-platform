@@ -21,7 +21,6 @@ import {
   isOff,
   sumAreaSnapshots,
   trendOf,
-  type AreaSnapshot,
   type IndicatorGroup,
   type IndicatorRow,
   type Snapshot,
@@ -40,6 +39,7 @@ import {
   type AbaIndicadores,
   type RiscoNucleo,
 } from "@/lib/indicators/tela";
+import { lerFotos } from "@/lib/indicators/fotos";
 import { ACTIVE_RISK_CATEGORIES, ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { LogoutButton } from "../LogoutButton";
@@ -77,23 +77,10 @@ export default async function IndicadoresPage({ searchParams }: { searchParams: 
     const since = new Date(`${refDate}T12:00:00Z`);
     since.setUTCDate(since.getUTCDate() - TREND_DAYS);
     const sinceDay = since.toISOString().slice(0, 10);
-    const snaps: Snapshot[] = areaTrend
-      ? sumAreaSnapshots(
-          ((
-            await supabase
-              .from("indicator_area_snapshots")
-              .select("code, area_id, ref_date, value, denominator")
-              .gte("ref_date", sinceDay)
-              .order("ref_date")
-          ).data ?? []) as AreaSnapshot[],
-        )
-      : (((
-          await supabase
-            .from("indicator_snapshots")
-            .select("code, ref_date, value, denominator")
-            .gte("ref_date", sinceDay)
-            .order("ref_date")
-        ).data ?? []) as Snapshot[]);
+    // 110: só medidas da mesma versão da conta; sem isso, mudar a fórmula pareceria melhora ou piora.
+    const versao = new Map(rows.map((r) => [r.code, r.formula_version]));
+    const fotos = (await lerFotos(supabase, areaTrend, sinceDay)).filter((s) => s.formula_version === versao.get(s.code));
+    const snaps: Snapshot[] = areaTrend ? sumAreaSnapshots(fotos) : fotos;
     const byCode = new Map<string, Snapshot[]>();
     for (const s of snaps) byCode.set(s.code, [...(byCode.get(s.code) ?? []), s]);
     for (const r of rows) {

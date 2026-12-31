@@ -155,7 +155,7 @@ Diferente da Privacidade, CISO e comitê leem a lista, porque já leem fornecedo
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor |
 |---|---|---|---|---|---|---|---|---|
 | Ler a foto por área | ✅ | ✅ | 👤 (só as áreas dele) | ✅ | ✅ | ✅ | D | — |
-| Gravar a foto por área | só pelas funções de indicadores, na primeira leitura do dia (visitante não grava) | | | | | | | — |
+| Gravar a foto por área | só pela rotina diária (110) ou pelas funções de indicadores, na primeira leitura do dia (visitante não grava) | | | | | | | — |
 | Alterar ou apagar | — | — | — | — | — | — | — | — |
 
 A tela soma as áreas do dono de risco dia a dia para montar a tendência dele. Perfil inativo ou sem MFA lê 0 linhas; `_risk_area_id` não é executável por ninguém da API. Teste: `supabase/tests/048_indicadores_foto_por_area_test.sql`.

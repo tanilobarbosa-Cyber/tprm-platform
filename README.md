@@ -65,6 +65,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **O dono do risco propõe, o analista decide** (migração 107): o dono recebe o aviso do risco, propõe a ação e o prazo, anexa a prova e diz o que ainda falta. A parte entregue é validada e o resto vira outra ação, sem fechar o achado antes da hora.
 - **Cada entrega da correção fica guardada** (migração 108): texto, arquivos e resposta do analista. O texto devolvido não volta igual, e correção sem arquivo só vale com o motivo escrito de quem valida.
 - **O fornecedor vê o resultado e pode contestar** (migração 109): o portal mostra o resultado, a validade e o que falta corrigir, sem a nota nem o parecer interno. A contestação tem motivo, resposta do analista e registro na trilha.
+- **Indicadores que contam o que falta** (migração 110): tratamento vencido e aceite sem alçada entram na conta, e a medida do dia é gravada sozinha. Quando uma fórmula muda, a evolução recomeça, para não parecer melhora ou piora.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor
@@ -135,7 +136,7 @@ flowchart LR
 | Front e back-end | Next.js (App Router) na Vercel Hobby; Tailwind CSS e componentes no padrão shadcn/ui; modo claro e escuro; acessibilidade WCAG 2.2 AA |
 | Banco, autenticação e arquivos | Supabase Free (Postgres, Auth com MFA, Storage) |
 | Regras de negócio | No Postgres: RLS, triggers e funções `security definer` com testes SQL em `supabase/tests` |
-| Rotinas | `pg_cron` (vencimento de aceite) e Vercel Cron (fila de e-mail e nota externa semanal) |
+| Rotinas | `pg_cron` (vencimento de aceite, aviso antes de vencer e medida diária dos indicadores) e Vercel Cron (fila de e-mail e nota externa semanal) |
 | IA (planejada) | API do Gemini no nível gratuito, atrás de uma interface única para trocar de modelo |
 
 **Por que as regras ficam no banco:** a tela pode ser contornada, o banco não. Tier, SLA, alçada, segregação de funções, validade do aceite e imutabilidade da trilha são aplicados por triggers e funções, então valem para qualquer cliente que fale com a API.

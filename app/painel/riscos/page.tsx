@@ -199,7 +199,7 @@ export default async function RiscosPage({
               nota={`${c.renovados} ${c.renovados === 1 ? "aceito" : "aceitos"} 2 vezes ou mais${c.vencemLogo ? `, ${c.vencemLogo} vence${c.vencemLogo === 1 ? "" : "m"} em 30 dias` : ""}`}
               alerta={c.renovados > 0}
             />
-            <Cartao href="?aba=acao" label="Pedem ação" valor={c.acao} alerta={c.acao > 0} nota="Sem dono, sem prazo, revisão ou aceite vencido" />
+            <Cartao href="?aba=acao" label="Pedem ação" valor={c.acao} alerta={c.acao > 0} nota="Sem dono, sem prazo ou com prazo, revisão ou aceite vencido" />
           </div>
         <Abas
           label="Riscos"

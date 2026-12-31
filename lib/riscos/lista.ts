@@ -61,12 +61,17 @@ export function acimaSemAceite(r: RiscoLista, hoje: string): boolean {
   return r.above_appetite && !aceiteVigente(r, hoje);
 }
 
-/** Pede ação de alguém: sem dono, revisão vencida, aceite vencido ou invalidado, ou sem prazo. */
+/** Tratamento sem prazo ou com o prazo vencido (item 9). Com aceite pedido ou valendo, quem manda é a validade dele. */
+export function semPrazoOuVencido(r: RiscoLista, hoje: string): boolean {
+  return !r.acceptance_status && (!r.due_date || dia(r.due_date) < hoje);
+}
+
+/** Pede ação de alguém: sem dono, revisão vencida, aceite vencido ou invalidado, tratamento sem prazo ou vencido. */
 export function pedeAcao(r: RiscoLista, hoje: string): boolean {
   if (r.status === "encerrado") return false;
   if (!r.risk_owner_id || aceiteCaducou(r, hoje)) return true;
   if (r.next_review_at && dia(r.next_review_at) <= hoje) return true;
-  return !r.acceptance_status && !r.due_date;
+  return semPrazoOuVencido(r, hoje);
 }
 
 export function naAba(aba: AbaRiscos, r: RiscoLista, hoje: string): boolean {
@@ -125,7 +130,7 @@ export function proximoPasso(r: RiscoLista, hoje: string): { label: string; dest
   if (aceiteCaducou(r, hoje)) return { label: "Revisar aceite", destaque: true };
   if (r.acceptance_status) return { label: "Ver aceite", destaque: false };
   // Prazo do risco nasce do achado ou do plano; a revisão não muda o prazo (review_risk, 072). Sem promessa de "Definir".
-  if (!r.due_date) return { label: "Ver o que falta", destaque: true };
+  if (semPrazoOuVencido(r, hoje)) return { label: "Ver o que falta", destaque: true };
   if (r.response === "tratar") return { label: "Ver plano", destaque: false };
   return { label: "Ver ficha", destaque: false };
 }

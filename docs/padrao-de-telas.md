@@ -131,7 +131,7 @@ A coluna Desenho é a página do PDF.
 | Início (tarefas por papel, UX-6) | `app/painel/page.tsx`, `components/app/inicio.tsx`, `lib/inicio/` | 3 |
 | Início do visitante e tour (2ª versão, 24/12/2026) | `app/painel/page.tsx`, `components/app/inicio-visitante.tsx`, `components/app/tour-palpite.tsx`, `components/app/demo-tour.tsx`, `components/app/tour-linha.tsx`, `components/app/tour-fim.tsx` | Desenho próprio de 24/12/2026 (substitui 50 e 51) |
 | Indicadores (UX-17h1: Riscos como núcleo) | `app/painel/indicadores/page.tsx`, `components/indicators/nucleo.tsx`, `components/indicators/modulo.tsx`, `lib/indicators/tela.ts` | 30 |
-| Detalhe do indicador (UX-17h2: ficha, evolução e onde resolver) | `app/painel/indicadores/[code]/page.tsx`, `components/indicators/evolucao.tsx`, `lib/indicators/detalhe.ts` | 31 |
+| Detalhe do indicador (UX-17h2: ficha, evolução e onde resolver) | `app/painel/indicadores/[code]/page.tsx`, `components/indicators/evolucao.tsx`, `lib/indicators/detalhe.ts`, `lib/indicators/fotos.ts` (110: dias sem medida e troca de conta) | 31 |
 | Solicitações | `app/painel/solicitacoes/page.tsx` (102: aba "Sem resposta" do auditor, avisos e autor da triagem) | 11 |
 | Nova solicitação | `app/painel/solicitacoes/nova/page.tsx` (102: acesso, dependência e risco) | 12 |
 | Fornecedores (UX-16b: visões, filtros sem botão, ações em lote) | `app/painel/fornecedores/page.tsx`, `components/vendors/filtros-auto.tsx`, `components/vendors/lote.tsx`, `lib/vendors/visoes.ts`, `lib/vendors/lista.ts` | 13 |

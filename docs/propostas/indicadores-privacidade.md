@@ -237,7 +237,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### TPRM-06 · Achados críticos e altos vencidos
 - **Objetivo:** o fornecedor corrige no prazo o que mais importa?
 - **Tipo:** eficácia · consequente.
-- **Fórmula:** achados abertos com `severity in ('critico', 'alto')` e `due_date < hoje`, por severidade e idade.
+- **Fórmula (versão 2, migração 110):** achados críticos e altos abertos com `due_date < hoje` ÷ achados críticos e altos abertos. A versão 1 dividia por todos os abertos.
 - **Meta:** **0** críticos; altos ≤ 5% dos abertos.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono GRC · cliente Gestor e CISO.
@@ -277,7 +277,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### TPRM-10 · Tempo até a decisão do fornecedor (KPI)
 - **Objetivo:** a due diligence atrasa a contratação?
 - **Tipo:** eficiência · consequente.
-- **Fórmula:** mediana de (`vendor_decisions.decided_at` − criação da avaliação ligada) no período.
+- **Fórmula (versão 2, migração 110):** mediana de (data em que a decisão entrou em vigor − criação da avaliação ligada) no período: `approved_at`, ou `decided_at` quando não há aprovação. Decisão pendente ou recusada não conta.
 - **Meta:** ≤ 15 dias (igual ao I4).
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono GRC · cliente Com.
@@ -315,7 +315,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 #### RISK-02 · Tratamentos entregues no prazo (%) (KPI)
 - **Objetivo:** o que se planeja para tratar risco e achado é entregue no prazo?
 - **Tipo:** eficácia · consequente.
-- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ ações concluídas no período; corte por origem do risco. Desde a 106, conta também a ação de risco sem fornecedor.
+- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ (ações concluídas no período + ações vencidas ainda abertas); corte por origem do risco. Versão 2 desde a 110; a versão 1 só via as concluídas. Desde a 106, conta também a ação de risco sem fornecedor.
 - **Meta:** ≥ 85%.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Gestor · cliente CISO e Com.
@@ -359,7 +359,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 #### RISK-06 · Sentinela: aceite fora da alçada
 - **Objetivo:** algum aceite foi aprovado sem todas as assinaturas que a alçada exige?
 - **Tipo:** eficácia (do controle da migração 003) · consequente.
-- **Fórmula:** `risk_acceptances` com `status = 'aprovado'` em que algum nível de `required_levels` não tem linha `acceptance_approvals` com `decision = 'aprovado'`; ou em que quem pediu também aprovou.
+- **Fórmula:** `risk_acceptances` com `status = 'aprovado'` em que algum nível de `required_levels` não tem linha `acceptance_approvals` com `decision = 'aprovado'`; ou em que quem pediu também aprovou; ou sem alçada registrada (`required_levels` vazio, versão 2 desde a 110).
 - **Meta:** **0 sempre** (o banco barra; só o SQL Editor passa).
 - **Frequência:** coleta diária · alerta imediato.
 - **Responsáveis:** dono GRC · cliente CISO e Com.
@@ -468,9 +468,9 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 3. ~~TPRM e Riscos (núcleo) no mesmo painel (alimentam o I4)~~ Feito na 045. RISK-07 só depois das tabelas de vínculo risco × controle e de teste de controle; até lá aparece como "Sem dados".
    Ajustes de implementação, para a ficha bater com o banco:
    - **TPRM-01 e RISK-01** são percentuais "em dia" com meta mínima; o recorte crítico conta os que faltam (meta 0), para o vermelho aparecer com um único crítico fora.
-   - **TPRM-06** é percentual: achados críticos e altos vencidos sobre os abertos (meta ≤ 5%); o recorte crítico é a severidade crítica (meta 0).
+   - **TPRM-06** é percentual: achados críticos e altos vencidos sobre os críticos e altos abertos (meta ≤ 5%); o recorte crítico é a severidade crítica (meta 0).
    - **TPRM-07** usa a data da mudança para offboarding na `audit_log` (ou a última atualização, se não houver linha).
-   - **RISK-02** olha as ações concluídas nos últimos 90 dias com prazo definido.
+   - **RISK-02** olha as ações com prazo concluídas nos últimos 90 dias e, desde a 110, as vencidas ainda abertas.
    - **RISK-09** conta o risco que segue "aceito" sem aceite aprovado válido hoje. A rotina diária da 021 vence o aceite e reabre o risco; um valor acima de 0 quer dizer que ela não rodou.
    - **RISK-10** usa como recorte crítico a área com operação sensível ou triagem em rascunho (meta 0).
 4. Carga sintética na demo que acende cada faixa e roteiro de teste.

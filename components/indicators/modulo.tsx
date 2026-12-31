@@ -8,7 +8,7 @@ import { NO_NUCLEO, metaCurta, nomeTela, textoCriticos } from "@/lib/indicators/
 const MODULO: Record<IndicatorGroup, { nome: string; tag: string; borda: string }> = {
   riscos: { nome: "Riscos", tag: "bg-module-risk/10 text-module-risk", borda: "border-t-module-risk" },
   privacidade: { nome: "Privacidade", tag: "bg-module-privacy/10 text-module-privacy", borda: "border-t-module-privacy" },
-  tprm: { nome: "Terceiros", tag: "bg-module-vendors/10 text-module-vendors", borda: "border-t-module-vendors" },
+  tprm: { nome: "Terceiros", tag: "bg-module-vendors/10 text-primary-text", borda: "border-t-module-vendors" },
 };
 
 export function ModuloTag({ grupo }: { grupo: IndicatorGroup }) {

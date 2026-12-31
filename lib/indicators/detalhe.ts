@@ -26,18 +26,18 @@ export const FICHA: Record<string, { calculo: string; dono: string; acompanha: s
   "TPRM-03": { calculo: "Fornecedores com pelo menos um risco aberto acima do limite do assunto, sem carta de aceite válida.", dono: "Analista de risco", acompanha: "CISO e comitê, todo mês" },
   "TPRM-04": { calculo: "Fornecedores críticos sem dono do negócio, ou com dono que não está mais ativo.", dono: "Analista de risco", acompanha: "CISO, todo mês" },
   "TPRM-05": { calculo: "Fornecedores críticos sem alternativa, ou difíceis de trocar, com o plano de saída vazio.", dono: "Gestor da área", acompanha: "CISO e comitê, a cada 3 meses" },
-  "TPRM-06": { calculo: "Achados críticos e altos com o prazo vencido, sobre todos os achados em aberto.", dono: "Analista de risco", acompanha: "Gestor da área e CISO, todo mês" },
+  "TPRM-06": { calculo: "Achados críticos e altos com o prazo vencido, sobre os achados críticos e altos em aberto.", dono: "Analista de risco", acompanha: "Gestor da área e CISO, todo mês" },
   "TPRM-07": { calculo: "Fornecedores em saída que ainda têm risco aberto.", dono: "Gestor da área", acompanha: "Analista de risco e Encarregado, todo mês" },
   "TPRM-08": { calculo: "Fornecedores já encerrados que ainda têm risco aberto. O normal é zero: qualquer caso pede investigação.", dono: "Analista de risco", acompanha: "CISO, assim que acontece" },
   "TPRM-09": { calculo: "Aprovações por exceção que passaram da validade sem uma decisão nova.", dono: "Analista de risco", acompanha: "Comitê, todo mês" },
-  "TPRM-10": { calculo: "Tempo do meio (mediana), em dias, entre abrir a avaliação e decidir, nos últimos 90 dias.", dono: "Analista de risco", acompanha: "Comitê, todo mês" },
+  "TPRM-10": { calculo: "Tempo do meio (mediana), em dias, entre abrir a avaliação e a decisão entrar em vigor, nos últimos 90 dias. Decisão à espera de aprovação ou recusada não conta.", dono: "Analista de risco", acompanha: "Comitê, todo mês" },
   "TPRM-11": { calculo: "Conta 1 quando o modelo do scorecard em uso está há mais de 12 meses sem revisão do comitê.", dono: "Comitê, que revisa", acompanha: "CISO, que propõe a mudança, todo mês" },
   "RISK-01": { calculo: "Riscos com nota inicial alta ou crítica e revisão em dia, sobre todos os abertos nessa faixa.", dono: "Analista de risco", acompanha: "CISO e comitê, todo mês" },
-  "RISK-02": { calculo: "Ações de tratamento concluídas dentro do prazo, sobre as concluídas nos últimos 90 dias.", dono: "Gestor da área", acompanha: "CISO e comitê, todo mês" },
+  "RISK-02": { calculo: "Ações de tratamento concluídas dentro do prazo, sobre as concluídas nos últimos 90 dias mais as vencidas ainda abertas.", dono: "Gestor da área", acompanha: "CISO e comitê, todo mês" },
   "RISK-03": { calculo: "Riscos abertos com nota residual maior que o limite do assunto, sem carta de aceite válida.", dono: "Analista de risco", acompanha: "CISO e comitê, todo mês" },
   "RISK-04": { calculo: "Riscos abertos há mais de 30 dias, sem revisão, sem alvo e com a mesma nota do registro.", dono: "Analista de risco", acompanha: "Gestor da área e CISO, todo mês" },
   "RISK-05": { calculo: "Riscos abertos sem dono, ou com dono que não está mais ativo.", dono: "Analista de risco", acompanha: "CISO e comitê, todo mês" },
-  "RISK-06": { calculo: "Aceites aprovados sem todas as assinaturas exigidas, ou aprovados por quem pediu. O normal é zero: qualquer caso pede investigação.", dono: "Analista de risco", acompanha: "CISO e comitê, assim que acontece" },
+  "RISK-06": { calculo: "Aceites aprovados sem todas as assinaturas exigidas, sem alçada registrada ou aprovados por quem pediu. O normal é zero: qualquer caso pede investigação.", dono: "Analista de risco", acompanha: "CISO e comitê, assim que acontece" },
   "RISK-07": { calculo: "Controles críticos que falharam no teste. Ainda não há teste de controle na plataforma.", dono: "Dono do controle", acompanha: "CISO e comitê, todo mês" },
   "RISK-08": { calculo: "Riscos com nota inicial alta ou crítica, sem controle descrito e com nota residual igual à inicial.", dono: "Gestor da área", acompanha: "CISO, todo mês" },
   "RISK-09": { calculo: "Riscos marcados como aceitos sem carta de aceite válida hoje.", dono: "Gestor da área", acompanha: "Comitê, todo mês" },
@@ -150,6 +150,23 @@ export function destino(code: string, item: Pick<ItemIndicador, "item_ref" | "it
 export const refVisivel = (ref: string | null) => (ref && !/^[0-9a-f]{8}$/.test(ref) ? ref : null);
 
 // ---------------------------------------------------------------------------------------------
+/**
+ * 110: quando a conta do indicador muda, as medidas da conta antiga não entram na evolução nem na
+ * tendência. `desde` é o primeiro dia da conta atual; nulo se ela nunca mudou nesta janela.
+ */
+export function mesmaConta<T extends Snapshot & { formula_version?: number }>(snaps: T[], versao: number, hoje: string): { snaps: T[]; desde: string | null } {
+  const atuais = snaps.filter((s) => s.formula_version === undefined || s.formula_version === versao);
+  if (atuais.length === snaps.length) return { snaps, desde: null };
+  return { snaps: atuais, desde: atuais.map((s) => s.ref_date).sort()[0] ?? hoje };
+}
+
+/** Dias sem medida entre a primeira e a última barra (só no gráfico por dia). */
+export function diasSemMedida(e: Evolucao): number {
+  if (e.por !== "dia" || e.barras.length < 2) return 0;
+  const total = Math.round((Date.parse(e.barras[e.barras.length - 1].dia) - Date.parse(e.barras[0].dia)) / 86400000) + 1;
+  return total - e.barras.length;
+}
+
 // Evolução: uma barra por dia; com 2 meses de história, uma por mês (a última medida de cada mês).
 
 export type Barra = { dia: string; valor: number; rotulo: string };

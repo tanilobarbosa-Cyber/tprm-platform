@@ -51,3 +51,11 @@ test("cartões: aceitos, renovados e pedem ação", () => {
   assert.equal(seloRenovado(aceito1), null);
   assert.ok(pedeAcao({ ...base, due_date: null }, hoje) && !pedeAcao(aceito1, hoje));
 });
+
+test("item 9: tratamento com prazo vencido pede ação; com aceite pedido ou valendo, não", () => {
+  const vencido = { ...base, due_date: "2026-01-10" };
+  assert.ok(pedeAcao(vencido, hoje));
+  assert.equal(proximoPasso(vencido, hoje).label, "Ver o que falta");
+  assert.ok(!pedeAcao({ ...vencido, acceptance_status: "pendente" }, hoje));
+  assert.ok(!pedeAcao({ ...base, due_date: hoje }, hoje), "vence hoje ainda está no prazo");
+});
