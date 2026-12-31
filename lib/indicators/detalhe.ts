@@ -12,7 +12,7 @@ export type ItemIndicador = { item_ref: string | null; item_name: string; area_n
 /** calculo: a conta em uma frase; dono: quem responde; acompanha: quem recebe e de quanto em quanto tempo. */
 export const FICHA: Record<string, { calculo: string; dono: string; acompanha: string }> = {
   "PRIV-01": { calculo: "Operações com legítimo interesse sem o teste de balanceamento, ou com consentimento sem o registro de coleta e revogação, sobre todas as operações com essas duas bases.", dono: "Encarregado", acompanha: "Encarregado e comitê, todo mês" },
-  "PRIV-02": { calculo: "Operações ativas ou em revisão sem triagem de RIPD concluída, sobre todas as operações.", dono: "Encarregado", acompanha: "Encarregado, gestor da área e comitê, todo mês" },
+  "PRIV-02": { calculo: "Operações ativas ou em revisão sem triagem de RIPD concluída depois da última mudança importante, sobre todas as operações.", dono: "Encarregado", acompanha: "Encarregado, gestor da área e comitê, todo mês" },
   "PRIV-03": { calculo: "Triagens com resultado de alto risco há mais de 90 dias e com o risco ainda aberto.", dono: "Encarregado", acompanha: "Gestor da área, CISO e comitê, todo mês" },
   "PRIV-04": { calculo: "Fornecedores operadores, suboperadores ou controladores conjuntos que não estão em nenhuma operação do ROPA.", dono: "Encarregado", acompanha: "Analista de risco e Encarregado, todo mês" },
   "PRIV-05": { calculo: "Fornecedores com dado pessoal ou sensível e sem papel no tratamento definido.", dono: "Encarregado", acompanha: "Analista de risco, todo mês" },

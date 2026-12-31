@@ -11,19 +11,23 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/field";
+import { Select, Textarea } from "@/components/ui/field";
+import { Alert } from "@/components/ui/alert";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { nomesPaises } from "@/lib/privacy/paises";
+import { plural } from "@/lib/plural";
 import { FlashMessage } from "@/components/vendors/flash";
-import { DATA_CATEGORIES, DATA_SUBJECTS, LEGAL_BASES, ROPA_STATUS, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
+import { DATA_CATEGORIES, DATA_DESTINATIONS, DATA_SUBJECTS, LEGAL_BASES, ROPA_STATUS, TRANSFER_MECHANISMS, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
 import { PRIVACY_ROLES, ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
 import { canReadAuditLog } from "@/lib/rbac";
 import { LogoutButton } from "../../../LogoutButton";
-import { endVendorLink, linkVendor, updateActivity } from "../actions";
+import { closeActivity, endVendorLink, linkVendor, reopenActivity, updateActivity } from "../actions";
 import { createScreening } from "../../ripd/actions";
 import { RipdCriteriaFields } from "@/components/privacy/ripd-criteria";
 import { RIPD_RESULT, RIPD_STATUS, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
 import { dia, diaHora, hojeISO } from "@/lib/datas";
-import { proximaRevisao, proximoPassoRopa } from "@/lib/privacy/ropa-lista";
+import { proximaRevisao, proximoPassoRopa, situacaoTriagem, transferenciaPendente } from "@/lib/privacy/ropa-lista";
 import { LEVEL_LABEL, riskLevel } from "@/lib/vendors/labels";
 import { ActionForm } from "@/components/ui/action-form";
 
@@ -39,6 +43,16 @@ type Activity = RopaValues & {
   has_children: boolean;
   updated_at: string;
   reviewed_at: string | null;
+  reviewed_by: string | null;
+  review_note: string | null;
+  material_changed_at: string | null;
+  material_change: string | null;
+  close_reason: string | null;
+  data_destination: keyof typeof DATA_DESTINATIONS | null;
+  destination_note: string | null;
+  closed_at: string | null;
+  closed_by: string | null;
+  closed_open_risks: number | null;
   created_by: string | null;
   created_at: string;
   business_areas: { name: string } | null;
@@ -76,6 +90,8 @@ const formValues = (a: RopaValues): RopaValues => ({
   data_categories: a.data_categories,
   retention: a.retention,
   international_transfer: a.international_transfer,
+  transfer_country_codes: a.transfer_country_codes ?? [],
+  transfer_mechanism: a.transfer_mechanism,
   transfer_countries: a.transfer_countries,
   security_measures: a.security_measures,
   lia_ref: a.lia_ref,
@@ -143,6 +159,7 @@ export default async function OperacaoPage({
   const nomeDe = (uid: string | null) => ((membros ?? []) as { user_id: string; display_name: string }[]).find((m) => m.user_id === uid)?.display_name ?? null;
   // 104: a que vale vem antes; a substituída fica marcada no histórico.
   const atual = screenings.find((s) => s.status === "rascunho") ?? screenings.find((s) => !s.superseded_by);
+  const passouDaValidade = (x: Screening) => situacaoTriagem(a.material_changed_at, [x]) === "mudou";
   const openDraft = screenings.find((s) => s.status === "rascunho");
   // Riscos abertos pelas triagens de alto risco (037). A RLS de vendor_risks decide quem lê; sem leitura, some.
   const riskIds = screenings.map((s) => s.risk_id).filter((x): x is string => !!x);
@@ -150,6 +167,11 @@ export default async function OperacaoPage({
     ? await supabase.from("vendor_risks").select("id, title, residual_score, status").in("id", riskIds)
     : { data: [] };
   const riscos = (rk ?? []) as { id: string; title: string; residual_score: number; status: string }[];
+  const abertos = riscos.filter((k) => k.status === "aberto" || k.status === "em_tratamento").sort((x, y) => y.residual_score - x.residual_score);
+  const piorRisco = abertos[0];
+  // 105 (R19): contagem do banco, para avisar mesmo quando a pessoa não lê o risco.
+  const { data: nAbertos } = editor && a.status !== "encerrada" ? await supabase.rpc("ropa_open_risks", { p_activity: id }) : { data: 0 };
+  const riscosAbertos = Number(nAbertos ?? 0);
   const hoje = hojeISO();
   const pode = { editar: editor, triagem: canFillRipd(role) };
   const passo = proximoPassoRopa(
@@ -159,12 +181,11 @@ export default async function OperacaoPage({
       has_sensitive: a.has_sensitive,
       has_children: a.has_children,
       triagem: canSeeRipd(role)
-        ? screenings.some((x) => x.status === "concluida")
-          ? "concluida"
-          : openDraft
-            ? "rascunho"
-            : "nenhuma"
+        ? situacaoTriagem(a.material_changed_at, screenings)
         : null,
+      transferenciaPendente: transferenciaPendente(a),
+      mudanca: a.material_change,
+      risco: piorRisco ? { id: piorRisco.id, nivel: LEVEL_LABEL[riskLevel(piorRisco.residual_score)], nota: piorRisco.residual_score } : null,
       legal_basis: a.legal_basis,
       lia_ref: a.lia_ref ?? null,
       consent_evidence: a.consent_evidence ?? null,
@@ -228,7 +249,7 @@ export default async function OperacaoPage({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {editor && (
+              {editor && a.status !== "encerrada" && (
                 <a href="?editar=1#editar" className={buttonVariants({ variant: "outline" })}>
                   Editar
                 </a>
@@ -289,9 +310,25 @@ export default async function OperacaoPage({
               <div>
                 <dt className="text-xs text-muted-foreground">Sai do Brasil?</dt>
                 <dd className="font-medium">
-                  {a.international_transfer ? `Sim${a.transfer_countries ? `, ${a.transfer_countries}` : ""}` : "Não"}
+                  {a.international_transfer
+                    ? `Sim: ${nomesPaises(a.transfer_country_codes) || "país por definir"}${a.transfer_countries ? ` (${a.transfer_countries})` : ""}`
+                    : a.international_transfer === false
+                      ? "Não"
+                      : <span className="text-warning-text">Não sei ainda (pendência)</span>}
                 </dd>
               </div>
+              {a.international_transfer && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">Mecanismo legal da transferência</dt>
+                  <dd className="font-medium">
+                    {a.transfer_mechanism && a.transfer_mechanism !== "nao_sei" ? (
+                      TRANSFER_MECHANISMS[a.transfer_mechanism as keyof typeof TRANSFER_MECHANISMS]
+                    ) : (
+                      <span className="text-warning-text">Não sei ainda (pendência)</span>
+                    )}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs text-muted-foreground">Segurança</dt>
                 <dd className="font-medium whitespace-pre-line">{a.security_measures || "—"}</dd>
@@ -318,12 +355,20 @@ export default async function OperacaoPage({
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Última revisão</dt>
-                <dd className="font-medium">{a.reviewed_at ? dia(a.reviewed_at) : "Nunca revisada"}</dd>
+                <dd className="font-medium">
+                  {a.reviewed_at ? `${dia(a.reviewed_at)}${nomeDe(a.reviewed_by) ? `, por ${nomeDe(a.reviewed_by)}` : ""}` : "Nunca revisada"}
+                </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Próxima revisão</dt>
-                <dd className="font-medium">{a.status === "encerrada" ? "Encerrada" : proxima ? `Até ${dia(proxima)}` : "Agora"}</dd>
+                <dd className="font-medium">{a.status === "encerrada" ? "Encerrada" : a.status === "planejada" ? "Depois que o uso começar" : proxima ? `Até ${dia(proxima)}` : "Agora"}</dd>
               </div>
+              {a.review_note && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">O que foi conferido na última revisão</dt>
+                  <dd className="font-medium whitespace-pre-line">{a.review_note}</dd>
+                </div>
+              )}
             </dl>
           </Card>
 
@@ -437,7 +482,7 @@ export default async function OperacaoPage({
                       <li key={x.id}>
                         <p className="font-medium">
                           <Link href={`/painel/privacidade/ripd/${x.id}`} className="hover:underline">
-                            {x.status === "rascunho" ? "Triagem em rascunho" : x.superseded_by ? "Triagem substituída" : "Triagem que vale"}
+                            {x.status === "rascunho" ? "Triagem em rascunho" : x.superseded_by ? "Triagem substituída" : passouDaValidade(x) ? "Triagem anterior à mudança" : "Triagem que vale"}
                           </Link>
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -487,15 +532,123 @@ export default async function OperacaoPage({
           </div>
         </div>
 
-        {editor && (
+        {a.status === "encerrada" && (
+          <Card id="encerramento" className="scroll-mt-6 p-5">
+            <h2 className="mb-3 text-lg font-semibold">Encerramento</h2>
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 [&>*]:min-w-0">
+              <div className="sm:col-span-2">
+                <dt className="text-xs text-muted-foreground">Motivo</dt>
+                <dd className="font-medium whitespace-pre-line">{a.close_reason ?? "Não registrado (encerrada antes de 31/12/2026)"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Destino dos dados</dt>
+                <dd className="font-medium">
+                  {a.data_destination ? DATA_DESTINATIONS[a.data_destination] : "Não registrado"}
+                  {a.destination_note ? `. ${a.destination_note}` : ""}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Encerrada por</dt>
+                <dd className="font-medium">
+                  {a.closed_at ? `${nomeDe(a.closed_by) ?? "Sistema"}, em ${dia(a.closed_at)}` : "Não registrado"}
+                </dd>
+              </div>
+              {!!a.closed_open_risks && (
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Riscos abertos naquele dia</dt>
+                  <dd className="font-medium">{a.closed_open_risks}. Eles continuam no registro de riscos.</dd>
+                </div>
+              )}
+            </dl>
+            {editor && (
+              <ActionForm action={reopenActivity.bind(null, a.id)} className="mt-4 border-t pt-4">
+                <ConfirmSubmit
+                  label="Reabrir operação"
+                  variant="outline"
+                  title="Reabrir esta operação?"
+                  consequence="Ela volta a ser Ativa e a pedir revisão e triagem. O motivo e o destino saem da ficha e continuam na trilha."
+                  confirmLabel="Reabrir operação"
+                />
+              </ActionForm>
+            )}
+          </Card>
+        )}
+
+        {editor && a.status !== "encerrada" && (
           <Card id="editar" className="scroll-mt-6 p-5">
             <details open={sp.editar === "1"}>
               <summary className="cursor-pointer text-lg font-semibold">Editar ou revisar</summary>
               <p className="mt-2 mb-4 text-sm text-muted-foreground">
-                Salvar marca a data de revisão de hoje. Para tirar de uso, mude o status para &quot;Encerrada&quot;: o registro não é
-                apagado.
+                Mudar titulares, dados, base legal ou transferência pede nova triagem de RIPD. Para tirar de uso, veja Encerrar operação, abaixo.
               </p>
-              <RopaForm action={updateActivity.bind(null, a.id)} areas={areas} values={formValues(a)} submitLabel="Salvar revisão" />
+              <RopaForm action={updateActivity.bind(null, a.id)} areas={areas} values={formValues(a)} submitLabel="Salvar" />
+            </details>
+          </Card>
+        )}
+
+        {editor && a.status !== "encerrada" && (
+          <Card id="encerrar" className="scroll-mt-6 p-5">
+            <details>
+              <summary className="cursor-pointer text-lg font-semibold">Encerrar operação</summary>
+              <p className="mt-2 mb-4 text-sm text-muted-foreground">
+                Quando os dados deixam de ser usados. O registro não é apagado, e a operação sai da revisão anual e dos indicadores.
+              </p>
+              {riscosAbertos > 0 && (
+                <Alert variant="warning" className="mb-4">
+                  <p>
+                    {riscosAbertos === 1 ? "Há 1 risco aberto" : `Há ${riscosAbertos} riscos abertos`} nesta operação. Encerrar a operação não encerra o risco:
+                    ele continua no registro até ser tratado.
+                    {piorRisco && (
+                      <>
+                        {" "}
+                        <Link href={`/painel/riscos/${piorRisco.id}`} className="font-medium underline underline-offset-4">
+                          Ver o risco
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                </Alert>
+              )}
+              <ActionForm action={closeActivity.bind(null, a.id)} className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="close_reason">Motivo do encerramento</Label>
+                  <Textarea id="close_reason" name="close_reason" required minLength={10} maxLength={1000} placeholder="Ex.: a campanha acabou e a ferramenta foi desligada." />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="data_destination">Destino dos dados</Label>
+                  <Select id="data_destination" name="data_destination" required defaultValue="">
+                    <option value="" disabled>
+                      Escolha
+                    </option>
+                    {Object.entries(DATA_DESTINATIONS).map(([k, label]) => (
+                      <option key={k} value={k}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="destination_note">Detalhe do destino</Label>
+                  <Input id="destination_note" name="destination_note" maxLength={500} aria-describedby="destination_note_hint" />
+                  <p id="destination_note_hint" className="text-xs text-muted-foreground">
+                    Obrigatório para dado guardado (a norma e até quando) e para dado transferido (quem recebe).
+                  </p>
+                </div>
+                <div className="sm:col-span-2">
+                  <ConfirmSubmit
+                    label="Encerrar operação"
+                    variant="outline"
+                    title="Encerrar esta operação?"
+                    consequence={
+                      riscosAbertos > 0
+                        ? `Ela sai da revisão anual e dos indicadores. No registro de riscos, ${plural(riscosAbertos, "risco continua aberto", "riscos continuam abertos")} para tratar.`
+                        : "Ela sai da revisão anual e dos indicadores. O registro continua no inventário e pode ser reaberto."
+                    }
+                    confirmLabel="Encerrar operação"
+                    confirmVariant="destructive"
+                  />
+                </div>
+              </ActionForm>
             </details>
           </Card>
         )}

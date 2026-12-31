@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { CHILDREN_HINT, DATA_CATEGORIES, DATA_SUBJECTS, LEGAL_BASES, LEGAL_BASIS_HINTS, type RopaFormState } from "@/lib/privacy/ropa";
-import { avisosNova, basesPermitidas } from "@/lib/privacy/ropa-nova";
+import { TransferFields, paraTela } from "@/components/privacy/transfer-fields";
+import { avisosNova, basesPermitidas, guardaSemFim } from "@/lib/privacy/ropa-nova";
 import { cn } from "@/lib/utils";
 
 const ETAPAS = ["O que é", "Dados e pessoas", "Base legal e prazo", "Terceiros"] as const;
@@ -48,7 +49,10 @@ export function RopaWizard({
   const [subjects, setSubjects] = useState<string[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [basis, setBasis] = useState("");
-  const [transfer, setTransfer] = useState(false);
+  const [transfer, setTransfer] = useState(paraTela());
+  const [status, setStatus] = useState("");
+  // Controlada: o React limpa o select ao fim da ação, e a área sumia depois de uma recusa do banco.
+  const [area, setArea] = useState("");
 
   const bases = basesPermitidas(Object.keys(LEGAL_BASES), categories);
   const avisos = avisosNova(subjects, categories);
@@ -66,7 +70,9 @@ export function RopaWizard({
     setSubjects(v.data_subjects);
     setCategories(v.data_categories);
     setBasis(v.legal_basis);
-    setTransfer(v.international_transfer);
+    setTransfer(paraTela(v));
+    setStatus(v.status);
+    setArea(v.area_id);
     setEtapa(ETAPAS.length - 1);
   }, [state.values]);
 
@@ -96,16 +102,23 @@ export function RopaWizard({
       for (const el of Array.from(f.elements) as HTMLInputElement[]) {
         if (!el.name || el.type === "submit") continue;
         const vals = by.get(el.name) ?? [];
+        if (el.type === "radio" || el.type === "hidden") continue; // vêm do estado, abaixo
         if (el.type === "checkbox") el.checked = vals.includes(el.value);
         else if (vals.length && el.tagName !== "SELECT") el.value = vals[0];
       }
       setSubjects(by.get("data_subjects") ?? []);
       setCategories(by.get("data_categories") ?? []);
       setBasis(by.get("legal_basis")?.[0] ?? "");
-      setTransfer((by.get("international_transfer") ?? []).includes("on"));
-      const area = by.get("area_id")?.[0];
-      const sel = f.elements.namedItem("area_id") as HTMLSelectElement | null;
-      if (sel && area) sel.value = area;
+      const um = (k: string) => by.get(k)?.[0] ?? "";
+      const escolhido = um("transfer_country_pick");
+      setTransfer({
+        resposta: um("international_transfer") as ReturnType<typeof paraTela>["resposta"],
+        paises: [...new Set([...(by.get("transfer_country_codes") ?? []), ...(escolhido ? [escolhido] : [])])],
+        mecanismo: um("transfer_mechanism"),
+        detalhe: um("transfer_countries"),
+      });
+      setStatus(um("status"));
+      setArea(by.get("area_id")?.[0] ?? "");
       if (Number.isInteger(salva)) setEtapa(Math.min(Math.max(salva, 0), ETAPAS.length - 1));
       setSalvoAs("antes");
     } catch {
@@ -130,6 +143,8 @@ export function RopaWizard({
     // "Pelo menos um" nos grupos de caixas: o navegador não sabe validar grupo.
     if (i === 1 && subjects.length === 0) return avisarGrupo("data_subjects", "Marque pelo menos um titular.");
     if (i === 1 && categories.length === 0) return avisarGrupo("data_categories", "Marque pelo menos uma categoria de dado.");
+    const guarda = f.elements.namedItem("retention") as HTMLInputElement | null;
+    if (i === 2 && guarda && guardaSemFim(guarda.value)) return avisarGrupo("retention", "Diga quando a guarda termina: um prazo ou um fato.");
     return true;
   }
 
@@ -160,7 +175,9 @@ export function RopaWizard({
     setSubjects([]);
     setCategories([]);
     setBasis("");
-    setTransfer(false);
+    setTransfer(paraTela());
+    setStatus("");
+    setArea("");
     setSalvoAs(null);
     setEtapa(0);
   }
@@ -274,7 +291,7 @@ export function RopaWizard({
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="area_id">Área responsável</Label>
-                <Select id="area_id" name="area_id" required defaultValue={v?.area_id ?? ""}>
+                <Select id="area_id" name="area_id" required value={area} onChange={(e) => setArea(e.target.value)}>
                   <option value="" disabled>
                     Escolha
                   </option>
@@ -285,6 +302,21 @@ export function RopaWizard({
                   ))}
                 </Select>
               </div>
+              {/* 105 (item 43): sem esta pergunta não dá para saber se o uso já começou. */}
+              <fieldset className="space-y-2 sm:col-span-2">
+                <legend className="text-sm font-medium">O uso destes dados já começou?</legend>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  {[
+                    ["ativa", "Sim, já está em uso"],
+                    ["planejada", "Ainda não, está planejado"],
+                  ].map(([k, label]) => (
+                    <label key={k} className="flex min-h-6 items-center gap-2 text-sm">
+                      <input type="radio" name="status" value={k} required checked={status === k} onChange={() => setStatus(k)} className="size-4" />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             </div>
 
             <div data-etapa="1" hidden={etapa !== 1} className="space-y-5">
@@ -292,7 +324,7 @@ export function RopaWizard({
                 <legend className="text-sm font-medium">De quem são os dados?</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {Object.entries(DATA_SUBJECTS).map(([k, label]) => (
-                    <label key={k} className="flex items-center gap-2 text-sm">
+                    <label key={k} className="flex min-h-6 items-center gap-2 text-sm">
                       <input
                         type="checkbox"
                         name="data_subjects"
@@ -411,7 +443,7 @@ export function RopaWizard({
                 {vendors.length ? (
                   <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2">
                     {vendors.map((f) => (
-                      <label key={f.id} className="flex items-center gap-2 text-sm">
+                      <label key={f.id} className="flex min-h-6 items-center gap-2 text-sm">
                         <input
                           type="checkbox"
                           name="vendor_ids"
@@ -427,36 +459,23 @@ export function RopaWizard({
                   <p className="text-sm text-muted-foreground">Nenhum fornecedor cadastrado.</p>
                 )}
               </fieldset>
-              <div className="space-y-2 border-t pt-4">
-                <label className="flex items-center gap-2 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    name="international_transfer"
-                    checked={transfer}
-                    onChange={(e) => setTransfer(e.target.checked)}
-                    className="size-4"
-                  />
-                  Os dados saem do Brasil
-                </label>
-                {transfer && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="transfer_countries">Para quais países</Label>
-                    <Input
-                      id="transfer_countries"
-                      name="transfer_countries"
-                      required
-                      maxLength={300}
-                      defaultValue={v?.transfer_countries ?? ""}
-                      placeholder="Ex.: Estados Unidos (ferramenta de envio)"
-                    />
-                  </div>
-                )}
+              <div className="border-t pt-4">
+                <TransferFields
+                  valor={transfer}
+                  onChange={(t) => {
+                    setTransfer(t);
+                    // País adicionado ou tirado muda campos escondidos, que não disparam o onChange do formulário.
+                    setTimeout(salvar, 0);
+                  }}
+                />
               </div>
               <div className="space-y-1.5 border-t pt-4">
                 <Label htmlFor="security_measures">Medidas de segurança (resumo)</Label>
                 <Textarea
                   id="security_measures"
                   name="security_measures"
+                  required
+                  minLength={10}
                   maxLength={2000}
                   defaultValue={v?.security_measures ?? ""}
                   placeholder="Ex.: acesso por perfil com MFA, criptografia em repouso, trilha de auditoria."

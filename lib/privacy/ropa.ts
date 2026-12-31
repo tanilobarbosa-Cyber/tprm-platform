@@ -68,7 +68,37 @@ export const DATA_CATEGORIES = {
   outros_sensiveis: "Outros sensíveis (origem racial ou étnica, religião, opinião política, filiação a sindicato ou a organização religiosa, filosófica ou política, vida sexual, genético)",
 } as const;
 
+/** Hipóteses do art. 33 da LGPD para enviar dado para fora (Resolução CD/ANPD nº 19/2024). Migração 105, R18. */
+export const TRANSFER_MECHANISMS = {
+  adequacao: "País com decisão de adequação da ANPD (art. 33 I)",
+  clausulas_padrao: "Cláusulas-padrão contratuais da ANPD (art. 33 II b)",
+  clausulas_equivalentes: "Cláusulas-padrão equivalentes, reconhecidas pela ANPD (art. 33 II)",
+  clausulas_especificas: "Cláusulas contratuais específicas, aprovadas pela ANPD (art. 33 II a)",
+  normas_corporativas: "Normas corporativas globais, aprovadas pela ANPD (art. 33 II c)",
+  consentimento_especifico: "Consentimento específico e em destaque do titular (art. 33 VIII)",
+  obrigacao_contrato_direitos: "Obrigação legal, contrato com o titular ou exercício de direitos (art. 33 IX)",
+  protecao_vida: "Proteção da vida ou da integridade física (art. 33 IV)",
+  cooperacao: "Cooperação jurídica ou acordo internacional (art. 33 III e VI)",
+  politica_publica: "Política pública ou atribuição legal do serviço público (art. 33 VII)",
+  autorizacao_anpd: "Autorização da ANPD para o caso (art. 33 V)",
+  nao_sei: "Não sei ainda (fica como pendência)",
+} as const;
+
+/** Resposta de "Os dados saem do Brasil?". No banco: true, false ou nulo ("não sei" é pendência). */
+export const TRANSFER_ANSWERS = { sim: "Sim", nao: "Não", nao_sei: "Não sei ainda" } as const;
+export type TransferAnswer = keyof typeof TRANSFER_ANSWERS;
+
+/** Destino dos dados ao encerrar a operação (LGPD arts. 15 e 16). Migração 105, R19. */
+export const DATA_DESTINATIONS = {
+  eliminados: "Eliminados",
+  anonimizados: "Anonimizados",
+  devolvidos: "Devolvidos ao titular ou à empresa",
+  transferidos: "Transferidos para outra empresa ou operação",
+  guardados: "Guardados porque uma norma obriga",
+} as const;
+
 export const ROPA_STATUS = {
+  planejada: "Planejada",
   ativa: "Ativa",
   em_revisao: "Em revisão",
   encerrada: "Encerrada",
@@ -89,13 +119,18 @@ export type RopaValues = {
   data_subjects: string[];
   data_categories: string[];
   retention: string;
-  international_transfer: boolean;
+  /** 105: nulo é "não sei ainda"; indefinido é pergunta sem resposta no formulário. */
+  international_transfer: boolean | null | undefined;
+  transfer_country_codes: string[];
+  transfer_mechanism: string | null;
   transfer_countries: string | null;
   security_measures: string | null;
   /** 074: proof of the legal basis, only a reference to the document (never data subject data). */
   lia_ref: string | null;
   consent_evidence: string | null;
   status: string;
+  /** 105: o que foi conferido. Preenchido, conta como revisão; vazio, só grava a edição. */
+  review_note?: string | null;
   /** Só na criação em etapas (UX-17g3): fornecedores ligados logo depois do registro. */
   vendor_ids?: string[];
 };

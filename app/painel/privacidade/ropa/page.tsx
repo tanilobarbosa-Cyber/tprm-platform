@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FlashMessage } from "@/components/vendors/flash";
-import { LEGAL_BASES, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
+import { LEGAL_BASES, ROPA_STATUS, canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
 import { canFillRipd } from "@/lib/privacy/ripd";
 import { carregarOperacoes, type LinhaRopa } from "@/lib/privacy/ropa-carregar";
 import { ABAS_ROPA, acaoDaLinha, naAba, textoRevisao, type AbaRopa } from "@/lib/privacy/ropa-lista";
@@ -63,8 +63,9 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
                     {r.code}
                     {r.area ? `, ${r.area}` : ""}
                   </p>
-                  {(r.has_sensitive || r.has_children || r.international_transfer) && (
+                  {(r.has_sensitive || r.has_children || r.international_transfer || r.status === "planejada" || r.status === "encerrada") && (
                     <div className="mt-1 flex flex-wrap gap-1">
+                      {(r.status === "planejada" || r.status === "encerrada") && <Badge variant="outline">{ROPA_STATUS[r.status]}</Badge>}
                       {r.has_sensitive && <Badge variant="warning">Sensível</Badge>}
                       {r.has_children && <Badge variant="warning">Criança</Badge>}
                       {r.international_transfer && <Badge variant="outline">Transferência</Badge>}
@@ -104,7 +105,7 @@ export default async function RopaPage({ searchParams }: { searchParams: Promise
 
   const vazio: Record<AbaRopa, string> = {
     todas: "Nenhuma operação registrada.",
-    revisar: "Nenhuma operação com a revisão vencida.",
+    revisar: "Nenhuma operação com a revisão vencida ou a transferência por definir.",
     sensivel: "Nenhuma operação com dado sensível ou de criança.",
   };
 

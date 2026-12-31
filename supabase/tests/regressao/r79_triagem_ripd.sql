@@ -8,8 +8,8 @@ insert into profiles(user_id, role, display_name) values ('00000000-0000-0000-00
 insert into business_areas(name, manager_id) values ('Área r79','00000000-0000-0000-0000-00000000000f');
 select id as ar from business_areas where name = 'Área r79' \gset
 set role authenticated; select t_as('0b');
-insert into processing_activities(code,name,purpose,legal_basis,area_id,data_subjects,data_categories,retention)
-  values ('novo','Operação r79','Finalidade sintética da operação','execucao_contrato',:'ar','{colaboradores}','{identificacao}','5 anos') returning id as op \gset
+insert into processing_activities(code,name,purpose,legal_basis,area_id,data_subjects,data_categories,retention,security_measures)
+  values ('novo','Operação r79','Finalidade sintética da operação','execucao_contrato',:'ar','{colaboradores}','{identificacao}','5 anos','Acesso por perfil com MFA') returning id as op \gset
 insert into ripd_screenings(code,activity_id,activity_code,activity_name,area_id,g_large_scale,justification)
   values ('novo',:'op','-','-',:'ar',true,'Atinge todos os colaboradores da base sintética') returning id as t1 \gset
 select t_ok((select filled_by = auth.uid() and created_by = auth.uid() from ripd_screenings where id = :'t1'), 'A triagem guarda quem preencheu');

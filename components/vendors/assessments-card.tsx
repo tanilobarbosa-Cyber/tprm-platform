@@ -4,7 +4,7 @@ import type { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { ASSESSMENT_STATUS, ASSESSMENT_STATUS_CLASS, effectiveStatus } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
-import { dia } from "@/lib/datas";
+import { dia, hojeISO } from "@/lib/datas";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 type Row = {
@@ -61,7 +61,7 @@ export async function loadVendorAssessments(supabase: Supabase, vendorId: string
   const qName = (id: string) => ((qs ?? []) as { id: string; name: string }[]).find((q) => q.id === id)?.name ?? "Questionário";
   const total = (qid: string) => ((items ?? []) as { questionnaire_id: string }[]).filter((x) => x.questionnaire_id === qid).length;
   const answered = (id: string) => ((ans ?? []) as { assessment_id: string }[]).filter((x) => x.assessment_id === id).length;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = hojeISO();
 
   return { rows, qName, total, answered, delivery, today };
 }

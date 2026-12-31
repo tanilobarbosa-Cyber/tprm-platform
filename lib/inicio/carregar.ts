@@ -25,7 +25,8 @@ import { RISK_CATEGORIES } from "@/lib/vendors/labels";
 const COM_QUEM: Record<string, string> = { owner: "o dono do risco", ciso: "o CISO", committee: "o comitê" };
 import { canSeeRipd, canFillRipd } from "@/lib/privacy/ripd";
 import { esperaResposta } from "@/lib/privacy/ripd-lista";
-import { canSeeRopa } from "@/lib/privacy/ropa";
+import { canEditRopa, canSeeRopa } from "@/lib/privacy/ropa";
+import { situacaoTriagem, transferenciaPendente } from "@/lib/privacy/ropa-lista";
 import { TOUR_VENDOR } from "@/lib/demo/tour";
 import { casoInicio, type CasoInicio, type LinhaCasoInicio, type NumerosVisitante } from "@/lib/inicio/visitante";
 import { plural } from "@/lib/plural";
@@ -139,14 +140,14 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
           return role === "dpo" ? q : q.or(`created_by.eq.${userId},filled_by.eq.${userId}`);
         })()
       : none,
+    // 105: operação sem triagem, com a triagem velha ou com a transferência por definir. A conta é da lista.
     canFillRipd(role) && canSeeRopa(role)
       ? supabase
           .from("processing_activities")
-          .select("id, code, name, ripd_screenings(id)")
-          .in("status", ["ativa", "em_revisao"])
-          .is("ripd_screenings", null)
+          .select("id, code, name, material_changed_at, material_change, international_transfer, transfer_country_codes, transfer_mechanism, ripd_screenings(status, concluded_at)")
+          .neq("status", "encerrada")
           .order("code")
-          .limit(50)
+          .limit(1000)
       : none,
     supabase
       .from("findings")
@@ -366,15 +367,29 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     });
   }
   for (const o of rows(semTriagem)) {
-    tarefas.push({
-      key: `semripd-${o.id}`,
-      titulo: "Fazer a triagem de RIPD",
-      detalhe: `${o.code}, sem triagem · ${o.name}`,
-      modulo: "privacy",
-      prazo: null,
-      acao: "Fazer triagem",
-      href: `/painel/privacidade/ropa/${o.id}?triagem=1#ripd`,
-    });
+    const situacao = situacaoTriagem(s(o.material_changed_at), (o.ripd_screenings ?? []) as { status: string; concluded_at: string | null }[]);
+    if (situacao === "nenhuma" || situacao === "mudou") {
+      tarefas.push({
+        key: `semripd-${o.id}`,
+        titulo: situacao === "mudou" ? "Refazer a triagem de RIPD" : "Fazer a triagem de RIPD",
+        detalhe: `${o.code}, ${situacao === "mudou" ? `mudou: ${o.material_change ?? "dados da operação"}` : "sem triagem"} · ${o.name}`,
+        modulo: "privacy",
+        prazo: null,
+        acao: "Fazer triagem",
+        href: `/painel/privacidade/ropa/${o.id}?triagem=1#ripd`,
+      });
+    } else if (canEditRopa(role) && transferenciaPendente(o as unknown as Parameters<typeof transferenciaPendente>[0])) {
+      // R18: "não sei" é pendência. Uma tarefa por operação: a triagem vem antes.
+      tarefas.push({
+        key: `transf-${o.id}`,
+        titulo: "Definir a transferência internacional",
+        detalhe: `${o.code} · ${o.name}`,
+        modulo: "privacy",
+        prazo: null,
+        acao: "Definir",
+        href: `/painel/privacidade/ropa/${o.id}?editar=1#transferencia`,
+      });
+    }
   }
   for (const f of rows(achados)) {
     tarefas.push({
@@ -736,12 +751,15 @@ async function carregarSituacao(supabase: Db, role: string | null): Promise<Situ
     ropa ? supabase.from("processing_activities").select("id", head) : Promise.resolve({ count: null }),
     ripd ? supabase.from("ripd_screenings").select("id", head).eq("status", "rascunho") : Promise.resolve({ count: null }),
     ripd && ropa
-      ? supabase.from("processing_activities").select("id, ripd_screenings(id)", head).in("status", ["ativa", "em_revisao"]).is("ripd_screenings", null)
-      : Promise.resolve({ count: null }),
+      ? supabase.from("processing_activities").select("material_changed_at, ripd_screenings(status, concluded_at)").neq("status", "encerrada").limit(1000)
+      : Promise.resolve({ data: null }),
     supabase.from("risk_register").select("id", head).in("status", ["aberto", "em_tratamento"]),
     supabase.from("risk_register").select("id", head).in("status", ["aberto", "em_tratamento"]).eq("above_appetite", true),
   ]);
   const n = (r: { count: number | null }) => r.count ?? 0;
+  const aFazer = ((sem.data ?? []) as { material_changed_at: string | null; ripd_screenings: { status: string; concluded_at: string | null }[] }[]).filter((o) =>
+    ["nenhuma", "mudou"].includes(situacaoTriagem(o.material_changed_at, o.ripd_screenings)),
+  ).length;
 
   const out: SituacaoModulo[] = [
     {
@@ -754,7 +772,7 @@ async function carregarSituacao(supabase: Db, role: string | null): Promise<Situ
   if (ropa || ripd) {
     const partes: string[] = [];
     if (ropa) partes.push(plural(n(ativ), "operação no ROPA", "operações no ROPA"));
-    if (ripd) partes.push(plural(n(rasc) + n(sem), "triagem de RIPD para concluir", "triagens de RIPD para concluir")); // mesma conta da aba "Para concluir"
+    if (ripd) partes.push(plural(n(rasc) + aFazer, "triagem de RIPD para concluir", "triagens de RIPD para concluir")); // mesma conta da aba "Para concluir"
     out.push({
       modulo: "privacy",
       titulo: "Privacidade",

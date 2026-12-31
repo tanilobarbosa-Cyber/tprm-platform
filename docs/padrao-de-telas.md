@@ -150,9 +150,9 @@ A coluna Desenho é a página do PDF.
 | Questionários (UX-17f) | `app/painel/questionarios/page.tsx`, `lib/questionarios/modelos.ts` | 18 |
 | Montar questionário (UX-17f2) | `app/painel/questionarios/montar/page.tsx`, `lib/questionarios/montar.ts`, `components/questionarios/normas-form.tsx` | 19 |
 | Enviar questionário (UX-17f3) | `app/painel/questionarios/[id]/page.tsx`, `lib/questionarios/enviar.ts`, `components/questionarios/quem-responde.tsx`, `components/questionarios/baixar-pdf.tsx` | 20 |
-| Operações (ROPA) (UX-17g) | `app/painel/privacidade/ropa/page.tsx`, `app/painel/privacidade/ropa/csv/route.ts`, `lib/privacy/ropa-lista.ts`, `lib/privacy/ropa-carregar.ts` | 21 |
-| Nova operação (UX-17g3) | `app/painel/privacidade/ropa/nova/page.tsx`, `components/privacy/ropa-wizard.tsx`, `lib/privacy/ropa-nova.ts` | 23 |
-| Ficha da operação (UX-17g2) | `app/painel/privacidade/ropa/[id]/page.tsx`, `lib/privacy/ropa-lista.ts` | 22 |
+| Operações (ROPA) (UX-17g) | `app/painel/privacidade/ropa/page.tsx`, `app/painel/privacidade/ropa/csv/route.ts`, `lib/privacy/ropa-lista.ts`, `lib/privacy/ropa-carregar.ts` (105: triagem a refazer, transferência por definir) | 21 |
+| Nova operação (UX-17g3) | `app/painel/privacidade/ropa/nova/page.tsx`, `components/privacy/ropa-wizard.tsx`, `components/privacy/transfer-fields.tsx`, `lib/privacy/paises.ts`, `lib/privacy/ropa-nova.ts` (105: países, mecanismo legal e situação) | 23 |
+| Ficha da operação (UX-17g2) | `app/painel/privacidade/ropa/[id]/page.tsx`, `components/privacy/ropa-form.tsx`, `lib/privacy/ropa-lista.ts` (105: o que foi conferido, encerrar e reabrir) | 22 |
 | Triagens de RIPD (UX-17g4) | `app/painel/privacidade/ripd/page.tsx`, `lib/privacy/ripd-lista.ts` (104: devolvida e substituída) | 24 |
 | Triagem de RIPD (UX-17g5) | `app/painel/privacidade/ripd/[id]/page.tsx`, `components/privacy/ripd-editor.tsx` (104: conclui com o que está na tela, devolução, autoria e condição) | 25 |
 | Registro de riscos | `app/painel/riscos/page.tsx` | 26 |

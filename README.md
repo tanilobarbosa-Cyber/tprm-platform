@@ -60,6 +60,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Pedido de contratação que já ajuda a classificar** (migração 102): quem pede diz o acesso, a dependência do negócio e o risco que a contratação ajuda a tratar. Quem pede não faz a triagem, o que foi declarado fica como foi enviado, e todo fornecedor nasce com dono de negócio.
 - **Aceite de risco com parecer e ata** (migração 103): no risco de segurança acima do limite, o comitê só aprova depois do parecer escrito do CISO, que orienta e não veta. O comitê registra participantes e ata, a condição vira ação com dono e prazo, e a recusa volta para quem pediu com o motivo.
 - **Triagem de RIPD sem surpresa** (migração 104): o que o Encarregado vê na tela é o que fica gravado. A triagem pode voltar com perguntas, mostra se a mesma pessoa preencheu e concluiu, e a mais nova substitui a anterior sem abrir o mesmo risco duas vezes.
+- **Operações de dados com começo, revisão e fim** (migração 105): transferência para fora do Brasil pede país e mecanismo legal, e "não sei" vira pendência. A revisão guarda quem fez e o que conferiu, uma mudança importante pede nova triagem de RIPD, e o encerramento registra o destino dos dados.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor

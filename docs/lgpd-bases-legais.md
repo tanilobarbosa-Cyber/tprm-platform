@@ -18,11 +18,21 @@ Revisão de 09/12/2026, feita a partir do texto da LGPD (Lei nº 13.709/2018, ve
 | Proteção do crédito | X | **não existe** | Análise e proteção de crédito |
 | Prevenção à fraude | **não existe** | II g | Identificação e autenticação de cadastro em sistemas eletrônicos (ex.: biometria no login) |
 
-## 2. O que o banco barra (migração 036)
+## 2. O que o banco barra (migrações 036 e 105)
 
 - Dado sensível com execução de contrato, legítimo interesse ou proteção do crédito: o art. 11 não prevê essas bases.
 - Prevenção à fraude sem dado sensível: a base só existe no art. 11.
 - "Dado sensível" e "criança ou adolescente" são calculados pelo banco a partir das categorias e dos titulares, nunca digitados.
+
+Desde a migração 105, o banco também barra:
+
+- Prazo de guarda sem fim ("para sempre", "indeterminado"): os dados saem quando a finalidade acaba (arts. 15 e 16).
+- Operação sem medidas de segurança escritas (art. 46).
+- Transferência internacional sem país ou sem mecanismo legal do art. 33. "Não sei ainda" é aceito e fica como pendência.
+- Adequação para país fora da decisão da ANPD. Hoje a decisão cobre a União Europeia (Resolução CD/ANPD nº 32/2026). Para Islândia, Liechtenstein e Noruega a tela pede para conferir o alcance, que não foi confirmado nesta revisão.
+- Encerramento sem motivo ou sem destino dos dados. Dado guardado pede a norma e até quando (art. 16).
+
+As cláusulas-padrão e os outros mecanismos contratuais seguem a Resolução CD/ANPD nº 19/2024. O sistema guarda qual mecanismo foi escolhido, mas não confere o contrato.
 
 O resto (ex.: tutela da saúde só por serviço de saúde, teste de balanceamento do legítimo interesse) depende de fato que o sistema não enxerga. Fica como orientação na tela, ao escolher a base, e como responsabilidade de quem registra.
 
@@ -37,3 +47,4 @@ O resto (ex.: tutela da saúde só por serviço de saúde, teste de balanceament
 
 - LGPD, versão compilada: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/L13709compilado.htm
 - Enunciado CD/ANPD nº 1/2023 (crianças e adolescentes): https://www.gov.br/anpd
+- Transferência internacional, visão da ANPD (Resoluções CD/ANPD nº 19/2024 e nº 32/2026): https://www.gov.br/anpd/pt-br/assuntos/assuntos-internacionais/transferencia-internacional-de-dados/international-affairs

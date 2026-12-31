@@ -52,7 +52,7 @@ import { ValidadeAceite } from "@/components/vendors/validade-aceite";
 import { VetoTaskCard, type VetoTask } from "@/components/vendors/veto-task";
 import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
-import { dia, diaHora } from "@/lib/datas";
+import { dia, diaHora, hojeISO } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { plural } from "@/lib/plural";
 
@@ -342,7 +342,7 @@ export default async function FornecedorPage({
   const open = numbered.filter((r) => r.status !== "encerrado");
   const high = open.filter((r) => r.residual_score >= 10 && r.residual_score < 20).length;
   const crit = open.filter((r) => r.residual_score >= 20).length;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = hojeISO();
   const decisionValid = !!decision && decision.verdict !== "vetado" && !!decision.valid_until && decision.valid_until >= today;
   // 041: em offboarding o banco só aceita "Encerrado" sem risco aberto ou em tratamento.
   const offboarding = vendor.status === "em_offboarding" || vendor.status === "encerrado";

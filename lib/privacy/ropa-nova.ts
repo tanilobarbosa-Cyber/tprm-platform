@@ -19,6 +19,18 @@ export function basesPermitidas(todas: string[], categorias: string[]) {
   return todas.filter((b) => (s ? !SO_COMUM.includes(b) : !SO_SENSIVEL.includes(b)));
 }
 
+/**
+ * Guarda sem fim ("para sempre", "indeterminado"). Mesma regra do gatilho (105): só barra quando o texto
+ * inteiro é a falta de prazo, para não recusar "contrato por prazo indeterminado e mais 5 anos".
+ */
+export function guardaSemFim(texto: string): boolean {
+  const t = texto.replace(/^[\s.]+|[\s.]+$/g, "");
+  return (
+    /para sempre|eternamente|sem prazo (definido|de fim|para)/i.test(texto) ||
+    /^(por |com )?((prazo|tempo|per[ií]odo) )?(indeterminad[oa]|indefinid[oa]|indefinidamente|permanente|permanentemente|sempre|eterno|vital[ií]ci[oa]|sem prazo|n[ãa]o sei|n[ãa]o se aplica|n\/a)$/i.test(t)
+  );
+}
+
 export type Aviso = { titulo: string; texto: string };
 
 /**
