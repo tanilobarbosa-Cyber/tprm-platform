@@ -10,7 +10,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
  * rolar): o foco continua no campo que a pessoa estava usando, e a contagem de resultados
  * é anunciada pela região viva da página (role="status"). Enter na busca também aplica.
  */
-export function FiltrosAuto({ children, className }: { children: ReactNode; className?: string }) {
+export function FiltrosAuto({ children, className, label = "Filtrar fornecedores" }: { children: ReactNode; className?: string; label?: string }) {
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -43,7 +43,7 @@ export function FiltrosAuto({ children, className }: { children: ReactNode; clas
     <form
       ref={formRef}
       role="search"
-      aria-label="Filtrar fornecedores"
+      aria-label={label}
       className={className}
       onSubmit={(e) => {
         e.preventDefault();

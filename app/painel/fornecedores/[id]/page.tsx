@@ -1,3 +1,4 @@
+import { ancoraRisco } from "@/lib/riscos/filtro";
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
@@ -64,6 +65,7 @@ export const metadata: Metadata = { title: "Fornecedor" };
 
 type Risk = {
   id: string;
+  code: string;
   title: string;
   category: keyof typeof RISK_CATEGORIES;
   likelihood: number;
@@ -172,7 +174,6 @@ export default async function FornecedorPage({
     .order("residual_score", { ascending: false })
     .order("created_at");
   const risks = (riskData ?? []) as Risk[];
-  const numbered = risks.map((r, idx) => ({ ...r, n: idx + 1 }));
   // 046: files attached when closing a risk (download through /evidencia/<id>, 60-second signed link).
   const closedIds = risks.filter((r) => r.status === "encerrado").map((r) => r.id);
   const { data: closureFileData } = closedIds.length
@@ -353,7 +354,7 @@ export default async function FornecedorPage({
     audit = (data ?? []) as AuditRow[];
   }
 
-  const open = numbered.filter((r) => r.status !== "encerrado");
+  const open = risks.filter((r) => r.status !== "encerrado");
   const high = open.filter((r) => r.residual_score >= 10 && r.residual_score < 20).length;
   const crit = open.filter((r) => r.residual_score >= 20).length;
   const today = hojeISO();
@@ -773,7 +774,7 @@ export default async function FornecedorPage({
                   links={findingLinks}
                   events={findingEvents}
                   extensions={findingExtensions}
-                  risks={numbered}
+                  risks={risks}
                   canEdit={canEdit}
                   today={today}
                   actions={actions}
@@ -794,9 +795,9 @@ export default async function FornecedorPage({
                   findings={findings
                     .filter((f) => f.status !== "encerrado" || actions.some((x) => x.finding_id === f.id))
                     .map((f) => ({ id: f.id, label: `Achado: ${f.title}` }))}
-                  risks={numbered
+                  risks={risks
                     .filter((r) => r.status !== "encerrado" || actions.some((x) => x.risk_id === r.id)) // só para dar nome às ações antigas
-                    .map((r) => ({ id: r.id, label: `Risco #${r.n}: ${r.title}`, closed: r.status === "encerrado" }))}
+                    .map((r) => ({ id: r.id, label: `${r.code}: ${r.title}`, closed: r.status === "encerrado" }))}
                   members={members}
                   userId={userId}
                   isStaff={canEdit}
@@ -832,7 +833,6 @@ export default async function FornecedorPage({
                       <caption className="sr-only">Riscos do fornecedor</caption>
                       <thead className="border-b text-left text-muted-foreground">
                         <tr>
-                          <th scope="col" className="py-2 pr-2 font-medium">#</th>
                           <th scope="col" className="py-2 pr-2 font-medium">Risco</th>
                           <th scope="col" className="py-2 pr-2 font-medium">Inerente → residual · alvo</th>
                           <th scope="col" className="py-2 pr-2 font-medium">Resposta</th>
@@ -841,15 +841,15 @@ export default async function FornecedorPage({
                         </tr>
                       </thead>
                       <tbody>
-                        {numbered.map((r) => {
+                        {risks.map((r) => {
                           const lvl = riskLevel(r.residual_score);
                           const acc = acceptances.find((a) => a.risk_id === r.id && (a.status === "pendente" || a.status === "aprovado"));
                           // Latest acceptance that lapsed (expired or invalidated): the risk is back for review.
                           const lapsed = !acc ? acceptances.find((a) => a.risk_id === r.id && (a.status === "vencido" || a.status === "invalidado")) : undefined;
                           return (
-                            <tr key={r.id} id={`risco-${r.n}`} className={cn("scroll-mt-24 border-b align-top last:border-0 target:bg-accent/50", r.status === "encerrado" && "opacity-60")}>
-                              <td className="py-2.5 pr-2 tabular-nums">{r.n}</td>
+                            <tr key={r.id} id={ancoraRisco(r.code)} className={cn("scroll-mt-24 border-b align-top last:border-0 target:bg-accent/50", r.status === "encerrado" && "opacity-60")}>
                               <td className="py-2.5 pr-2">
+                                <span className="block text-xs font-medium text-muted-foreground">{r.code}</span>
                                 <span className="font-medium">{r.title}</span>
                                 <span className="block text-xs text-muted-foreground">
                                   {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}
@@ -1009,9 +1009,9 @@ export default async function FornecedorPage({
                             </tr>
                           );
                         })}
-                        {numbered.length === 0 && (
+                        {risks.length === 0 && (
                           <tr>
-                            <td colSpan={6} className="py-8 text-center text-muted-foreground">Nenhum risco registrado.</td>
+                            <td colSpan={5} className="py-8 text-center text-muted-foreground">Nenhum risco registrado.</td>
                           </tr>
                         )}
                       </tbody>
@@ -1028,12 +1028,12 @@ export default async function FornecedorPage({
                       </p>
                     </div>
                     {riskReviews.map((q) => {
-                      const r = numbered.find((x) => x.id === q.risk_id);
+                      const r = risks.find((x) => x.id === q.risk_id);
                       const after = q.res_likelihood * q.res_impact;
                       return (
                         <div key={q.id} className="space-y-2 rounded-lg border p-4 text-sm">
                           <p>
-                            <span className="font-medium">#{r?.n} {r?.title}</span> · inerente {q.before_inherent} → {q.likelihood * q.impact} · residual{" "}
+                            <span className="font-medium">{r?.code} {r?.title}</span> · inerente {q.before_inherent} → {q.likelihood * q.impact} · residual{" "}
                             {q.before_residual} ({LEVEL_LABEL[riskLevel(q.before_residual)]}) → {after} ({LEVEL_LABEL[riskLevel(after)]})
                             {r && q.category !== r.category ? ` · categoria → ${ACTIVE_RISK_CATEGORIES[q.category as keyof typeof ACTIVE_RISK_CATEGORIES] ?? q.category}` : ""}
                           </p>
@@ -1064,14 +1064,14 @@ export default async function FornecedorPage({
                       risco ou pediu o aceite não assina, e ninguém assina dois níveis. O banco garante as regras.
                     </p>
                     {pending.map((a) => {
-                      const r = numbered.find((x) => x.id === a.risk_id);
+                      const r = risks.find((x) => x.id === a.risk_id);
                       const mine = a.requested_by === userId || r?.created_by === userId;
                       const signedByMe = approvals.some((x) => x.acceptance_id === a.id && x.approver_id === userId);
                       return (
                         <div key={a.id} className="space-y-3 rounded-lg border p-4">
                           <div>
                             <p className="text-sm">
-                              <span className="font-medium">#{r?.n} {r?.title}</span> · residual {r?.residual_score} · válido até {fmt(a.valid_until)}
+                              <span className="font-medium">{r?.code} {r?.title}</span> · residual {r?.residual_score} · válido até {fmt(a.valid_until)}
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground">{a.justification}</p>
                             <p className="mt-1 text-xs text-muted-foreground">Pedido por {memberName(a.requested_by) ?? "carga de demonstração"}</p>

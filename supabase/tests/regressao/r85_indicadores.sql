@@ -43,8 +43,8 @@ select t_ok((select value = 10 and denominator = 1 from t_ind('TPRM-10')), 'TPRM
 
 -- 4. RISK-06: aceite aprovado sem alçada registrada conta (11)
 set session_replication_role = replica;
-insert into vendor_risks(id, vendor_id, title, category, likelihood, impact, residual_likelihood, residual_impact, status, response)
-  values ('00000000-0000-0000-0085-0000000000d1', :'v', 'Risco r85 aceito', 'seguranca', 3, 3, 3, 3, 'aceito', 'aceitar');
+insert into vendor_risks(id, code, vendor_id, title, category, likelihood, impact, residual_likelihood, residual_impact, status, response)
+  values ('00000000-0000-0000-0085-0000000000d1', 'RISCO-9985', :'v', 'Risco r85 aceito', 'seguranca', 3, 3, 3, 3, 'aceito', 'aceitar');
 insert into risk_acceptances(risk_id, justification, valid_until, status, requested_by, required_levels)
   values ('00000000-0000-0000-0085-0000000000d1', 'Aceite sintético sem alçada', :'hoje'::date + 60, 'aprovado', '00000000-0000-0000-0000-00000000000b', '{}');
 set session_replication_role = origin;

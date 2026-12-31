@@ -1,3 +1,5 @@
+import { ancoraRisco } from "@/lib/riscos/filtro";
+import { semPlano } from "@/lib/riscos/lista";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -34,6 +36,7 @@ export const metadata: Metadata = { title: "Ficha do risco" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Risco = {
+  code: string;
   id: string;
   vendor_id: string | null;
   source_ref: string | null;
@@ -91,7 +94,7 @@ export default async function FichaRiscoPage({
   const { data } = await supabase
     .from("vendor_risks")
     .select(
-      "id, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, review_reason, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason, closure_evidence",
+      "id, code, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, review_reason, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason, closure_evidence",
     )
     .eq("id", id)
     .maybeSingle();
@@ -99,22 +102,18 @@ export default async function FichaRiscoPage({
   const r = data as Risco;
 
   const semFornecedor = !r.vendor_id;
-  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }, { data: encerramentos }, { data: minhasAssinaturas }, { data: provas }, { data: propostasData }, { data: acesso }] = await Promise.all([
-    supabase.from("risk_register").select("appetite, above_appetite").eq("id", id).maybeSingle(),
+  const [{ data: reg }, { data: vendor }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }, { data: encerramentos }, { data: minhasAssinaturas }, { data: provas }, { data: propostasData }, { data: acesso }] = await Promise.all([
+    supabase.from("risk_register").select("appetite, above_appetite, has_plan, acceptance_status").eq("id", id).maybeSingle(),
     semFornecedor ? Promise.resolve({ data: null }) : supabase.from("vendors").select("name, status").eq("id", r.vendor_id!).maybeSingle(),
-    // Mesma ordem da aba Riscos da ficha do fornecedor, para o link cair no risco certo (#risco-N).
-    semFornecedor
-      ? Promise.resolve({ data: [] })
-      : supabase.from("vendor_risks").select("id").eq("vendor_id", r.vendor_id!).order("residual_score", { ascending: false }).order("created_at"),
-    supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at, acceptance_approvals(level, approver_id, decision, decided_at), acceptance_opinions(author_id, created_at)").eq("risk_id", id),
-    supabase.from("risk_review_requests").select("id, status, likelihood, impact, category, note, before_inherent, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
+    supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at, decision_note, acceptance_approvals(level, approver_id, decision, decided_at, note), acceptance_opinions(author_id, created_at)").eq("risk_id", id),
+    supabase.from("risk_review_requests").select("id, status, likelihood, impact, category, note, before_inherent, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact, decision_note").eq("risk_id", id),
     supabase.rpc("list_members"),
     supabase.from("remediation_actions").select(ACTION_COLUMNS).eq("risk_id", id),
     // Risco de privacidade nasce da triagem de RIPD (037): a ficha leva à última triagem ligada a ele (104 permite mais de uma).
     r.source === "privacidade" ? supabase.from("ripd_screenings").select("id, code").eq("risk_id", id).order("concluded_at", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     supabase
       .from("risk_closure_requests")
-      .select("id, status, reason, evidence, residual_score, required_levels, requested_by, requested_at, decided_by, decided_at, risk_closure_approvals(level, approver_id, decision, note, decided_at), risk_closure_files(id, file_name)")
+      .select("id, status, reason, evidence, residual_score, required_levels, requested_by, requested_at, decided_by, decided_at, decision_note, risk_closure_approvals(level, approver_id, decision, note, decided_at), risk_closure_files(id, file_name)")
       .eq("risk_id", id)
       .order("requested_at", { ascending: false }),
     supabase.rpc("my_pending_risk_closures"),
@@ -133,8 +132,7 @@ export default async function FichaRiscoPage({
     const m = uid ? nomes.get(uid) : undefined;
     return m ? `${m.display_name}${m.role && ROLE_LABEL[m.role as keyof typeof ROLE_LABEL] ? `, ${ROLE_LABEL[m.role as keyof typeof ROLE_LABEL]}` : ""}` : null;
   };
-  const n = ((irmaos ?? []) as { id: string }[]).findIndex((x) => x.id === id) + 1;
-  const fichaFornecedor = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=riscos#risco-${n}`;
+  const fichaFornecedor = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=riscos#${ancoraRisco(r.code)}`;
   const planoUrl = semFornecedor ? "#plano" : `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
   const tri = triagem as { id: string; code: string } | null;
   const v = vendor as { name: string; status: string } | null;
@@ -146,6 +144,9 @@ export default async function FichaRiscoPage({
   // Revisão vencida é ponto de auditoria: o risco ficou sem a revisão periódica no prazo (achado da homologação da UX-11).
   const revisaoVencida = !!r.next_review_at && r.next_review_at.slice(0, 10) < hojeISO();
   const limite = (reg as { appetite: number | null } | null)?.appetite ?? null;
+  const registro = reg as { has_plan: boolean | null; acceptance_status: "pendente" | "aprovado" | null } | null;
+  // 111 (item 91): tratar sem nenhuma ação é promessa sem plano. Mesma conta da lista.
+  const faltaPlano = !!registro && semPlano({ ...r, ...registro, acceptance_valid_until: null, last_closed_acceptance_status: null, above_appetite: false });
   const nivel = riskLevel(r.residual_score);
   const dono = quem(r.risk_owner_id)?.split(",")[0] ?? r.owner_name ?? "sem dono";
   const pedidos = (encerramentos ?? []) as unknown as (PedidoEncerramento & {
@@ -168,9 +169,10 @@ export default async function FichaRiscoPage({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <BackLink href="/painel/riscos" label="Voltar para o registro de riscos" />
-            <Breadcrumbs items={[{ label: "Registro de riscos", href: "/painel/riscos" }, { label: r.title }]} />
+            <Breadcrumbs items={[{ label: "Registro de riscos", href: "/painel/riscos" }, { label: r.code }]} />
             <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight">{r.title}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
+              <span className="font-medium text-foreground">{r.code}</span>.{" "}
               {/* Sem ponto duplo quando o nome termina em ponto (ex.: "S.A."). */}
               {`Origem: ${origem}`.replace(/\.$/, "")}. Dono: {dono}. {RISK_CATEGORIES[r.category]} · {RISK_STATUS[r.status]}.
             </p>
@@ -259,7 +261,7 @@ export default async function FichaRiscoPage({
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Link href={planoUrl} className={buttonVariants()}>
-                  Ver plano de ação{acoesAbertas ? ` (${acoesAbertas})` : ""}
+                  {faltaPlano && equipe ? "Criar plano de ação" : `Ver plano de ação${acoesAbertas ? ` (${acoesAbertas})` : ""}`}
                 </Link>
                 {tri && (
                   <Link href={`/painel/privacidade/ripd/${tri.id}`} className={buttonVariants({ variant: "outline" })}>
@@ -285,6 +287,11 @@ export default async function FichaRiscoPage({
                   ))}
                 </ul>
               </details>
+              {faltaPlano && (
+                <Alert variant="warning" className="mt-3">
+                  <span>Sem plano: a resposta é tratar, mas não há nenhuma ação no risco nem num achado ligado a ele.</span>
+                </Alert>
+              )}
               {aberto && !r.due_date && r.response !== "aceitar" && (
                 <Alert variant="warning" className="mt-3">
                   {semFornecedor
@@ -311,6 +318,7 @@ export default async function FichaRiscoPage({
                 {eventos.slice(0, 6).map((e, k) => (
                   <li key={k}>
                     <p className="break-words font-medium">{e.titulo}</p>
+                    {e.nota && <p className="break-words text-sm">Motivo: {e.nota}</p>}
                     <p className="text-xs text-muted-foreground">
                       {dia(e.quando)}
                       {quem(e.quem) ? `, ${quem(e.quem)}` : ""}

@@ -48,9 +48,11 @@ export default async function CartaPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!UUID.test(id)) redirect("/painel/riscos/aceites");
   const { supabase } = await requireStaff();
-  const { data } = await supabase.from("risk_acceptance_letters").select("snapshot, sha256, created_at").eq("acceptance_id", id).maybeSingle();
+  const { data } = await supabase.from("risk_acceptance_letters").select("snapshot, sha256, created_at, risk_acceptances(vendor_risks(code))").eq("acceptance_id", id).maybeSingle();
   if (!data) notFound();
   const s = data.snapshot as Snapshot;
+  // 111: o número é fixo, então pode vir do registro vivo; o retrato assinado e o SHA-256 não mudam.
+  const code = (data.risk_acceptances as unknown as { vendor_risks: { code: string } | null } | null)?.vendor_risks?.code;
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-8 text-sm print:p-0">
@@ -70,7 +72,7 @@ export default async function CartaPage({ params }: { params: Promise<{ id: stri
 
       <section className="space-y-1">
         <h2 className="font-semibold">Risco</h2>
-        <p className="text-base font-medium">{s.risk.title}</p>
+        <p className="text-base font-medium">{code ? `${code}: ` : ""}{s.risk.title}</p>
         <p>
           {RISK_CATEGORIES[s.risk.category as keyof typeof RISK_CATEGORIES] ?? s.risk.category} · origem{" "}
           {RISK_SOURCES[s.risk.source as keyof typeof RISK_SOURCES] ?? s.risk.source}

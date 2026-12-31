@@ -76,3 +76,20 @@ test("a assinatura do dono aparece enquanto falta a do comitê (item 66)", () =>
     acceptance_approvals: [{ level: "committee", approver_id: "u5", decision: "rejeitado", decided_at: "2026-12-04T10:00:00Z" }] }], [], (x) => x);
   assert.equal(recusado.filter((e) => e.quando === "2026-12-04T10:00:00Z").length, 1, "a recusa aparece uma vez");
 });
+
+test("item 59: o histórico mostra o motivo de cada recusa, e só da recusa", () => {
+  const r = { created_at: "2026-12-01T10:00:00Z", created_by: "u1", last_reviewed_at: null, last_reviewed_by: null, last_review_note: null, closed_at: null, closed_by: null, status: "aberto" };
+  const q = { requested_at: "2026-12-02T10:00:00Z", requested_by: "u2", decided_at: "2026-12-03T10:00:00Z", decided_by: "u3", before_residual: 16, res_likelihood: 2, res_impact: 4 };
+  const ev = historico(
+    r,
+    [{ status: "rejeitado", created_at: "2026-12-04T10:00:00Z", decided_at: "2026-12-05T10:00:00Z", decided_by: "u3", requested_by: "u2", valid_until: "2027-03-01", closed_at: null, decision_note: null, acceptance_approvals: [{ level: "ciso", approver_id: "u3", decision: "rejeitado", decided_at: "2026-12-05T10:00:00Z", note: "Falta prova" }] }],
+    [{ ...q, status: "recusada", decision_note: " Controle sem teste " }, { ...q, status: "aprovada", decision_note: "ok" }],
+    dia,
+    [{ status: "recusado", requested_at: "2026-12-06T10:00:00Z", requested_by: "u2", decided_at: "2026-12-07T10:00:00Z", decided_by: "u3", decision_note: "Prova vencida" }],
+  );
+  assert.deepEqual(ev.filter((e) => e.nota).map((e) => [e.titulo, e.nota]), [
+    ["Encerramento recusado", "Prova vencida"],
+    ["Aceite recusado", "Falta prova"],
+    ["Queda de 16 para 8 recusada", "Controle sem teste"],
+  ]);
+});

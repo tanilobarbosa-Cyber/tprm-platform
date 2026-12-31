@@ -1,8 +1,9 @@
 import { CELL_CLASS, riskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import { ancoraRisco, numeroRisco } from "@/lib/riscos/filtro";
 
 export type MatrixRisk = {
-  n: number;
+  code: string;
   title: string;
   likelihood: number;
   impact: number;
@@ -60,8 +61,8 @@ function Row({ l, risks }: { l: number; risks: MatrixRisk[] }) {
         );
         const label =
           `Probabilidade ${l}, impacto ${i}, nota ${l * i}. ` +
-          (residual.length ? `Residual: ${residual.map((r) => `#${r.n}`).join(", ")}. ` : "") +
-          (inherent.length ? `Inerente: ${inherent.map((r) => `#${r.n}`).join(", ")}.` : "");
+          (residual.length ? `Residual: ${residual.map((r) => r.code).join(", ")}. ` : "") +
+          (inherent.length ? `Inerente: ${inherent.map((r) => r.code).join(", ")}.` : "");
         return (
           <div
             key={i}
@@ -74,22 +75,22 @@ function Row({ l, risks }: { l: number; risks: MatrixRisk[] }) {
           >
             {inherent.map((r) => (
               <a
-                key={`i${r.n}`}
-                href={`#risco-${r.n}`}
-                title={`#${r.n} inerente: ${r.title}`}
-                className="flex size-6 items-center justify-center rounded-full border-2 border-dashed border-foreground/80 text-[11px] font-semibold text-foreground"
+                key={`i${r.code}`}
+                href={`#${ancoraRisco(r.code)}`}
+                title={`${r.code} inerente: ${r.title}`}
+                className="flex h-6 min-w-6 px-1 items-center justify-center rounded-full border-2 border-dashed border-foreground/80 text-[11px] font-semibold text-foreground"
               >
-                {r.n}
+                <span className="sr-only">RISCO-</span>{numeroRisco(r.code)}
               </a>
             ))}
             {residual.map((r) => (
               <a
-                key={`r${r.n}`}
-                href={`#risco-${r.n}`}
-                title={`#${r.n} residual: ${r.title}`}
-                className="flex size-6 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background ring-2 ring-background"
+                key={`r${r.code}`}
+                href={`#${ancoraRisco(r.code)}`}
+                title={`${r.code} residual: ${r.title}`}
+                className="flex h-6 min-w-6 px-1 items-center justify-center rounded-full bg-foreground text-[11px] font-semibold text-background ring-2 ring-background"
               >
-                {r.n}
+                <span className="sr-only">RISCO-</span>{numeroRisco(r.code)}
               </a>
             ))}
           </div>
