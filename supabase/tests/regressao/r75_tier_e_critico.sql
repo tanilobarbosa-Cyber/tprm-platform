@@ -10,7 +10,7 @@ select t_ok(:t0 = 1, 'O fornecedor do teste começa no Tier 1');
 select t_ok(t_errmsg(format($$update vendors set t_data_type='nenhum', t_access_level='nenhum', t_business_crit='baixa', t_volume='baixo', integration_answer_analyst='nao', c_sensitive_at_scale=false, change_reason='reduzindo sozinho o tier' where id=%L$$, :'v')) like 'Queda de tier espera o CISO%', 'O analista não reduz o tier sozinho');
 select t_ok(t_errmsg(format($$update vendors set t_volume=null, change_reason='apagando uma resposta' where id=%L$$, :'v')) like 'Queda de tier: responda todas%', 'Apagar uma resposta não tira o tier');
 select t_ok(t_errmsg(format($$select request_tier_drop(%L,'{"t_data_type":"nenhum","c_sensitive_at_scale":true}','motivo do pedido sintético')$$, :'v')) like 'Respostas que se contradizem%', 'Sem dado pessoal e dado sensível em escala não andam juntos');
-select t_ok(t_errmsg($$insert into vendors(name,service_category,solution_type,t_data_type,t_access_level,t_business_crit,t_volume,integration_answer_analyst,c_sensitive_at_scale,created_by) values ('Contraditório Ltda','SaaS','saas','nenhum','nenhum','baixa','baixo','nao',true,'00000000-0000-0000-0000-00000000000b')$$) like 'Respostas que se contradizem%', 'O cadastro novo também recusa a contradição');
+select t_ok(t_errmsg($$insert into vendors(name,service_category,solution_type,t_data_type,t_access_level,t_business_crit,t_volume,integration_answer_analyst,c_sensitive_at_scale,business_owner_id,created_by) values ('Contraditório Ltda','SaaS','saas','nenhum','nenhum','baixa','baixo','nao',true,'00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b')$$) like 'Respostas que se contradizem%', 'O cadastro novo também recusa a contradição');
 select t_ok(t_errmsg(format($$select request_tier_drop(%L,'{"t_data_type":"nenhum"}','curto')$$, :'v')) like 'Queda de tier: escreva o motivo%', 'O pedido precisa de motivo');
 select request_tier_drop(:'v','{"t_data_type":"nenhum","t_access_level":"nenhum","t_business_crit":"baixa","t_volume":"baixo","integration_answer_analyst":"nao","integration_scenarios":[],"integration_essential":false,"c_sensitive_at_scale":false}','O serviço deixou de receber dados') as q1 \gset
 select t_ok((select tier = 1 and t_data_type <> 'nenhum' from vendors where id = :'v'), 'Até a decisão, o tier e as respostas não mudam');
@@ -82,8 +82,8 @@ select t_ok((select count(*) = 0 from mandatory_status(:'a') where result = 'nao
 
 -- 5. Portal: a resposta de integração do fornecedor muda o tier sem erro, com o motivo na trilha.
 reset role;
-insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, created_by) values
- ('Vend Portal T Ltda','SaaS','saas','pessoal','nenhum','baixa','medio','nao_sei','00000000-0000-0000-0000-00000000000b');
+insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, business_owner_id, created_by) values
+ ('Vend Portal T Ltda','SaaS','saas','pessoal','nenhum','baixa','medio','nao_sei','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
 select id as p from vendors where name = 'Vend Portal T Ltda' \gset
 select tier as tp from vendors where id = :'p' \gset
 select t_mk('Vend Portal T Ltda',2,array['LGPD']) as ap \gset

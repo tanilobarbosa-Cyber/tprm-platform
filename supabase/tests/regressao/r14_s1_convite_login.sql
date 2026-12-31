@@ -42,7 +42,7 @@ reset role;
 select t_ok((select actor_id from audit_log where entity = 'assessment_answers' and entity_id = :'a' order by at desc, id desc limit 1)
             = '00000000-0000-0000-0000-000000000099', 'S1: trilha registra quem respondeu');
 -- Outro fornecedor logado não abre a avaliação (escopo pelo contato).
-insert into vendors(name, service_category) values ('Outro Forn Sint', 'Servico sintetico');
+insert into vendors(name, service_category, business_owner_id) values ('Outro Forn Sint', 'Servico sintetico', '00000000-0000-0000-0000-00000000000f'); -- 102: dono obrigatório
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-000000000098','o@example.com');
 begin; -- 063: marca de operação vale só na transação e só o dono grava
 select private.op_set('app.vendor_link', 'on');

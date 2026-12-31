@@ -32,7 +32,11 @@ export default async function EditarFornecedorPage({
   // E-mail de contato do cadastro (039): fora da leitura direta; só a função devolve, a quem pode.
   const { data: contactEmail } = await supabase.rpc("vendor_contact_email", { p_vendor: id });
   const data = { ...row, contact_email: (contactEmail as string | null) ?? null };
-  const { data: areas } = await supabase.from("business_areas").select("id, name").order("name");
+  const [{ data: areas }, { data: existentes }] = await Promise.all([
+    supabase.from("business_areas").select("id, name").order("name"),
+    // Para o aviso de CNPJ repetido, no escopo da RLS.
+    supabase.from("vendors").select("id, name, synthetic_tax_id").not("synthetic_tax_id", "is", null).neq("id", id).limit(2000),
+  ]);
 
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
@@ -45,7 +49,7 @@ export default async function EditarFornecedorPage({
         </div>
         <FlashMessage />
         {/* UX-17d (página 14): abas e "O que vai mudar"; o motivo da mudança de tier fica na trilha (090). */}
-        <VendorEditor action={updateVendor.bind(null, id)} values={data as VendorValues} areas={areas ?? []} vendorId={id} />
+        <VendorEditor action={updateVendor.bind(null, id)} values={data as VendorValues} areas={areas ?? []} existentes={existentes ?? []} vendorId={id} />
       </div>
     </AppShell>
   );

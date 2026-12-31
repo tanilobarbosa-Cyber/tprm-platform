@@ -130,3 +130,13 @@ export function parecidos<T extends { name: string }>(nome: string, existentes: 
     .slice(0, max)
     .map(({ e }) => e);
 }
+
+/**
+ * Cadastro que já usa o mesmo CNPJ (item 37). Só aviso: filial e contrato separado existem, então
+ * a pessoa confere antes de criar outro. `menos` é o próprio fornecedor, na edição.
+ */
+export function mesmoCnpj<T extends { id: string; synthetic_tax_id?: string | null }>(cnpj: string, existentes: T[], menos?: string): T[] {
+  const n = cnpj.replace(/\D/g, "");
+  if (n.length !== 14) return [];
+  return existentes.filter((e) => e.id !== menos && (e.synthetic_tax_id ?? "").replace(/\D/g, "") === n).slice(0, 3);
+}

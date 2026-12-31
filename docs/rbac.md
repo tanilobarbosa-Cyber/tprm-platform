@@ -57,7 +57,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Ação | admin | analyst | risk_owner | ciso | committee | dpo | visitante | fornecedor | Onde |
 |---|---|---|---|---|---|---|---|---|---|
 | Pedir contratação | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | RLS `is_member()`; visitante barrado por gatilho |
-| Triar solicitação | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
+| Triar solicitação | — | ✅ | — | — | — | — | — | — | `start_vendor_assessment` e gatilho `vendor_requests_guard` (102): só analista com MFA, nunca quem fez o pedido |
+| Saber se já existe fornecedor com o mesmo nome | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | `vendor_name_exists` (102): responde só sim ou não, com MFA |
 | Cadastrar, editar e classificar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
 | Pedir queda de tier (as respostas novas só valem se aprovadas) | ✅ | ✅ | — | — | — | — | — | — | `request_tier_drop` (100), com motivo; quem pediu pode cancelar (`cancel_tier_drop`) |
 | Aprovar ou recusar queda de tier | — | — | — | ✅ | — | — | — | — | `decide_tier_drop` (100): MFA, nunca quem pediu, recusa com motivo |

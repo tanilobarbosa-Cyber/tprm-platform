@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { ActionForm } from "@/components/ui/action-form";
 import { CRITICALITY, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS } from "@/lib/vendors/labels";
-import { parecidos, TIER_EXIGE, tierPrevia, type RespostasTier } from "@/lib/vendors/cadastro";
+import { mesmoCnpj, parecidos, TIER_EXIGE, tierPrevia, type RespostasTier } from "@/lib/vendors/cadastro";
 import { cn } from "@/lib/utils";
 
 const ETAPAS = ["Fornecedor", "Dados e acesso", "Continuidade", "Conferir"] as const;
@@ -49,11 +49,13 @@ const PERGUNTA_CRIT: Radio = {
   opcoes: [["baixa", "Pouco"], ["media", "Médio"], ["alta", "Muito: parada afeta a operação"]],
 };
 
-function respostas(form: HTMLFormElement): RespostasTier & { name: string } {
+function respostas(form: HTMLFormElement): RespostasTier & { name: string; cnpj: string; area: string } {
   const fd = new FormData(form);
   const s = (k: string) => (fd.get(k) as string | null) || null;
   return {
     name: s("name") ?? "",
+    cnpj: s("synthetic_tax_id") ?? "",
+    area: s("area_id") ?? "",
     t_data_type: s("t_data_type"),
     t_access_level: s("t_access_level"),
     t_business_crit: s("t_business_crit"),
@@ -67,12 +69,15 @@ function respostas(form: HTMLFormElement): RespostasTier & { name: string } {
 export function VendorWizard({
   action,
   areas,
+  donos,
   existentes,
   showDemo,
 }: {
   action: (fd: FormData) => Promise<void>;
-  areas: { id: string; name: string }[];
-  existentes: { id: string; name: string }[];
+  areas: { id: string; name: string; manager_id: string | null }[];
+  /** Pessoas ativas com papel de dono de risco: só elas podem ser dono de negócio. */
+  donos: { id: string; name: string }[];
+  existentes: { id: string; name: string; synthetic_tax_id: string | null }[];
   showDemo?: boolean;
 }) {
   // O ActionForm usa a própria ref no <form>; aqui o formulário é achado pelo invólucro.
@@ -80,10 +85,14 @@ export function VendorWizard({
   const form = { get current() { return caixa.current?.querySelector("form") ?? null; } };
   const titulo = useRef<HTMLHeadingElement>(null);
   const [etapa, setEtapa] = useState(0);
-  const [r, setR] = useState<RespostasTier & { name: string }>({ name: "" });
+  const [r, setR] = useState<RespostasTier & { name: string; cnpj: string; area: string }>({ name: "", cnpj: "", area: "" });
   const [temRascunho, setTemRascunho] = useState(false);
   const previa = tierPrevia(r);
   const iguais = parecidos(r.name, existentes);
+  const cnpjs = mesmoCnpj(r.cnpj, existentes);
+  // 102: todo fornecedor tem dono. Com gestor na área, ele é o padrão; sem gestor, a escolha é obrigatória.
+  const gestorId = areas.find((a) => a.id === r.area)?.manager_id ?? null;
+  const gestor = gestorId ? (donos.find((d) => d.id === gestorId)?.name ?? null) : null;
 
   const atualizar = useCallback((salvar = true) => {
     const f = form.current;
@@ -240,13 +249,24 @@ export function VendorWizard({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="area_id">Área contratante</Label>
-                <Select id="area_id" name="area_id" defaultValue="" aria-describedby="area-dica">
+                <Select id="area_id" name="area_id" defaultValue="">
                   <option value="">Sem área</option>
                   {areas.map((a) => (
                     <option key={a.id} value={a.id}>{a.name}</option>
                   ))}
                 </Select>
-                <p id="area-dica" className="text-xs text-muted-foreground">Sem dono definido, o gestor da área vira o dono de negócio.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="business_owner_id">
+                  Dono de negócio{!gestor && <span className="text-destructive"> *</span>}
+                </Label>
+                <Select id="business_owner_id" name="business_owner_id" defaultValue="" required={!gestor} aria-describedby="dono-dica">
+                  <option value="">{gestor ? `${gestor}, gestor da área` : "Escolha"}</option>
+                  {donos.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </Select>
+                <p id="dono-dica" className="text-xs text-muted-foreground">Responde pelos riscos do fornecedor. Todo fornecedor precisa de um.</p>
               </div>
               <Campo id="contact_email" label="E-mail de contato" type="email" placeholder="contato@example.com" />
               <div className="space-y-2">
@@ -368,6 +388,23 @@ export function VendorWizard({
             )}
             <p className="mt-3 text-xs text-muted-foreground">Prévia. O tier que vale é o que o sistema calcula ao cadastrar.</p>
           </Card>
+          {cnpjs.length > 0 && (
+            <Card className="p-5">
+              <p className="text-sm font-semibold">CNPJ já cadastrado</p>
+              <p className="mt-1 text-sm">
+                {cnpjs.map((e) => `"${e.name}"`).join(", ")} {cnpjs.length > 1 ? "usam" : "usa"} este CNPJ. Confira se não é o mesmo fornecedor.
+              </p>
+              <ul className="mt-2 space-y-1">
+                {cnpjs.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`/painel/fornecedores/${e.id}`} className="text-sm font-medium text-primary-text underline underline-offset-2">
+                      Abrir o cadastro de {e.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {iguais.length > 0 && (
             <Card className="p-5">
               <p className="text-sm font-semibold">Já existe um parecido</p>
@@ -455,6 +492,7 @@ function Conferir({ form, etapa, irPara }: { form: HTMLFormElement | null; r: Re
     { t: "Categoria do serviço", v: s("service_category"), e: 0 },
     { t: "Tipo de solução", v: sel("solution_type"), e: 0 },
     { t: "Área contratante", v: sel("area_id"), e: 0 },
+    { t: "Dono de negócio", v: sel("business_owner_id") || (form.querySelector<HTMLSelectElement>("#business_owner_id")?.options[0]?.textContent ?? ""), e: 0 },
     { t: "E-mail de contato", v: s("contact_email"), e: 0 },
     { t: "Status", v: sel("status"), e: 0 },
     { t: "Dado pessoal", v: ROTULO.t_data_type[s("t_data_type")] ?? "", e: 1 },

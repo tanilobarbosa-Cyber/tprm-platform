@@ -57,6 +57,10 @@ export async function createVendor(fd: FormData) {
   const fields = vendorFields(fd);
   if (!fields.name || !fields.service_category) return fail("/painel/fornecedores/novo", "Nome e categoria são obrigatórios.");
 
+  // 102: dono obrigatório. Vazio, o banco usa o gestor da área; sem gestor, ele recusa o cadastro.
+  const dono = String(fd.get("business_owner_id") ?? "");
+  if (UUID.test(dono)) fields.business_owner_id = dono;
+
   const { data, error } = await supabase
     .from("vendors")
     .insert({ ...fields, is_demo: fd.get("is_demo") === "on", created_by: userId })

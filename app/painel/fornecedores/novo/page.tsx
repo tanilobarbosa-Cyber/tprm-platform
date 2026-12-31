@@ -22,11 +22,15 @@ export default async function NovoFornecedorPage({
   const { supabase, name, role } = await requireStaff();
   // Mínimo privilégio na tela: só a equipe de TPRM cadastra (o banco já recusa os demais).
   if (role !== "admin" && role !== "analyst") redirect("/painel/fornecedores?aviso=so-equipe");
-  const [{ data: areas }, { data: existentes }] = await Promise.all([
-    supabase.from("business_areas").select("id, name").order("name"),
-    // Para o aviso "Já existe um parecido" (só nome e id, no escopo da RLS).
-    supabase.from("vendors").select("id, name").order("name").limit(2000),
+  const [{ data: areas }, { data: existentes }, { data: membros }] = await Promise.all([
+    supabase.from("business_areas").select("id, name, manager_id").order("name"),
+    // Para os avisos de nome parecido e de CNPJ repetido, no escopo da RLS.
+    supabase.from("vendors").select("id, name, synthetic_tax_id").order("name").limit(2000),
+    supabase.rpc("list_members"),
   ]);
+  const donos = ((membros ?? []) as { user_id: string; display_name: string; role: string; is_active: boolean }[])
+    .filter((m) => m.role === "risk_owner" && m.is_active)
+    .map((m) => ({ id: m.user_id, name: m.display_name }));
   return (
     <AppShell active="/painel/fornecedores" user={{ name, role: role ? ROLE_LABEL[role] : "sem papel" }} logout={<LogoutButton />}>
       <div className="mx-auto max-w-6xl space-y-6">
@@ -37,7 +41,7 @@ export default async function NovoFornecedorPage({
           <p className="mt-1 text-sm text-muted-foreground">Quatro etapas curtas. Use apenas dados fictícios.</p>
         </div>
         <FlashMessage />
-        <VendorWizard action={createVendor} showDemo areas={areas ?? []} existentes={existentes ?? []} />
+        <VendorWizard action={createVendor} showDemo areas={areas ?? []} donos={donos} existentes={existentes ?? []} />
       </div>
     </AppShell>
   );

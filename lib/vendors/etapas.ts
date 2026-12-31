@@ -19,6 +19,8 @@ export type EntradaFicha = {
   vigente: { verdict: string; valid_until: string | null } | null;
   /** Decisão ou exceção esperando a assinatura do CISO ou do comitê (099). */
   excecaoPendente: boolean;
+  /** Sem tier calculado: falta o analista classificar (102, item 89). */
+  semTier?: boolean;
   achadosAbertos: number;
   proximaReavaliacao: string | null;
   hoje: string;
@@ -47,7 +49,8 @@ export function etapaAtual(e: EntradaFicha): Etapa["id"] {
   if (s === "respondido" || s === "em_revisao") return "revisao";
   if (s === "concluido") return e.decididaUltima && !e.excecaoPendente && (decisaoValida(e) || vetoValido(e)) ? "acompanhamento" : "decisao";
   // Sem avaliação: decisão antiga ainda válida segue em acompanhamento; senão, começa pelo questionário.
-  return decisaoValida(e) ? "acompanhamento" : "questionario";
+  if (decisaoValida(e)) return "acompanhamento";
+  return e.semTier ? "cadastro" : "questionario";
 }
 
 export function decisaoValida(e: Pick<EntradaFicha, "vigente" | "hoje">): boolean {
@@ -84,6 +87,12 @@ export function proximoPasso(e: EntradaFicha): ProximoPasso {
 
   if (!u || u.status === "cancelado") {
     if (decisaoValida(e)) return acompanhar(e);
+    if (e.semTier)
+      return {
+        titulo: "Classificar o fornecedor",
+        texto: "Faltam respostas sobre dados, acesso ou dependência. Elas definem o tier e o questionário certo.",
+        acao: e.staff ? { label: "Classificar agora", href: `/painel/fornecedores/${e.vendorId}/editar` } : undefined,
+      };
     return {
       titulo: e.vigente ? "Reavaliar o fornecedor" : "Enviar o questionário",
       texto: e.vigente ? "A decisão venceu ou foi vetada. Um questionário novo abre o próximo ciclo." : "O fornecedor ainda não recebeu questionário.",
@@ -150,6 +159,7 @@ function acompanhar(e: EntradaFicha): ProximoPasso {
 
 /** Rótulo curto do próximo passo para a lista de fornecedores (UX-17a, página 13: Decidir, Reavaliar, Ver ficha). */
 const CURTO: Record<string, string> = {
+  "Classificar o fornecedor": "Classificar",
   "Enviar o questionário": "Enviar questionário",
   "Reavaliar o fornecedor": "Reavaliar",
   "Aguardar o fornecedor": "Ver avaliação",

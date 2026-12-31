@@ -2,7 +2,7 @@
 // tierPrevia espelha vendors_compute (072, TIER-v2): se a regra do banco mudar, este teste muda junto.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizarNome, parecidos, TIER_EXIGE, tierPrevia } from "../lib/vendors/cadastro.ts";
+import { mesmoCnpj, normalizarNome, parecidos, TIER_EXIGE, tierPrevia } from "../lib/vendors/cadastro.ts";
 
 const base = { t_data_type: "nenhum", t_access_level: "nenhum", t_business_crit: "baixa", t_volume: "baixo", integration_answer_analyst: "nao" };
 
@@ -67,4 +67,12 @@ test("nome parecido: acento, caixa, sufixo e erro de digitação", () => {
   assert.deepEqual(parecidos("Eta", ex).map((e) => e.id), ["2"]); // "eta" contido em "eta telecom"
   assert.deepEqual(parecidos("Zeta Seguros", ex), []);
   assert.deepEqual(parecidos("ab", ex), []);
+});
+
+test("102: CNPJ repetido avisa, sem contar a pontuação nem o próprio fornecedor", () => {
+  const lista = [{ id: "a", synthetic_tax_id: "11.222.333/0001-44" }, { id: "b", synthetic_tax_id: null }];
+  assert.deepEqual(mesmoCnpj("11222333000144", lista).map((e) => e.id), ["a"]);
+  assert.deepEqual(mesmoCnpj("11.222.333/0001-44", lista, "a"), []);
+  assert.deepEqual(mesmoCnpj("11.222", lista), []);
+  assert.deepEqual(mesmoCnpj("", lista), []);
 });

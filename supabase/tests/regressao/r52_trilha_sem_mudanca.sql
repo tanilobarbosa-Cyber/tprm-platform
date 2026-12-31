@@ -3,7 +3,7 @@
 \set ON_ERROR_STOP 1
 reset role;
 set role authenticated; select t_as('0b');
-insert into vendors(name, service_category) values ('Forn Trilha Sint', 'Servico sintetico') returning id as v \gset
+insert into vendors(name, service_category, business_owner_id) values ('Forn Trilha Sint', 'Servico sintetico', '00000000-0000-0000-0000-00000000000f') returning id as v \gset
 reset role;
 select updated_at as u0, (select count(*) from audit_log where entity = 'vendors' and entity_id = :'v') as n0
 from vendors where id = :'v' \gset
