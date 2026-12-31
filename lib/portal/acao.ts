@@ -2,14 +2,14 @@
 import type { EvidenceFile } from "../evidence/rules";
 import type { Acao } from "./inicio";
 
-export type Historico = { kind: "pedida" | "enviada" | "devolvida" | "validada" | "prazo"; at: string; by: string | null; due_date: string | null };
+export type Historico = { kind: "pedida" | "enviada" | "devolvida" | "retirada" | "validada" | "cancelada" | "prazo"; at: string; by: string | null; due_date: string | null };
 /** 108: uma entrega da correção, com a resposta do analista. */
 export type Entrega = {
   n: number;
   evidence_note: string;
   remaining_note: string | null;
   submitted_at: string;
-  outcome: "devolvida" | "aceita" | "aceita_parcial" | "cancelada" | null;
+  outcome: "devolvida" | "aceita" | "aceita_parcial" | "cancelada" | "retirada" | null;
   decided_at: string | null;
   return_note: string | null;
   file_ids: string[];
@@ -23,13 +23,15 @@ export type AcaoAberta = Acao & {
   submissions: Entrega[];
   /** 107: o que o fornecedor disse que ainda falta, na entrega parcial. */
   remaining_note: string | null;
+  /** 109: o pedido escrito para o fornecedor. */
+  brief: string | null;
 };
 
 export const ETAPAS = ["Correção pedida", "Enviar evidência", "Análise", "Concluído"];
 
 /** Etapa atual, de 0 a 3. Devolvida volta para "Enviar evidência". */
 export function etapa(status: Acao["status"]): number {
-  return status === "concluida" ? 3 : status === "aguardando_validacao" ? 2 : 1;
+  return status === "concluida" || status === "cancelada" ? 3 : status === "aguardando_validacao" ? 2 : 1;
 }
 
 /** O que aparece em cada parte da tela: a entrega que está com o analista (ou a que valeu), as anteriores e os arquivos ainda não enviados. */
@@ -51,6 +53,8 @@ export function linhaHistorico(h: Historico): { titulo: string; quem: string } {
     case "pedida": return { titulo: "Correção pedida", quem: "Equipe de risco" };
     case "enviada": return { titulo: "Evidência enviada", quem: h.by ?? "Equipe de risco" };
     case "devolvida": return { titulo: "Evidência devolvida", quem: "Equipe de risco" };
+    case "retirada": return { titulo: "Envio retirado", quem: "Sua empresa" };
+    case "cancelada": return { titulo: "Correção retirada do plano", quem: "Equipe de risco" };
     case "validada": return { titulo: "Correção aprovada", quem: "Equipe de risco" };
     case "prazo": return { titulo: h.due_date ? `Prazo mudou para ${br(h.due_date)}` : "Prazo mudou", quem: "Equipe de risco" };
   }

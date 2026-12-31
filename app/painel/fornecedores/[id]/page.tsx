@@ -221,7 +221,7 @@ export default async function FornecedorPage({
 
   const { data: findingData } = await supabase
     .from("findings")
-    .select("id, assessment_id, control_code, title, description, answer, review, is_blocker, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at, risk_waiver_reason")
+    .select("id, assessment_id, item_position, control_code, title, description, answer, review, is_blocker, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at, risk_waiver_reason")
     .eq("vendor_id", id);
   const findings = (findingData ?? []) as Finding[];
   const openFindings = findings.filter((f) => f.status !== "encerrado");

@@ -29,6 +29,7 @@ import { ActionForm } from "@/components/ui/action-form";
 export type Finding = {
   id: string;
   assessment_id: string | null;
+  item_position: number | null;
   control_code: string | null;
   title: string;
   description: string | null;
@@ -438,7 +439,7 @@ export function FindingsSection({
                           <p className="text-xs text-muted-foreground">Sem ação ainda. O achado só encerra com uma ação validada por outra pessoa.</p>
                         )}
                         {canEdit && !closed && (
-                          <NewActionForm vendorId={vendorId} target={`f:${f.id}`} members={members} idPrefix={`act-${f.id}`} />
+                          <NewActionForm vendorId={vendorId} briefRequired={f.item_position == null} target={`f:${f.id}`} members={members} idPrefix={`act-${f.id}`} />
                         )}
                       </div>
                     </details>

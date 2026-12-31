@@ -71,6 +71,8 @@ const OK: Record<string, string> = {
   acao: "Ação criada. O achado passou para \"em tratamento\".",
   acao_risco: "Ação criada no plano deste risco. O responsável recebe o aviso.",
   acao_proposta: "Proposta enviada. Os analistas foram avisados, e você recebe o resultado no sino.",
+  contestacao_aceita: "Contestação aceita. A correção saiu do plano, o achado continua aberto e o fornecedor foi avisado.",
+  contestacao_mantida: "Resposta enviada. A correção continua no plano, com o mesmo prazo.",
   proposta_aprovada: "Proposta aprovada. A ação ou o prazo já vale no plano, e quem propôs foi avisado.",
   proposta_recusada: "Proposta recusada. O plano não mudou, e quem propôs recebeu o motivo.",
   proposta_retirada: "Proposta retirada. O plano não mudou.",

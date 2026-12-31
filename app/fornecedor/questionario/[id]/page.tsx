@@ -13,6 +13,8 @@ import { ANSWER_LABEL, DOMAIN, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS } from
 import { dia, diaHora } from "@/lib/datas";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { plural } from "@/lib/plural";
+import { Badge } from "@/components/ui/badge";
+import { GRAVIDADE, RESULTADO, tituloAcao, type Resultado } from "@/lib/portal/inicio";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionário de segurança", robots: { index: false, follow: false } };
@@ -36,12 +38,27 @@ type Q = {
     reason: string;
     requested_at: string;
     requested_role: string;
+    due_before?: string;
     due_after: string;
     notes: Record<string, string>;
     missing: number[];
     /** O que o analista pediu em cada pergunta (migração 082); vazio em pedido anterior a ela. */
     position_notes?: Record<string, string>;
   } | null;
+  /** 109 (R16): o resultado, o que falta corrigir e os complementos já fechados. */
+  result?: Resultado | null;
+  pending?: { id: string; title: string; due_date: string; status: string; severity: string }[];
+  complements?: {
+    positions: number[];
+    reason: string;
+    position_notes: Record<string, string>;
+    notes: Record<string, string>;
+    requested_at: string;
+    closed_at: string | null;
+    status: string;
+    due_before: string;
+    due_after: string;
+  }[];
   items: {
     position: number;
     domain: string;
@@ -79,7 +96,7 @@ export default async function VendorQuestionnairePage({
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) redirect("/fornecedor/entrar");
+  if (!claims?.claims?.sub) redirect(`/fornecedor/entrar?ir=/fornecedor/questionario/${id}`);
   const { data } = await supabase.rpc("vendor_assessment_open", { p_assessment: id });
   const q = data as Q | null;
   if (!q) notFound();
@@ -100,7 +117,8 @@ export default async function VendorQuestionnairePage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Complementar {plural(comp.positions.length, "resposta", "respostas")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {q.questionnaire}, {q.vendor.replace(/\.$/, "")}. Novo prazo: <strong className="text-foreground">{fmt(comp.due_after)}</strong>.
+            {q.questionnaire}, {q.vendor.replace(/\.$/, "")}. Novo prazo: <strong className="text-foreground">{fmt(comp.due_after)}</strong>
+            {comp.due_before && comp.due_before !== comp.due_after ? ` (antes era ${fmt(comp.due_before)})` : ""}.
           </p>
         </div>
         ) : (
@@ -139,6 +157,7 @@ export default async function VendorQuestionnairePage({
             </span>
           </Alert>
         )}
+        {q.result && <ResultadoCard r={q.result} pendentes={q.pending ?? []} />}
         {(sp.ok || readOnly) && (
           <Alert variant="info" role="status">
             <CircleCheck aria-hidden="true" />
@@ -146,7 +165,9 @@ export default async function VendorQuestionnairePage({
               {readOnly
                 ? q.status === "enviado" || q.status === "em_andamento"
                   ? "O prazo deste questionário venceu. Fale com o analista para prorrogar."
-                  : "Questionário enviado. Obrigado! O analista vai revisar e pode pedir complementos. Abaixo, suas respostas (só leitura)."
+                  : q.status === "concluido"
+                    ? q.result ? "Análise concluída. Abaixo, suas respostas (só leitura)." : "Análise concluída. O resultado ainda está em decisão, e você recebe um aviso quando sair. Abaixo, suas respostas (só leitura)."
+                    : "Questionário enviado. Obrigado! O analista vai revisar e pode pedir complementos. Abaixo, suas respostas (só leitura)."
                 : "Respostas salvas."}
             </span>
           </Alert>
@@ -182,6 +203,7 @@ export default async function VendorQuestionnairePage({
           integrationScenarios={INTEGRATION_SCENARIOS}
           complement={comp ? { positions: comp.positions, notes: comp.notes ?? {}, missing: comp.missing ?? [], asks: comp.position_notes ?? {} } : null}
         />
+        {(q.complements ?? []).length > 0 && <Complementos lista={q.complements!} />}
         {comp && <OutrasRespostas q={q} pedidas={comp.positions} />}
         <p className="text-center text-xs text-muted-foreground">Projeto de portfólio · dados sintéticos · não envie informação real</p>
       </main>
@@ -224,5 +246,72 @@ function OutrasRespostas({ q, pedidas }: { q: Q; pedidas: number[] }) {
         })}
       </Card>
     </section>
+  );
+}
+
+const EXPLICA: Record<Resultado["outcome"], string> = {
+  aprovado: "Sua empresa foi aprovada nesta avaliação.",
+  condicoes: "Sua empresa foi aprovada, e as correções abaixo precisam ser feitas no prazo.",
+  nao_aprovado: "Sua empresa não foi aprovada nesta avaliação. Fale com o analista de risco pelo e-mail do convite para saber os próximos passos.",
+};
+
+/** O resultado e o que falta corrigir, do mais grave ao mais leve. A nota e o parecer são internos (R16). */
+function ResultadoCard({ r, pendentes }: { r: Resultado; pendentes: NonNullable<Q["pending"]> }) {
+  return (
+    <Card className="space-y-3 p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold">Resultado da avaliação</h2>
+        <Badge variant={!r.current ? "outline" : r.outcome === "aprovado" ? "success" : r.outcome === "condicoes" ? "warning" : "outline"}
+          className={r.current && r.outcome === "nao_aprovado" ? "border-destructive text-destructive" : undefined}>
+          {RESULTADO[r.outcome].replace(/^./, (c) => c.toUpperCase())}
+        </Badge>
+      </div>
+      <p className="text-sm">
+        {r.current ? EXPLICA[r.outcome] : "Este resultado já não está valendo."} Decidido em {dia(r.decided_at)}
+        {r.valid_until ? `, ${r.current ? "vale" : "valia"} até ${dia(r.valid_until)}` : ""}.
+      </p>
+      {pendentes.length > 0 ? (
+        <div>
+          <h3 className="text-sm font-semibold">O que falta corrigir</h3>
+          <ul className="mt-2 divide-y border-t text-sm">
+            {pendentes.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <Link href={`/fornecedor/acao/${p.id}`} className="inline-flex min-h-6 min-w-0 items-center break-words font-medium text-primary-text underline underline-offset-4">{tituloAcao(p.title)}</Link>
+                <span className="text-muted-foreground">
+                  {GRAVIDADE[p.severity] ?? ""}, {p.status === "aguardando_validacao" ? "em análise" : `até ${dia(p.due_date)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nenhuma correção aberta desta avaliação.</p>
+      )}
+    </Card>
+  );
+}
+
+/** Complementos já fechados: o que foi pedido, a mensagem enviada e a mudança de prazo (109, item 79). */
+function Complementos({ lista }: { lista: NonNullable<Q["complements"]> }) {
+  return (
+    <Card className="space-y-3 p-5">
+      <h2 className="text-lg font-semibold">Complementos já pedidos</h2>
+      {lista.map((k) => (
+        <div key={k.requested_at} className="space-y-2 rounded-md border p-3 text-sm">
+          <p className="text-xs text-muted-foreground">
+            Pedido em {diaHora(k.requested_at)}{k.closed_at ? `, ${k.status === "respondido" ? "respondido" : "encerrado"} em ${diaHora(k.closed_at)}` : ""}.{" "}
+            {k.due_before === k.due_after ? `Prazo mantido em ${dia(k.due_after)}.` : `O prazo passou de ${dia(k.due_before)} para ${dia(k.due_after)}.`}
+          </p>
+          <ul className="space-y-2">
+            {k.positions.map((p) => (
+              <li key={p} className="break-words">
+                <p><span className="font-medium">Pergunta {p}:</span> {k.position_notes?.[p] ?? k.reason}</p>
+                {k.notes?.[p] && <p className="text-muted-foreground">Sua mensagem: {k.notes[p]}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Card>
   );
 }

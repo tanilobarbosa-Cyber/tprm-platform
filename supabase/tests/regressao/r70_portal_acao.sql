@@ -1,5 +1,5 @@
 -- UX-17i1 (migração 095): a correção aberta no portal só mostra o que é do fornecedor de quem entrou, e nada
--- do que é interno (severidade, parecer, descrição do achado, nome da equipe). Só dados sintéticos.
+-- do que é interno (parecer, descrição do achado, nome da equipe). Só dados sintéticos.
 \set ON_ERROR_STOP 1
 select t_vendor_t1();
 select t_mk('Vend T1 Ltda',1,array['ISO27001']) as a \gset
@@ -26,9 +26,9 @@ select i.question as pergunta from questionnaire_items i join assessments a on a
 set role authenticated; select t_as('98');
 select t_ok(vendor_action_open(:'r')->'origin'->>'answer' = 'parcial'
             and vendor_action_open(:'r')->'origin'->>'question' = :'pergunta', 'O portal mostra a pergunta e a resposta do fornecedor');
-select t_ok(vendor_action_open(:'r')::text not like '%NOTA INTERNA%' and vendor_action_open(:'r')::text not like '%severity%'
-            and vendor_action_open(:'r')::text not like '%Analista Sint%' and vendor_action_open(:'r')::text not like '%"alto"%',
-            'Nada interno sai: descrição, severidade e nome da equipe');
+select t_ok(vendor_action_open(:'r')::text not like '%NOTA INTERNA%'
+            and vendor_action_open(:'r')::text not like '%Analista Sint%',
+            'Nada interno sai: descrição e nome da equipe (a gravidade sai desde a 109, item 78)');
 select t_ok(vendor_action_open(:'r')->'history'->0->>'kind' = 'pedida', 'O histórico começa na correção pedida');
 select vendor_action_submit(:'r', 'Evidência sintética da correção', null);
 select t_ok(vendor_action_open(:'r')->>'status' = 'aguardando_validacao'

@@ -122,10 +122,10 @@ A coluna Desenho é a página do PDF.
 | Código MFA (UX-15c: Perdi o acesso ao app) | `app/mfa/page.tsx`, `components/auth/mfa-view.tsx` | 46, 47 |
 | Esqueci a senha (UX-15c) | `app/login/esqueci/page.tsx`, `components/auth/esqueci-senha.tsx` | 47 |
 | Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |
-| Entrar (fornecedor) | `app/fornecedor/entrar/page.tsx` | 46 |
+| Entrar (fornecedor) | `app/fornecedor/entrar/page.tsx` (109: volta para a tela do aviso, só endereços do portal) | 46 |
 | Início do fornecedor (UX-17i1) | `app/fornecedor/page.tsx`, `components/portal/cabecalho.tsx`, `lib/portal/inicio.ts` | 40 |
-| Plano de ação do fornecedor (UX-17i1) | `app/fornecedor/acao/[id]/page.tsx`, `components/portal/evidence-form.tsx` (107: o que falta; 108: rascunho na aba, envios anteriores e prazo), `lib/portal/acao.ts` | 45 |
-| Questionário do fornecedor | `app/fornecedor/questionario/[id]/page.tsx` | 41 a 44 |
+| Plano de ação do fornecedor (UX-17i1) | `app/fornecedor/acao/[id]/page.tsx`, `components/portal/evidence-form.tsx` (107: o que falta; 108: rascunho na aba, envios anteriores e prazo; 109: gravidade, contestar e retirar o envio), `lib/portal/acao.ts` | 45 |
+| Questionário do fornecedor | `app/fornecedor/questionario/[id]/page.tsx` (109: resultado, o que falta corrigir e complementos respondidos) | 41 a 44 |
 | Convite do questionário | `app/portal/[token]/page.tsx` | 44, 48 |
 | Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |
 | Início (tarefas por papel, UX-6) | `app/painel/page.tsx`, `components/app/inicio.tsx`, `lib/inicio/` | 3 |

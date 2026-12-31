@@ -78,6 +78,10 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Validar só a parte entregue (107) | ✅ | ✅ | — | — | — | — | — | — | `validate_action_partial`: checklist e parecer; nunca quem enviou nem o responsável |
 | Validar correção sem arquivo (108) | ✅ | ✅ | — | — | — | — | — | — | `remediation_actions_validation_check`: só com o motivo escrito; nunca quem enviou nem o responsável |
 | Ver as entregas anteriores da correção (108) | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | `action_submissions`: quem vê a ação vê as entregas; ninguém grava direto; o contato vê as da empresa dele pelo portal |
+| Contestar uma correção (109) | — | — | — | — | — | — | — | ✅ | `vendor_action_dispute`: contato ativo da empresa, com motivo, só antes do envio; uma por vez |
+| Responder à contestação (109) | — | ✅ | — | — | — | — | — | — | `decide_action_dispute`: MFA e resposta escrita; aceitar cancela a ação e deixa o achado aberto |
+| Retirar um envio ainda não analisado (109) | — | — | — | — | — | — | — | ✅ | `vendor_action_withdraw`: contato ativo da empresa; o envio continua no histórico |
+| Ver o resultado da avaliação no portal (109) | — | — | — | — | — | — | — | ✅ | `vendor_assessment_open` e `vendor_dashboard`: resultado e validade, sem nota, parecer nem exceção |
 | Ver a data do último login do dono do risco (107) | ✅ | ✅ | — | ✅ | ✅ | ✅ | — | — | `risk_owner_access`: só a data, sem hora nem endereço |
 | Reabrir achado, prorrogar pela primeira vez, registrar por que um achado grave não tem risco | ✅ | ✅ | — | — | — | — | — | — | `reopen_finding`, `extend_finding`, `waive_finding_risk` (098), com motivo |
 | Decidir prorrogação do achado a partir da segunda | — | — | — | ✅ | — | — | — | — | `decide_finding_extension` (098): MFA, nunca quem pediu, recusa com motivo |

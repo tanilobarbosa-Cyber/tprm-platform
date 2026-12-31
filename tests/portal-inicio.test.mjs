@@ -1,7 +1,7 @@
 // UX-17i1: Início do fornecedor (página 40) e correção do plano de ação (página 45).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { entregues, pedidos, proximo, quando } from "../lib/portal/inicio.ts";
+import { destinoDoPortal, entregues, pedidos, proximo, quando } from "../lib/portal/inicio.ts";
 import { etapa, linhaHistorico, porQue, separarEntregas } from "../lib/portal/acao.ts";
 
 const HOJE = "2026-12-21";
@@ -65,4 +65,23 @@ test("108: cada entrega no lugar certo, e o prazo continua à vista depois do en
   assert.equal(enviada.soltos.length, 0);
   const [d] = entregues(painel([], [a({ status: "aguardando_validacao", submitted_at: "2026-12-21T12:00:00Z" })]), (v) => v.slice(0, 10));
   assert.match(d.detalhe, /Prazo: 28\/12\/2026/);
+});
+
+test("109: resultado, gravidade e contestação no portal, e volta para a tela do aviso depois do login", () => {
+  const dia = (v) => v.slice(0, 10);
+  const r = (o) => ({ outcome: "condicoes", decided_at: "2026-12-20T12:00:00Z", valid_until: "2027-06-20", current: true, ...o });
+  const [semResultado] = entregues(painel([q({ status: "concluido", submitted_at: "2026-12-10T12:00:00Z" })], []), dia);
+  assert.match(semResultado.detalhe, /resultado em decisão/);
+  const [com] = entregues(painel([q({ status: "concluido", submitted_at: "2026-12-10T12:00:00Z", result: r() })], []), dia);
+  assert.match(com.detalhe, /resultado: aprovado com condições$/);
+  assert.equal(com.acao, "Ver resultado");
+  const [velho] = entregues(painel([q({ status: "concluido", result: r({ current: false }) })], []), dia);
+  assert.match(velho.detalhe, /não está valendo/);
+  const [p] = pedidos(painel([], [a({ severity: "alto", dispute: { status: "pendente" } })]), HOJE);
+  assert.equal(p.detalhe, "Plano de ação, gravidade alta, contestação esperando o analista");
+  const [c] = entregues(painel([], [a({ status: "cancelada", dispute: { status: "aceita", decided_at: "2026-12-21T12:00:00Z" } })]), dia);
+  assert.match(c.detalhe, /não precisa enviar nada/);
+  const id = "ea576e39-46bc-479d-86ce-eb6f43662d80";
+  assert.equal(destinoDoPortal(`/fornecedor/acao/${id}`), `/fornecedor/acao/${id}`);
+  for (const ruim of [undefined, "//mal.example", "https://mal.example", "/painel", `/fornecedor/acao/${id}/../../painel`, `/fornecedor/acao/${id}\n`]) assert.equal(destinoDoPortal(ruim), "/fornecedor");
 });

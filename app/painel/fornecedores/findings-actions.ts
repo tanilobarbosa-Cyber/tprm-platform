@@ -262,8 +262,15 @@ export async function addAction(vendorId: string, fd: FormData) {
   const party = text(fd, "owner_party", 12) === "interno" ? "interno" : "fornecedor";
   const owner = text(fd, "owner_id", 36);
   const due = text(fd, "due_date", 10);
+  const brief = party === "fornecedor" ? text(fd, "vendor_brief", 1000).trim() : "";
   const { supabase } = await requireStaff();
+  if (party === "fornecedor" && brief.length < 10) {
+    // 109 (item 78): sem pergunta de questionário, o portal só teria um motivo genérico para mostrar.
+    const { data: f } = kind === "f" ? await supabase.from("findings").select("item_position").eq("id", targetId).maybeSingle() : { data: null };
+    if (brief || f?.item_position == null) return back(vendorId, "erro", "Escreva o que o fornecedor precisa fazer, com pelo menos 10 caracteres.");
+  }
   const { error } = await supabase.from("remediation_actions").insert({
+    vendor_brief: brief || null,
     finding_id: kind === "f" ? targetId : null,
     risk_id: kind === "r" ? targetId : null,
     title: text(fd, "title"),
@@ -381,6 +388,21 @@ export async function decideProposal(v: Volta, proposalId: string, fd: FormData)
     return voltar(v, "erro", friendlyDbError(error.message));
   }
   return voltar(v, "ok", decision === "aprovar" ? "proposta_aprovada" : "proposta_recusada");
+}
+
+/** 109 (R16): resposta à contestação do fornecedor. O banco confere que é o analista. */
+export async function decideDispute(vendorId: string, disputeId: string, fd: FormData) {
+  check(vendorId, disputeId);
+  const decision = text(fd, "decision", 10);
+  if (decision !== "aceitar" && decision !== "manter") return back(vendorId, "erro", "Escolha manter a correção ou aceitar a contestação.");
+  sendEmailsSoon();
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("decide_action_dispute", { p_id: disputeId, p_accept: decision === "aceitar", p_note: text(fd, "note", 900) });
+  if (error) {
+    console.error("[disputes] decide", error.message);
+    return back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  return done(vendorId, decision === "aceitar" ? "contestacao_aceita" : "contestacao_mantida");
 }
 
 export async function withdrawProposal(v: Volta, proposalId: string) {
