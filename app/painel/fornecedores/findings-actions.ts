@@ -10,6 +10,8 @@ import { ACTIVE_RISK_CATEGORIES, FINDING_STATUS, LEVEL_LABEL } from "@/lib/vendo
 import { createHash } from "node:crypto";
 import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, RISK_FILE_PATH, sniffType } from "@/lib/evidence/rules";
 import { evidenceReceipt, RECEIPT_MISSING } from "@/lib/evidence/receipt";
+import { registerActionFile } from "@/lib/evidence/register";
+import type { Volta } from "@/components/risk/propostas";
 
 // Findings (achados): the database computes the due date from the SLA, keeps
 // origin and source fields immutable and writes every change to audit_log.
@@ -280,6 +282,114 @@ export async function addAction(vendorId: string, fd: FormData) {
 export async function moveAction(vendorId: string, actionId: string, fd: FormData) {
   check(vendorId, actionId);
   return changeAction(vendorId, null, actionId, fd);
+}
+
+// ---------------------------------------------------------------------
+// 107 (R15 e R17): evidence sent by the team, partial delivery and the owner's proposals.
+// Who may do each step is decided by the database functions, never here.
+// ---------------------------------------------------------------------
+
+/** File of an internal action, already uploaded with the person's own session. */
+export async function registerInternalFile(path: string, fileName: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { supabase } = await requireStaff();
+  return registerActionFile(supabase, String(path), String(fileName), friendlyDbError);
+}
+
+/** Sends the evidence of an action. Returns the error, so the form keeps what was typed; on success it redirects. */
+export async function submitAction(vendorId: string | null, riskId: string | null, actionId: string, evidence: string, remaining: string): Promise<{ error: string } | void> {
+  if (!UUID.test(actionId) || !UUID.test(vendorId ?? riskId ?? "")) return { error: "Ação inexistente." };
+  const falta = String(remaining ?? "").trim().slice(0, 180);
+  if (falta && falta.length < 10) return { error: "Descreva o que falta com pelo menos 10 caracteres, ou deixe em branco." };
+  sendEmailsSoon();
+  const { supabase } = await requireStaff();
+  const change = supabase
+    .from("remediation_actions")
+    .update({ status: "aguardando_validacao", evidence_note: String(evidence ?? "").trim().slice(0, 2000), remaining_note: falta || null })
+    .eq("id", actionId);
+  const { data, error } = await (vendorId ? change.eq("vendor_id", vendorId) : change.eq("risk_id", riskId!).is("vendor_id", null)).select("id");
+  if (error) {
+    console.error("[actions] submit", error.message);
+    return { error: friendlyDbError(error.message) };
+  }
+  if (!data?.length) return { error: "Você não tem permissão para esta ação." };
+  return planBack(vendorId, riskId, "ok", "acao_enviada");
+}
+
+/** R17: accepts what was delivered and opens a new action for the rest, in one database step. */
+export async function validatePartial(vendorId: string | null, riskId: string | null, actionId: string, fd: FormData) {
+  if (!UUID.test(actionId) || !UUID.test(vendorId ?? riskId ?? "")) redirect("/painel/riscos");
+  sendEmailsSoon();
+  const due = text(fd, "rest_due", 10);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("validate_action_partial", {
+    p_action: actionId,
+    p_checklist: { matches: fd.get("chk_matches") === "on", readable: fd.get("chk_readable") === "on", scope: fd.get("chk_scope") === "on" },
+    p_note: text(fd, "validation_note", 1000),
+    p_rest: text(fd, "rest", 180),
+    p_rest_due: DATE.test(due) ? due : null, // empty: same deadline
+  });
+  if (error) {
+    console.error("[actions] partial", error.message);
+    return planBack(vendorId, riskId, "erro", friendlyDbError(error.message));
+  }
+  return planBack(vendorId, riskId, "ok", "acao_parcial");
+}
+
+async function voltar(v: Volta, kind: "erro" | "ok", msg: string): Promise<never> {
+  if (!UUID.test(v.vendorId ?? v.riskId ?? "")) redirect("/painel/riscos");
+  if (v.anchor !== "propostas") return planBack(v.vendorId, v.riskId, kind, msg);
+  const path = `/painel/riscos/${v.riskId}`;
+  if (kind === "erro") return redirectWithError(`${path}#propostas`, msg);
+  revalidatePath(path);
+  redirect(`${path}?ok=${encodeURIComponent(msg)}#propostas`);
+}
+
+export async function proposeAction(riskId: string, fd: FormData) {
+  const v: Volta = { vendorId: null, riskId, anchor: "propostas" };
+  const due = text(fd, "due_date", 10);
+  sendEmailsSoon();
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("propose_action", { p_risk: riskId, p_title: text(fd, "title"), p_due: DATE.test(due) ? due : null, p_reason: text(fd, "reason", 1000) });
+  if (error) {
+    console.error("[proposals] action", error.message);
+    return voltar(v, "erro", friendlyDbError(error.message));
+  }
+  return voltar(v, "ok", "acao_proposta");
+}
+
+export async function proposeActionDue(v: Volta, actionId: string, fd: FormData) {
+  const due = text(fd, "due_date", 10);
+  sendEmailsSoon();
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("propose_action_due", { p_action: actionId, p_due: DATE.test(due) ? due : null, p_reason: text(fd, "reason", 1000) });
+  if (error) {
+    console.error("[proposals] due", error.message);
+    return voltar(v, "erro", friendlyDbError(error.message));
+  }
+  return voltar(v, "ok", "acao_proposta");
+}
+
+export async function decideProposal(v: Volta, proposalId: string, fd: FormData) {
+  const decision = text(fd, "decision", 10);
+  if (decision !== "aprovar" && decision !== "recusar") return voltar(v, "erro", "Escolha aprovar ou recusar.");
+  sendEmailsSoon();
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("decide_action_proposal", { p_id: proposalId, p_approve: decision === "aprovar", p_note: text(fd, "note", 1000) });
+  if (error) {
+    console.error("[proposals] decide", error.message);
+    return voltar(v, "erro", friendlyDbError(error.message));
+  }
+  return voltar(v, "ok", decision === "aprovar" ? "proposta_aprovada" : "proposta_recusada");
+}
+
+export async function withdrawProposal(v: Volta, proposalId: string) {
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("withdraw_action_proposal", { p_id: proposalId });
+  if (error) {
+    console.error("[proposals] withdraw", error.message);
+    return voltar(v, "erro", friendlyDbError(error.message));
+  }
+  return voltar(v, "ok", "proposta_retirada");
 }
 
 async function changeAction(vendorId: string | null, riskId: string | null, actionId: string, fd: FormData): Promise<never> {

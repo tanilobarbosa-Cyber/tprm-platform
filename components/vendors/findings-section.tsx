@@ -20,6 +20,7 @@ import {
 } from "@/app/painel/fornecedores/findings-actions";
 import { ACTIVE_RISK_CATEGORIES, FINDING_ORIGIN, FINDING_STATUS, LEVEL_CLASS, LEVEL_LABEL, type RiskLevel } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
+import type { ActionProposal } from "@/components/risk/propostas";
 import { ActionItem, NewActionForm, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { dia } from "@/lib/datas";
@@ -102,6 +103,8 @@ export function FindingsSection({
   userId,
   canException = false,
   canExtend = false,
+  proposals,
+  canDecide,
 }: {
   vendorId: string;
   findings: Finding[];
@@ -119,6 +122,9 @@ export function FindingsSection({
   canException?: boolean;
   /** CISO: decides from the second extension on (R4). */
   canExtend?: boolean;
+  /** 107 (R15): pedidos de outro prazo; canDecide = analista. */
+  proposals: ActionProposal[];
+  canDecide: boolean;
 }) {
   const sorted = [...findings].sort(
     (a, b) =>
@@ -426,7 +432,7 @@ export function FindingsSection({
                       </summary>
                       <div className="mt-2 space-y-2">
                         {acts.map((a) => (
-                          <ActionItem key={a.id} vendorId={vendorId} action={a} files={files} members={members} userId={userId} isStaff={canEdit} today={today} />
+                          <ActionItem key={a.id} vendorId={vendorId} action={a} files={files} members={members} userId={userId} isStaff={canEdit} today={today} proposals={proposals} canDecide={canDecide} />
                         ))}
                         {acts.length === 0 && !closed && (
                           <p className="text-xs text-muted-foreground">Sem ação ainda. O achado só encerra com uma ação validada por outra pessoa.</p>

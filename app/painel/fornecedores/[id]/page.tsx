@@ -25,7 +25,8 @@ import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { canSeeRopa } from "@/lib/privacy/ropa";
 import { RiscosDaOperacao } from "@/components/vendors/decision-context";
 import type { RiscoPrivacidade } from "@/lib/vendors/quadro-decisao";
-import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
+import { PROPOSAL_COLUMNS, type ActionProposal } from "@/components/risk/propostas";
+import { ACTION_COLUMNS, ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
 import { INTEGRATION_SCENARIOS, PRIVACY_ROLES, REG_FLAG_SHORT, ROLE_LABEL } from "@/lib/vendors/labels";
@@ -256,9 +257,16 @@ export default async function FornecedorPage({
   const findingExtensions = (extData ?? []) as FindingExtension[];
   const { data: actionData } = await supabase
     .from("remediation_actions")
-    .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist")
+    .select(ACTION_COLUMNS)
     .eq("vendor_id", id);
   const actions = (actionData ?? []) as RemediationAction[];
+  // 107: pedidos de outro prazo das ações deste fornecedor.
+  const { data: proposalData } = await supabase
+    .from("action_proposals")
+    .select(`${PROPOSAL_COLUMNS}, remediation_actions!inner(vendor_id)`)
+    .eq("kind", "prazo")
+    .eq("remediation_actions.vendor_id", id);
+  const proposals = (proposalData ?? []) as unknown as ActionProposal[];
   const { data: evidenceData } = await supabase
     .from("evidence_files")
     .select("id, action_id, file_name, size_bytes, sha256, created_at")
@@ -774,6 +782,8 @@ export default async function FornecedorPage({
                   userId={userId}
                   canException={role === "ciso" || role === "committee"}
                   canExtend={role === "ciso"}
+                  proposals={proposals}
+                  canDecide={role === "analyst"}
                 />
 
                 <AvisoProvaRepetida provas={provas} />
@@ -793,6 +803,8 @@ export default async function FornecedorPage({
                   today={today}
                   link={actionLink}
                   freshLink={freshPlanLink}
+                  proposals={proposals}
+                  canDecide={role === "analyst"}
                 />
               </>
             ),

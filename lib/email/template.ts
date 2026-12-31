@@ -39,6 +39,8 @@ const COPY: Record<string, Copy> = {
   decisao_recusada: { heading: "A decisão do fornecedor foi recusada", button: "Ver a avaliação", note: "Leia o motivo na plataforma e registre a decisão de novo." },
   ripd_devolvida: { heading: "O Encarregado devolveu uma triagem com perguntas", button: "Responder", note: "A triagem só é concluída depois da sua resposta ou do parecer do Encarregado." },
   risco_novo: { heading: "Um risco está em seu nome", button: "Ver o risco", note: "Veja a nota, o prazo e o plano de ação na plataforma." },
+  proposta_acao: { heading: "O dono do risco enviou uma proposta", button: "Ver a proposta", note: "Só vale depois da sua decisão na plataforma." },
+  proposta_decidida: { heading: "Sua proposta foi decidida", button: "Ver o resultado" },
   ripd_respondida: { heading: "Uma triagem de RIPD foi respondida", button: "Ver a resposta" },
   aprovacao_pendente: { heading: "Um pedido espera sua decisão", button: "Ver o pedido", note: "Nunca aprove por e-mail ou telefone: o botão só abre a plataforma, que pede seu login." },
 };

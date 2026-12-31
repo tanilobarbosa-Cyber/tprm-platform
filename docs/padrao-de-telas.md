@@ -124,7 +124,7 @@ A coluna Desenho é a página do PDF.
 | Entrar (visitante) | `app/visitante/entrar/page.tsx` | 46 |
 | Entrar (fornecedor) | `app/fornecedor/entrar/page.tsx` | 46 |
 | Início do fornecedor (UX-17i1) | `app/fornecedor/page.tsx`, `components/portal/cabecalho.tsx`, `lib/portal/inicio.ts` | 40 |
-| Plano de ação do fornecedor (UX-17i1) | `app/fornecedor/acao/[id]/page.tsx`, `components/portal/evidence-form.tsx`, `lib/portal/acao.ts` | 45 |
+| Plano de ação do fornecedor (UX-17i1) | `app/fornecedor/acao/[id]/page.tsx`, `components/portal/evidence-form.tsx` (107: o que falta), `lib/portal/acao.ts` | 45 |
 | Questionário do fornecedor | `app/fornecedor/questionario/[id]/page.tsx` | 41 a 44 |
 | Convite do questionário | `app/portal/[token]/page.tsx` | 44, 48 |
 | Convite do plano de ação | `app/portal/plano/[token]/page.tsx` | 45, 48 |
@@ -142,7 +142,7 @@ A coluna Desenho é a página do PDF.
 | Nota externa | `app/painel/fornecedores/[id]/rating-externo/page.tsx` | 16 |
 | Ficha da decisão | `app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx` | 59 |
 | Decisões (UX-8) | `app/painel/decisoes/page.tsx`, `lib/vendors/decisoes.ts`, `components/vendors/decision-context.tsx` (099: quadro do fornecedor; 106: papel no tratamento e risco de privacidade) | 4 |
-| Ficha do risco (UX-11) | `app/painel/riscos/[id]/page.tsx`, `lib/riscos/ficha.ts`, `components/risk/decidir-risco.tsx` (097: queda e encerramento), `components/vendors/actions-section.tsx` (106: plano de ação do risco sem fornecedor) | 27 |
+| Ficha do risco (UX-11) | `app/painel/riscos/[id]/page.tsx`, `lib/riscos/ficha.ts`, `components/risk/decidir-risco.tsx` (097: queda e encerramento), `components/vendors/actions-section.tsx` (106: plano de ação do risco sem fornecedor), `components/risk/propostas.tsx` e `components/vendors/action-evidence-form.tsx` (107: propostas do dono, arquivo e entrega parcial) | 27 |
 | Achados e planos (UX-9) | `app/painel/achados/page.tsx`, `app/painel/achados/csv/route.ts`, `lib/vendors/achados.ts` | 5 |
 | Novo achado (UX-9) | `app/painel/achados/novo/page.tsx` | 5 (botão "Novo achado") |
 | Avaliações | `app/painel/avaliacoes/page.tsx` | 17 |

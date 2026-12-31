@@ -27,6 +27,7 @@ export const TRAIL_ENTITY: Record<string, string> = {
   vendor_tier_requests: "Pedido de queda de tier",
   vendor_veto_tasks: "Tarefa do fornecedor vetado",
   remediation_actions: "Ação do plano",
+  action_proposals: "Proposta do dono do risco",
   risk_acceptances: "Aceite de risco",
   acceptance_approvals: "Assinatura de aceite",
   acceptance_opinions: "Parecer do CISO no aceite",
@@ -76,7 +77,7 @@ export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }
     label: "Avaliações e questionários",
     entities: ["assessments", "assessment_answers", "answer_reviews", "answer_evidence_files", "assessment_complements", "evidence_files", "questionnaires"],
   },
-  achados: { label: "Achados e planos", entities: ["findings", "finding_risks", "finding_events", "finding_extension_requests", "remediation_actions"] },
+  achados: { label: "Achados e planos", entities: ["findings", "finding_risks", "finding_events", "finding_extension_requests", "remediation_actions", "action_proposals"] },
   decisoes: { label: "Decisões", entities: ["vendor_decisions"] },
   riscos: {
     label: "Riscos e aceites",
@@ -291,6 +292,7 @@ const NOUN: Record<string, string> = {
   vendor_tier_requests: "o pedido de queda de tier",
   vendor_veto_tasks: "a tarefa do fornecedor vetado",
   remediation_actions: "a ação do plano",
+  action_proposals: "a proposta do dono do risco",
   risk_acceptances: "o aceite de risco",
   acceptance_approvals: "a assinatura do aceite",
   acceptance_opinions: "o parecer do CISO no aceite",
@@ -538,6 +540,10 @@ export function trailLink(r: TrailRowLike & { entity_id: string | null }): { hre
       return vendor ? { href: `/painel/fornecedores/${vendor}/decisoes/${id}`, label: "Abrir a ficha da decisão" } : undefined;
     case "vendor_risks":
       return r.action === "DELETE" ? undefined : { href: `/painel/riscos/${id}`, label: "Abrir a ficha do risco" };
+    case "action_proposals": {
+      const risco = (r.after ?? r.before)?.risk_id;
+      return risco ? { href: `/painel/riscos/${risco}#propostas`, label: "Abrir a ficha do risco" } : undefined;
+    }
     case "assessments":
       return { href: `/painel/avaliacoes/${id}`, label: "Abrir a avaliação" };
     case "findings":

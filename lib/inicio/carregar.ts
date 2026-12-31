@@ -32,6 +32,7 @@ import { casoInicio, type CasoInicio, type LinhaCasoInicio, type NumerosVisitant
 import { plural } from "@/lib/plural";
 import { isReadOnlyRole } from "@/lib/rbac";
 import { faltaRisco, type Severidade } from "@/lib/vendors/achados";
+import { dia as diaBR } from "@/lib/datas";
 import { desde, diasEntre, type Aguardando, type Tarefa } from "@/lib/inicio/tarefas";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -99,6 +100,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     vetos,
     pareceres,
     aceitesRecusados,
+    propostas,
+    minhasPropostas,
   ] = await Promise.all([
     staff
       ? supabase
@@ -277,6 +280,21 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
           .order("decided_at", { ascending: false })
           .limit(50)
       : none,
+    // 107 (R15): ação ou prazo que o dono propôs, para o analista decidir.
+    role === "analyst"
+      ? supabase
+          .from("action_proposals")
+          .select("id, kind, risk_id, title, due_date, remediation_actions(vendor_id, risk_id)")
+          .eq("status", "pendente")
+          .neq("proposed_by", userId)
+          .limit(50)
+      : none,
+    supabase
+      .from("action_proposals")
+      .select("id, kind, risk_id, title, proposed_at, remediation_actions(vendor_id, risk_id)")
+      .eq("status", "pendente")
+      .eq("proposed_by", userId)
+      .limit(20),
   ]);
 
   type Row = Record<string, unknown>;
@@ -284,6 +302,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
   const s = (v: unknown) => (v == null ? null : String(v));
   // 106: ação de risco sem fornecedor fica na ficha do risco.
   const linkDoPlano = (a: Row) => (a.vendor_id ? `/painel/fornecedores/${a.vendor_id}#plano` : `/painel/riscos/${a.risk_id}#plano`);
+  const linkDaProposta = (p: Row) => (p.kind === "acao" ? `/painel/riscos/${p.risk_id}#propostas` : linkDoPlano(([p.remediation_actions ?? {}].flat()[0] ?? {}) as Row));
   const tarefas: Tarefa[] = [];
 
   for (const a of rows(acoes)) {
@@ -511,6 +530,17 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       href: `/painel/riscos/${q.risk_id}#decidir`,
     });
   }
+  for (const p of rows(propostas)) {
+    tarefas.push({
+      key: `proposta-${p.id}`,
+      titulo: p.kind === "acao" ? "Decidir ação proposta" : "Decidir prazo proposto",
+      detalhe: `${p.title} · até ${diaBR(String(p.due_date))}`,
+      modulo: "risk",
+      prazo: null,
+      acao: "Decidir",
+      href: linkDaProposta(p),
+    });
+  }
   for (const q of rows(prorrogacoes)) {
     tarefas.push({
       key: `prorroga-${q.id}`,
@@ -626,6 +656,15 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
         desde: String(r.returned_at),
       });
     }
+  }
+  for (const p of rows(minhasPropostas)) {
+    aguardando.push({
+      key: `w-proposta-${p.id}`,
+      titulo: `${p.kind === "acao" ? "Ação proposta" : "Prazo proposto"}: ${p.title}`,
+      situacao: `Com o analista, ${desde(dia(String(p.proposed_at)), hoje)}`,
+      href: linkDaProposta(p),
+      desde: String(p.proposed_at),
+    });
   }
   for (const q of rows(minhasProrrogacoes)) {
     aguardando.push({

@@ -107,11 +107,18 @@ export default async function VendorActionPage({
               </ul>
             )}
             {aberta ? (
-              <EvidenceForm actionId={a.id} alreadySent={a.files.length} defaultEvidence={a.evidence_note ?? ""} />
+              <EvidenceForm actionId={a.id} alreadySent={a.files.length} defaultEvidence={a.evidence_note ?? ""} defaultRemaining={a.remaining_note ?? ""} />
             ) : (
               <div className="text-sm">
                 <p className="font-medium">O que mudou</p>
                 <p className="mt-1 whitespace-pre-wrap">{a.evidence_note ?? "Sem descrição."}</p>
+                {a.remaining_note && (
+                  <>
+                    <p className="mt-3 font-medium">O que falta</p>
+                    <p className="mt-1 break-words">{a.remaining_note}</p>
+                    {a.status === "concluida" && <p className="mt-1 text-muted-foreground">A parte entregue foi aceita. O resto está em outra correção do plano.</p>}
+                  </>
+                )}
               </div>
             )}
           </Card>
