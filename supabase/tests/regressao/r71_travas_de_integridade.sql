@@ -41,7 +41,7 @@ update remediation_actions set status = 'em_andamento', validation_note = 'Devol
 select t_as('0f');
 update remediation_actions set status = 'aguardando_validacao', evidence_note = 'evidência corrigida e reenviada' where id = :'a';
 select t_as('0b');
-update remediation_actions set status = 'concluida', validation_note = 'Conferido de ponta a ponta', validation_checklist = '{"matches":true,"readable":true,"scope":true}' where id = :'a';
+update remediation_actions set status = 'concluida', validation_note = 'Conferido de ponta a ponta', no_file_reason = 'Conferido na tela do sistema', validation_checklist = '{"matches":true,"readable":true,"scope":true}' where id = :'a';
 select t_ok((select status = 'concluida' and evidence_note like '%reenviada' from remediation_actions where id = :'a'), 'Devolver, reenviar e validar continua');
 select t_ok(t_errmsg(format($$update remediation_actions set validation_note = 'parecer trocado depois' where id = %L$$, :'a')) like '%parecer%', 'Parecer não muda depois de concluída');
 select t_ok(t_errmsg(format($$update remediation_actions set title = 'Título trocado' where id = %L$$, :'a')) like '%não muda mais%', 'Título não muda depois de concluída');

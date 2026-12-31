@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { entregues, pedidos, proximo, quando } from "../lib/portal/inicio.ts";
-import { etapa, linhaHistorico, porQue } from "../lib/portal/acao.ts";
+import { etapa, linhaHistorico, porQue, separarEntregas } from "../lib/portal/acao.ts";
 
 const HOJE = "2026-12-21";
 const q = (o) => ({ id: "q1", name: "Due diligence LGPD", status: "em_andamento", due_date: "2026-12-27", submitted_at: null, answered: 5, total: 13, ...o });
@@ -49,4 +49,20 @@ test("etapas, histórico e motivo da correção", () => {
   assert.equal(linhaHistorico({ kind: "prazo", at: "", by: null, due_date: "2027-01-10" }).titulo, "Prazo mudou para 10/01/2027");
   assert.match(porQue({ question: "?", answer: "parcial", evidence_hint: null }), /a resposta foi "Parcial"/);
   assert.match(porQue(null), /registrou esta correção/);
+});
+
+test("108: cada entrega no lugar certo, e o prazo continua à vista depois do envio", () => {
+  const e = (n, o) => ({ n, evidence_note: `texto ${n}`, remaining_note: null, submitted_at: "2026-12-20T12:00:00Z", outcome: null, decided_at: null, return_note: null, file_ids: [], ...o });
+  const files = [{ id: "x1" }, { id: "x2" }];
+  const devolvida = e(1, { outcome: "devolvida", return_note: "Falta a data", file_ids: ["x1"] });
+  const aberta = separarEntregas({ status: "em_andamento", submissions: [devolvida], files });
+  assert.equal(aberta.atual, null);
+  assert.deepEqual(aberta.anteriores.map((x) => x.n), [1]);
+  assert.deepEqual(aberta.soltos.map((f) => f.id), ["x2"], "arquivo anexado e ainda não enviado");
+  const enviada = separarEntregas({ status: "aguardando_validacao", submissions: [e(2, { file_ids: ["x2"] }), devolvida], files });
+  assert.equal(enviada.atual.n, 2);
+  assert.deepEqual(enviada.anteriores.map((x) => x.n), [1]);
+  assert.equal(enviada.soltos.length, 0);
+  const [d] = entregues(painel([], [a({ status: "aguardando_validacao", submitted_at: "2026-12-21T12:00:00Z" })]), (v) => v.slice(0, 10));
+  assert.match(d.detalhe, /Prazo: 28\/12\/2026/);
 });

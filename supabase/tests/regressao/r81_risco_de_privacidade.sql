@@ -44,7 +44,7 @@ select t_ok((select count(*) = 1 from notifications where ref_id = :'ac' and kin
 set role authenticated; select t_as('0f');
 update remediation_actions set status = 'aguardando_validacao', evidence_note = 'RIPD sintético com data e assinatura' where id = :'ac';
 select t_as('0b');
-update remediation_actions set status = 'concluida', validation_note = 'RIPD sintético conferido por inteiro', validation_checklist = '{"matches":true,"readable":true,"scope":true}' where id = :'ac';
+update remediation_actions set status = 'concluida', validation_note = 'RIPD sintético conferido por inteiro', no_file_reason = 'O RIPD está na plataforma', validation_checklist = '{"matches":true,"readable":true,"scope":true}' where id = :'ac';
 select t_ok((select status = 'concluida' and validated_by = auth.uid() from remediation_actions where id = :'ac'), 'O analista valida');
 
 -- 3. Ação criada pela equipe em risco sem fornecedor

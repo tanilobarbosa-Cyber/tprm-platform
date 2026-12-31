@@ -327,6 +327,7 @@ export async function validatePartial(vendorId: string | null, riskId: string | 
     p_note: text(fd, "validation_note", 1000),
     p_rest: text(fd, "rest", 180),
     p_rest_due: DATE.test(due) ? due : null, // empty: same deadline
+    p_no_file: text(fd, "no_file_reason", 500) || null,
   });
   if (error) {
     console.error("[actions] partial", error.message);
@@ -400,6 +401,7 @@ async function changeAction(vendorId: string | null, riskId: string | null, acti
   if (fd.has("evidence_note")) patch.evidence_note = text(fd, "evidence_note", 2000);
   if (fd.has("validation_note")) patch.validation_note = text(fd, "validation_note", 1000);
   if (status === "concluida") {
+    if (fd.has("no_file_reason")) patch.no_file_reason = text(fd, "no_file_reason", 500); // 108 (R8)
     // The database refuses the validation unless all three are checked (migration 016).
     patch.validation_checklist = {
       matches: fd.get("chk_matches") === "on",

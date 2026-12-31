@@ -21,14 +21,12 @@ export function ActionEvidenceForm({
   actionId,
   canAttach,
   alreadySent,
-  defaultEvidence,
 }: {
   vendorId: string | null;
   riskId: string | null;
   actionId: string;
   canAttach: boolean;
   alreadySent: number;
-  defaultEvidence: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +69,7 @@ export function ActionEvidenceForm({
     <form onSubmit={onSubmit} aria-busy={pending || undefined} className="mt-2 max-w-md space-y-3 text-sm">
       <div className="space-y-1">
         <Label htmlFor={`iev-${actionId}`}>O que prova a correção</Label>
-        <Textarea id={`iev-${actionId}`} name="evidence" required minLength={10} maxLength={2000} rows={2} defaultValue={defaultEvidence} placeholder="Ex.: MFA ativo nas contas de administrador, relatório de 10/01" />
+        <Textarea id={`iev-${actionId}`} name="evidence" required minLength={10} maxLength={2000} rows={2} placeholder="Ex.: MFA ativo nas contas de administrador, relatório de 10/01" />
       </div>
       {canAttach && (
         <div className="space-y-1">

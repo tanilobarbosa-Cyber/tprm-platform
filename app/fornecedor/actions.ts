@@ -3,7 +3,6 @@
 import { sendEmailsSoon } from "@/lib/email/outbox";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { redirectWithError } from "@/lib/flash";
 import { createClient } from "@/lib/supabase/server";
 import { registerActionFile } from "@/lib/evidence/register";
 
@@ -11,12 +10,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function vendorError(message: string | undefined): string {
   if (!message) return "Não foi possível concluir.";
-  const ours = ["Descreva a evidência", "Descreva o que falta", "Ação inexistente", "Questionário indisponível", "Acesso do fornecedor", "Observação muito longa", "Arquivo de evidência", "Envio de evidência"];
+  const ours = ["Descreva a evidência", "Descreva o que falta", "Este texto é igual", "Ação inexistente", "Questionário indisponível", "Acesso do fornecedor", "Observação muito longa", "Arquivo de evidência", "Envio de evidência"];
   return ours.some((p) => message.includes(p)) ? message.slice(0, 200) : "Não foi possível concluir.";
 }
 
-/** The database checks that the action belongs to the signed-in contact's vendor. */
-export async function vendorSubmitEvidence(actionId: string, fd: FormData) {
+/** The database checks that the action belongs to the signed-in contact's vendor. The error comes back to the form, so nothing typed is lost (108). */
+export async function vendorSubmitEvidence(actionId: string, fd: FormData): Promise<{ error: string } | void> {
   sendEmailsSoon();
   if (!UUID.test(actionId)) redirect("/fornecedor");
   const supabase = await createClient();
@@ -26,7 +25,7 @@ export async function vendorSubmitEvidence(actionId: string, fd: FormData) {
     p_comment: String(fd.get("comment") ?? "").slice(0, 1000),
     p_remaining: String(fd.get("remaining") ?? "").slice(0, 180),
   });
-  if (error) return redirectWithError(`/fornecedor/acao/${actionId}`, vendorError(error.message));
+  if (error) return { error: vendorError(error.message) };
   revalidatePath("/fornecedor");
   redirect(`/fornecedor/acao/${actionId}?ok=evidencia`);
 }

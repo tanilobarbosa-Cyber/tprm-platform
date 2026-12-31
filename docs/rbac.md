@@ -76,6 +76,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Decidir proposta de ação ou de prazo (107) | — | ✅ | — | — | — | — | — | — | `decide_action_proposal`: MFA, nunca a própria proposta, recusa com motivo |
 | Anexar arquivo em ação interna (107) | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | — | — | `can_upload_evidence()`: equipe ou responsável, ação aberta e fora do portal |
 | Validar só a parte entregue (107) | ✅ | ✅ | — | — | — | — | — | — | `validate_action_partial`: checklist e parecer; nunca quem enviou nem o responsável |
+| Validar correção sem arquivo (108) | ✅ | ✅ | — | — | — | — | — | — | `remediation_actions_validation_check`: só com o motivo escrito; nunca quem enviou nem o responsável |
+| Ver as entregas anteriores da correção (108) | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | igual à ação | `action_submissions`: quem vê a ação vê as entregas; ninguém grava direto; o contato vê as da empresa dele pelo portal |
 | Ver a data do último login do dono do risco (107) | ✅ | ✅ | — | ✅ | ✅ | ✅ | — | — | `risk_owner_access`: só a data, sem hora nem endereço |
 | Reabrir achado, prorrogar pela primeira vez, registrar por que um achado grave não tem risco | ✅ | ✅ | — | — | — | — | — | — | `reopen_finding`, `extend_finding`, `waive_finding_risk` (098), com motivo |
 | Decidir prorrogação do achado a partir da segunda | — | — | — | ✅ | — | — | — | — | `decide_finding_extension` (098): MFA, nunca quem pediu, recusa com motivo |
