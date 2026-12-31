@@ -45,8 +45,10 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, requestAcceptance, setBusinessOwner, cancelTierDrop, decideTierDrop, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
+import { addRisk, closeVetoTask, requestAcceptance, setBusinessOwner, cancelTierDrop, decideTierDrop, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
 import { TierDrop, type TierRequest } from "@/components/vendors/tier-drop";
+import { ValidadeAceite } from "@/components/vendors/validade-aceite";
+import { VetoTaskCard, type VetoTask } from "@/components/vendors/veto-task";
 import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 import { dia, diaHora } from "@/lib/datas";
@@ -234,6 +236,16 @@ export default async function FornecedorPage({
     .limit(1)
     .maybeSingle();
   const tierRequest = tierData as TierRequest | null;
+  // R14 (101): tarefa do veto. A concluída aparece enquanto o veto estiver em vigor.
+  const { data: vetoData } = await supabase
+    .from("vendor_veto_tasks")
+    .select("id, due_date, status, outcome, note, closed_by, closed_at")
+    .eq("vendor_id", id)
+    .neq("status", "cancelada")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const vetoTask = vetoData as VetoTask | null;
   const findingEvents = (evData ?? []) as FindingEvent[];
   const findingExtensions = (extData ?? []) as FindingExtension[];
   const { data: actionData } = await supabase
@@ -280,6 +292,8 @@ export default async function FornecedorPage({
     ? await supabase.from("vendor_requests").select("id, requester_id, business_need, created_at").eq("id", vendor.request_id).maybeSingle()
     : { data: null };
   const businessOwner = memberName(vendor.business_owner_id);
+  // 101: sem dono ativo, o analista responde pela tarefa do veto (private.veto_owner).
+  const donoAtivo = members.some((m) => m.user_id === vendor.business_owner_id && m.is_active);
   const canEdit = role === "admin" || role === "analyst";
   // Papel no tratamento (035): the Encarregado also edits it, through set_vendor_privacy_role.
   const canEditPrivacy = canEdit || role === "dpo";
@@ -473,6 +487,17 @@ export default async function FornecedorPage({
           />
         )}
 
+        {vetoTask && (vetoTask.status === "aberta" || decision?.verdict === "vetado") && (
+          <VetoTaskCard
+            tarefa={vetoTask}
+            hoje={today}
+            dono={donoAtivo ? businessOwner : null}
+            quem={memberName}
+            emUso={vendor.status === "ativo" || vendor.status === "em_offboarding"}
+            registra={(donoAtivo ? vendor.business_owner_id === userId : role === "analyst") ? closeVetoTask.bind(null, id, vetoTask.id) : undefined}
+          />
+        )}
+
         <Abas
           abas={abas}
           inicial={sp.aba ?? "resumo"}
@@ -653,6 +678,9 @@ export default async function FornecedorPage({
                   {vendor.is_critical && !vendor.exit_plan && (
                     <p className="mt-2 text-sm font-medium text-destructive">Fornecedor crítico sem plano de saída.</p>
                   )}
+                  {!vendor.exit_plan && open.some((r) => r.category === "concentracao") && (
+                    <p className="mt-2 text-sm font-medium text-warning-text">Há risco de concentração em aberto, e o limite dele só vale com plano de saída.</p>
+                  )}
                   <ActionForm action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
                     {vendor.is_critical ? (
                       <>
@@ -815,8 +843,7 @@ export default async function FornecedorPage({
                                         <Textarea id={`j-${r.id}`} name="justification" required minLength={20} maxLength={2000} />
                                         <Label htmlFor={`c-${r.id}`} className="text-xs">Controles compensatórios e condições (mín. 20 caracteres)</Label>
                                         <Textarea id={`c-${r.id}`} name="compensating_controls" required minLength={20} maxLength={2000} placeholder="Ex.: contingência manual testada; revisão trimestral; multa contratual" />
-                                        <Label htmlFor={`v-${r.id}`} className="text-xs">Válido até</Label>
-                                        <Input id={`v-${r.id}`} name="valid_until" type="date" required />
+                                        <ValidadeAceite id={`v-${r.id}`} prazo={r.due_date} />
                                         <Button type="submit" size="sm" variant="outline">Enviar para a alçada</Button>
                                       </ActionForm>
                                     </details>

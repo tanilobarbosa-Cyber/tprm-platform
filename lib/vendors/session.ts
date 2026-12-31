@@ -240,6 +240,8 @@ export function friendlyDbError(message: string | undefined): string {
     // 100 (R3): tier e fornecedor crítico
     "Queda de tier",
     "Respostas que se contradizem",
+    // 101 (R14): o que o dono fez com o fornecedor vetado
+    "Tarefa do veto",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   // 082 (UX-14c): nota curta ou longa no pedido de complemento ("Pergunta 3: diga o que falta...").

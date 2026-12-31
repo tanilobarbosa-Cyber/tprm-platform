@@ -62,6 +62,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Pedir queda de tier (as respostas novas só valem se aprovadas) | ✅ | ✅ | — | — | — | — | — | — | `request_tier_drop` (100), com motivo; quem pediu pode cancelar (`cancel_tier_drop`) |
 | Aprovar ou recusar queda de tier | — | — | — | ✅ | — | — | — | — | `decide_tier_drop` (100): MFA, nunca quem pediu, recusa com motivo |
 | Tirar a marca de fornecedor crítico | — | — | — | — | ✅ | — | — | — | `uncheck_vendor_critical` (059; só o comitê desde a 100): MFA e justificativa |
+| Registrar o que foi feito com o fornecedor vetado | se dono de negócio | se dono de negócio, ou sem dono ativo | se dono de negócio | se dono de negócio | se dono de negócio | se dono de negócio | — | — | `close_veto_task` (101): MFA, descrição de 20 caracteres; a tarefa nasce e é cancelada só pelo banco |
 | Excluir fornecedor | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 | Definir o papel do fornecedor no tratamento | ✅ | ✅ | — | — | — | ✅ | — | — | `set_vendor_privacy_role` (migração 035); o Encarregado não ganha UPDATE em `vendors` |
 | Dar acesso ao portal (contatos) | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |

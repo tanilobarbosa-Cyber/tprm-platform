@@ -27,6 +27,7 @@ export type DecisionSheet = {
     approval_note: string | null;
     approved_role: string | null;
     exception_valid_until: string | null;
+    validity_basis?: string | null;
     /** 099: por que pede assinatura; null em decisão anterior à regra. */
     approval_reasons?: string[] | null;
     rule_version: string | null;
@@ -99,8 +100,18 @@ export function effectiveWeights(domains: { domain: string; weight: number; scor
   );
 }
 
-/** O que acontece na data "Vale até": a exceção acaba, ou chega a reavaliação do fornecedor. */
-export function fimDaValidade(d: { valid_until: string | null; exception_valid_until: string | null }): string {
+/** vendor_decisions.validity_basis (101): o que acontece na data "Vale até". */
+export const CAUSA_TEXTO = {
+  ciclo: "próxima reavaliação",
+  excecao: "fim da exceção",
+  plano: "último prazo do plano",
+  aceite: "primeiro aceite de risco a vencer",
+} as const;
+export type CausaValidade = keyof typeof CAUSA_TEXTO;
+
+/** Decisão anterior à 101 não tem a causa gravada: compara as datas. */
+export function fimDaValidade(d: { valid_until: string | null; exception_valid_until: string | null; validity_basis?: string | null }): string {
+  if (d.validity_basis && d.validity_basis in CAUSA_TEXTO) return CAUSA_TEXTO[d.validity_basis as CausaValidade]; // 101
   return d.exception_valid_until && d.valid_until?.slice(0, 10) === d.exception_valid_until.slice(0, 10) ? "fim da exceção" : "próxima reavaliação";
 }
 

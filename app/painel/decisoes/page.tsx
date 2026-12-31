@@ -20,7 +20,8 @@ import { dia, diaHora, hojeISO, somarMeses } from "@/lib/datas";
 import { isReadOnlyRole } from "@/lib/rbac";
 import { DecisionContext } from "@/components/vendors/decision-context";
 import { motivoDoVeto } from "@/lib/vendors/decision-sheet";
-import { motivosTexto, QUADRO_VAZIO, seloVeredito, type QuadroDecisao } from "@/lib/vendors/quadro-decisao";
+import { CAUSA_TEXTO } from "@/lib/vendors/decision-sheet";
+import { motivosTexto, QUADRO_VAZIO, validadePrevista, seloVeredito, type QuadroDecisao } from "@/lib/vendors/quadro-decisao";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 import { decideException } from "./actions";
@@ -104,6 +105,8 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
     : [{ data: null, error: null }, { data: [] }, { data: [] }, { data: null }];
   if (ctxErr) console.error("[decisoes] context", ctxErr.message);
   const quadro = (ctx as QuadroDecisao | null) ?? QUADRO_VAZIO;
+  // 101: a decisão pode acabar antes, no último prazo do plano ou no primeiro aceite a vencer.
+  const previsao = sel && quadro.validity ? validadePrevista(quadro.validity, { exigePlano: sel.verdict === "condicional_a", vetado: sel.verdict === "vetado" }, hoje) : null;
   const f0 = foto as unknown as Foto | null;
   const veto = selRow && f0 ? motivoDoVeto({ computed_verdict: selRow.computed_verdict, blockers: f0.blockers ?? [], domain_floors: f0.domain_floors ?? [], config: { verdicts: f0.verdicts ?? undefined } }, selRow.final_score, DOMAIN) : null;
   const porque = selRow ? (selRow.approval_reasons ?? (selRow.is_exception ? ["veredito"] : [])) : [];
@@ -235,7 +238,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
                     aria-describedby="valid-hint"
                     className="w-48"
                   />
-                  <p id="valid-hint" className="text-xs text-muted-foreground">No máximo 12 meses. Só vale para aprovar.</p>
+                  <p id="valid-hint" className="text-xs text-muted-foreground">No máximo 12 meses. Só vale para aprovar.{previsao && previsao.causa !== "ciclo" && ` A decisão acaba antes se chegar primeiro: ${CAUSA_TEXTO[previsao.causa]}, em ${dia(previsao.ate)}.`}</p>
                 </div>}
                 {mudou && (
                   <p className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
@@ -246,7 +249,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
                   {!mudou && <ConfirmSubmit
                     label={sel.is_exception ? "Aprovar exceção" : "Assinar decisão"}
                     title={sel.is_exception ? `Aprovar a exceção: ${sel.vendor_name}?` : `Assinar a decisão: ${sel.vendor_name}?`}
-                    consequence={sel.is_exception ? `A decisão "${curto(sel.verdict)}" entra em vigor até a data escolhida. O calculado é "${curto(sel.computed_verdict)}". Sua aprovação fica na trilha e não pode ser desfeita.` : `A decisão "${curto(sel.verdict)}" entra em vigor agora e vale até a próxima reavaliação. Sua assinatura fica na trilha e não pode ser desfeita.`}
+                    consequence={sel.is_exception ? `A decisão "${curto(sel.verdict)}" entra em vigor até a data escolhida. O calculado é "${curto(sel.computed_verdict)}". Sua aprovação fica na trilha e não pode ser desfeita.` : `A decisão "${curto(sel.verdict)}" entra em vigor agora e vale até ${previsao ? `${dia(previsao.ate)} (${CAUSA_TEXTO[previsao.causa]})` : "a próxima reavaliação"}. Sua assinatura fica na trilha e não pode ser desfeita.`}
                     confirmLabel={sel.is_exception ? "Aprovar exceção" : "Assinar decisão"}
                     name="decisao"
                     value="aprovar"

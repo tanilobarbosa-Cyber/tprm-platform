@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abasDoAceite, contar, venceLogo, vigente } from "../lib/riscos/aceites.ts";
+import { abasDoAceite, contar, venceLogo, vigente, passaDoPrazo } from "../lib/riscos/aceites.ts";
 
 const hoje = "2026-12-23";
 const a = (id, status, valid_until) => ({ id, status, valid_until });
@@ -19,4 +19,11 @@ test("aceite vai para a aba certa", () => {
 test("contador de Esperando você conta só a fila da pessoa", () => {
   const lista = [a("1", "pendente", "2027-06-01"), a("2", "pendente", "2027-06-01"), a("3", "aprovado", "2027-01-10"), a("4", "vencido", "2026-11-01")];
   assert.deepEqual(contar(lista, hoje, new Set(["2"])), { espera: 1, vigentes: 1, vencem: 1, historico: 1 });
+});
+
+test("101: aceite que passa do prazo de tratamento avisa", () => {
+  assert.equal(passaDoPrazo("2027-03-02", "2027-03-01"), true);
+  assert.equal(passaDoPrazo("2027-03-01", "2027-03-01"), false);
+  assert.equal(passaDoPrazo("", "2027-03-01"), false);
+  assert.equal(passaDoPrazo("2027-03-02", null), false);
 });

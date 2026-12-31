@@ -34,6 +34,7 @@ const COPY: Record<string, Copy> = {
   ajuda_acesso: { heading: "Alguém da equipe pediu ajuda no acesso", button: "Ver a pessoa", note: "Confirme quem é por outro canal antes de liberar um app novo. Nunca peça senha ou código." },
   app_liberado: { heading: "O administrador liberou um app autenticador novo", button: "Abrir a plataforma", note: "Se não foi você que pediu, avise o administrador agora." },
   solicitacao_recusada: { heading: "Sua solicitação de fornecedor foi recusada", button: "Ver o motivo", note: "Se ainda precisar do fornecedor, faça uma solicitação nova com o que faltou." },
+  veto_fornecedor: { heading: "Um fornecedor seu foi vetado", button: "Registrar o que foi feito", note: "Bloqueie acessos e pare de enviar dados, ou comece a saída. Depois registre na plataforma." },
   aprovacao_pendente: { heading: "Um pedido espera sua decisão", button: "Ver o pedido", note: "Nunca aprove por e-mail ou telefone: o botão só abre a plataforma, que pede seu login." },
 };
 const DEFAULT_COPY: Copy = { heading: "Você tem um aviso novo", button: "Abrir na plataforma" };

@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { APPROVAL_LEVEL, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
-import { ABAS_ACEITES, abasDoAceite, contar, SITUACAO_ACEITE, venceLogo, type AbaAceites, type AceiteLista } from "@/lib/riscos/aceites";
+import { ABAS_ACEITES, abasDoAceite, contar, passaDoPrazo, SITUACAO_ACEITE, venceLogo, type AbaAceites, type AceiteLista } from "@/lib/riscos/aceites";
 import { cn } from "@/lib/utils";
 import { dia, diaHora, hojeISO } from "@/lib/datas";
 import { LogoutButton } from "../../LogoutButton";
@@ -36,6 +36,7 @@ type Row = AceiteLista & {
   vendor_risks: {
     title: string;
     residual_score: number;
+    due_date: string | null;
     vendor_id: string | null;
     source_ref: string | null;
     risk_owner_id: string | null;
@@ -59,7 +60,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     supabase
       .from("risk_acceptances")
       .select(
-        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, vendor_risks(title, residual_score, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
+        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, vendor_risks(title, residual_score, due_date, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
       )
       .order("created_at", { ascending: false })
       .limit(200),
@@ -204,6 +205,12 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
             <dt className="text-muted-foreground">{aberto.status === "pendente" ? "Validade pedida" : "Validade"}</dt>
             <dd className="mt-0.5 font-medium tabular-nums">{dia(aberto.valid_until)}</dd>
           </div>
+          {passaDoPrazo(aberto.valid_until, r?.due_date ?? null) && (aberto.status === "pendente" || aberto.status === "aprovado") && (
+            <div className="rounded-md border border-warning/40 bg-warning/5 p-3 sm:col-span-3">
+              <dt className="font-medium">O aceite passa do prazo de tratamento</dt>
+              <dd className="mt-0.5">O prazo do risco é {dia(r!.due_date!)}, e o tratamento continua devido nessa data.</dd>
+            </div>
+          )}
           <div className="sm:col-span-3">
             <dt className="text-muted-foreground">Motivo</dt>
             <dd className="mt-0.5 font-medium">{aberto.justification}</dd>

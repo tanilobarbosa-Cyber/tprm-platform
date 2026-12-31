@@ -59,3 +59,8 @@ export const SITUACAO_ACEITE: Record<AceiteLista["status"], string> = {
   vencido: "Vencido",
   invalidado: "Invalidado (o risco mudou)",
 };
+
+/** 101 (item 75): o aceite vale além do prazo de tratamento do risco. Datas do calendário, "AAAA-MM-DD". */
+export function passaDoPrazo(validade: string | null, prazo: string | null): boolean {
+  return !!validade && !!prazo && validade.slice(0, 10) > prazo.slice(0, 10);
+}

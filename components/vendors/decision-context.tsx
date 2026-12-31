@@ -46,6 +46,23 @@ export function DecisionContext({ q, vendorId, nivel = "h3", foto = false }: { q
           </ul>
         </section>
       )}
+      {(q.exit_gaps?.length ?? 0) > 0 && (
+        <section className={caixa}>
+          <H className="font-medium">Dependência deste fornecedor sem plano de saída</H>
+          <ul className="mt-1 space-y-1">
+            {q.exit_gaps!.map((r) => (
+              <li key={r.id} className="break-words">
+                <Link href={`/painel/riscos/${r.id}`} className="font-medium text-primary-text underline underline-offset-2">{r.title}</Link>
+                <span className="text-muted-foreground"> Concentração, nota {r.residual}, limite {r.limit}.</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-muted-foreground">
+            O limite de concentração só vale com plano de saída.{" "}
+            {foto ? "Não havia plano na data da decisão." : <><Link href={`/painel/fornecedores/${vendorId}?aba=resumo#criticidade`} className="text-primary-text underline underline-offset-2">Escreva o plano na ficha</Link> antes de decidir. É só um aviso: não trava a decisão.</>}
+          </p>
+        </section>
+      )}
       {q.conflicts.length > 0 && (
         <section className={caixa}>
           <H className="font-medium">Respostas que não batem com os registros</H>
