@@ -25,6 +25,7 @@ import { TOUR_VENDOR } from "@/lib/demo/tour";
 import { casoInicio, type CasoInicio, type LinhaCasoInicio, type NumerosVisitante } from "@/lib/inicio/visitante";
 import { plural } from "@/lib/plural";
 import { isReadOnlyRole } from "@/lib/rbac";
+import { faltaRisco, type Severidade } from "@/lib/vendors/achados";
 import { desde, diasEntre, type Aguardando, type Tarefa } from "@/lib/inicio/tarefas";
 
 type Db = Awaited<ReturnType<typeof createClient>>;
@@ -81,6 +82,9 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     comFornecedor,
     encerramentos,
     meusEncerramentos,
+    prorrogacoes,
+    minhasProrrogacoes,
+    graves,
   ] = await Promise.all([
     staff
       ? supabase
@@ -196,6 +200,26 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       .eq("status", "pendente")
       .eq("requested_by", userId)
       .limit(20),
+    // 098 (R4): da segunda prorrogação em diante, o CISO decide.
+    role === "ciso"
+      ? supabase.from("finding_extension_requests").select("id, finding_id, vendor_id, findings(title)").eq("status", "pendente").neq("requested_by", userId).limit(50)
+      : none,
+    supabase
+      .from("finding_extension_requests")
+      .select("id, finding_id, vendor_id, requested_at, findings(title)")
+      .eq("status", "pendente")
+      .eq("requested_by", userId)
+      .limit(20),
+    // 098 (R6): achado alto ou crítico sem risco ligado nem motivo.
+    staff
+      ? supabase
+          .from("findings")
+          .select("id, severity, risk_waiver_reason, finding_risks(vendor_risks(status))")
+          .in("status", ["aberto", "em_tratamento"])
+          .in("severity", ["alto", "critico"])
+          .is("risk_waiver_reason", null)
+          .limit(1000)
+      : none,
   ]);
 
   type Row = Record<string, unknown>;
@@ -362,6 +386,37 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       href: `/painel/riscos/${q.risk_id}#decidir`,
     });
   }
+  for (const q of rows(prorrogacoes)) {
+    tarefas.push({
+      key: `prorroga-${q.id}`,
+      titulo: "Aprovar prorrogação de achado",
+      detalhe: tituloDe(q.findings).title,
+      modulo: "vendors",
+      prazo: null,
+      acao: "Decidir",
+      href: `/painel/fornecedores/${q.vendor_id}?aba=achados#achado-${q.finding_id}`,
+    });
+  }
+  const semRisco = rows(graves).filter((f) =>
+    faltaRisco({
+      severity: f.severity as Severidade,
+      risk_waiver_reason: null,
+      riscos: ((f.finding_risks ?? []) as { vendor_risks: { status: string } | { status: string }[] | null }[]).map((x) =>
+        Array.isArray(x.vendor_risks) ? x.vendor_risks[0]?.status : x.vendor_risks?.status,
+      ),
+    }),
+  ).length;
+  if (semRisco > 0) {
+    tarefas.push({
+      key: "graves-sem-risco",
+      titulo: "Ligar achado grave a um risco",
+      detalhe: semRisco === 1 ? "1 achado alto ou crítico sem risco ligado" : `${semRisco.toLocaleString("pt-BR")} achados altos ou críticos sem risco ligado`,
+      modulo: "vendors",
+      prazo: null,
+      acao: "Ver",
+      href: "/painel/achados?f=sem_risco",
+    });
+  }
   for (const d of rows(excecoes)) {
     const v = (Array.isArray(d.vendors) ? d.vendors[0] : d.vendors) as { name?: string; is_critical?: boolean } | null;
     if (v?.is_critical && role !== "committee") continue; // só o comitê aprova exceção de crítico
@@ -408,6 +463,15 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       situacao: `Com ${quem || "quem aprova"}, ${desde(dia(String(a.created_at)), hoje)}`,
       href: "/painel/riscos/aceites",
       desde: String(a.created_at),
+    });
+  }
+  for (const q of rows(minhasProrrogacoes)) {
+    aguardando.push({
+      key: `w-prorroga-${q.id}`,
+      titulo: `Prorrogação do achado ${tituloDe(q.findings).title}`,
+      situacao: `Com o CISO, ${desde(dia(String(q.requested_at)), hoje)}`,
+      href: `/painel/fornecedores/${q.vendor_id}?aba=achados#achado-${q.finding_id}`,
+      desde: String(q.requested_at),
     });
   }
   for (const q of rows(minhasQuedas)) {

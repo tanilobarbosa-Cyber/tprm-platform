@@ -63,11 +63,12 @@ export default async function AchadosPage({ searchParams }: { searchParams: Prom
         {erro && <Alert variant="warning">Parte da lista não carregou. Recarregue a página; se continuar, avise a equipe de TPRM.</Alert>}
         {truncado && <Alert variant="warning">Mostrando os 1.000 achados com prazo mais próximo. Use o CSV ou a ficha de cada fornecedor para o resto.</Alert>}
 
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <Stat label="Abertos" value={n.abertos} />
           <Stat label="Vencidos" value={n.vencidos} />
           <Stat label="Para validar" value={n.paraValidar} />
           <Stat label="Com o fornecedor" value={n.comFornecedor} />
+          <Stat label="Graves sem risco" value={n.semRisco} />
         </dl>
 
         <Card className="space-y-4 p-4">
@@ -128,6 +129,7 @@ export default async function AchadosPage({ searchParams }: { searchParams: Prom
                         </td>
                         <td className="px-3 py-3">
                           <span className={cn("whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", LEVEL_CLASS[l.severity])}>{LEVEL_LABEL[l.severity]}</span>
+                          {l.sem_risco && <span className="mt-1 block text-xs text-muted-foreground">sem risco ligado</span>}
                         </td>
                         <td className="px-3 py-3">{comQuemTexto(l)}</td>
                         <td className={cn("whitespace-nowrap px-3 py-3 tabular-nums", l.vencido && "font-semibold")}>

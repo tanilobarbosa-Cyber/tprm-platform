@@ -22,6 +22,8 @@ export const TRAIL_ENTITY: Record<string, string> = {
   questionnaires: "Questionário",
   findings: "Achado",
   finding_risks: "Achado ligado a risco",
+  finding_events: "Histórico do achado",
+  finding_extension_requests: "Pedido de prorrogação de achado",
   remediation_actions: "Ação do plano",
   risk_acceptances: "Aceite de risco",
   acceptance_approvals: "Assinatura de aceite",
@@ -71,7 +73,7 @@ export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }
     label: "Avaliações e questionários",
     entities: ["assessments", "assessment_answers", "answer_reviews", "answer_evidence_files", "assessment_complements", "evidence_files", "questionnaires"],
   },
-  achados: { label: "Achados e planos", entities: ["findings", "finding_risks", "remediation_actions"] },
+  achados: { label: "Achados e planos", entities: ["findings", "finding_risks", "finding_events", "finding_extension_requests", "remediation_actions"] },
   decisoes: { label: "Decisões", entities: ["vendor_decisions"] },
   riscos: {
     label: "Riscos e aceites",
@@ -280,6 +282,8 @@ const NOUN: Record<string, string> = {
   questionnaires: "o questionário",
   findings: "o achado",
   finding_risks: "a ligação do achado com o risco",
+  finding_events: "o histórico do achado",
+  finding_extension_requests: "o pedido de prorrogação do achado",
   remediation_actions: "a ação do plano",
   risk_acceptances: "o aceite de risco",
   acceptance_approvals: "a assinatura do aceite",
@@ -334,6 +338,8 @@ const INSERT_PHRASE: Record<string, string> = {
   answer_evidence_files: "Enviou arquivo de evidência",
   assessment_complements: "Pediu complemento ao fornecedor",
   findings: "Abriu o achado",
+  finding_events: "Reabriu o achado ou decidiu a exceção dele",
+  finding_extension_requests: "Pediu a prorrogação do achado",
   vendor_risks: "Registrou o risco",
   scorecard_model_proposals: "Propôs mudança no modelo do scorecard",
   scorecard_model_reviews: "Revisou o modelo do scorecard",
@@ -525,6 +531,8 @@ export function trailLink(r: TrailRowLike & { entity_id: string | null }): { hre
     case "assessments":
       return { href: `/painel/avaliacoes/${id}`, label: "Abrir a avaliação" };
     case "findings":
+    case "finding_events":
+    case "finding_extension_requests":
     case "remediation_actions":
       return vendor ? { href: `/painel/fornecedores/${vendor}?aba=achados`, label: "Abrir os achados do fornecedor" } : undefined;
     default:

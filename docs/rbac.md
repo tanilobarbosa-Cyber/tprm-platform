@@ -65,6 +65,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Montar questionário e enviar avaliação | ✅ | ✅ | — | — | — | — | — | — | `create_questionnaire`, `send_assessment` |
 | Responder questionário e enviar evidência | — | — | — | — | — | — | — | 👤 | `vendor_assessment_*`, `can_upload_evidence()` |
 | Revisar respostas, abrir achado, risco e plano de ação | ✅ | ✅ | — | — | — | — | — | — | `review_*`, RLS `is_staff()` |
+| Reabrir achado, prorrogar pela primeira vez, registrar por que um achado grave não tem risco | ✅ | ✅ | — | — | — | — | — | — | `reopen_finding`, `extend_finding`, `waive_finding_risk` (098), com motivo |
+| Decidir prorrogação do achado a partir da segunda | — | — | — | ✅ | — | — | — | — | `decide_finding_extension` (098): MFA, nunca quem pediu, recusa com motivo |
 | Atualizar ação de correção | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | — | 👤 | RLS: equipe ou dono da ação; fornecedor pelo portal |
 | Pedir aceite de risco | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
 | Pedir encerramento de risco (motivo e prova: arquivo ou referência) | ✅ | ✅ | — | — | — | — | — | — | `close_vendor_risk` (041, arquivo na 046, pedido desde a 097); `UPDATE` direto para "encerrado" é recusado; arquivo só em `r/<risco>/` pela política `evidencias_insert_risk`, lido por quem vê o risco |

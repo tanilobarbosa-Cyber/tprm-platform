@@ -1,7 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { montar, type AcaoDoAchado, type AchadoAberto, type LinhaAchado } from "@/lib/vendors/achados";
+import { faltaRisco, montar, type AcaoDoAchado, type AchadoAberto, type LinhaAchado } from "@/lib/vendors/achados";
 
-type Row = Omit<AchadoAberto, "vendor_name"> & { vendors: { name: string } | { name: string }[] | null };
+type Um<T> = T | T[] | null;
+type Row = Omit<AchadoAberto, "vendor_name" | "sem_risco"> & {
+  vendors: Um<{ name: string }>;
+  risk_waiver_reason: string | null;
+  finding_risks: { vendor_risks: Um<{ status: string }> }[] | null;
+};
+const um = <T,>(x: Um<T>): T | null => (Array.isArray(x) ? (x[0] ?? null) : x);
 
 /**
  * Carrega os achados abertos e as ações ligadas a eles com a sessão da pessoa (a RLS limita ao
@@ -14,15 +20,16 @@ export async function carregarAchados(
   const LIMITE = 1000;
   const { data, error } = await supabase
     .from("findings")
-    .select("id, vendor_id, title, severity, status, due_date, owner_id, vendors(name)")
+    .select("id, vendor_id, title, severity, status, due_date, owner_id, risk_waiver_reason, vendors(name), finding_risks(vendor_risks(status))")
     .in("status", ["aberto", "em_tratamento"])
     .order("due_date", { ascending: true })
     .limit(LIMITE);
   if (error) console.error("[achados] list", error.message);
-  const achados = ((data ?? []) as unknown as Row[]).map(({ vendors, ...f }) => {
-    const v = Array.isArray(vendors) ? vendors[0] : vendors;
-    return { ...f, vendor_name: v?.name ?? "Fornecedor" };
-  });
+  const achados = ((data ?? []) as unknown as Row[]).map(({ vendors, finding_risks, risk_waiver_reason, ...f }) => ({
+    ...f,
+    vendor_name: um(vendors)?.name ?? "Fornecedor",
+    sem_risco: faltaRisco({ severity: f.severity, risk_waiver_reason, riscos: (finding_risks ?? []).map((x) => um(x.vendor_risks)?.status) }),
+  }));
 
   const ids = achados.map((f) => f.id);
   const [{ data: aData, error: aErr }, { data: members }] = await Promise.all([

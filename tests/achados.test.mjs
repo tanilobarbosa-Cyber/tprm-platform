@@ -1,7 +1,7 @@
 // Unit tests for lib/vendors/achados.ts (UX-9, tela Achados e planos). Run: npm test. Synthetic data only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { achadosCsv, comQuemTexto, contar, filtrar, montar, prazoCurto, situacao } from "../lib/vendors/achados.ts";
+import { achadosCsv, comQuemTexto, contar, faltaRisco, filtrar, montar, prazoCurto, situacao } from "../lib/vendors/achados.ts";
 
 const EU = "u-eu";
 const OUTRO = "u-outro";
@@ -73,7 +73,7 @@ test("montar: vencidos primeiro, depois severidade, depois prazo; contar e filtr
     { ...analista, hoje },
   );
   assert.deepEqual(linhas.map((l) => l.id), ["alto-vencido", "medio-vencido", "alto-perto", "baixo-longe"]);
-  assert.deepEqual(contar(linhas), { abertos: 4, vencidos: 2, paraValidar: 1, comFornecedor: 1 });
+  assert.deepEqual(contar(linhas), { abertos: 4, vencidos: 2, paraValidar: 1, comFornecedor: 1, semRisco: 0 });
   assert.deepEqual(filtrar(linhas, "vencidos").map((l) => l.id), ["alto-vencido", "medio-vencido"]);
   assert.deepEqual(filtrar(linhas, "para_validar").map((l) => l.id), ["baixo-longe"]);
   assert.deepEqual(filtrar(linhas, "com_fornecedor").map((l) => l.id), ["alto-perto"]);
@@ -92,7 +92,19 @@ test("CSV: cabeçalho, separador ; e título com fórmula vira texto", () => {
   const linhas = montar([f("f1", { title: '=HYPERLINK("x";"y")' })], [], { ...analista, hoje: "2026-12-22" });
   const csv = achadosCsv(linhas, { critico: "Crítico", alto: "Alto", medio: "Moderado", baixo: "Baixo" }, (d) => d.split("-").reverse().join("/"));
   const [head, row] = csv.trim().split("\r\n");
-  assert.equal(head, "fornecedor;achado;severidade;com_quem;prazo;vencido;para_validar;com_fornecedor;proximo_passo");
+  assert.equal(head, "fornecedor;achado;severidade;com_quem;prazo;vencido;para_validar;com_fornecedor;proximo_passo;grave_sem_risco");
   assert.ok(row.includes(`"'=HYPERLINK(""x"";""y"")"`));
-  assert.ok(row.endsWith(";Moderado;Sem plano;28/12/2026;não;não;não;Criar plano"));
+  assert.ok(row.endsWith(";Moderado;Sem plano;28/12/2026;não;não;não;Criar plano;não"));
+});
+
+test("R6: achado alto ou crítico pede risco aberto ligado ou motivo", () => {
+  const g = (severity, riscos = [], motivo = null) => faltaRisco({ severity, riscos, risk_waiver_reason: motivo });
+  assert.equal(g("critico"), true);
+  assert.equal(g("alto", ["encerrado"]), true, "risco encerrado não cobre achado aberto");
+  assert.equal(g("alto", ["encerrado", "aberto"]), false);
+  assert.equal(g("critico", [], "Coberto por outro processo sintético"), false);
+  assert.equal(g("medio"), false);
+  const linhas = montar([f("a", { sem_risco: true }), f("b")], [], { ...analista, hoje: "2026-12-22" });
+  assert.deepEqual(filtrar(linhas, "sem_risco").map((l) => l.id), ["a"]);
+  assert.equal(contar(linhas).semRisco, 1);
 });

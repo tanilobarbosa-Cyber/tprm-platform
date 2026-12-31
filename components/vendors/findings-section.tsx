@@ -8,6 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import {
   addFinding,
+  decideFindingExtension,
+  reopenFinding,
+  waiveFindingRisk,
   changeFindingSeverity,
   decideFindingException,
   extendFinding,
@@ -40,7 +43,22 @@ export type Finding = {
   closure_note: string | null;
   closed_at: string | null;
   created_at: string;
+  risk_waiver_reason: string | null;
 };
+
+/** 098: reabertura (com o encerramento anterior) e exceção de CISO ou comitê. */
+export type FindingEvent = {
+  id: string;
+  finding_id: string;
+  kind: "reaberto" | "excecao";
+  before: { status?: string; severity?: RiskLevel; closure_note?: string | null; closed_by?: string | null; closed_at?: string | null };
+  after: { status?: string; severity?: RiskLevel };
+  note: string;
+  created_by: string;
+  created_at: string;
+};
+/** 098 (R4): prorrogação a partir da segunda, esperando o CISO. */
+export type FindingExtension = { id: string; finding_id: string; old_due: string; new_due: string; reason: string; requested_by: string };
 
 export type FindingLink = { finding_id: string; risk_id: string };
 type RiskRef = { id: string; n: number; title: string; status: string };
@@ -49,6 +67,17 @@ const ACTION_DONE = ["concluida", "cancelada"];
 
 /** Menor nota (P × I) de cada gravidade: o mesmo piso de promote_finding (097) e de riskLevel. */
 const FAIXA: Record<RiskLevel, number> = { critico: 20, alto: 10, medio: 5, baixo: 1 };
+/**
+ * Categoria sugerida pelo controle do achado. Só o que o código do controle garante; no resto, a
+ * pessoa escolhe (o campo começava sempre em Segurança, mesmo em achado de privacidade).
+ */
+function categoriaSugerida(code: string | null): string {
+  if (!code) return "";
+  if (/^TP-PRI-/.test(code)) return "privacidade";
+  if (/^TP-BCP-/.test(code)) return "continuidade";
+  if (/^(TP|EMP)-(IAM|CRI|VUL|INC|DEV|OPS|PES)-/.test(code)) return "seguranca";
+  return "";
+}
 const SEV_ORDER: Record<RiskLevel, number> = { critico: 0, alto: 1, medio: 2, baixo: 3 };
 // Module level: the sort below calls it, so it must exist before the component body runs.
 const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
@@ -62,6 +91,8 @@ export function FindingsSection({
   vendorId,
   findings,
   links,
+  events,
+  extensions,
   risks,
   canEdit,
   today,
@@ -70,10 +101,13 @@ export function FindingsSection({
   members,
   userId,
   canException = false,
+  canExtend = false,
 }: {
   vendorId: string;
   findings: Finding[];
   links: FindingLink[];
+  events: FindingEvent[];
+  extensions: FindingExtension[];
   risks: RiskRef[];
   canEdit: boolean;
   today: string;
@@ -83,6 +117,8 @@ export function FindingsSection({
   userId: string;
   /** CISO or committee: lowers or discards beyond the analyst's limits (the database checks again). */
   canException?: boolean;
+  /** CISO: decides from the second extension on (R4). */
+  canExtend?: boolean;
 }) {
   const sorted = [...findings].sort(
     (a, b) =>
@@ -92,8 +128,15 @@ export function FindingsSection({
   );
   const open = findings.filter((f) => !isClosed(f));
   const overdue = open.filter((f) => f.due_date < today).length;
-  const unlinked = open.filter((f) => !links.some((l) => l.finding_id === f.id)).length;
   const openRisks = risks.filter((r) => r.status !== "encerrado");
+  // R6: achado alto ou crítico tem risco aberto ligado ou motivo escrito para não ter.
+  const semRisco = (f: Finding) =>
+    !isClosed(f) &&
+    (f.severity === "alto" || f.severity === "critico") &&
+    !f.risk_waiver_reason &&
+    !links.some((l) => l.finding_id === f.id && openRisks.some((r) => r.id === l.risk_id));
+  const unlinked = open.filter(semRisco).length;
+  const quem = (id: string | null | undefined) => members.find((m) => m.user_id === id)?.display_name ?? "alguém da equipe";
   const actionsOf = (fid: string) =>
     actions
       .filter((a) => a.finding_id === fid)
@@ -108,7 +151,7 @@ export function FindingsSection({
           <p className="text-sm text-muted-foreground">
             {open.length} {open.length === 1 ? "aberto" : "abertos"}
             {overdue > 0 && <span className="font-medium text-destructive"> · {overdue} {overdue === 1 ? "vencido" : "vencidos"}</span>}
-            {unlinked > 0 && <> · {unlinked} sem risco ligado</>}
+            {unlinked > 0 && <span className="font-medium text-destructive"> · {unlinked} {unlinked === 1 ? "grave" : "graves"} sem risco ligado</span>}
           </p>
         </div>
         {waitingFindings.length > 0 && (
@@ -125,7 +168,7 @@ export function FindingsSection({
         <p className="mb-3 text-sm text-muted-foreground">
           Toda resposta que falha vira achado quando a revisão da avaliação é concluída: &quot;Não&quot;, &quot;Parcial&quot;, evidência
           insuficiente ou que contradiz, e N/A recusado (regra v2: peso do controle × tier; &quot;Parcial&quot; e evidência insuficiente descem um
-          nível). Achado de controle de bloqueio nasce crítico, e só CISO ou comitê o rebaixa ou descarta; rebaixar mais de um nível também pede CISO ou comitê. O prazo vem do SLA da severidade e só muda por prorrogação justificada. Encerrar exige ação validada por outra pessoa; falso positivo é descartado por quem não registrou o achado.
+          nível). Achado de controle de bloqueio nasce crítico, e só CISO ou comitê o rebaixa ou descarta; rebaixar mais de um nível também pede CISO ou comitê. O prazo vem do SLA da severidade; a primeira prorrogação é do analista e, da segunda em diante, o CISO aprova. Achado alto ou crítico precisa de um risco ligado ou do motivo para não ter. Encerrar exige ação validada por outra pessoa; falso positivo é descartado por quem não registrou o achado.
         </p>
         <table className="w-full text-sm">
           <caption className="sr-only">Achados do fornecedor</caption>
@@ -148,6 +191,9 @@ export function FindingsSection({
               const validated = acts.filter((a) => a.status === "concluida").length;
               const live = acts.filter((a) => a.status !== "cancelada").length;
               const hasWaiting = acts.some((a) => a.status === "aguardando_validacao");
+              const hist = events.filter((e) => e.finding_id === f.id);
+              const ext = extensions.find((e) => e.finding_id === f.id);
+              const catSug = categoriaSugerida(f.control_code);
               return (
                 <Fragment key={f.id}>
                 <tr id={`achado-${f.id}`} className={cn("scroll-mt-6 align-top", closed && "opacity-60")}>
@@ -168,6 +214,33 @@ export function FindingsSection({
                     )}
                     {closed && f.closure_note && (
                       <p className="mt-1 text-xs text-muted-foreground">{f.status === "descartado" ? "Descarte" : "Correção"}: {f.closure_note}</p>
+                    )}
+                    {hist.length > 0 && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Histórico ({hist.length})</summary>
+                        <ul className="mt-1 space-y-1 text-muted-foreground">
+                          {hist.map((e) => (
+                            <li key={e.id} className="break-words">
+                              {e.kind === "reaberto" ? (
+                                <>
+                                  Reaberto em {fmt(e.created_at)} por {quem(e.created_by)}: {e.note}
+                                  <span className="block">
+                                    Antes: {e.before.status === "descartado" ? "descartado" : "encerrado"} em {fmt(e.before.closed_at ?? null)} por {quem(e.before.closed_by)}. {e.before.closure_note}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  Exceção em {fmt(e.created_at)} por {quem(e.created_by)}:{" "}
+                                  {e.after.status === "descartado"
+                                    ? "achado descartado"
+                                    : `severidade de ${LEVEL_LABEL[e.before.severity ?? f.severity]} para ${LEVEL_LABEL[e.after.severity ?? f.severity]}`}
+                                  . {e.note}
+                                </>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
                     )}
                   </td>
                   <td className="py-2.5 pr-2">
@@ -220,12 +293,17 @@ export function FindingsSection({
                     ) : (
                       <span className="text-xs text-muted-foreground">Nenhum</span>
                     )}
+                    {semRisco(f) && <span className="block text-xs font-medium text-destructive">Falta o risco ou o motivo</span>}
+                    {!closed && !linked.some((r) => r.status !== "encerrado") && f.risk_waiver_reason && (
+                      <span className="mt-1 block max-w-48 break-words text-xs text-muted-foreground">Sem risco: {f.risk_waiver_reason}</span>
+                    )}
                     {canEdit && !closed && (
                       <details className="mt-1 text-xs">
                         <summary className="cursor-pointer text-primary">Promover a risco</summary>
                         <ActionForm action={promoteFinding.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`cat-${f.id}`} className="sr-only">Categoria</label>
-                          <Select id={`cat-${f.id}`} name="category" className="h-8 py-0 text-xs" defaultValue="seguranca">
+                          <Select id={`cat-${f.id}`} name="category" required className="h-8 py-0 text-xs" defaultValue={catSug}>
+                            {!catSug && <option value="" disabled>Escolha a categoria</option>}
                             {Object.entries(ACTIVE_RISK_CATEGORIES).map(([k, l]) => (
                               <option key={k} value={k}>{l}</option>
                             ))}
@@ -259,18 +337,29 @@ export function FindingsSection({
                         </ActionForm>
                       </details>
                     )}
+                    {canEdit && semRisco(f) && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Não precisa de risco</summary>
+                        <ActionForm action={waiveFindingRisk.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                          <Input name="reason" required minLength={10} maxLength={1000} placeholder="Por que não vira risco" aria-label="Motivo para não ter risco ligado" className="h-8 text-xs" />
+                          <Button type="submit" size="sm" variant="outline">Registrar motivo</Button>
+                        </ActionForm>
+                      </details>
+                    )}
                   </td>
                   <td className={cn("whitespace-nowrap py-2.5 pr-2 tabular-nums", late && "font-medium text-destructive")}>
                     {fmt(f.due_date)}
                     {late && <span className="block text-xs">vencido</span>}
                     {f.due_extended && <span className="block text-xs text-muted-foreground">prorrogado</span>}
-                    {canEdit && !closed && (
+                    {ext && <span className="block whitespace-normal text-xs font-normal text-muted-foreground">pedido até {fmt(ext.new_due)}</span>}
+                    {canEdit && !closed && !ext && (
                       <details className="mt-1 text-xs font-normal text-foreground">
                         <summary className="cursor-pointer text-primary">Prorrogar</summary>
                         <ActionForm action={extendFinding.bind(null, vendorId, f.id)} className="mt-1 w-44 space-y-1">
                           <Input name="due_date" type="date" required aria-label="Novo prazo" className="h-8 text-xs" />
                           <Input name="reason" required minLength={10} maxLength={500} placeholder="Motivo" aria-label="Motivo da prorrogação" className="h-8 text-xs" />
-                          <Button type="submit" size="sm" variant="outline">Prorrogar</Button>
+                          {f.due_extended && <p className="whitespace-normal text-[11px] text-muted-foreground">Já foi prorrogado: este pedido vai para o CISO.</p>}
+                          <Button type="submit" size="sm" variant="outline">{f.due_extended ? "Pedir ao CISO" : "Prorrogar"}</Button>
                         </ActionForm>
                       </details>
                     )}
@@ -282,21 +371,29 @@ export function FindingsSection({
                         {validated}/{live} {live === 1 ? "ação validada" : "ações validadas"}
                       </span>
                     )}
-                    {canEdit && (
+                    {canEdit && closed && (
                       <details className="mt-1 text-xs">
-                        <summary className="cursor-pointer text-primary">{closed ? "Reabrir" : "Atualizar"}</summary>
+                        <summary className="cursor-pointer text-primary">Reabrir</summary>
+                        <ActionForm action={reopenFinding.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
+                          <Input name="reason" required minLength={10} maxLength={1000} placeholder="Motivo da reabertura" aria-label="Motivo da reabertura" className="h-8 text-xs" />
+                          <p className="text-[11px] text-muted-foreground">O encerramento atual fica guardado no histórico.</p>
+                          <Button type="submit" size="sm" variant="outline">Reabrir</Button>
+                        </ActionForm>
+                      </details>
+                    )}
+                    {canEdit && !closed && (
+                      <details className="mt-1 text-xs">
+                        <summary className="cursor-pointer text-primary">Atualizar</summary>
                         <ActionForm action={setFindingStatus.bind(null, vendorId, f.id)} className="mt-1 w-48 space-y-1">
                           <label htmlFor={`st-${f.id}`} className="sr-only">Status</label>
-                          <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue={closed ? "aberto" : "encerrado"}>
+                          <Select id={`st-${f.id}`} name="status" className="h-8 py-0 text-xs" defaultValue="encerrado">
                             {Object.entries(FINDING_STATUS)
                               .filter(([k]) => k !== f.status && !(f.is_blocker && k === "descartado"))
                               .map(([k, l]) => (
                                 <option key={k} value={k}>{l}</option>
                               ))}
                           </Select>
-                          {!closed && (
-                            <Input name="closure_note" maxLength={1000} placeholder="Correção ou motivo do descarte" aria-label="Correção ou motivo do descarte" className="h-8 text-xs" />
-                          )}
+                          <Input name="closure_note" maxLength={1000} placeholder="Correção ou motivo do descarte" aria-label="Correção ou motivo do descarte" className="h-8 text-xs" />
                           <Button type="submit" size="sm" variant="outline">Salvar</Button>
                         </ActionForm>
                       </details>
@@ -305,6 +402,23 @@ export function FindingsSection({
                 </tr>
                 <tr className="border-b last:border-0">
                   <td colSpan={5} className="pb-3 pr-2">
+                    {ext && (
+                      <div className="mb-2 rounded-md border border-warning/40 px-3 py-2 text-sm">
+                        <p className="break-words">
+                          <span className="font-medium">Prorrogação esperando o CISO:</span> de {fmt(ext.old_due)} para {fmt(ext.new_due)}, pedida por {quem(ext.requested_by)}. Motivo: {ext.reason}
+                        </p>
+                        {canExtend && ext.requested_by !== userId && (
+                          <ActionForm action={decideFindingExtension.bind(null, vendorId, ext.id)} className="mt-2 space-y-2">
+                            <Label htmlFor={`ext-${ext.id}`}>Comentário (obrigatório para recusar)</Label>
+                            <Input id={`ext-${ext.id}`} name="note" maxLength={1000} />
+                            <div className="flex flex-wrap gap-2">
+                              <Button type="submit" size="sm" name="decisao" value="aprovar">Aprovar prorrogação</Button>
+                              <Button type="submit" size="sm" variant="outline" name="decisao" value="recusar">Recusar</Button>
+                            </div>
+                          </ActionForm>
+                        )}
+                      </div>
+                    )}
                     <details open={!closed || hasWaiting} className="rounded-md bg-muted/30 px-3 py-2">
                       <summary className="cursor-pointer text-xs font-medium text-primary">
                         Plano de ação deste achado ({acts.length === 0 ? "nenhuma ação" : `${acts.length} ${acts.length === 1 ? "ação" : "ações"}`})
