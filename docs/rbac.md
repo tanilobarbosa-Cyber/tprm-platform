@@ -75,7 +75,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
 | Registrar decisão do fornecedor | — | ✅ | — | — | — | — | — | — | `decide_vendor` (só analista desde a migração 051) |
-| Aprovar decisão do fornecedor | — | — | — | ✅ | ✅ | — | — | — | `approve_vendor_decision` |
+| Assinar decisão do fornecedor (Tier 1, crítico, risco acima do limite ou veredito mais brando) | — | — | — | ✅ | ✅ | — | — | — | `approve_vendor_decision` (099): fornecedor crítico só o comitê; nunca quem decidiu; exceção com validade de até 12 meses |
+| Ver o quadro da decisão (riscos, achados, contradições, recusas) | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | — | `decision_context` (099): membro da equipe, com o escopo de fornecedor de quem lê; `anon` e contato de fornecedor não |
 | Propor apetite de risco | — | — | — | ✅ | — | — | — | — | `propose_risk_appetite` |
 | Aprovar apetite de risco | — | — | — | — | ✅ | — | — | — | `decide_risk_appetite` |
 | Propor controle obrigatório | — | ✅ | — | ✅ | — | — | — | — | `propose_mandatory_control` |

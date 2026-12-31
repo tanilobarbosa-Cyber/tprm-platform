@@ -154,7 +154,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     approver
       ? supabase
           .from("vendor_decisions")
-          .select("id, vendor_id, decided_by, vendors(name, is_critical)")
+          .select("id, vendor_id, decided_by, is_exception, vendors(name, is_critical)")
           .eq("status", "pendente")
           .neq("decided_by", userId)
           .limit(50)
@@ -181,7 +181,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     supabase.from("scorecard_model_proposals").select("id, base_version, proposed_at").eq("status", "pendente").eq("proposed_by", userId).limit(5),
     supabase
       .from("vendor_decisions")
-      .select("id, vendor_id, decided_at, vendors(name, is_critical)")
+      .select("id, vendor_id, decided_at, is_exception, vendors(name, is_critical)")
       .eq("status", "pendente")
       .eq("decided_by", userId)
       .limit(20),
@@ -419,10 +419,10 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
   }
   for (const d of rows(excecoes)) {
     const v = (Array.isArray(d.vendors) ? d.vendors[0] : d.vendors) as { name?: string; is_critical?: boolean } | null;
-    if (v?.is_critical && role !== "committee") continue; // só o comitê aprova exceção de crítico
+    if (v?.is_critical && role !== "committee") continue; // só o comitê assina a decisão de crítico
     tarefas.push({
       key: `exc-${d.id}`,
-      titulo: "Aprovar exceção ao veredito",
+      titulo: d.is_exception ? "Aprovar exceção" : "Assinar decisão",
       detalhe: v?.name ?? "Fornecedor",
       modulo: "vendors",
       prazo: null,
@@ -516,7 +516,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     const v = (Array.isArray(d.vendors) ? d.vendors[0] : d.vendors) as { name?: string; is_critical?: boolean } | null;
     aguardando.push({
       key: `w-exc-${d.id}`,
-      titulo: `Exceção da ${v?.name ?? "decisão"}`,
+      titulo: `${d.is_exception ? "Exceção" : "Decisão"}: ${v?.name ?? "fornecedor"}`,
       situacao: `Com ${v?.is_critical ? "o comitê" : "o CISO ou o comitê"}, ${desde(dia(String(d.decided_at)), hoje)}`,
       href: `/painel/decisoes?aba=esperando&d=${d.id}`,
       desde: String(d.decided_at),

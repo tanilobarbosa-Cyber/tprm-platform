@@ -351,7 +351,7 @@ export default async function FornecedoresPage({
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       {entrada.excecaoPendente ? (
-                        <span className="text-warning-text">Exceção em aprovação</span>
+                        <span className="text-warning-text">Aguardando assinatura</span>
                       ) : vig ? (
                         VEREDITO_LABEL[vig.verdict] ?? vig.verdict
                       ) : (

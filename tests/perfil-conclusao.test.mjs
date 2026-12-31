@@ -53,7 +53,7 @@ test("exceção pendente: quem decidiu não ganha o botão de aprovar", () => {
   assert.equal(conclusao({ ...base, aprova: true, decisao: d }).acao?.label, "Aprovar ou recusar");
   assert.equal(conclusao({ ...base, aprova: true, decisao: { ...d, minha: true } }).acao, null);
   assert.equal(conclusao({ ...base, aprova: false, decisao: d }).acao, null);
-  assert.match(conclusao({ ...base, decisao: d }).texto, /aprovação do CISO ou do comitê\.$/);
+  assert.match(conclusao({ ...base, decisao: d }).texto, /assinatura do CISO ou do comitê\.$/);
 });
 
 test("exceção = mais brando que o calculado; inconclusivo conta como o mais restrito", () => {

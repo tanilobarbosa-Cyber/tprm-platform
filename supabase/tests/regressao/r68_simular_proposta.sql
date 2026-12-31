@@ -10,6 +10,7 @@ select t_as('0b');
 select review_assessment(:'a','concluir');
 set role authenticated; select t_as('0b');
 select decide_vendor(:'a', (select vendor_scorecard(:'a') ->> 'computed_verdict'), 'Decisão sintética para a simulação do modelo.') as d \gset
+select t_as('0d'); select approve_vendor_decision(:'d', true, 'assinado pelo ciso sintetico');  -- 099: Tier 1 pede assinatura
 reset role;
 select status as st from vendor_decisions where id = :'d' \gset
 select t_ok(:'st' = 'vigente', 'Decisão vigente para simular');

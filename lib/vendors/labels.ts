@@ -370,11 +370,11 @@ export const VERDICT_EXTRA_LABEL: Record<string, string> = {
 };
 
 export const DECISION_STATUS: Record<string, string> = {
-  pendente: "Aguardando aprovação da exceção",
+  pendente: "Aguardando assinatura",
   vigente: "Vigente",
-  recusada: "Exceção recusada",
+  recusada: "Recusada",
   substituida: "Substituída",
-  vencida: "Exceção vencida",
+  vencida: "Vencida",
 };
 
 export const GRADE_CLASS: Record<string, string> = {

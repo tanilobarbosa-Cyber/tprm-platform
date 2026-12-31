@@ -11,6 +11,7 @@ set role authenticated;
 select t_as('0b');
 select t_ok(t_err(format('update assessments set rule_version=%L where id=%L', 'forjada', :'a')), 'C15: ninguém troca a versão da avaliação pela API');
 select decide_vendor(:'a','aprovado','aprovado no teste sintetico da c15') as d \gset
+select t_as('0d'); select approve_vendor_decision(:'d', true, 'assinado pelo ciso sintetico'); select t_as('0b');  -- 099: Tier 1 pede assinatura
 select t_ok((select rule_version from vendor_decisions where id=:'d') = scorecard_rule_version(), 'C15: decisão grava a versão da regra');
 select t_ok((select count(*) from decisions_rule_drift()) = 0, 'C15: decisão na regra atual não aparece como afetada');
 reset role;

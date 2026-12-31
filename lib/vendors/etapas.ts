@@ -17,7 +17,7 @@ export type EntradaFicha = {
   decididaUltima: boolean;
   /** Decisão vigente: veredito e validade. */
   vigente: { verdict: string; valid_until: string | null } | null;
-  /** Exceção ao veredito esperando CISO ou comitê. */
+  /** Decisão ou exceção esperando a assinatura do CISO ou do comitê (099). */
   excecaoPendente: boolean;
   achadosAbertos: number;
   proximaReavaliacao: string | null;
@@ -45,13 +45,18 @@ export function etapaAtual(e: EntradaFicha): Etapa["id"] {
   const s = e.ultima?.status;
   if (s === "enviado" || s === "em_andamento" || s === "rascunho") return "questionario";
   if (s === "respondido" || s === "em_revisao") return "revisao";
-  if (s === "concluido") return e.decididaUltima && !e.excecaoPendente && decisaoValida(e) ? "acompanhamento" : "decisao";
+  if (s === "concluido") return e.decididaUltima && !e.excecaoPendente && (decisaoValida(e) || vetoValido(e)) ? "acompanhamento" : "decisao";
   // Sem avaliação: decisão antiga ainda válida segue em acompanhamento; senão, começa pelo questionário.
   return decisaoValida(e) ? "acompanhamento" : "questionario";
 }
 
 export function decisaoValida(e: Pick<EntradaFicha, "vigente" | "hoje">): boolean {
   return !!e.vigente && e.vigente.verdict !== "vetado" && !!e.vigente.valid_until && e.vigente.valid_until >= e.hoje;
+}
+
+/** Veto dentro da validade: a decisão existe, então a ficha não pede outra. */
+export function vetoValido(e: Pick<EntradaFicha, "vigente" | "hoje">): boolean {
+  return e.vigente?.verdict === "vetado" && !!e.vigente.valid_until && e.vigente.valid_until >= e.hoje;
 }
 
 export function etapas(e: EntradaFicha): Etapa[] {
@@ -107,11 +112,17 @@ export function proximoPasso(e: EntradaFicha): ProximoPasso {
       return { titulo: "Concluir a revisão", texto: "A revisão das respostas está em andamento.", acao: { label: e.staff ? "Continuar a revisão" : "Ver avaliação", href: avaliacao } };
     case "concluido":
       if (e.excecaoPendente)
-        return { titulo: "Aguardar a aprovação da exceção", texto: "A exceção ao veredito está com o CISO ou o comitê.", acao: { label: "Ver decisão", href: perfil } };
+        return { titulo: "Aguardar a assinatura da decisão", texto: "A decisão registrada espera a assinatura do CISO ou do comitê.", acao: { label: "Ver decisão", href: perfil } };
+      if (e.decididaUltima && vetoValido(e))
+        return {
+          titulo: "Fornecedor vetado",
+          texto: `O veto vale até ${br(e.vigente!.valid_until!)}. Só uma avaliação nova pode mudar a decisão.`,
+          acao: { label: "Ver decisão", href: perfil },
+        };
       if (!e.decididaUltima || !decisaoValida(e))
         return {
           titulo: "Registrar a decisão",
-          texto: e.decididaUltima ? "A decisão deste ciclo venceu ou foi vetada." : "A revisão terminou. O perfil de risco mostra a nota e o veredito calculado.",
+          texto: e.decididaUltima ? "A decisão deste ciclo venceu." : "A revisão terminou. O perfil de risco mostra a nota e o veredito calculado.",
           acao: { label: e.decide ? "Decidir agora" : "Ver perfil de risco", href: perfil },
         };
       return acompanhar(e);
@@ -144,7 +155,8 @@ const CURTO: Record<string, string> = {
   "Aguardar o fornecedor": "Ver avaliação",
   "Revisar as respostas": "Revisar",
   "Concluir a revisão": "Revisar",
-  "Aguardar a aprovação da exceção": "Ver decisão",
+  "Aguardar a assinatura da decisão": "Ver decisão",
+  "Fornecedor vetado": "Ver decisão",
   "Registrar a decisão": "Decidir",
   "Acompanhar os achados": "Ver achados",
 };

@@ -82,19 +82,3 @@ export async function reviewDecisionRule(vendorId: string, assessmentId: string,
   revalidatePath(back);
   return go(back, "ok", outcome === "confirmada" ? "regra_confirmada" : "regra_reavaliar");
 }
-
-/** Second person (CISO or committee; committee only for a critical vendor) approves or refuses an exception, with validity. */
-export async function approveDecision(vendorId: string, assessmentId: string, decisionId: string, approve: boolean, fd: FormData) {
-  if (!UUID.test(vendorId) || !UUID.test(assessmentId) || !UUID.test(decisionId)) redirect("/painel/fornecedores");
-  const back = `/painel/fornecedores/${vendorId}/perfil-risco?avaliacao=${assessmentId}`;
-  const { supabase } = await requireStaff();
-  const { error } = await supabase.rpc("approve_vendor_decision", {
-    p_decision: decisionId,
-    p_approve: approve,
-    p_note: text(fd, "note", 1000),
-    p_valid_until: approve && /^\d{4}-\d{2}-\d{2}$/.test(text(fd, "valid_until", 10)) ? text(fd, "valid_until", 10) : null,
-  });
-  if (error) return go(back, "erro", friendlyDbError(error.message));
-  revalidatePath(back);
-  return go(back, "ok", approve ? "excecao_aprovada" : "excecao_recusada");
-}

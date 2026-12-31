@@ -14,10 +14,13 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { DECISION_STATUS, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL, type RiskLevel } from "@/lib/vendors/labels";
+import { DECISION_STATUS, DOMAIN, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL, type RiskLevel } from "@/lib/vendors/labels";
 import { agrupar, comQuem, haQuanto, podeAprovar, prazoVencimento, venceEm, type LinhaDecisao } from "@/lib/vendors/decisoes";
 import { dia, diaHora, hojeISO, somarMeses } from "@/lib/datas";
 import { isReadOnlyRole } from "@/lib/rbac";
+import { DecisionContext } from "@/components/vendors/decision-context";
+import { motivoDoVeto } from "@/lib/vendors/decision-sheet";
+import { motivosTexto, QUADRO_VAZIO, seloVeredito, type QuadroDecisao } from "@/lib/vendors/quadro-decisao";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../LogoutButton";
 import { decideException } from "./actions";
@@ -26,14 +29,20 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Decisões" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SEVERIDADES: RiskLevel[] = ["critico", "alto", "medio", "baixo"];
 
 type Row = Omit<LinhaDecisao, "vendor_name" | "is_critical" | "tier"> & {
   final_score: number | null;
   grade: string | null;
   justification: string;
   approval_note: string | null;
+  approval_reasons: string[] | null;
   vendors: { name: string; is_critical: boolean; tier: number | null } | { name: string; is_critical: boolean; tier: number | null }[] | null;
+};
+
+type Foto = {
+  blockers: { code: string; title: string; reason: string }[] | null;
+  domain_floors: { domain: string; score: number; effect?: string }[] | null;
+  verdicts: Record<string, { label: string; min?: number }> | null;
 };
 
 /** 098: achado da avaliação com as exceções decididas por CISO ou comitê. */
@@ -61,7 +70,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
   const { data, error } = await supabase
     .from("vendor_decisions")
     .select(
-      "id, vendor_id, assessment_id, status, verdict, computed_verdict, is_exception, decided_by, decided_at, valid_until, exception_valid_until, final_score, grade, justification, approval_note, vendors(name, is_critical, tier)",
+      "id, vendor_id, assessment_id, status, verdict, computed_verdict, is_exception, decided_by, decided_at, valid_until, exception_valid_until, final_score, grade, justification, approval_note, approval_reasons, vendors(name, is_critical, tier)",
     )
     .order("decided_at", { ascending: false })
     .limit(500);
@@ -76,20 +85,30 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
   const sel = (UUID.test(sp.d ?? "") ? g.esperando.concat(g.comOutros).find((d) => d.id === sp.d) : undefined) ?? g.esperando[0] ?? g.comOutros[0];
   const selRow = sel ? byId.get(sel.id) : undefined;
 
-  // Detalhe do pedido escolhido: achados abertos da avaliação e o nome de quem pediu.
-  const [{ data: fData }, { data: members }, { data: exData }] = selRow
+  // Detalhe do pedido escolhido: o fornecedor inteiro (099), os bloqueios da foto e o nome de quem pediu.
+  const [{ data: ctx, error: ctxErr }, { data: members }, { data: exData }, { data: foto }] = selRow
     ? await Promise.all([
-        supabase.from("findings").select("severity, status").eq("assessment_id", selRow.assessment_id).not("status", "in", "(encerrado,descartado)"),
+        supabase.rpc("decision_context", { p_assessment: selRow.assessment_id }),
         supabase.rpc("list_members"),
         // 098: bloqueio nasce crítico; se não está crítico e aberto (ou corrigido), alguém decidiu isso.
         supabase
           .from("findings")
           .select("id, title, severity, status, is_blocker, severity_reason, closure_note, finding_events(kind, before, after, note, created_by, created_at)")
           .eq("assessment_id", selRow.assessment_id),
+        supabase
+          .from("vendor_decisions")
+          .select("blockers:snapshot->blockers, domain_floors:snapshot->domain_floors, verdicts:snapshot->config->verdicts")
+          .eq("id", selRow.id)
+          .maybeSingle(),
       ])
-    : [{ data: [] }, { data: [] }, { data: [] }];
-  const abertos = new Map<string, number>();
-  for (const f of (fData ?? []) as { severity: string }[]) abertos.set(f.severity, (abertos.get(f.severity) ?? 0) + 1);
+    : [{ data: null, error: null }, { data: [] }, { data: [] }, { data: null }];
+  if (ctxErr) console.error("[decisoes] context", ctxErr.message);
+  const quadro = (ctx as QuadroDecisao | null) ?? QUADRO_VAZIO;
+  const f0 = foto as unknown as Foto | null;
+  const veto = selRow && f0 ? motivoDoVeto({ computed_verdict: selRow.computed_verdict, blockers: f0.blockers ?? [], domain_floors: f0.domain_floors ?? [], config: { verdicts: f0.verdicts ?? undefined } }, selRow.final_score, DOMAIN) : null;
+  const porque = selRow ? (selRow.approval_reasons ?? (selRow.is_exception ? ["veredito"] : [])) : [];
+  // Risco que passou do limite depois do pedido: a assinatura simples não cobre, e o banco recusa.
+  const mudou = !!selRow && !selRow.is_exception && quadro.risks_above.length > 0;
   // Achado de bloqueio rebaixado ou descartado, e toda exceção de CISO ou comitê: quem aprova a decisão precisa ver.
   const rebaixados = ((exData ?? []) as unknown as AchadoExcecao[])
     .map((f) => ({ ...f, ex: (f.finding_events ?? []).filter((e) => e.kind === "excecao").sort((a, b) => b.created_at.localeCompare(a.created_at))[0] }))
@@ -103,9 +122,9 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
   const esperando = (
     <div className="grid items-start gap-4 lg:grid-cols-5">
       <Card className="p-5 lg:col-span-2">
-        <h2 className="font-semibold">Pedidos de exceção</h2>
+        <h2 className="font-semibold">Pedidos esperando</h2>
         {g.esperando.length === 0 && g.comOutros.length === 0 ? (
-          <EmptyState icon={Scale} title="Nenhum pedido esperando" description="Exceção é a decisão mais branda que a calculada pela regra. Quando o analista pedir uma, ela aparece aqui." />
+          <EmptyState icon={Scale} title="Nenhum pedido esperando" description="Quando uma decisão do analista precisar de outra pessoa, ela aparece aqui." />
         ) : (
           <>
             <ul className="mt-3 space-y-2">
@@ -130,13 +149,17 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
             )}
           </>
         )}
-        <p className="mt-3 text-xs text-muted-foreground">Só vem para cá a decisão mais branda que a calculada.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Vem para cá a decisão mais branda que a calculada, com risco acima do limite, de fornecedor Tier 1 ou crítico. O veto vale na hora.</p>
       </Card>
 
       {sel && selRow && (
         <Card className="p-5 lg:col-span-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">{sel.vendor_name}</h2>
+            <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+              {sel.vendor_name}
+              {sel.tier && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium">Tier {sel.tier}</span>}
+              {sel.is_critical && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">Fornecedor crítico</span>}
+            </h2>
             <Link href={ficha(sel)} className="text-sm font-medium text-primary-text underline underline-offset-2">Ver a ficha da decisão</Link>
           </div>
           <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-3">
@@ -147,18 +170,21 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
               <dt className="text-muted-foreground">Motivo do pedido</dt>
               <dd className="mt-0.5 whitespace-pre-wrap break-words font-medium">{selRow.justification}</dd>
             </div>
-            <div>
-              <dt className="text-muted-foreground">Achados abertos</dt>
-              <dd className="mt-0.5 flex flex-wrap gap-2 font-medium">
-                {abertos.size === 0
-                  ? "Nenhum"
-                  : SEVERIDADES.filter((s) => abertos.has(s)).map((s) => (
-                      <span key={s} className={cn("rounded-full px-2 py-0.5 text-xs", LEVEL_CLASS[s])}>
-                        {LEVEL_LABEL[s]} {abertos.get(s)}
-                      </span>
-                    ))}
-              </dd>
+            <div className="sm:col-span-3">
+              <dt className="text-muted-foreground">Por que pede assinatura</dt>
+              <dd className="mt-0.5 font-medium">{porque.length > 0 ? `Porque ${motivosTexto(porque)}.` : "–"}</dd>
             </div>
+            {veto && (
+              <div className="sm:col-span-3">
+                <dt className="text-muted-foreground">Por que o cálculo vetou</dt>
+                <dd className="mt-0.5 break-words font-medium">{veto.charAt(0).toUpperCase() + veto.slice(1)}.</dd>
+                {(f0?.blockers?.length ?? 0) > 0 && (
+                  <dd className="mt-1">
+                    <ul className="list-disc pl-5">{f0!.blockers!.map((x) => <li key={x.code} className="break-words">{x.code}: {x.reason}</li>)}</ul>
+                  </dd>
+                )}
+              </div>
+            )}
             {rebaixados.length > 0 && (
               <div className="sm:col-span-3">
                 <dt className="text-muted-foreground">Achados rebaixados ou descartados por exceção</dt>
@@ -186,6 +212,10 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
           </dl>
 
           <div className="mt-5 border-t pt-4">
+            {ctxErr ? <p className="text-sm text-destructive">Não deu para carregar os riscos e achados do fornecedor. Abra a ficha antes de decidir.</p> : <DecisionContext q={quadro} vendorId={sel.vendor_id} />}
+          </div>
+
+          <div className="mt-5 border-t pt-4">
             {podeAprovar(sel, role, userId) ? (
               <ActionForm action={decideException.bind(null, sel.id)} className="space-y-3">
                 <h3 className="font-semibold">Sua decisão</h3>
@@ -193,7 +223,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
                   <Label htmlFor="note">Justificativa (mín. 10 caracteres, vale para aprovar ou recusar)</Label>
                   <Textarea id="note" name="note" required minLength={10} maxLength={1000} rows={3} />
                 </div>
-                <div className="space-y-1">
+                {sel.is_exception && <div className="space-y-1">
                   <Label htmlFor="valid_until">Válida até</Label>
                   <Input
                     id="valid_until"
@@ -206,22 +236,27 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
                     className="w-48"
                   />
                   <p id="valid-hint" className="text-xs text-muted-foreground">No máximo 12 meses. Só vale para aprovar.</p>
-                </div>
+                </div>}
+                {mudou && (
+                  <p className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+                    Um risco passou do limite depois deste pedido. A assinatura simples não cobre isso: recuse com o motivo, e o analista pede a exceção.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
-                  <ConfirmSubmit
-                    label="Aprovar exceção"
-                    title={`Aprovar a exceção da ${sel.vendor_name}?`}
-                    consequence={`A decisão "${curto(sel.verdict)}" entra em vigor até a data escolhida, no lugar do calculado "${curto(sel.computed_verdict)}". Sua aprovação fica na trilha e não pode ser desfeita.`}
-                    confirmLabel="Aprovar exceção"
+                  {!mudou && <ConfirmSubmit
+                    label={sel.is_exception ? "Aprovar exceção" : "Assinar decisão"}
+                    title={sel.is_exception ? `Aprovar a exceção: ${sel.vendor_name}?` : `Assinar a decisão: ${sel.vendor_name}?`}
+                    consequence={sel.is_exception ? `A decisão "${curto(sel.verdict)}" entra em vigor até a data escolhida. O calculado é "${curto(sel.computed_verdict)}". Sua aprovação fica na trilha e não pode ser desfeita.` : `A decisão "${curto(sel.verdict)}" entra em vigor agora e vale até a próxima reavaliação. Sua assinatura fica na trilha e não pode ser desfeita.`}
+                    confirmLabel={sel.is_exception ? "Aprovar exceção" : "Assinar decisão"}
                     name="decisao"
                     value="aprovar"
-                  />
+                  />}
                   <ConfirmSubmit
                     variant="outline"
                     label="Recusar com motivo"
-                    title={`Recusar a exceção da ${sel.vendor_name}?`}
+                    title={`Recusar o pedido: ${sel.vendor_name}?`}
                     consequence="A decisão pedida não entra em vigor e o analista precisa registrar outra. A recusa e o motivo ficam na trilha e não podem ser desfeitos."
-                    confirmLabel="Recusar exceção"
+                    confirmLabel="Recusar pedido"
                     confirmVariant="destructive"
                     name="decisao"
                     value="recusar"
@@ -230,7 +265,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
               </ActionForm>
             ) : (
               <p className="text-sm text-muted-foreground">
-                {comQuem(sel, userId)}. {sel.decided_by === userId ? "Segregação de funções: quem decidiu não aprova a própria exceção." : sel.is_critical && role === "ciso" ? "Fornecedor crítico: só o comitê aprova." : ""}
+                {comQuem(sel, userId)}. {sel.decided_by === userId ? "Segregação de funções: quem decidiu não assina a própria decisão." : sel.is_critical && role === "ciso" ? "Fornecedor crítico: só o comitê assina." : ""}
               </p>
             )}
           </div>
@@ -267,7 +302,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
                     {d.tier && <span className="text-xs text-muted-foreground"> · Tier {d.tier}</span>}
                   </td>
                   <td className="px-4 py-2">
-                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", VERDICT_CLASS[d.verdict])}>{curto(d.verdict)}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", seloVeredito(d.status, "").neutro ? "bg-muted text-foreground" : VERDICT_CLASS[d.verdict])}>{seloVeredito(d.status, curto(d.verdict)).texto}</span>
                     {d.is_exception && <span className="ml-1 text-xs text-muted-foreground">exceção</span>}
                   </td>
                   <td className="px-4 py-2">{curto(d.computed_verdict)}</td>
@@ -371,7 +406,7 @@ function PedidoLink({
         {extra ? `. ${extra}` : ""}
       </span>
       <span className="block text-xs text-muted-foreground">
-        De {curto(d.computed_verdict)} para {curto(d.verdict)}
+        {d.is_exception ? "Exceção" : "Assinatura"}. {d.computed_verdict === d.verdict ? curto(d.verdict) : `De ${curto(d.computed_verdict)} para ${curto(d.verdict)}`}
       </span>
     </Link>
   );

@@ -137,6 +137,7 @@ export function friendlyDbError(message: string | undefined): string {
     "Só CISO ou comitê",
     "Só o comitê",
     "Validade da exceção",
+    "O quadro mudou", // 099: risco acima do limite depois do pedido
     "Somente analista ou admin pode pedir", // 081: pedido de complemento por pergunta
     "Pedido de complemento",
     "Marque pelo menos",
