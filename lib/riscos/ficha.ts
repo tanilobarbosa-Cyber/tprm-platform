@@ -55,7 +55,13 @@ export function controlesDaFicha(r: { existing_controls: string | null; inherent
 
 export type Evento = { quando: string; titulo: string; quem: string | null };
 
-type Aceite = { status: string; created_at: string; decided_at: string | null; decided_by: string | null; requested_by: string | null; valid_until: string; closed_at: string | null };
+type Aceite = { status: string; created_at: string; decided_at: string | null; decided_by: string | null; requested_by: string | null; valid_until: string; closed_at: string | null;
+  /** 103 (item 66): cada assinatura aparece, mesmo enquanto falta outra. */
+  acceptance_approvals?: { level: string; approver_id: string | null; decision: string; decided_at: string }[] | null;
+  acceptance_opinions?: ParecerNoHistorico | ParecerNoHistorico[] | null;
+};
+type ParecerNoHistorico = { author_id: string | null; created_at: string };
+const QUEM_ASSINOU: Record<string, string> = { owner: "pelo dono do risco", ciso: "pelo CISO", committee: "pelo comitê" };
 type Encerramento = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null };
 type Revisao = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null; before_residual: number; res_likelihood: number; res_impact: number };
 
@@ -83,6 +89,10 @@ export function historico(
     ev.push({ quando: a.created_at, titulo: `Aceite pedido até ${fmtDia(a.valid_until)}`, quem: a.requested_by });
     if (a.decided_at && a.status !== "pendente")
       ev.push({ quando: a.decided_at, titulo: a.status === "rejeitado" ? "Aceite recusado" : "Aceite aprovado", quem: a.decided_by });
+    // A recusa já aparece acima, com quem recusou.
+    for (const s of a.acceptance_approvals ?? [])
+      if (s.decision === "aprovado") ev.push({ quando: s.decided_at, titulo: `Aceite assinado ${QUEM_ASSINOU[s.level] ?? ""}`.trim(), quem: s.approver_id });
+    for (const o of [a.acceptance_opinions ?? []].flat()) ev.push({ quando: o.created_at, titulo: "Parecer do CISO sobre o aceite", quem: o.author_id });
     if (a.closed_at && (a.status === "vencido" || a.status === "invalidado"))
       ev.push({ quando: a.closed_at, titulo: a.status === "vencido" ? "Aceite venceu" : "Aceite invalidado (o risco piorou)", quem: null });
   }

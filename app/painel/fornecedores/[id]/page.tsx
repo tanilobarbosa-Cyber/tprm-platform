@@ -45,8 +45,9 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, closeVetoTask, requestAcceptance, setBusinessOwner, cancelTierDrop, decideTierDrop, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
+import { addRisk, closeVetoTask, requestAcceptance, setBusinessOwner, cancelTierDrop, decideTierDrop, setCritical, setPrivacyRole, setRiskOwner, uncheckCritical } from "../actions";
 import { TierDrop, type TierRequest } from "@/components/vendors/tier-drop";
+import { AvisoProvaRepetida, type ProvaRepetida } from "@/components/risk/aviso-prova";
 import { ValidadeAceite } from "@/components/vendors/validade-aceite";
 import { VetoTaskCard, type VetoTask } from "@/components/vendors/veto-task";
 import { approveRiskReview, reviewRisk } from "../findings-actions";
@@ -191,6 +192,9 @@ export default async function FornecedorPage({
         .order("created_at", { ascending: false })
     : { data: [] };
   const acceptances = (accData ?? []) as Acceptance[];
+  // 103 (item 38): o mesmo arquivo como prova de dois riscos só avisa.
+  const { data: provasData } = risks.length ? await supabase.rpc("shared_proofs", { p_risks: risks.map((r) => r.id) }) : { data: [] };
+  const provas = (provasData ?? []) as ProvaRepetida[];
 
   const { data: rrData } = risks.length
     ? await supabase
@@ -761,6 +765,7 @@ export default async function FornecedorPage({
                   canExtend={role === "ciso"}
                 />
 
+                <AvisoProvaRepetida provas={provas} />
                 <ActionsSection
                   vendorId={id}
                   actions={actions}
@@ -1056,13 +1061,9 @@ export default async function FornecedorPage({
                                       {sig.decision === "aprovado" ? "Aprovado" : "Rejeitado"} por {memberName(sig.approver_id) ?? "–"} em {fmt(sig.decided_at)}
                                     </p>
                                   ) : canSign ? (
-                                    <ActionForm action={signApproval.bind(null, id, a.id, level)} className="mt-2 space-y-2">
-                                      <Input name="note" placeholder="Observação (obrigatória para rejeitar)" className="h-8" aria-label="Observação" maxLength={1000} />
-                                      <div className="flex gap-2">
-                                        <Button type="submit" name="decision" value="aprovado" size="sm">Aprovar</Button>
-                                        <Button type="submit" name="decision" value="rejeitado" size="sm" variant="outline">Rejeitar</Button>
-                                      </div>
-                                    </ActionForm>
+                                    <Link href={`/painel/riscos/aceites?id=${a.id}`} className="text-sm font-medium text-primary-text underline underline-offset-2">
+                                      Falta você: ver e assinar
+                                    </Link>
                                   ) : (
                                     <p className="text-xs text-muted-foreground">
                                       Aguardando{level === "owner" && r?.risk_owner_id ? `: ${memberName(r.risk_owner_id) ?? "dono do risco"}` : ""}

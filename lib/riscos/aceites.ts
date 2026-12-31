@@ -64,3 +64,23 @@ export const SITUACAO_ACEITE: Record<AceiteLista["status"], string> = {
 export function passaDoPrazo(validade: string | null, prazo: string | null): boolean {
   return !!validade && !!prazo && validade.slice(0, 10) > prazo.slice(0, 10);
 }
+
+/** 103 (R10): o aceite espera o parecer escrito do CISO antes da aprovação do comitê. */
+export function esperaParecer(a: { status: string; valid_until: string; needs_ciso_opinion: boolean }, temParecer: boolean, hoje: string): boolean {
+  return a.status === "pendente" && a.needs_ciso_opinion && !temParecer && a.valid_until.slice(0, 10) >= hoje;
+}
+
+export type RecusaDeAceite = {
+  decided_at: string | null;
+  risco: { status: string; last_reviewed_at: string | null; acoes: string[]; aceites: string[] };
+};
+
+/**
+ * 103 (item 73): o aceite foi recusado e nada aconteceu com o risco depois. Sai da lista quando o risco
+ * fecha, é revisado, recebe uma ação ou um pedido novo de aceite. `acoes` e `aceites` são datas de criação.
+ */
+export function recusaParada(r: RecusaDeAceite): boolean {
+  if (!r.decided_at || r.risco.status === "encerrado" || r.risco.status === "aceito") return false;
+  const depois = (d: string | null) => !!d && Date.parse(d) > Date.parse(r.decided_at!);
+  return !depois(r.risco.last_reviewed_at) && !r.risco.acoes.some(depois) && !r.risco.aceites.some(depois);
+}

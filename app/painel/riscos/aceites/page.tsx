@@ -5,23 +5,26 @@ import { AppShell } from "@/components/app/app-shell";
 import { Abas } from "@/components/ui/abas";
 import { ActionForm } from "@/components/ui/action-form";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, Textarea } from "@/components/ui/field";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
-import { APPROVAL_LEVEL, LEVEL_CLASS, LEVEL_LABEL, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
-import { ABAS_ACEITES, abasDoAceite, contar, passaDoPrazo, SITUACAO_ACEITE, venceLogo, type AbaAceites, type AceiteLista } from "@/lib/riscos/aceites";
+import { APPROVAL_LEVEL, LEVEL_CLASS, LEVEL_LABEL, PARECER_CISO, RISK_CATEGORIES, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
+import { ABAS_ACEITES, abasDoAceite, contar, esperaParecer, passaDoPrazo, SITUACAO_ACEITE, venceLogo, type AbaAceites, type AceiteLista } from "@/lib/riscos/aceites";
 import { cn } from "@/lib/utils";
 import { dia, diaHora, hojeISO } from "@/lib/datas";
 import { LogoutButton } from "../../LogoutButton";
-import { assinarAceite } from "./actions";
+import { assinarAceite, darParecer } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Aceites de risco" };
 
 type Pending = { acceptance_id: string; level: string; risk_id: string; vendor_id: string | null };
+
+type Parecer = { author_id: string | null; stance: string; opinion: string; condition: string | null; condition_due: string | null; created_at: string };
 
 type Row = AceiteLista & {
   risk_id: string;
@@ -33,6 +36,8 @@ type Row = AceiteLista & {
   decision_note: string | null;
   required_levels: string[];
   above_appetite: boolean;
+  needs_ciso_opinion: boolean;
+  acceptance_opinions: Parecer | Parecer[] | null;
   vendor_risks: {
     title: string;
     residual_score: number;
@@ -45,7 +50,38 @@ type Row = AceiteLista & {
   risk_acceptance_letters: { id: string } | { id: string }[] | null;
 };
 
-type Sig = { acceptance_id: string; level: string; decision: string; note: string | null; approver_id: string | null; decided_at: string };
+type Sig = { acceptance_id: string; level: string; decision: string; note: string | null; approver_id: string | null; decided_at: string; participants: string | null; minutes_ref: string | null; condition: string | null; condition_due: string | null };
+
+type Contexto = {
+  other_risks: { id: string; title: string; category: string; residual: number }[];
+  privacy_opinions: { code: string; activity: string; opinion: string; at: string }[];
+};
+
+/** Condição opcional de quem aprova ou dá o parecer (R15, 103): com o aceite aprovado, vira ação do dono do risco. */
+function Condicao({ min, max, temFornecedor }: { min: string; max: string; temFornecedor: boolean }) {
+  return (
+    <fieldset className="grid gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <legend className="px-1 text-sm font-medium">Condição (opcional)</legend>
+      <div className="space-y-2">
+        <Label htmlFor="condition">O que precisa ser feito</Label>
+        <Input id="condition" name="condition" minLength={10} maxLength={180} aria-describedby="condition-ajuda" />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="condition_due">Até quando</Label>
+        <Input id="condition_due" name="condition_due" type="date" min={min} max={max} />
+      </div>
+      <p id="condition-ajuda" className="text-xs text-muted-foreground sm:col-span-2">
+        {temFornecedor
+          ? `Quando o aceite for aprovado, vira ação do dono do risco. Prazo até ${dia(max)}, a validade do aceite.`
+          : `Fica registrada na assinatura e na carta, com prazo até ${dia(max)}. Risco sem fornecedor ainda não recebe ação: acompanhe pela revisão do risco.`}
+      </p>
+    </fieldset>
+  );
+}
+
+/** A condição escrita, ao lado de quem a pôs. */
+const textoCondicao = (c: { condition: string | null; condition_due: string | null }) =>
+  c.condition ? `Condição: ${c.condition.replace(/\.$/, "")}, até ${dia(c.condition_due!)}.` : null;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -60,7 +96,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     supabase
       .from("risk_acceptances")
       .select(
-        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, vendor_risks(title, residual_score, due_date, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
+        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, needs_ciso_opinion, acceptance_opinions(author_id, stance, opinion, condition, condition_due, created_at), vendor_risks(title, residual_score, due_date, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
       )
       .order("created_at", { ascending: false })
       .limit(200),
@@ -68,8 +104,11 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
   ]);
   if (allErr) console.error("[aceites] lista", allErr.message);
   const fila = (queue ?? []) as Pending[];
-  const naFila = new Set(fila.map((p) => p.acceptance_id));
   const all = (allData ?? []) as unknown as Row[];
+  const parecerDe = (a: Row) => [a.acceptance_opinions ?? []].flat()[0] as Parecer | undefined;
+  // 103 (R10): o parecer também é vez do CISO. O banco confere de novo papel, MFA e segregação.
+  const meuParecer = (a: Row) => role === "ciso" && a.requested_by !== userId && esperaParecer(a, !!parecerDe(a), hoje);
+  const naFila = new Set([...fila.map((p) => p.acceptance_id), ...all.filter(meuParecer).map((a) => a.id)]);
   const members = (memberData ?? []) as { user_id: string; display_name: string }[];
   const nome = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
   const n = contar(all, hoje, naFila);
@@ -86,12 +125,14 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
   const aberto = escolhido ?? daAba(inicial)[0];
 
   // Assinaturas e apetite só do aceite aberto.
-  const [{ data: sigData }, { data: regData }] = aberto
+  const [{ data: sigData }, { data: regData }, { data: ctxData }] = aberto
     ? await Promise.all([
-        supabase.from("acceptance_approvals").select("acceptance_id, level, decision, note, approver_id, decided_at").eq("acceptance_id", aberto.id),
+        supabase.from("acceptance_approvals").select("acceptance_id, level, decision, note, approver_id, decided_at, participants, minutes_ref, condition, condition_due").eq("acceptance_id", aberto.id),
         supabase.from("risk_register").select("appetite").eq("id", aberto.risk_id).maybeSingle(),
+        supabase.rpc("acceptance_context", { p_acceptance: aberto.id }),
       ])
-    : [{ data: [] }, { data: null }];
+    : [{ data: [] }, { data: null }, { data: null }];
+  const contexto = (ctxData ?? { other_risks: [], privacy_opinions: [] }) as Contexto;
   const sigs = (sigData ?? []) as Sig[];
   const limite = (regData as { appetite: number | null } | null)?.appetite ?? null;
 
@@ -177,6 +218,9 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     const lvl = riskLevel(r?.residual_score ?? 0);
     const letter = Array.isArray(aberto.risk_acceptance_letters) ? aberto.risk_acceptance_letters[0] : aberto.risk_acceptance_letters;
     const minhaVez = fila.find((p) => p.acceptance_id === aberto.id)?.level;
+    const parecer = parecerDe(aberto);
+    const faltaParecer = esperaParecer(aberto, !!parecer, hoje);
+    const travado = minhaVez === "committee" && faltaParecer;
     return (
       <Card className="space-y-5 p-5" aria-labelledby="aceite-titulo">
         <div>
@@ -225,6 +269,71 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
           </div>
         </dl>
 
+        {(contexto.other_risks.length > 0 || contexto.privacy_opinions.length > 0) && (
+          <section aria-labelledby="antes-de-decidir" className="space-y-3 border-t pt-4 text-sm">
+            <h3 id="antes-de-decidir" className="text-base font-semibold">Antes de decidir</h3>
+            {contexto.other_risks.length > 0 && (
+              <div>
+                <p className="text-muted-foreground">Outros riscos abertos deste fornecedor</p>
+                <ul className="mt-1 space-y-1">
+                  {contexto.other_risks.map((o) => (
+                    <li key={o.id} className="break-words">
+                      <Link href={`/painel/riscos/${o.id}`} className="font-medium underline underline-offset-2">{o.title}</Link>
+                      {`: ${o.residual}, ${LEVEL_LABEL[riskLevel(o.residual)]}, ${RISK_CATEGORIES[o.category as keyof typeof RISK_CATEGORIES] ?? o.category}`}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {contexto.privacy_opinions.map((p) => (
+              <div key={p.code}>
+                <p className="text-muted-foreground">Parecer do Encarregado, {p.code} ({p.activity}), {dia(p.at)}</p>
+                <p className="mt-0.5 whitespace-pre-line break-words font-medium">{p.opinion}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {aberto.needs_ciso_opinion && (
+          <section aria-labelledby="parecer-ciso" className="space-y-3 border-t pt-4 text-sm">
+            <h3 id="parecer-ciso" className="text-base font-semibold">Parecer do CISO</h3>
+            {parecer ? (
+              <div>
+                <p className="font-medium">{PARECER_CISO[parecer.stance] ?? parecer.stance}</p>
+                <p className="mt-0.5 whitespace-pre-line break-words">{parecer.opinion}</p>
+                {textoCondicao(parecer) && <p className="mt-0.5 break-words">{textoCondicao(parecer)}</p>}
+                <p className="mt-1 text-xs text-muted-foreground">{nome(parecer.author_id) ?? "CISO"}, em {diaHora(parecer.created_at)}. O parecer orienta o comitê e não é veto.</p>
+              </div>
+            ) : (
+              <p>{faltaParecer ? "Ainda não foi dado. Este risco de segurança passa do limite, então o comitê só aprova depois do parecer." : "Não foi dado."}</p>
+            )}
+            {meuParecer(aberto) && (
+              <ActionForm action={darParecer.bind(null, aberto.id)} className="space-y-3">
+                <div className="space-y-2">
+                  <Label htmlFor="stance">Sua posição</Label>
+                  <Select id="stance" name="stance" required defaultValue="">
+                    <option value="" disabled>Escolha</option>
+                    {Object.entries(PARECER_CISO).map(([k, l]) => (
+                      <option key={k} value={k}>{l}</option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="opinion">Parecer (mínimo 20 caracteres)</Label>
+                  <Textarea id="opinion" name="opinion" rows={4} required minLength={20} maxLength={2000} />
+                </div>
+                <Condicao min={hoje} max={aberto.valid_until} temFornecedor={!!r?.vendor_id} />
+                <ConfirmSubmit
+                  label="Registrar o parecer"
+                  title="Registrar o parecer do CISO?"
+                  consequence="O parecer aparece para quem assina e entra na carta. Depois de registrado, não muda."
+                  confirmLabel="Registrar o parecer"
+                />
+              </ActionForm>
+            )}
+          </section>
+        )}
+
         <section aria-labelledby="assinaturas" className="border-t pt-4">
           <h3 id="assinaturas" className="font-semibold">Assinaturas</h3>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -243,6 +352,8 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
                       {sig ? nome(sig.approver_id) ?? "–" : quem ?? (level === "owner" ? "Dono do risco" : APPROVAL_LEVEL[level])}
                       {sig?.note && `: "${sig.note}"`}
                     </p>
+                    {sig?.participants && <p className="break-words text-xs text-muted-foreground">Participaram: {sig.participants.replace(/\.$/, "")}. Referência: {sig.minutes_ref}</p>}
+                    {sig && textoCondicao(sig) && <p className="break-words text-xs text-muted-foreground">{textoCondicao(sig)}</p>}
                   </div>
                   <p className={cn("text-right text-sm", minhaVez === level && "font-semibold")}>
                     {sig
@@ -260,18 +371,52 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
 
           {aberto.status === "pendente" && minhaVez && (
             <ActionForm action={assinarAceite.bind(null, aberto.id, minhaVez)} className="mt-2 space-y-3">
+              {minhaVez === "committee" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="participants">Quem participou da decisão</Label>
+                    <Input id="participants" name="participants" required minLength={5} maxLength={500} aria-describedby="participants-ajuda" />
+                    <p id="participants-ajuda" className="text-xs text-muted-foreground">Cargos ou nomes fictícios, separados por vírgula.</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="minutes_ref">Referência da ata</Label>
+                    <Input id="minutes_ref" name="minutes_ref" required minLength={3} maxLength={100} aria-describedby="minutes-ajuda" />
+                    <p id="minutes-ajuda" className="text-xs text-muted-foreground">Ex.: Ata CR-2026-12, item 3.</p>
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="note">Nota {minhaVez === "owner" ? "do dono do risco" : minhaVez === "ciso" ? "do CISO" : "do comitê"}</Label>
                 <Textarea id="note" name="note" rows={3} maxLength={1000} aria-describedby="note-ajuda" />
                 <p id="note-ajuda" className="text-xs text-muted-foreground">Opcional para assinar; para recusar, escreva o motivo (mínimo 10 caracteres). Vai para a trilha de auditoria.</p>
               </div>
+              {!travado && <Condicao min={hoje} max={aberto.valid_until} temFornecedor={!!r?.vendor_id} />}
+              {travado && <p className="text-sm font-medium">Falta o parecer do CISO. Até lá, você só pode recusar.</p>}
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" name="decision" value="aprovado">Assinar o aceite</Button>
-                <Button type="submit" name="decision" value="rejeitado" variant="outline">Recusar com motivo</Button>
+                {!travado && (
+                  <ConfirmSubmit
+                    label="Assinar o aceite"
+                    title="Assinar este aceite?"
+                    consequence={`Você aceita conviver com o risco "${r?.title ?? "Risco"}", nota ${r?.residual_score}, até ${dia(aberto.valid_until)}. A assinatura fica na carta e na trilha, e não pode ser desfeita.`}
+                    confirmLabel="Assinar o aceite"
+                    name="decision"
+                    value="aprovado"
+                  />
+                )}
+                <ConfirmSubmit
+                  label="Recusar com motivo"
+                  title="Recusar este aceite?"
+                  consequence="O pedido termina aqui, mesmo que outra pessoa já tenha assinado. Quem pediu e o dono do risco recebem o motivo, e o risco segue aberto. Não dá para desfazer."
+                  confirmLabel="Recusar o aceite"
+                  name="decision"
+                  value="rejeitado"
+                  variant="outline"
+                  confirmVariant="destructive"
+                />
               </div>
             </ActionForm>
           )}
-          {aberto.status === "pendente" && !minhaVez && (
+          {aberto.status === "pendente" && !minhaVez && !meuParecer(aberto) && (
             <p className="mt-2 text-sm text-muted-foreground">Este pedido não espera a sua assinatura.</p>
           )}
           {aberto.decision_note && aberto.status !== "pendente" && (

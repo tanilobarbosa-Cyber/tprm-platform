@@ -196,14 +196,22 @@ begin
     current_date + 88, -- até 3 meses: folga para mês curto e para a virada do dia em UTC
     'MFA obrigatório no login local, revisão mensal de acessos com evidência, desligamento no mesmo dia e upgrade para o plano com SSO em até 3 meses.')
   returning id into v_acc;
+  -- 103 (R10): segurança acima do limite pede o parecer do CISO antes do comitê.
+  if (select needs_ciso_opinion from public.risk_acceptances where id = v_acc) then
+    perform pg_temp.act_as('ciso');
+    perform public.give_acceptance_opinion(v_acc, 'favoravel',
+      'O MFA forte no login local e a revisão mensal cobrem a falta de SSO até a troca do plano (parecer fictício).');
+  end if;
   for v_level in select unnest(required_levels) from public.risk_acceptances where id = v_acc loop
     if v_level = 'owner' then
       perform pg_temp.act_as_user(v_owner);
     else
       perform pg_temp.act_as(v_level);
     end if;
-    insert into public.acceptance_approvals (acceptance_id, level, decision, note)
-    values (v_acc, v_level, 'aprovado', 'Aceite do controle obrigatório de SSO por 3 meses, com os controles compensatórios descritos.');
+    insert into public.acceptance_approvals (acceptance_id, level, decision, note, participants, minutes_ref)
+    values (v_acc, v_level, 'aprovado', 'Aceite do controle obrigatório de SSO por 3 meses, com os controles compensatórios descritos.',
+            case when v_level = 'committee' then 'Diretoria de Riscos, Diretoria de TI e Jurídico (fictícios)' end,
+            case when v_level = 'committee' then 'Ata CR-2026-10 (fictícia)' end);
   end loop;
 
   perform pg_temp.act_as('analyst');  -- 051

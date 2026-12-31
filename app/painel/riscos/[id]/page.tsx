@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { requireStaff } from "@/lib/vendors/session";
 import { ACTIVE_RISK_CATEGORIES, CELL_CLASS, LEVEL_CLASS, LEVEL_LABEL, RESPONSES, RISK_CATEGORIES, RISK_SOURCES, RISK_STATUS, ROLE_LABEL, riskLevel } from "@/lib/vendors/labels";
+import { AvisoProvaRepetida, type ProvaRepetida } from "@/components/risk/aviso-prova";
 import { celulas, controlesDaFicha, historico, RESPOSTA_EXPLICADA, situacaoApetite } from "@/lib/riscos/ficha";
 import { canReadAuditLog } from "@/lib/rbac";
 import { dia, hojeISO } from "@/lib/datas";
@@ -95,14 +96,14 @@ export default async function FichaRiscoPage({
   const r = data as Risco;
 
   const semFornecedor = !r.vendor_id;
-  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }, { data: encerramentos }, { data: minhasAssinaturas }] = await Promise.all([
+  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }, { data: encerramentos }, { data: minhasAssinaturas }, { data: provas }] = await Promise.all([
     supabase.from("risk_register").select("appetite, above_appetite").eq("id", id).maybeSingle(),
     semFornecedor ? Promise.resolve({ data: null }) : supabase.from("vendors").select("name, status").eq("id", r.vendor_id!).maybeSingle(),
     // Mesma ordem da aba Riscos da ficha do fornecedor, para o link cair no risco certo (#risco-N).
     semFornecedor
       ? Promise.resolve({ data: [] })
       : supabase.from("vendor_risks").select("id").eq("vendor_id", r.vendor_id!).order("residual_score", { ascending: false }).order("created_at"),
-    supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at").eq("risk_id", id),
+    supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at, acceptance_approvals(level, approver_id, decision, decided_at), acceptance_opinions(author_id, created_at)").eq("risk_id", id),
     supabase.from("risk_review_requests").select("id, status, likelihood, impact, category, note, before_inherent, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
     supabase.rpc("list_members"),
     supabase.from("remediation_actions").select("id, status").eq("risk_id", id),
@@ -114,6 +115,7 @@ export default async function FichaRiscoPage({
       .eq("risk_id", id)
       .order("requested_at", { ascending: false }),
     supabase.rpc("my_pending_risk_closures"),
+    supabase.rpc("shared_proofs", { p_risks: [id] }),
   ]);
   const nomes = new Map(((members ?? []) as { user_id: string; display_name: string; role: string }[]).map((m) => [m.user_id, m]));
   const quem = (uid: string | null) => {
@@ -178,6 +180,7 @@ export default async function FichaRiscoPage({
         </div>
 
         <FlashMessage ok={sp.ok} />
+        <AvisoProvaRepetida provas={(provas ?? []) as ProvaRepetida[]} />
 
         {aberto && (
           <DecidirRisco
@@ -291,7 +294,7 @@ export default async function FichaRiscoPage({
             <Card className="p-5">
               <h2 className="text-lg font-semibold">Histórico</h2>
               <ol className="mt-3 space-y-3">
-                {eventos.slice(0, 4).map((e, k) => (
+                {eventos.slice(0, 6).map((e, k) => (
                   <li key={k}>
                     <p className="break-words font-medium">{e.titulo}</p>
                     <p className="text-xs text-muted-foreground">

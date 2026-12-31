@@ -137,7 +137,7 @@ A coluna Desenho é a página do PDF.
 | Fornecedores (UX-16b: visões, filtros sem botão, ações em lote) | `app/painel/fornecedores/page.tsx`, `components/vendors/filtros-auto.tsx`, `components/vendors/lote.tsx`, `lib/vendors/visoes.ts`, `lib/vendors/lista.ts` | 13 |
 | Novo fornecedor (UX-10, em etapas) | `app/painel/fornecedores/novo/page.tsx`, `components/vendors/vendor-wizard.tsx`, `lib/vendors/cadastro.ts` | 7 |
 | Editar fornecedor | `app/painel/fornecedores/[id]/editar/page.tsx`, `components/vendors/vendor-editor.tsx` (100: queda de tier vira pedido) | 14 |
-| Ficha do fornecedor | `app/painel/fornecedores/[id]/page.tsx`, `components/vendors/tier-drop.tsx` (100: queda de tier), `components/vendors/veto-task.tsx` (101: tarefa do veto), `components/vendors/validade-aceite.tsx` (101: prazo no pedido de aceite) | 6 |
+| Ficha do fornecedor | `app/painel/fornecedores/[id]/page.tsx`, `components/vendors/tier-drop.tsx` (100: queda de tier), `components/vendors/veto-task.tsx` (101: tarefa do veto), `components/vendors/validade-aceite.tsx` (101: prazo no pedido de aceite), `components/risk/aviso-prova.tsx` (103: mesma prova em dois riscos) | 6 |
 | Perfil de risco | `app/painel/fornecedores/[id]/perfil-risco/page.tsx` | 9, 15 |
 | Nota externa | `app/painel/fornecedores/[id]/rating-externo/page.tsx` | 16 |
 | Ficha da decisão | `app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx` | 59 |
@@ -156,8 +156,8 @@ A coluna Desenho é a página do PDF.
 | Triagens de RIPD (UX-17g4) | `app/painel/privacidade/ripd/page.tsx`, `lib/privacy/ripd-lista.ts` | 24 |
 | Triagem de RIPD (UX-17g5) | `app/painel/privacidade/ripd/[id]/page.tsx`, `components/privacy/ripd-editor.tsx` | 25 |
 | Registro de riscos | `app/painel/riscos/page.tsx` | 26 |
-| Aceites de risco | `app/painel/riscos/aceites/page.tsx` (101: aviso de prazo) | 28 |
-| Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` | 59 |
+| Aceites de risco | `app/painel/riscos/aceites/page.tsx` (101: aviso de prazo; 103: parecer do CISO, participantes e ata, condição, outros riscos e confirmação) | 28 |
+| Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` (103: parecer, participantes, ata e condições) | 59 |
 | Apetite de risco | `app/painel/riscos/apetite/page.tsx` | 29 |
 | Biblioteca de controles | `app/painel/biblioteca/page.tsx` | 32, 33 |
 | Ficha do controle | `app/painel/biblioteca/[codigo]/page.tsx` | 32 (botão Abrir; sem página própria no desenho) |

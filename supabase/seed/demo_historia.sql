@@ -85,6 +85,13 @@ begin
             current_date + 80)
     returning id, required_levels into v_id, v_levels;
     continue when v_n = 3;
+    -- 103 (R10): segurança acima do limite pede o parecer do CISO antes do comitê.
+    if (select needs_ciso_opinion from public.risk_acceptances where id = v_id) then
+      v_signer := (select user_id from public.profiles where role = 'ciso' and is_active order by created_at limit 1);
+      perform set_config('request.jwt.claims', json_build_object('sub', v_signer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      perform set_config('request.jwt.claim.sub', v_signer::text, true);
+      perform public.give_acceptance_opinion(v_id, 'com_ressalvas', 'Aceito por prazo curto, com os controles descritos no pedido (parecer fictício).');
+    end if;
     foreach v_level in array v_levels loop
       v_signer := case v_level
         when 'owner' then r.risk_owner_id
@@ -96,8 +103,10 @@ begin
       end if;
       perform set_config('request.jwt.claims', json_build_object('sub', v_signer, 'role', 'authenticated', 'aal', 'aal2')::text, true);
       perform set_config('request.jwt.claim.sub', v_signer::text, true);
-      insert into public.acceptance_approvals (acceptance_id, level, decision, note)
-      values (v_id, v_level, 'aprovado', 'Aprovado na carga da demo pela alçada (assinatura fictícia).');
+      insert into public.acceptance_approvals (acceptance_id, level, decision, note, participants, minutes_ref)
+      values (v_id, v_level, 'aprovado', 'Aprovado na carga da demo pela alçada (assinatura fictícia).',
+              case when v_level = 'committee' then 'Diretoria de Riscos, Diretoria de TI e Jurídico (fictícios)' end,
+              case when v_level = 'committee' then 'Ata CR-2026-11 (fictícia)' end);
     end loop;
   end loop;
   perform set_config('request.jwt.claims', '', true);

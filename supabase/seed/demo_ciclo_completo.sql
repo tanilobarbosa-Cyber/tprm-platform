@@ -211,9 +211,17 @@ begin
   perform pg_temp.act_as_user((select risk_owner_id from public.vendor_risks where id = v_risk));
   insert into public.acceptance_approvals (acceptance_id, level, decision, note)
   values (v_acc, 'owner', 'aprovado', 'Dono do negócio ciente do risco e das condições.');
+  -- 103 (R10 e R11): parecer do CISO antes do comitê; o comitê registra participantes e ata.
+  perform pg_temp.act_as('ciso');
+  if (select needs_ciso_opinion from public.risk_acceptances where id = v_acc) then
+    perform public.give_acceptance_opinion(v_acc, 'com_ressalvas',
+      'Aceito só até a criptografia em repouso entrar, com acesso ao banco restrito à VPN com MFA e revisão mensal dos acessos.',
+      'Confirmar com o fornecedor a data da criptografia em repouso', current_date + 30);
+  end if;
   perform pg_temp.act_as('committee');
-  insert into public.acceptance_approvals (acceptance_id, level, decision, note)
-  values (v_acc, 'committee', 'aprovado', 'Comitê aprova por até 3 meses, com reavaliação no vencimento.');
+  insert into public.acceptance_approvals (acceptance_id, level, decision, note, participants, minutes_ref)
+  values (v_acc, 'committee', 'aprovado', 'Comitê aprova por até 3 meses, com reavaliação no vencimento.',
+          'Diretoria de Riscos, Diretoria de TI e Jurídico (fictícios)', 'Ata CR-2026-12 (fictícia)');
 
   -- 8. a second vendor still answering (pipeline has more than one stage)
   perform pg_temp.act_as('admin');

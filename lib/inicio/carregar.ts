@@ -15,6 +15,7 @@
  * - Fornecedor vetado: vendor_veto_tasks aberta, para o dono de negócio (101, R14).
  * - Quedas de risco, exceções, apetite e modelo: pedidos pendentes de outra pessoa (CISO e comitê).
  */
+import { esperaParecer, recusaParada } from "@/lib/riscos/aceites";
 import { soComite } from "@/lib/vendors/decisoes";
 import type { createClient } from "@/lib/supabase/server";
 import { RISK_CATEGORIES } from "@/lib/vendors/labels";
@@ -92,6 +93,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     minhasQuedasDeTier,
     graves,
     vetos,
+    pareceres,
+    aceitesRecusados,
   ] = await Promise.all([
     staff
       ? supabase
@@ -242,6 +245,25 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       : none,
     // 101 (R14): fornecedor vetado que ainda espera restrição ou saída.
     supabase.from("vendor_veto_tasks").select("id, vendor_id, due_date, vendors(name, business_owner_id)").eq("status", "aberta").limit(100),
+    // 103 (R10): aceite de segurança acima do limite espera o parecer do CISO.
+    role === "ciso"
+      ? supabase
+          .from("risk_acceptances")
+          .select("id, status, valid_until, needs_ciso_opinion, acceptance_opinions(id), vendor_risks(title, vendor_id)")
+          .eq("status", "pendente")
+          .eq("needs_ciso_opinion", true)
+          .neq("requested_by", userId)
+          .limit(50)
+      : none,
+    // 103 (item 73): aceite recusado e nada feito com o risco depois.
+    role === "analyst"
+      ? supabase
+          .from("risk_acceptances")
+          .select("id, risk_id, decided_at, decision_note, vendor_risks(title, status, last_reviewed_at, remediation_actions(created_at), risk_acceptances(created_at))")
+          .eq("status", "rejeitado")
+          .order("decided_at", { ascending: false })
+          .limit(50)
+      : none,
   ]);
 
   type Row = Record<string, unknown>;
@@ -383,7 +405,45 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       modulo: "risk",
       prazo: null,
       acao: "Assinar",
-      href: "/painel/riscos/aceites",
+      href: `/painel/riscos/aceites?id=${id}`,
+    });
+  }
+  for (const a of rows(pareceres)) {
+    const tem = [a.acceptance_opinions ?? []].flat().length > 0;
+    if (!esperaParecer(a as { status: string; valid_until: string; needs_ciso_opinion: boolean }, tem, hoje)) continue;
+    tarefas.push({
+      key: `parecer-${a.id}`,
+      titulo: "Dar parecer sobre aceite de risco",
+      detalhe: tituloDe(a.vendor_risks).title,
+      modulo: "risk",
+      prazo: null,
+      acao: "Dar parecer",
+      href: `/painel/riscos/aceites?id=${a.id}`,
+    });
+  }
+  for (const a of rows(aceitesRecusados)) {
+    const r = [a.vendor_risks ?? []].flat()[0] as
+      | { title: string; status: string; last_reviewed_at: string | null; remediation_actions: { created_at: string }[]; risk_acceptances: { created_at: string }[] }
+      | undefined;
+    if (!r) continue;
+    const parada = recusaParada({
+      decided_at: s(a.decided_at),
+      risco: {
+        status: r.status,
+        last_reviewed_at: r.last_reviewed_at,
+        acoes: (r.remediation_actions ?? []).map((x) => x.created_at),
+        aceites: (r.risk_acceptances ?? []).map((x) => x.created_at),
+      },
+    });
+    if (!parada) continue;
+    tarefas.push({
+      key: `recusado-${a.id}`,
+      titulo: "Tratar risco com aceite recusado",
+      detalhe: `${r.title} · Motivo: ${String(a.decision_note ?? "não informado")}`,
+      modulo: "risk",
+      prazo: null,
+      acao: "Abrir",
+      href: `/painel/riscos/${a.risk_id}`,
     });
   }
   for (const e of encerrarRows) {

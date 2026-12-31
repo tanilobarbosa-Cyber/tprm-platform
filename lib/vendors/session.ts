@@ -83,6 +83,15 @@ export function friendlyDbError(message: string | undefined): string {
     "Gestor da área precisa",
     "A solicitação não pode",
     "Solicitação:", // 102
+    // 103: aceite de risco
+    "Informe quem participou",
+    "Informe a referência da ata",
+    "Falta o parecer do CISO",
+    "Condição do aceite",
+    "Escolha a posição",
+    "Este aceite não espera",
+    "Este aceite já tem o parecer",
+    "O parecer do aceite",
     "Escolha o dono de negócio", // 102
     "Esta solicitação já foi",
     "Informe o motivo",
