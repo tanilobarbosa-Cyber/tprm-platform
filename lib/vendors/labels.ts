@@ -385,3 +385,10 @@ export const GRADE_CLASS: Record<string, string> = {
   D: "bg-destructive/10 text-destructive",
   E: "bg-destructive/10 text-destructive",
 };
+
+/** 101 (R14): o que o dono de negócio fez com o fornecedor vetado (vendor_veto_tasks.outcome). */
+export const VETO_FEITO: Record<string, string> = {
+  uso_restrito: "Uso restrito",
+  saida: "Saída iniciada",
+  sem_uso: "Não era usado e não será contratado",
+};

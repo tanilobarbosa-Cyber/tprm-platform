@@ -3,6 +3,7 @@
  * (tests/quadro-decisao.test.mjs). Espelha o decide_vendor e o approve_vendor_decision: a tela só
  * explica o que vai acontecer; quem barra é o banco.
  */
+import type { CausaValidade } from "@/lib/vendors/decision-sheet";
 import type { RiskLevel } from "@/lib/vendors/labels";
 
 /** decision_context: o mesmo formato vai para a foto da decisão. */
@@ -11,7 +12,27 @@ export type QuadroDecisao = {
   findings: { id: string; code: string | null; title: string; severity: RiskLevel; is_blocker: boolean; status: string; due_date: string; current: boolean; actions: number }[];
   conflicts: { code: string; activities: number }[];
   refusals: { id: string; verdict: string; at: string | null; name: string | null; role: string | null; note: string | null }[];
+  /** 101: datas que limitam a validade (decision_validity). Ausente em foto anterior à 101. */
+  validity?: Validade;
+  /** 101: risco de concentração dentro do limite, mas sem o plano de saída que o limite pede. */
+  exit_gaps?: { id: string; title: string; residual: number; limit: number }[];
 };
+
+export type Validade = { cycle: string | null; plan: string | null; acceptance: string | null };
+/** Mesma conta do decision_activate (101): vale a data que chega primeiro; no empate, a causa mais específica. */
+export function validadePrevista(v: Validade, e: { exigePlano: boolean; vetado: boolean; excecaoAte?: string | null }, hoje: string): { ate: string; causa: CausaValidade } | null {
+  const datas = (
+    [
+      ["excecao", e.excecaoAte],
+      ["plano", e.exigePlano ? v.plan : null],
+      ["aceite", e.vetado ? null : v.acceptance],
+      ["ciclo", v.cycle],
+    ] as [CausaValidade, string | null | undefined][]
+  ).filter((x): x is [CausaValidade, string] => !!x[1]);
+  if (datas.length === 0) return null;
+  const [causa, ate] = datas.reduce((a, b) => (b[1] < a[1] ? b : a));
+  return { ate: ate < hoje ? hoje : ate, causa };
+}
 
 export const QUADRO_VAZIO: QuadroDecisao = { risks_above: [], findings: [], conflicts: [], refusals: [] };
 
@@ -23,6 +44,8 @@ export function quadroDaFoto(s: Record<string, unknown>): QuadroDecisao | null {
     findings: s.vendor_findings as QuadroDecisao["findings"],
     conflicts: (s.conflicts ?? []) as QuadroDecisao["conflicts"],
     refusals: (s.previous_refusals ?? []) as QuadroDecisao["refusals"],
+    validity: s.validity as QuadroDecisao["validity"],
+    exit_gaps: s.exit_gaps as QuadroDecisao["exit_gaps"],
   };
 }
 

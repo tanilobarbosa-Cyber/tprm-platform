@@ -12,6 +12,7 @@
  * - Triagem de RIPD: rascunho de quem criou; o Encarregado vê todos para dar o parecer.
  * - Achado, ação do plano e risco: onde a pessoa é a dona (owner_id / risk_owner_id).
  * - Assinar aceite: my_pending_approvals (o banco já aplica papel, dono e SoD).
+ * - Fornecedor vetado: vendor_veto_tasks aberta, para o dono de negócio (101, R14).
  * - Quedas de risco, exceções, apetite e modelo: pedidos pendentes de outra pessoa (CISO e comitê).
  */
 import { soComite } from "@/lib/vendors/decisoes";
@@ -88,6 +89,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     quedasDeTier,
     minhasQuedasDeTier,
     graves,
+    vetos,
   ] = await Promise.all([
     staff
       ? supabase
@@ -233,6 +235,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
           .is("risk_waiver_reason", null)
           .limit(1000)
       : none,
+    // 101 (R14): fornecedor vetado que ainda espera restrição ou saída.
+    supabase.from("vendor_veto_tasks").select("id, vendor_id, due_date, vendors(name, business_owner_id)").eq("status", "aberta").limit(100),
   ]);
 
   type Row = Record<string, unknown>;
@@ -408,6 +412,20 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       prazo: null,
       acao: "Decidir",
       href: `/painel/fornecedores/${q.vendor_id}?aba=achados#achado-${q.finding_id}`,
+    });
+  }
+  for (const t of rows(vetos)) {
+    const v = (Array.isArray(t.vendors) ? t.vendors[0] : t.vendors) as { name?: string; business_owner_id?: string | null } | null;
+    // Só para quem o banco deixa registrar: o dono de negócio ou, sem dono, o analista.
+    if (v?.business_owner_id ? v.business_owner_id !== userId : role !== "analyst") continue;
+    tarefas.push({
+      key: `veto-${t.id}`,
+      titulo: "Agir sobre fornecedor vetado",
+      detalhe: nomeDe(t.vendors),
+      modulo: "vendors",
+      prazo: s(t.due_date),
+      acao: "Abrir",
+      href: `/painel/fornecedores/${t.vendor_id}#veto`,
     });
   }
   for (const q of rows(quedasDeTier)) {

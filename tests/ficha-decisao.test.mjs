@@ -23,3 +23,10 @@ test("vale até: fim da exceção só quando as datas são a mesma", () => {
   assert.equal(fimDaValidade({ valid_until: "2027-06-22", exception_valid_until: "2027-12-22" }), "próxima reavaliação");
   assert.equal(fimDaValidade({ valid_until: "2028-12-24", exception_valid_until: null }), "próxima reavaliação");
 });
+
+test("101: a causa gravada diz o que acontece na data", () => {
+  const d = { valid_until: "2027-03-10", exception_valid_until: null };
+  assert.equal(fimDaValidade({ ...d, validity_basis: "plano" }), "último prazo do plano");
+  assert.equal(fimDaValidade({ ...d, validity_basis: "aceite" }), "primeiro aceite de risco a vencer");
+  assert.equal(fimDaValidade({ ...d, validity_basis: null }), "próxima reavaliação");
+});

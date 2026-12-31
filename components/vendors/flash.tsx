@@ -9,6 +9,7 @@ const OK: Record<string, string> = {
   sem_mudanca: "Nada mudou: nenhum campo foi alterado, então nada foi gravado na trilha de auditoria.",
   criticidade: "Criticidade atualizada e registrada na auditoria.",
   critico_desmarcado: "Fornecedor deixou de ser crítico. Quem desmarcou e o motivo ficaram na trilha.",
+  veto_feito: "Registrado o que foi feito com o fornecedor vetado. Ficou na trilha de auditoria.",
   papel_tratamento: "Papel no tratamento salvo e registrado na trilha de auditoria.",
   ropa_criada: "Operação registrada no inventário (ROPA). O código veio do banco e a criação ficou na trilha.",
   ropa_salva: "Operação revisada. A data de revisão foi atualizada e a mudança ficou na trilha.",

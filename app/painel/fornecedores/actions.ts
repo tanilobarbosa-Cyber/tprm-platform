@@ -166,6 +166,19 @@ export async function cancelTierDrop(id: string, requestId: string) {
   redirect(`/painel/fornecedores/${id}?ok=tier_cancelado`);
 }
 
+/** R14 (101): o dono de negócio registra o que fez com o fornecedor vetado. Quem pode, o banco decide. */
+export async function closeVetoTask(id: string, taskId: string, fd: FormData) {
+  if (!UUID.test(id) || !UUID.test(taskId)) redirect("/painel/fornecedores");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("close_veto_task", { p_task: taskId, p_outcome: text(fd, "outcome", 20), p_note: text(fd, "note", 1000) });
+  if (error) {
+    console.error("[vendors] close veto task", error.message);
+    return fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${id}`);
+  redirect(`/painel/fornecedores/${id}?ok=veto_feito`);
+}
+
 export async function setCritical(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect("/painel/fornecedores");
   const { supabase } = await requireStaff();

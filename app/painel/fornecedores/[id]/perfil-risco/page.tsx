@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-model";
 import { LogoutButton } from "../../../LogoutButton";
 import { decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
-import { dia, hojeISO, somarMeses } from "@/lib/datas";
+import { dia, hojeISO } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
 import { DecisionConfirm } from "@/components/vendors/decision-confirm";
 import { DecisionContext } from "@/components/vendors/decision-context";
@@ -94,6 +94,7 @@ type Decision = DecisionModel & {
   /** 099: por que pede assinatura; null em decisão anterior à regra. */
   approval_reasons: string[] | null;
   approved_by_name: string | null;
+  validity_basis: string | null; // 101: o que define a data
   valid_until: string | null; // 059 (C2.2): vale até a próxima reavaliação
 };
 
@@ -155,7 +156,7 @@ export default async function PerfilRiscoPage({
     supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
     supabase
       .from("vendor_decisions")
-      .select("id, vendor_id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until, approval_reasons, approved_by_name")
+      .select("id, vendor_id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until, validity_basis, approval_reasons, approved_by_name")
       .eq("vendor_id", id)
       .order("decided_at", { ascending: false }),
     // Migração 057 (C1.5): decisões vigentes que a regra atual mudaria (no escopo de quem vê).
@@ -192,8 +193,6 @@ export default async function PerfilRiscoPage({
   );
   const mandatoryBlock = mandatoryOpen.filter((m) => m.effect === "eliminatorio");
   const mandatoryAccept = mandatoryOpen.filter((m) => m.effect !== "eliminatorio");
-  // Mesma validade que decision_activate grava (100): crítico e Tier 1 12 meses, Tier 2 24, Tier 3 36.
-  const mesesValidade = vcrit?.is_critical ? 12 : vcrit?.tier === 2 ? 24 : vcrit?.tier === 3 ? 36 : 12;
   const quemAprova = vcrit?.is_critical ? "do comitê" : "do CISO ou do comitê";
   const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
   const vLabel = (k: string) => s.config.verdicts[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k;
@@ -566,8 +565,9 @@ export default async function PerfilRiscoPage({
                 nota={s.final_score}
                 calculadoId={soVetado ? "vetado" : s.computed_verdict}
                 calculadoLabel={topo.titulo}
-                opcoes={verdicts.map(([k, v]) => ({ id: k, label: v.label, rank: v.rank }))}
-                valeAte={dia(somarMeses(today, mesesValidade))}
+                opcoes={verdicts.map(([k, v]) => ({ id: k, label: v.label, rank: v.rank, exigePlano: v.requires_plan }))}
+                limites={quadro.validity ?? null}
+                hoje={today}
                 quemAprova={quemAprova}
                 riscosAcima={quadro.risks_above.length}
                 tier={vcrit?.tier ?? null}

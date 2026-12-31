@@ -2,18 +2,20 @@
 
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { dia } from "@/lib/datas";
 import { viraExcecao } from "@/lib/vendors/conclusao";
-import { ehExcecao, motivos, motivosTexto } from "@/lib/vendors/quadro-decisao";
+import { CAUSA_TEXTO } from "@/lib/vendors/decision-sheet";
+import { ehExcecao, motivos, motivosTexto, validadePrevista, type Validade } from "@/lib/vendors/quadro-decisao";
 
-type Opcao = { id: string; label: string; rank: number };
+type Opcao = { id: string; label: string; rank: number; exigePlano: boolean };
 
 /**
  * Confirmar antes de decidir (UX-7b; página 9 do desenho). Igual ao ConfirmSubmit, mas a janela
  * repete o que vai ser gravado: o veredito escolhido, a nota, o calculado, a validade e a
  * justificativa digitada. O botão diz a ação ("Registrar Condicional B"), nunca "OK".
  *
- * A validade mostrada é a mesma conta do banco (decision_activate: Tier 1 12 meses, Tier 2 24,
- * Tier 3 36). Veredito mais brando que o calculado, ou risco acima do limite, vira exceção: a
+ * A validade mostrada é a mesma conta do banco (decision_activate, 101): a data que chega primeiro
+ * entre a reavaliação, o último prazo do plano e o primeiro aceite a vencer. Veredito mais brando que o calculado, ou risco acima do limite, vira exceção: a
  * validade é a que o aprovador escolher. Tier 1 e crítico esperam assinatura (099, regra R2).
  * A tela só avisa; a regra continua no decide_vendor.
  */
@@ -23,7 +25,8 @@ export function DecisionConfirm({
   calculadoId,
   calculadoLabel,
   opcoes,
-  valeAte,
+  limites,
+  hoje,
   quemAprova,
   riscosAcima,
   tier,
@@ -35,8 +38,9 @@ export function DecisionConfirm({
   calculadoId: string;
   calculadoLabel: string;
   opcoes: Opcao[];
-  /** Validade de uma decisão sem exceção, já formatada (dd/mm/aaaa). */
-  valeAte: string;
+  /** Datas que limitam a decisão (decision_context); null quando o quadro não carregou. */
+  limites: Validade | null;
+  hoje: string;
   quemAprova: string;
   /** Riscos abertos do fornecedor acima do limite aceito. */
   riscosAcima: number;
@@ -53,6 +57,8 @@ export function DecisionConfirm({
   const calc = opcoes.find((o) => o.id === calculadoId);
   const porque = motivos({ veredito: escolha.op?.id ?? "vetado", maisBrando: viraExcecao(escolha.op?.rank, calc?.rank, maxRank), riscosAcima, tier, critico });
   const excecao = ehExcecao(porque);
+  const prev = limites && escolha.op ? validadePrevista(limites, { exigePlano: escolha.op.exigePlano, vetado: escolha.op.id === "vetado" }, hoje) : null;
+  const ate = prev ? `${dia(prev.ate)}, ${CAUSA_TEXTO[prev.causa]}` : "Calculada ao registrar";
   const curto = (l: string) => l.split(" (")[0];
   const nome = escolha.op ? curto(escolha.op.label) : "";
   // O banco recusa (decide_vendor); a janela avisa antes e não deixa enviar.
@@ -89,7 +95,7 @@ export function DecisionConfirm({
             ? `Vira exceção porque ${motivosTexto(porque)}. Fica pendente até a aprovação ${quemAprova} e fica na trilha. Depois de registrada, não pode ser editada.`
             : porque.length > 0
             ? `Pede assinatura porque ${motivosTexto(porque)}. Só entra em vigor com a assinatura ${quemAprova} e fica na trilha. Depois de registrada, não pode ser editada.`
-            : "A decisão entra em vigor agora e fica na trilha. Depois de registrada, ela não pode ser editada."}
+            : `A decisão entra em vigor agora e fica na trilha. Depois de registrada, ela não pode ser editada.${escolha.op?.id === "vetado" ? " O veto abre uma tarefa para o dono de negócio restringir o uso ou sair." : ""}`}
         </p>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
           <div>
@@ -102,7 +108,7 @@ export function DecisionConfirm({
           </div>
           <div>
             <dt className="text-muted-foreground">Vale até</dt>
-            <dd className="font-semibold tabular-nums">{barrado ? "–" : excecao ? "Quem aprovar define (até 12 meses)" : porque.length > 0 ? "Até a reavaliação, contada da assinatura" : valeAte}</dd>
+            <dd className="font-semibold tabular-nums">{barrado ? "–" : excecao ? `Quem aprovar define${prev && prev.causa !== "ciclo" ? `, no máximo ${ate}` : " (até 12 meses)"}` : porque.length > 0 && prev?.causa === "ciclo" ? "Até a reavaliação, contada da assinatura" : ate}</dd>
           </div>
         </dl>
         <div className="mt-4 text-sm">

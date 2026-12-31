@@ -55,6 +55,8 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Integração entre sistemas** (migração 030): o cadastro pergunta se o sistema do fornecedor vai se integrar aos sistemas internos. Responde o analista e também o fornecedor no portal; vale a resposta mais conservadora. "Sim" sobe o tier pelo pior cenário (API, conector, VPN, agente, banco...); em aberto, o tier fica provisório. Nada trava: concluir com a pergunta em aberto pede motivo auditado, e divergência vira achado.
 - **Queda de tier com dupla checagem** (migração 100): subir o tier pede só o motivo; reduzir vira pedido, e só o CISO aprova.
 - **Fornecedor crítico** é separado do tier: o sistema sugere e uma pessoa confirma com justificativa. É reavaliado todo ano, e só o comitê tira a marca (migração 100).
+- **Validade que acompanha o risco** (migração 101): a decisão vale até a reavaliação, o fim da exceção, o último prazo do plano ou o primeiro aceite a vencer, o que chegar primeiro.
+- **Veto com consequência** (migração 101): vetar abre uma tarefa para o dono de negócio restringir o uso ou sair em 15 dias, e o que foi feito fica na trilha.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor

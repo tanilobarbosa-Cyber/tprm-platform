@@ -25,6 +25,7 @@ export const TRAIL_ENTITY: Record<string, string> = {
   finding_events: "Histórico do achado",
   finding_extension_requests: "Pedido de prorrogação de achado",
   vendor_tier_requests: "Pedido de queda de tier",
+  vendor_veto_tasks: "Tarefa do fornecedor vetado",
   remediation_actions: "Ação do plano",
   risk_acceptances: "Aceite de risco",
   acceptance_approvals: "Assinatura de aceite",
@@ -69,7 +70,7 @@ export const TRAIL_ENTITY: Record<string, string> = {
  * aparece em "Tudo".
  */
 export const TRAIL_SUBJECT: Record<string, { label: string; entities: string[] }> = {
-  fornecedores: { label: "Fornecedores", entities: ["vendors", "vendor_tier_requests", "vendor_contacts", "vendor_requests", "external_scans", "vendor_action_links"] },
+  fornecedores: { label: "Fornecedores", entities: ["vendors", "vendor_tier_requests", "vendor_veto_tasks", "vendor_contacts", "vendor_requests", "external_scans", "vendor_action_links"] },
   avaliacoes: {
     label: "Avaliações e questionários",
     entities: ["assessments", "assessment_answers", "answer_reviews", "answer_evidence_files", "assessment_complements", "evidence_files", "questionnaires"],
@@ -286,6 +287,7 @@ const NOUN: Record<string, string> = {
   finding_events: "o histórico do achado",
   finding_extension_requests: "o pedido de prorrogação do achado",
   vendor_tier_requests: "o pedido de queda de tier",
+  vendor_veto_tasks: "a tarefa do fornecedor vetado",
   remediation_actions: "a ação do plano",
   risk_acceptances: "o aceite de risco",
   acceptance_approvals: "a assinatura do aceite",
@@ -343,6 +345,7 @@ const INSERT_PHRASE: Record<string, string> = {
   finding_events: "Reabriu o achado ou decidiu a exceção dele",
   finding_extension_requests: "Pediu a prorrogação do achado",
   vendor_tier_requests: "Pediu a queda de tier",
+  vendor_veto_tasks: "Abriu a tarefa do fornecedor vetado",
   vendor_risks: "Registrou o risco",
   scorecard_model_proposals: "Propôs mudança no modelo do scorecard",
   scorecard_model_reviews: "Revisou o modelo do scorecard",
