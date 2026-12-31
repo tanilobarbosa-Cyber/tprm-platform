@@ -167,7 +167,7 @@ test("080: exportar só admin e auditor com MFA, gravado antes do arquivo e sem 
 import { TRAIL_ROLE, trailActor } from "../lib/audit/trail.ts";
 
 // Tabelas com o gatilho audit_row_change no banco local em 22/12/2026 (consulta em pg_trigger).
-const AUDITADAS = `acceptance_approvals action_proposals acceptance_opinions answer_evidence_files assessments business_areas control_mappings controls
+const AUDITADAS = `acceptance_approvals action_disputes action_proposals acceptance_opinions answer_evidence_files assessments business_areas control_mappings controls
 decision_rule_reviews evidence_files external_scans finding_risks findings indicator_targets mandatory_controls
 org_settings processing_activities processing_activity_vendors profiles questionnaires ripd_screenings
 risk_acceptance_letters risk_acceptances risk_appetite risk_closure_files risk_closure_requests risk_closure_approvals risk_review_requests score_blockers

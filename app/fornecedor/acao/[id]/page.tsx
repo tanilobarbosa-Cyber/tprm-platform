@@ -5,12 +5,17 @@ import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { CabecalhoPortal } from "@/components/portal/cabecalho";
 import { EvidenceForm } from "@/components/portal/evidence-form";
 import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/ui/action-form";
+import { Textarea } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
+import { vendorDispute, vendorWithdraw } from "@/app/fornecedor/actions";
 import { FlashError } from "@/components/ui/flash-error";
 import { dia, diaHora, hojeISO } from "@/lib/datas";
 import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
 import { ETAPAS, etapa, linhaHistorico, porQue, separarEntregas, type AcaoAberta, type Entrega } from "@/lib/portal/acao";
-import { quando } from "@/lib/portal/inicio";
+import { GRAVIDADE, quando } from "@/lib/portal/inicio";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +40,7 @@ export default async function VendorActionPage({
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) redirect("/fornecedor/entrar");
+  if (!claims?.claims?.sub) redirect(`/fornecedor/entrar?ir=/fornecedor/acao/${id}`);
   const { data } = await supabase.rpc("vendor_action_open", { p_action: id });
   const a = data as AcaoAberta | null;
   if (!a) notFound();
@@ -57,7 +62,7 @@ export default async function VendorActionPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{a.title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {a.vendor.replace(/\.$/, "")}. Plano de ação.{" "}
+            {a.vendor.replace(/\.$/, "")}. Plano de ação{a.severity && GRAVIDADE[a.severity] ? `, ${GRAVIDADE[a.severity]}` : ""}.{" "}
             {atual < 3 && (
               <span className={cn(vencida && "font-medium text-destructive")}>
                 Prazo: {dia(a.due_date)}, {quando(a.due_date, hoje)}.
@@ -71,7 +76,7 @@ export default async function VendorActionPage({
           {ETAPAS.map((e, i) => (
             <li key={e} aria-current={i === atual ? "step" : undefined}
               className={cn("border-t-4 pt-2 text-sm", i <= atual ? "border-primary" : "border-muted-foreground/30 text-muted-foreground", i === atual && "font-semibold")}>
-              {i + 1}. {e}
+              {i + 1}. {a.status === "cancelada" && i === 3 ? "Retirada do plano" : e}
               {i < atual && <span className="sr-only"> (feita)</span>}
             </li>
           ))}
@@ -80,6 +85,25 @@ export default async function VendorActionPage({
         <FlashError key={crypto.randomUUID()} />
         {sp.ok === "evidencia" && a.status === "aguardando_validacao" && (
           <Alert variant="success" role="status"><CircleCheck aria-hidden="true" /><span>Evidência enviada. O analista vai conferir, e você recebe um aviso com o resultado.</span></Alert>
+        )}
+        {sp.ok === "contestacao" && a.dispute?.status === "pendente" && (
+          <Alert variant="success" role="status"><CircleCheck aria-hidden="true" /><span>Contestação enviada. O analista responde por aqui, e você recebe um aviso.</span></Alert>
+        )}
+        {sp.ok === "retirado" && aberta && (
+          <Alert variant="success" role="status"><CircleCheck aria-hidden="true" /><span>Envio retirado. Agora você pode enviar a versão certa.</span></Alert>
+        )}
+        {a.dispute && a.dispute.status !== "encerrada" && (
+          <Card className="space-y-2 p-5 text-sm">
+            <h2 className="text-lg font-semibold">
+              {a.dispute.status === "pendente" ? "Contestação esperando o analista" : a.dispute.status === "aceita" ? "Contestação aceita" : "Contestação respondida: a correção continua"}
+            </h2>
+            <p className="break-words"><span className="font-medium">O que você escreveu em {dia(a.dispute.raised_at)}:</span> {a.dispute.reason}</p>
+            {a.dispute.decision_note && a.dispute.decided_at && (
+              <p className="break-words"><span className="font-medium">Resposta do analista em {dia(a.dispute.decided_at)}:</span> {a.dispute.decision_note}</p>
+            )}
+            {a.dispute.status === "pendente" && <p className="text-muted-foreground">O prazo não muda enquanto isso. Enviar a correção encerra a contestação.</p>}
+            {a.dispute.status === "aceita" && <p className="text-muted-foreground">Você não precisa enviar nada para esta correção.</p>}
+          </Card>
         )}
         {a.return_note && (
           <Alert variant="warning" role="status">
@@ -90,7 +114,7 @@ export default async function VendorActionPage({
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] [&>*]:min-w-0">
           <Card className="space-y-4 p-5">
-            <h2 className="text-lg font-semibold">{aberta ? "Enviar a evidência" : "O que você enviou"}</h2>
+            <h2 className="text-lg font-semibold">{aberta ? "Enviar a evidência" : a.status === "cancelada" && !ultima ? "Nada foi enviado" : "O que você enviou"}</h2>
             {aberta && a.origin?.evidence_hint && (
               <p className="text-sm text-muted-foreground">O que costuma comprovar: {a.origin.evidence_hint}.</p>
             )}
@@ -107,7 +131,13 @@ export default async function VendorActionPage({
             ) : ultima ? (
               <EntregaCorpo e={ultima} files={a.files} />
             ) : (
-              <p className="text-sm">{a.evidence_note ?? "Sem descrição."}</p>
+              a.status !== "cancelada" && <p className="text-sm">{a.evidence_note ?? "Sem descrição."}</p>
+            )}
+            {a.status === "aguardando_validacao" && ultima && (
+              <ActionForm action={vendorWithdraw.bind(null, a.id)} className="border-t pt-4">
+                <p className="mb-2 text-sm text-muted-foreground">Enviou algo errado? Dá para retirar enquanto o analista não responde. O que foi enviado continua no histórico.</p>
+                <Button type="submit" variant="outline" size="sm">Retirar este envio</Button>
+              </ActionForm>
             )}
             {!aberta && a.remaining_note && a.status === "concluida" && (
               <p className="text-sm text-muted-foreground">A parte entregue foi aceita. O resto está em outra correção do plano.</p>
@@ -120,6 +150,7 @@ export default async function VendorActionPage({
                     <p className="text-xs text-muted-foreground">
                       Envio {e.n}, {diaHora(e.submitted_at)}
                       {e.outcome === "devolvida" && e.decided_at ? `, devolvido em ${dia(e.decided_at)}` : ""}
+                      {e.outcome === "retirada" && e.decided_at ? `, retirado em ${dia(e.decided_at)}` : ""}
                     </p>
                     <EntregaCorpo e={e} files={a.files} />
                     {e.return_note && <p className="break-words text-sm"><span className="font-medium">Motivo da devolução:</span> {e.return_note}</p>}
@@ -132,7 +163,8 @@ export default async function VendorActionPage({
           <Card className="space-y-4 p-5">
             <div>
               <h2 className="text-lg font-semibold">Por que pedimos isso</h2>
-              <p className="mt-2 text-sm">{porQue(a.origin)}</p>
+              {a.brief && <p className="mt-2 whitespace-pre-wrap break-words text-sm font-medium">{a.brief}</p>}
+              {(a.origin || !a.brief) && <p className="mt-2 text-sm">{porQue(a.origin)}</p>}
               {a.origin && <p className="mt-2 border-l-2 pl-3 text-sm font-medium">{a.origin.question}</p>}
             </div>
             <div className="border-t pt-4">
@@ -150,7 +182,20 @@ export default async function VendorActionPage({
               </ol>
             </div>
             {aberta && (
+              <>
+              {a.dispute?.status !== "pendente" && (
+                <details className="border-t pt-4 text-sm">
+                  <summary className="min-h-6 cursor-pointer font-medium text-primary-text">Não concorda com este pedido?</summary>
+                  <ActionForm action={vendorDispute.bind(null, a.id)} className="mt-2 space-y-2">
+                    <Label htmlFor="contestar" className="block">Por que esta correção não se aplica</Label>
+                    <Textarea id="contestar" name="reason" required minLength={10} maxLength={1000} rows={3} aria-describedby="contestar-dica" />
+                    <p id="contestar-dica" className="text-xs text-muted-foreground">Quem decide é o analista. O prazo não muda enquanto isso.</p>
+                    <Button type="submit" variant="outline" size="sm">Enviar contestação</Button>
+                  </ActionForm>
+                </details>
+              )}
               <p className="border-t pt-4 text-sm text-muted-foreground">Precisa de mais prazo? Fale com o analista de risco pelo e-mail do convite.</p>
+              </>
             )}
           </Card>
         </div>

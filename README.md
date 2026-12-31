@@ -64,6 +64,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Risco de privacidade com dono, prazo e plano** (migração 106): o alto risco achado na triagem de RIPD nasce com prazo, avisa o dono e recebe ações na própria ficha. Quem decide sobre um fornecedor vê os riscos das operações em que ele participa, e precisa ter definido o papel dele no tratamento dos dados.
 - **O dono do risco propõe, o analista decide** (migração 107): o dono recebe o aviso do risco, propõe a ação e o prazo, anexa a prova e diz o que ainda falta. A parte entregue é validada e o resto vira outra ação, sem fechar o achado antes da hora.
 - **Cada entrega da correção fica guardada** (migração 108): texto, arquivos e resposta do analista. O texto devolvido não volta igual, e correção sem arquivo só vale com o motivo escrito de quem valida.
+- **O fornecedor vê o resultado e pode contestar** (migração 109): o portal mostra o resultado, a validade e o que falta corrigir, sem a nota nem o parecer interno. A contestação tem motivo, resposta do analista e registro na trilha.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor

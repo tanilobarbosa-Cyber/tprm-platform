@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { Eye, EyeOff, FileDown } from "lucide-react";
 import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
-import { addAction, addRiskAction, moveAction, moveRiskAction, revokeActionLink, sendActionLink, setActionVisibility, validatePartial } from "@/app/painel/fornecedores/findings-actions";
+import { decideDispute, addAction, addRiskAction, moveAction, moveRiskAction, revokeActionLink, sendActionLink, setActionVisibility, validatePartial } from "@/app/painel/fornecedores/findings-actions";
 import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,9 @@ export type RemediationAction = {
   screening_id: string | null;
   /** 108: por que a correção valeu sem arquivo (R8), e cada entrega com a resposta. */
   no_file_reason: string | null;
+  /** 109: o pedido escrito para o fornecedor e as contestações dele. */
+  vendor_brief: string | null;
+  action_disputes: { id: string; reason: string; status: "pendente" | "aceita" | "mantida" | "encerrada"; raised_at: string; decided_by: string | null; decided_at: string | null; decision_note: string | null }[];
   action_submissions: {
     n: number;
     evidence_note: string;
@@ -56,7 +59,7 @@ export type RemediationAction = {
   }[];
 };
 export const ACTION_COLUMNS =
-  "id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist, remaining_note, parent_id, acceptance_id, screening_id, no_file_reason, action_submissions(n, evidence_note, remaining_note, submitted_by, submitted_via, submitted_at, file_ids, outcome, decision_note, decided_by, decided_at)";
+  "id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist, remaining_note, parent_id, acceptance_id, screening_id, no_file_reason, vendor_brief, action_disputes(id, reason, status, raised_at, decided_by, decided_at, decision_note), action_submissions(n, evidence_note, remaining_note, submitted_by, submitted_via, submitted_at, file_ids, outcome, decision_note, decided_by, decided_at)";
 
 export type ActionLink = { expires_at: string; last_used_at: string | null; created_at: string } | null;
 
@@ -103,7 +106,9 @@ export function ActionItem({
   const mine = files.filter((f) => f.action_id === a.id);
   const entregas = [...(a.action_submissions ?? [])].sort((x, y) => y.n - x.n);
   // A última entrega já aparece no corpo da ação; as devolvidas antes dela ficam na lista.
-  const anteriores = entregas.filter((e) => e.outcome === "devolvida" && e.evidence_note !== a.evidence_note);
+  const anteriores = entregas.filter((e) => (e.outcome === "devolvida" || e.outcome === "retirada") && !(e === entregas[0] && e.evidence_note === a.evidence_note));
+  const retirada = a.status === "em_andamento" && entregas[0]?.outcome === "retirada" ? entregas[0] : null;
+  const contestacoes = [...(a.action_disputes ?? [])].sort((x, y) => y.raised_at.localeCompare(x.raised_at));
   const semArquivoNovo = a.status === "aguardando_validacao" && mine.length > 0 && entregas[0]?.file_ids.length === 0;
   const condicao = Boolean(a.acceptance_id || a.screening_id); // o prazo é de quem escreveu a condição
   const volta: Volta = { vendorId, riskId: a.risk_id, anchor: "plano" };
@@ -145,6 +150,30 @@ export function ActionItem({
         </Badge>
       </div>
 
+      {a.vendor_brief && <p className="mt-2 break-words text-xs"><span className="font-medium">Pedido ao fornecedor:</span> {a.vendor_brief}</p>}
+      {contestacoes.map((d) => (
+        <div key={d.id} className="mt-2 space-y-2 rounded-md border p-2 text-xs">
+          <p className="break-words">
+            <span className={cn("font-medium", d.status === "pendente" && "text-warning-text")}>
+              {d.status === "pendente" ? "O fornecedor contesta esta correção" : d.status === "aceita" ? "Contestação aceita" : d.status === "mantida" ? "Contestação recusada, correção mantida" : "Contestação encerrada sem resposta"}
+            </span>{" "}
+            ({fmt(d.raised_at)}): {d.reason}
+          </p>
+          {d.decision_note && <p className="break-words text-muted-foreground">Resposta de {name(d.decided_by) ?? "–"} em {fmt(d.decided_at)}: {d.decision_note}</p>}
+          {d.status === "pendente" && vendorId && canDecide && (
+            <ActionForm action={decideDispute.bind(null, vendorId, d.id)} className="space-y-2">
+              <Label htmlFor={`ct-${d.id}`} className="text-xs">Resposta ao fornecedor</Label>
+              <Textarea id={`ct-${d.id}`} name="note" required minLength={10} maxLength={900} rows={2} className="text-xs" aria-describedby={`ct-${d.id}-dica`} />
+              <p id={`ct-${d.id}-dica`} className="text-muted-foreground">O fornecedor lê esta resposta. Aceitar tira a correção do plano, e o achado continua aberto.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" name="decision" value="manter" size="sm">Manter a correção</Button>
+                <Button type="submit" name="decision" value="aceitar" size="sm" variant="outline">Aceitar a contestação</Button>
+              </div>
+            </ActionForm>
+          )}
+        </div>
+      ))}
+      {retirada && <p className="mt-2 text-xs font-medium text-warning-text">O fornecedor retirou o último envio em {fmt(retirada.decided_at)}. O texto abaixo não vale mais.</p>}
       {a.evidence_note && (
         <p className="mt-2 text-xs text-muted-foreground">
           Evidência ({a.submitted_via === "portal" ? "fornecedor, pelo portal" : name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
@@ -177,7 +206,7 @@ export function ActionItem({
       {a.no_file_reason && <p className="mt-1 break-words text-xs text-muted-foreground">Validada sem arquivo. Motivo: {a.no_file_reason}</p>}
       {anteriores.length > 0 && (
         <details className="mt-1 text-xs">
-          <summary className="cursor-pointer text-primary">Envios devolvidos antes ({anteriores.length})</summary>
+          <summary className="cursor-pointer text-primary">Envios anteriores ({anteriores.length})</summary>
           <ul className="mt-1 space-y-2 border-l-2 pl-3">
             {anteriores.map((e) => (
               <li key={e.n} className="break-words">
@@ -185,6 +214,7 @@ export function ActionItem({
                   Envio {e.n}, {e.submitted_via === "portal" ? "fornecedor, pelo portal" : name(e.submitted_by) ?? "–"}, {fmt(e.submitted_at)} · {e.file_ids.length === 0 ? "sem arquivo" : e.file_ids.length === 1 ? "1 arquivo" : `${e.file_ids.length} arquivos`}
                 </p>
                 <p>{e.evidence_note}</p>
+                {e.outcome === "retirada" && <p className="text-muted-foreground">Retirado pelo fornecedor em {fmt(e.decided_at)}.</p>}
                 {e.decision_note && <p className="text-muted-foreground">Devolvido por {name(e.decided_by) ?? "–"} em {fmt(e.decided_at)}: {e.decision_note}</p>}
               </li>
             ))}
@@ -332,12 +362,15 @@ export function NewActionForm({
   targets,
   members,
   idPrefix,
+  briefRequired = false,
 }: {
   vendorId: string;
   target?: string;
   targets?: Ref[];
   members: Member[];
   idPrefix: string;
+  /** 109 (item 78): achado manual ou risco não tem pergunta para mostrar no portal. */
+  briefRequired?: boolean;
 }) {
   return (
     <ActionForm action={addAction.bind(null, vendorId)} className="grid gap-2 rounded-md border border-dashed p-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -356,6 +389,11 @@ export function NewActionForm({
             </Select>
           </>
         )}
+        <Label htmlFor={`${idPrefix}-brief`} className="text-xs">O que o fornecedor precisa fazer</Label>
+        <Textarea id={`${idPrefix}-brief`} name="vendor_brief" minLength={10} maxLength={1000} rows={2} className="text-xs" aria-describedby={`${idPrefix}-brief-dica`} />
+        <p id={`${idPrefix}-brief-dica`} className="text-xs text-muted-foreground">
+          {briefRequired ? "Obrigatório quando a correção é do fornecedor." : "Opcional: o portal já mostra a pergunta e a resposta."} Aparece no portal; não escreva nada interno.
+        </p>
       </div>
       <div className="space-y-1">
         <Label htmlFor={`${idPrefix}-party`} className="text-xs">Responsável</Label>
@@ -585,7 +623,7 @@ export function ActionsSection({
             />
           ))}
           {riskActions.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma. Ações de achados ficam dentro de cada achado.</p>}
-          {isStaff && risks.some((r) => !r.closed) && <NewActionForm vendorId={vendorId} targets={risks.filter((r) => !r.closed)} members={members} idPrefix="act-risk" />}
+          {isStaff && risks.some((r) => !r.closed) && <NewActionForm vendorId={vendorId} briefRequired targets={risks.filter((r) => !r.closed)} members={members} idPrefix="act-risk" />}
         </div>
       </Card>
     </section>

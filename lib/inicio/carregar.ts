@@ -102,6 +102,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     aceitesRecusados,
     propostas,
     minhasPropostas,
+    contestacoes,
   ] = await Promise.all([
     staff
       ? supabase
@@ -295,6 +296,14 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       .eq("status", "pendente")
       .eq("proposed_by", userId)
       .limit(20),
+    // 109 (R16): o fornecedor contestou uma correção; só o analista decide.
+    role === "analyst"
+      ? supabase
+          .from("action_disputes")
+          .select("id, raised_at, remediation_actions(id, title, vendor_id, risk_id, due_date, vendors(name))")
+          .eq("status", "pendente")
+          .limit(50)
+      : none,
   ]);
 
   type Row = Record<string, unknown>;
@@ -528,6 +537,18 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       prazo: null,
       acao: "Decidir",
       href: `/painel/riscos/${q.risk_id}#decidir`,
+    });
+  }
+  for (const c of rows(contestacoes)) {
+    const a = ([c.remediation_actions ?? {}].flat()[0] ?? {}) as Row;
+    tarefas.push({
+      key: `contesta-${c.id}`,
+      titulo: "Responder contestação do fornecedor",
+      detalhe: `${nomeDe(a.vendors)} · ${a.title}`,
+      modulo: "vendors",
+      prazo: s(a.due_date),
+      acao: "Responder",
+      href: linkDoPlano(a),
     });
   }
   for (const p of rows(propostas)) {

@@ -14,16 +14,25 @@ export type Questionario = {
   returned?: boolean;
   /** Perguntas do complemento aberto (migração 083; vem de 081/082). */
   complement_positions?: number[] | null;
+  /** O resultado da avaliação (migração 109, R16): sem a nota nem o parecer. */
+  result?: Resultado | null;
 };
+export type Resultado = { outcome: "aprovado" | "condicoes" | "nao_aprovado"; decided_at: string; valid_until: string | null; current: boolean };
+export type Contestacao = { status: "pendente" | "aceita" | "mantida" | "encerrada"; reason: string; raised_at: string; decided_at: string | null; decision_note: string | null };
+export const RESULTADO: Record<Resultado["outcome"], string> = { aprovado: "aprovado", condicoes: "aprovado com condições", nao_aprovado: "não aprovado" };
+export const GRAVIDADE: Record<string, string> = { critico: "gravidade crítica", alto: "gravidade alta", medio: "gravidade média", baixo: "gravidade baixa" };
 export type Acao = {
   id: string;
   title: string;
   due_date: string;
-  status: "aberta" | "em_andamento" | "aguardando_validacao" | "concluida";
+  status: "aberta" | "em_andamento" | "aguardando_validacao" | "concluida" | "cancelada";
   evidence_note: string | null;
   submitted_at: string | null;
   validated_at: string | null;
   return_note: string | null;
+  /** 109: gravidade do achado e a contestação mais recente. */
+  severity?: string | null;
+  dispute?: Contestacao | null;
 };
 export type Painel = { vendor: string; contact: string; questionnaires: Questionario[]; actions: Acao[] };
 
@@ -88,7 +97,8 @@ export function pedidos(d: Painel, hoje: string): Pedido[] {
     .map((x): Pedido => ({
       key: `a-${x.id}`, titulo: tituloAcao(x.title), prazo: x.due_date, vencido: x.due_date < hoje, travado: false,
       voltou: Boolean(x.return_note), href: `/fornecedor/acao/${x.id}`, acao: "Enviar evidência",
-      detalhe: x.return_note ? "Plano de ação, o analista devolveu a evidência" : "Plano de ação, falta enviar a evidência",
+      detalhe: `Plano de ação${x.severity && GRAVIDADE[x.severity] ? `, ${GRAVIDADE[x.severity]}` : ""}, ${
+        x.dispute?.status === "pendente" ? "contestação esperando o analista" : x.return_note ? "o analista devolveu a evidência" : "falta enviar a evidência"}`,
       passo: { titulo: x.return_note ? "Enviar a evidência de novo" : "Enviar a evidência da correção", texto: `${tituloAcao(x.title)}. ${frasePrazo(x.due_date, hoje)}` },
     }));
   return [...q, ...a].sort((x, y) => x.prazo.localeCompare(y.prazo) || x.titulo.localeCompare(y.titulo, "pt-BR"));
@@ -99,19 +109,25 @@ export function proximo(lista: Pedido[]): Pedido | null {
   return lista.find((p) => !p.travado) ?? lista[0] ?? null;
 }
 
-const SITUACAO_Q: Record<string, string> = { respondido: "aguardando a análise", em_revisao: "em análise", concluido: "análise concluída" };
+const SITUACAO_Q: Record<string, string> = { respondido: "aguardando a análise", em_revisao: "em análise", concluido: "análise concluída, resultado em decisão" };
+const situacaoQ = (x: Questionario) => (x.result ? `resultado: ${RESULTADO[x.result.outcome]}${x.result.current ? "" : " (já não está valendo)"}` : SITUACAO_Q[x.status]);
 
 /** O que já foi entregue, do mais novo para o mais antigo. `dia` formata o carimbo no horário de Brasília. */
 export function entregues(d: Painel, dia: (v: string) => string): Entregue[] {
   const q = d.questionnaires
     .filter((x) => SITUACAO_Q[x.status])
-    .map((x) => ({ em: x.submitted_at ?? "", key: `q-${x.id}`, titulo: x.name, href: `/fornecedor/questionario/${x.id}`, acao: "Ver respostas",
-      detalhe: x.submitted_at ? `Enviado em ${dia(x.submitted_at)}, ${SITUACAO_Q[x.status]}` : SITUACAO_Q[x.status].replace(/^./, (c) => c.toUpperCase()) }));
+    .map((x) => ({ em: x.submitted_at ?? "", key: `q-${x.id}`, titulo: x.name, href: `/fornecedor/questionario/${x.id}`, acao: x.result ? "Ver resultado" : "Ver respostas",
+      detalhe: x.submitted_at ? `Enviado em ${dia(x.submitted_at)}, ${situacaoQ(x)}` : situacaoQ(x).replace(/^./, (c) => c.toUpperCase()) }));
   const a = d.actions
-    .filter((x) => x.status === "aguardando_validacao" || x.status === "concluida")
-    .map((x) => ({ em: x.validated_at ?? x.submitted_at ?? "", key: `a-${x.id}`, titulo: tituloAcao(x.title), href: `/fornecedor/acao/${x.id}`, acao: "Ver correção",
-      detalhe: x.status === "concluida"
+    .filter((x) => x.status === "aguardando_validacao" || x.status === "concluida" || x.status === "cancelada")
+    .map((x) => ({ em: x.validated_at ?? (x.status === "cancelada" ? x.dispute?.decided_at : null) ?? x.submitted_at ?? "", key: `a-${x.id}`, titulo: tituloAcao(x.title), href: `/fornecedor/acao/${x.id}`, acao: "Ver correção",
+      detalhe: x.status === "cancelada" ? "Plano de ação, contestação aceita: não precisa enviar nada" : x.status === "concluida"
         ? `Plano de ação, aprovado${x.validated_at ? ` em ${dia(x.validated_at)}` : ""}`
         : `Plano de ação, evidência enviada${x.submitted_at ? ` em ${dia(x.submitted_at)}` : ""}, em análise. Prazo: ${br(x.due_date)}` }));
   return [...q, ...a].sort((x, y) => y.em.localeCompare(x.em)).map(({ em: _em, ...r }) => r);
+}
+
+/** Para onde ir depois do login: só a tela de uma correção ou de um questionário; o resto vai para o Início. */
+export function destinoDoPortal(ir: unknown): string {
+  return typeof ir === "string" && /^\/fornecedor\/(acao|questionario)\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ir) ? ir : "/fornecedor";
 }
