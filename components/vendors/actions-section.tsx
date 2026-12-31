@@ -6,12 +6,14 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { Eye, EyeOff, FileDown } from "lucide-react";
 import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
-import { addAction, addRiskAction, moveAction, moveRiskAction, revokeActionLink, sendActionLink, setActionVisibility } from "@/app/painel/fornecedores/findings-actions";
+import { addAction, addRiskAction, moveAction, moveRiskAction, revokeActionLink, sendActionLink, setActionVisibility, validatePartial } from "@/app/painel/fornecedores/findings-actions";
 import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { dia } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
+import { ActionEvidenceForm } from "@/components/vendors/action-evidence-form";
+import { PedirPrazo, PropostaItem, type ActionProposal, type Volta } from "@/components/risk/propostas";
 
 export type RemediationAction = {
   id: string;
@@ -32,7 +34,14 @@ export type RemediationAction = {
   submitted_via: "app" | "portal" | null;
   evidence_comment: string | null;
   validation_checklist: Record<string, unknown> | null;
+  /** 107: o que falta na entrega parcial, a ação de onde esta saiu, e a condição que lhe deu o prazo. */
+  remaining_note: string | null;
+  parent_id: string | null;
+  acceptance_id: string | null;
+  screening_id: string | null;
 };
+export const ACTION_COLUMNS =
+  "id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist, remaining_note, parent_id, acceptance_id, screening_id";
 
 export type ActionLink = { expires_at: string; last_used_at: string | null; created_at: string } | null;
 
@@ -55,6 +64,8 @@ export function ActionItem({
   isStaff,
   today,
   context,
+  proposals = [],
+  canDecide = false,
 }: {
   vendorId: string | null;
   action: RemediationAction;
@@ -64,6 +75,9 @@ export function ActionItem({
   isStaff: boolean;
   today: string;
   context?: string;
+  /** 107 (R15): pedidos de outro prazo. canDecide = analista. */
+  proposals?: ActionProposal[];
+  canDecide?: boolean;
 }) {
   const name = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name ?? null;
   const closed = DONE.includes(a.status);
@@ -72,10 +86,15 @@ export function ActionItem({
   const canValidate = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by && userId !== a.owner_id;
   const canReturn = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by;
   const mine = files.filter((f) => f.action_id === a.id);
+  const condicao = Boolean(a.acceptance_id || a.screening_id); // o prazo é de quem escreveu a condição
+  const volta: Volta = { vendorId, riskId: a.risk_id, anchor: "plano" };
+  const prazos = proposals.filter((p) => p.kind === "prazo" && p.action_id === a.id);
+  const prazoPendente = prazos.find((p) => p.status === "pendente");
+  const ultimoPrazo = [...prazos].sort((x, y) => y.proposed_at.localeCompare(x.proposed_at)).find((p) => p.status !== "retirada");
   const mover = vendorId ? moveAction.bind(null, vendorId, a.id) : moveRiskAction.bind(null, a.risk_id!, a.id);
 
   return (
-    <div id={`acao-${a.id}`} className={cn("scroll-mt-6 rounded-md border bg-background/40 p-3 text-sm", closed && "opacity-70")}>
+    <div id={`acao-${a.id}`} className={cn("scroll-mt-6 rounded-md border bg-background/40 p-3 text-sm", closed && "bg-muted/40")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <span className="font-medium">{a.title}</span>
@@ -112,6 +131,11 @@ export function ActionItem({
           Evidência ({a.submitted_via === "portal" ? "fornecedor, pelo portal" : name(a.submitted_by) ?? "–"}, {fmt(a.submitted_at)}): {a.evidence_note}
         </p>
       )}
+      {a.remaining_note && (
+        <p className="mt-1 break-words text-xs">
+          <span className="font-medium">Entrega parcial.</span> O que falta: {a.remaining_note}
+        </p>
+      )}
       {a.evidence_comment && <p className="mt-1 text-xs text-muted-foreground">Observação do fornecedor: {a.evidence_comment}</p>}
       {mine.length > 0 && (
         <ul className="mt-1 space-y-0.5">
@@ -130,7 +154,9 @@ export function ActionItem({
       {a.validation_note && (
         <p className="mt-1 text-xs text-muted-foreground">
           {a.status === "concluida" ? "Parecer" : a.status === "cancelada" ? "Motivo do cancelamento" : "Última devolução"}: {a.validation_note}
-          {a.status === "concluida" && a.validation_checklist && " · checklist: evidência confere, arquivos legíveis, cobre o escopo"}
+          {a.status === "concluida" && a.validation_checklist && (a.validation_checklist.partial
+            ? " · validada só a parte entregue: evidência confere e arquivos legíveis; o que falta virou outra ação"
+            : " · checklist: evidência confere, arquivos legíveis, cobre o escopo")}
         </p>
       )}
       {a.validated_by && (
@@ -147,14 +173,20 @@ export function ActionItem({
         {canWork && (a.status === "aberta" || a.status === "em_andamento") && (
           <details>
             <summary className="cursor-pointer text-primary">Enviar evidência</summary>
-            <ActionForm action={mover} className="mt-1 w-64 space-y-1">
-              <input type="hidden" name="status" value="aguardando_validacao" />
-              <Input name="evidence_note" required minLength={10} maxLength={2000} placeholder="O que prova a correção" aria-label="Evidência" className="h-8 text-xs" />
-              <Button type="submit" size="sm" variant="outline">Enviar para validação</Button>
-            </ActionForm>
+            <ActionEvidenceForm
+              vendorId={vendorId}
+              riskId={a.risk_id}
+              actionId={a.id}
+              canAttach={!a.visible_to_vendor}
+              alreadySent={mine.length}
+              defaultEvidence={a.evidence_note ?? ""}
+            />
           </details>
         )}
-        {canValidate && (
+        {!closed && a.status !== "aguardando_validacao" && a.owner_id === userId && !condicao && !prazoPendente && (
+          <PedirPrazo volta={volta} actionId={a.id} hoje={today} />
+        )}
+        {canValidate && !a.remaining_note && (
           <details open>
             <summary className="cursor-pointer font-medium text-primary">Validar</summary>
             <ActionForm action={mover} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
@@ -171,6 +203,35 @@ export function ActionItem({
               </label>
               <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
               <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
+            </ActionForm>
+          </details>
+        )}
+        {canValidate && (
+          <details open={Boolean(a.remaining_note)}>
+            <summary className="cursor-pointer font-medium text-primary">{a.remaining_note ? "Validar a parte entregue" : "Aceitar só uma parte"}</summary>
+            <ActionForm action={validatePartial.bind(null, vendorId, a.risk_id, a.id)} className="mt-1 w-72 max-w-full space-y-1.5 rounded-md border p-2">
+              <p className="font-medium">Checklist da parte entregue</p>
+              <label className="flex min-h-6 items-start gap-1.5">
+                <input type="checkbox" name="chk_matches" required className="mt-0.5" /> A evidência corresponde à ação
+              </label>
+              <label className="flex min-h-6 items-start gap-1.5">
+                <input type="checkbox" name="chk_readable" required className="mt-0.5" /> Abri os arquivos e estão legíveis (ou a descrição basta)
+              </label>
+              <label className="flex min-h-6 items-start gap-1.5">
+                <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre tudo o que foi declarado como entregue
+              </label>
+              <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer da parte entregue" aria-label="Parecer da parte entregue" className="text-xs" />
+              <Label htmlFor={`rest-${a.id}`} className="text-xs">O que falta (vira outra ação)</Label>
+              <Textarea id={`rest-${a.id}`} name="rest" required minLength={10} maxLength={180} rows={2} defaultValue={a.remaining_note ?? ""} className="text-xs" />
+              {condicao ? (
+                <p className="text-muted-foreground">O que falta mantém o prazo da condição: {fmt(a.due_date)}.</p>
+              ) : (
+                <>
+                  <Label htmlFor={`rest-due-${a.id}`} className="text-xs">Prazo do que falta (vazio = {fmt(a.due_date)})</Label>
+                  <Input id={`rest-due-${a.id}`} name="rest_due" type="date" min={today} className="h-9 text-xs" />
+                </>
+              )}
+              <Button type="submit" size="sm" className="w-full">Validar a parte e abrir o resto</Button>
             </ActionForm>
           </details>
         )}
@@ -198,6 +259,17 @@ export function ActionItem({
           </details>
         )}
       </div>
+      {prazoPendente ? (
+        <div className="mt-2">
+          <PropostaItem p={prazoPendente} volta={volta} nome={name} userId={userId} canDecide={canDecide} />
+        </div>
+      ) : (
+        ultimoPrazo?.status === "recusada" && !closed && (
+          <p className="mt-2 break-words text-xs text-muted-foreground">
+            Prazo de {fmt(ultimoPrazo.due_date)} recusado em {fmt(ultimoPrazo.decided_at)}: {ultimoPrazo.decision_note}
+          </p>
+        )
+      )}
     </div>
   );
 }
@@ -267,6 +339,9 @@ export function RiskPlan({
   today,
   canAdd,
   ownerName,
+  files,
+  proposals,
+  canDecide,
 }: {
   riskId: string;
   actions: RemediationAction[];
@@ -276,6 +351,9 @@ export function RiskPlan({
   today: string;
   canAdd: boolean;
   ownerName: string;
+  files: EvidenceFile[];
+  proposals: ActionProposal[];
+  canDecide: boolean;
 }) {
   const ordered = [...actions].sort(
     (a, b) => Number(DONE.includes(a.status)) - Number(DONE.includes(b.status)) || a.due_date.localeCompare(b.due_date),
@@ -287,7 +365,7 @@ export function RiskPlan({
         O que a equipe vai fazer para tratar este risco. Condição do parecer do Encarregado ou do aceite entra aqui sozinha. Quem envia a evidência ou é dono da ação não valida.
       </p>
       {ordered.map((a) => (
-        <ActionItem key={a.id} vendorId={null} action={a} files={[]} members={members} userId={userId} isStaff={isStaff} today={today} />
+        <ActionItem key={a.id} vendorId={null} action={a} files={files} members={members} userId={userId} isStaff={isStaff} today={today} proposals={proposals} canDecide={canDecide} />
       ))}
       {ordered.length === 0 && <p className="text-sm">Nenhuma ação ainda.</p>}
       {canAdd && (
@@ -335,6 +413,8 @@ export function ActionsSection({
   today,
   link,
   freshLink,
+  proposals,
+  canDecide,
 }: {
   vendorId: string;
   actions: RemediationAction[];
@@ -348,6 +428,8 @@ export function ActionsSection({
   today: string;
   link: ActionLink;
   freshLink?: string;
+  proposals: ActionProposal[];
+  canDecide: boolean;
 }) {
   const vendorPending = actions.some((a) => a.visible_to_vendor && (a.status === "aberta" || a.status === "em_andamento"));
   const waiting = actions.filter((a) => a.status === "aguardando_validacao");
@@ -384,7 +466,7 @@ export function ActionsSection({
                 return (
                   <li key={a.id} className="text-xs">
                     <a href={w.href} className="text-primary hover:underline">{a.title}</a>
-                    <span className="text-muted-foreground"> · {w.label} · enviada em {fmt(a.submitted_at)}</span>
+                    <span className="text-muted-foreground"> · {w.label} · enviada em {fmt(a.submitted_at)}{a.remaining_note ? " · parcial" : ""}</span>
                   </li>
                 );
               })}
@@ -447,6 +529,8 @@ export function ActionsSection({
               isStaff={isStaff}
               today={today}
               context={risks.find((r) => r.id === a.risk_id)?.label}
+              proposals={proposals}
+              canDecide={canDecide}
             />
           ))}
           {riskActions.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma. Ações de achados ficam dentro de cada achado.</p>}

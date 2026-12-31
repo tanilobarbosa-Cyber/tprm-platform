@@ -9,8 +9,8 @@ export const GRUPOS_AVISO: GrupoAviso[] = [
   {
     id: "aprovacoes",
     titulo: "Pedidos de aprovação",
-    detalhe: "Exceção, aceite de risco, apetite ou modelo do scorecard esperando você",
-    kinds: ["aprovacao_pendente"],
+    detalhe: "Exceção, aceite de risco, apetite, modelo do scorecard ou proposta do dono do risco esperando você",
+    kinds: ["aprovacao_pendente", "proposta_acao"],
   },
   {
     id: "fornecedores",
@@ -21,8 +21,8 @@ export const GRUPOS_AVISO: GrupoAviso[] = [
   {
     id: "acoes",
     titulo: "Ações e prazos",
-    detalhe: "Ação de correção nova, devolvida ou validada, e prazo chegando",
-    kinds: ["acao_nova", "acao_devolvida", "acao_validada", "prazo_proximo"],
+    detalhe: "Ação de correção nova, devolvida ou validada, resposta à sua proposta e prazo chegando",
+    kinds: ["acao_nova", "acao_devolvida", "acao_validada", "prazo_proximo", "proposta_decidida"],
   },
   {
     id: "riscos",

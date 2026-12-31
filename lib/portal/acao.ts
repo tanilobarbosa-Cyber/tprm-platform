@@ -9,6 +9,8 @@ export type AcaoAberta = Acao & {
   origin: { question: string; answer: string | null; evidence_hint: string | null } | null;
   files: EvidenceFile[];
   history: Historico[];
+  /** 107: o que o fornecedor disse que ainda falta, na entrega parcial. */
+  remaining_note: string | null;
 };
 
 export const ETAPAS = ["Correção pedida", "Enviar evidência", "Análise", "Concluído"];

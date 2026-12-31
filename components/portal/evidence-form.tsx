@@ -16,7 +16,7 @@ import { plural } from "@/lib/plural";
  * (PDF, PNG, JPG, 5 MB each). Files go straight to the private bucket with
  * the vendor's session; the server checks and registers each one.
  */
-export function EvidenceForm({ actionId, alreadySent, defaultEvidence }: { actionId: string; alreadySent: number; defaultEvidence: string }) {
+export function EvidenceForm({ actionId, alreadySent, defaultEvidence, defaultRemaining }: { actionId: string; alreadySent: number; defaultEvidence: string; defaultRemaining: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<string | null>(null);
@@ -81,6 +81,12 @@ export function EvidenceForm({ actionId, alreadySent, defaultEvidence }: { actio
         <Textarea id={`ev-${actionId}`} name="evidence" required minLength={10} maxLength={2000} defaultValue={defaultEvidence}
           placeholder="Ex.: a política agora traz o prazo de cada dado e a forma de descarte" aria-describedby={`ev-${actionId}-dica`} />
         <p id={`ev-${actionId}-dica`} className="text-xs text-muted-foreground">Pelo menos 10 caracteres: o que foi corrigido e o que o arquivo mostra.</p>
+      </div>
+      <div className="space-y-1">
+        <Label htmlFor={`rm-${actionId}`} className="block">O que falta (só se a entrega for parcial)</Label>
+        <Textarea id={`rm-${actionId}`} name="remaining" minLength={10} maxLength={180} rows={2} defaultValue={defaultRemaining}
+          placeholder="Ex.: revisar os acessos de duas contas" aria-describedby={`rm-${actionId}-dica`} />
+        <p id={`rm-${actionId}-dica`} className="text-xs text-muted-foreground">Deixe em branco se está tudo pronto. Se faltar algo, o analista confere a parte entregue e abre outra correção para o resto.</p>
       </div>
       {error && (
         <Alert variant="destructive" role="alert">

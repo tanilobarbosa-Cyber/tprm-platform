@@ -2,7 +2,7 @@
 // Lê o código, sem navegador. Só dados sintéticos.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PAPEL_RESUMO, podeMudarSeguranca } from "../lib/conta/papeis.ts";
 
 const labels = readFileSync("lib/vendors/labels.ts", "utf8");
@@ -37,4 +37,14 @@ test("todo aviso do banco que vai por e-mail para a equipe tem texto próprio (1
   assert.ok(KINDS_EQUIPE.includes("risco_novo"));
   const texto = readFileSync("lib/email/template.ts", "utf8");
   for (const k of KINDS_EQUIPE) assert.match(texto, new RegExp(`\\b${k}: \\{`), k);
+});
+
+test("107: desligar qualquer grupo de avisos é aceito pelo banco (o risco_novo da 106 dava erro)", async () => {
+  const { KINDS_EQUIPE } = await import("../lib/conta/avisos.ts");
+  const dir = "supabase/migrations/";
+  // A regra que vale é a da migração mais recente que recria a função.
+  const ultima = readdirSync(dir).sort().filter((f) => /function public\.set_email_preferences/i.test(readFileSync(dir + f, "utf8"))).at(-1);
+  const sql = readFileSync(dir + ultima, "utf8");
+  const lista = /v_off <@ array\[([^\]]+)\]/.exec(sql)[1];
+  for (const k of KINDS_EQUIPE) assert.ok(lista.includes(`'${k}'`), `${k} fora da lista em ${ultima}`);
 });

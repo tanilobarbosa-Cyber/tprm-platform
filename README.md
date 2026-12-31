@@ -62,6 +62,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Triagem de RIPD sem surpresa** (migração 104): o que o Encarregado vê na tela é o que fica gravado. A triagem pode voltar com perguntas, mostra se a mesma pessoa preencheu e concluiu, e a mais nova substitui a anterior sem abrir o mesmo risco duas vezes.
 - **Operações de dados com começo, revisão e fim** (migração 105): transferência para fora do Brasil pede país e mecanismo legal, e "não sei" vira pendência. A revisão guarda quem fez e o que conferiu, uma mudança importante pede nova triagem de RIPD, e o encerramento registra o destino dos dados.
 - **Risco de privacidade com dono, prazo e plano** (migração 106): o alto risco achado na triagem de RIPD nasce com prazo, avisa o dono e recebe ações na própria ficha. Quem decide sobre um fornecedor vê os riscos das operações em que ele participa, e precisa ter definido o papel dele no tratamento dos dados.
+- **O dono do risco propõe, o analista decide** (migração 107): o dono recebe o aviso do risco, propõe a ação e o prazo, anexa a prova e diz o que ainda falta. A parte entregue é validada e o resto vira outra ação, sem fechar o achado antes da hora.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor
