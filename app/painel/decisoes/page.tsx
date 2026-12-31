@@ -36,6 +36,18 @@ type Row = Omit<LinhaDecisao, "vendor_name" | "is_critical" | "tier"> & {
   vendors: { name: string; is_critical: boolean; tier: number | null } | { name: string; is_critical: boolean; tier: number | null }[] | null;
 };
 
+/** 098: achado da avaliação com as exceções decididas por CISO ou comitê. */
+type AchadoExcecao = {
+  id: string;
+  title: string;
+  severity: RiskLevel;
+  status: string;
+  is_blocker: boolean;
+  severity_reason: string | null;
+  closure_note: string | null;
+  finding_events: { kind: string; before: { severity?: RiskLevel }; note: string; created_by: string; created_at: string }[] | null;
+};
+
 /**
  * Decisões (UX-8, item 19; página 4 do desenho). Lida com a sessão da pessoa: a RLS de
  * vendor_decisions decide o que aparece. Aprovar e recusar vão para o approve_vendor_decision,
@@ -65,14 +77,24 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
   const selRow = sel ? byId.get(sel.id) : undefined;
 
   // Detalhe do pedido escolhido: achados abertos da avaliação e o nome de quem pediu.
-  const [{ data: fData }, { data: members }] = selRow
+  const [{ data: fData }, { data: members }, { data: exData }] = selRow
     ? await Promise.all([
         supabase.from("findings").select("severity, status").eq("assessment_id", selRow.assessment_id).not("status", "in", "(encerrado,descartado)"),
         supabase.rpc("list_members"),
+        // 098: bloqueio nasce crítico; se não está crítico e aberto (ou corrigido), alguém decidiu isso.
+        supabase
+          .from("findings")
+          .select("id, title, severity, status, is_blocker, severity_reason, closure_note, finding_events(kind, before, after, note, created_by, created_at)")
+          .eq("assessment_id", selRow.assessment_id),
       ])
-    : [{ data: [] }, { data: [] }];
+    : [{ data: [] }, { data: [] }, { data: [] }];
   const abertos = new Map<string, number>();
   for (const f of (fData ?? []) as { severity: string }[]) abertos.set(f.severity, (abertos.get(f.severity) ?? 0) + 1);
+  // Achado de bloqueio rebaixado ou descartado, e toda exceção de CISO ou comitê: quem aprova a decisão precisa ver.
+  const rebaixados = ((exData ?? []) as unknown as AchadoExcecao[])
+    .map((f) => ({ ...f, ex: (f.finding_events ?? []).filter((e) => e.kind === "excecao").sort((a, b) => b.created_at.localeCompare(a.created_at))[0] }))
+    .filter((f) => f.ex || (f.is_blocker && (f.severity !== "critico" || f.status === "descartado")));
+  const nomeDe = (id?: string) => ((members ?? []) as { user_id: string; display_name: string }[]).find((m) => m.user_id === id)?.display_name;
   const quemPediu = ((members ?? []) as { user_id: string; display_name: string }[]).find((m) => m.user_id === selRow?.decided_by)?.display_name;
 
   const curto = (k: string) => (VERDICT_EXTRA_LABEL[k] ?? LABEL[k] ?? k).split(" (")[0];
@@ -137,6 +159,28 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
                     ))}
               </dd>
             </div>
+            {rebaixados.length > 0 && (
+              <div className="sm:col-span-3">
+                <dt className="text-muted-foreground">Achados rebaixados ou descartados por exceção</dt>
+                <dd className="mt-1">
+                  <ul className="space-y-2">
+                    {rebaixados.map((f) => (
+                      <li key={f.id} className="break-words rounded-md border border-warning/40 px-3 py-2">
+                        <span className="font-medium">{f.title}</span>
+                        <span className="block text-muted-foreground">
+                          {f.is_blocker ? "Controle de bloqueio. " : ""}
+                          {f.status === "descartado"
+                            ? "Descartado"
+                            : `De ${LEVEL_LABEL[f.ex?.before.severity ?? "critico"]} para ${LEVEL_LABEL[f.severity]}`}
+                          {f.ex && ` por ${nomeDe(f.ex.created_by) ?? "alguém da equipe"}, em ${dia(f.ex.created_at)}`}.{" "}
+                          {f.ex?.note ?? (f.status === "descartado" ? f.closure_note : f.severity_reason)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            )}
             <Campo t="Quem pediu" v={sel.decided_by === userId ? "Você" : (quemPediu ?? "–")} />
             <Campo t="Quando" v={diaHora(sel.decided_at)} />
           </dl>

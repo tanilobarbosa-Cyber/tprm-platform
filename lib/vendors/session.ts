@@ -227,6 +227,15 @@ export function friendlyDbError(message: string | undefined): string {
     "Somente analista ou admin cria risco",
     "Informe probabilidade e impacto do risco",
     "A nota ficou abaixo",
+    // 098 (R4 a R6): vida do achado
+    "Achado encerrado não muda",
+    "Reabrir achado",
+    "Achado sem risco",
+    "Prorrogação do achado",
+    "Este achado já tem pedido",
+    "Só achado aberto se liga",
+    "Histórico do achado",
+    "A nota deste risco está abaixo",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   // 082 (UX-14c): nota curta ou longa no pedido de complemento ("Pergunta 3: diga o que falta...").

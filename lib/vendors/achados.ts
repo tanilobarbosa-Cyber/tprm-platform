@@ -22,6 +22,8 @@ export type AchadoAberto = {
   status: "aberto" | "em_tratamento";
   due_date: string;
   owner_id: string | null;
+  /** R6 (098): alto ou crítico sem risco aberto ligado e sem motivo escrito. */
+  sem_risco?: boolean;
 };
 
 export type AcaoDoAchado = {
@@ -38,7 +40,7 @@ export type AcaoDoAchado = {
 export type ComQuem = "voce" | "analista" | "fornecedor" | "interno" | "sem_plano";
 /** O botão de cada linha: o próximo passo de quem está vendo. */
 export type Passo = "validar" | "cobrar" | "ver_plano" | "criar_plano";
-export type Filtro = "todos" | "vencidos" | "para_validar" | "com_fornecedor" | "meus";
+export type Filtro = "todos" | "vencidos" | "para_validar" | "com_fornecedor" | "sem_risco" | "meus";
 
 export type LinhaAchado = AchadoAberto & {
   comQuem: ComQuem;
@@ -52,6 +54,12 @@ export type LinhaAchado = AchadoAberto & {
   comFornecedor: boolean;
   meu: boolean;
 };
+
+/** R6 (098): achado alto ou crítico tem risco aberto ligado ou motivo escrito para não ter. */
+export function faltaRisco(f: { severity: Severidade; risk_waiver_reason: string | null; riscos: (string | null | undefined)[] }): boolean {
+  if (f.severity !== "alto" && f.severity !== "critico") return false;
+  return !f.risk_waiver_reason && !f.riscos.some((s) => !!s && s !== "encerrado");
+}
 
 export const SEV_RANK: Record<Severidade, number> = { critico: 4, alto: 3, medio: 2, baixo: 1 };
 
@@ -140,6 +148,8 @@ export function filtrar(linhas: LinhaAchado[], filtro: Filtro): LinhaAchado[] {
       return linhas.filter((l) => l.paraValidar);
     case "com_fornecedor":
       return linhas.filter((l) => l.comFornecedor);
+    case "sem_risco":
+      return linhas.filter((l) => l.sem_risco);
     case "meus":
       return linhas.filter((l) => l.meu);
     default:
@@ -152,6 +162,7 @@ export const FILTROS: { id: Filtro; label: string }[] = [
   { id: "vencidos", label: "Vencidos" },
   { id: "para_validar", label: "Para validar" },
   { id: "com_fornecedor", label: "Com o fornecedor" },
+  { id: "sem_risco", label: "Graves sem risco" },
   { id: "meus", label: "Meus" },
 ];
 
@@ -163,6 +174,7 @@ export function contar(linhas: LinhaAchado[]) {
     vencidos: linhas.filter((l) => l.vencido).length,
     paraValidar: linhas.filter((l) => l.paraValidar).length,
     comFornecedor: linhas.filter((l) => l.comFornecedor).length,
+    semRisco: linhas.filter((l) => l.sem_risco).length,
   };
 }
 
@@ -207,9 +219,9 @@ export function achadosCsv(linhas: LinhaAchado[], sev: Record<Severidade, string
     if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ["fornecedor", "achado", "severidade", "com_quem", "prazo", "vencido", "para_validar", "com_fornecedor", "proximo_passo"];
+  const head = ["fornecedor", "achado", "severidade", "com_quem", "prazo", "vencido", "para_validar", "com_fornecedor", "proximo_passo", "grave_sem_risco"];
   const rows = linhas.map((l) =>
-    [l.vendor_name, l.title, sev[l.severity], comQuemTexto(l), fmtDia(l.due_date), l.vencido ? "sim" : "não", l.paraValidar ? "sim" : "não", l.comFornecedor ? "sim" : "não", PASSO_LABEL[l.passo]]
+    [l.vendor_name, l.title, sev[l.severity], comQuemTexto(l), fmtDia(l.due_date), l.vencido ? "sim" : "não", l.paraValidar ? "sim" : "não", l.comFornecedor ? "sim" : "não", PASSO_LABEL[l.passo], l.sem_risco ? "sim" : "não"]
       .map(cell)
       .join(";"),
   );

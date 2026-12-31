@@ -65,7 +65,7 @@ export function acimaSemAceite(r: RiscoLista, hoje: string): boolean {
 export function pedeAcao(r: RiscoLista, hoje: string): boolean {
   if (r.status === "encerrado") return false;
   if (!r.risk_owner_id || aceiteCaducou(r, hoje)) return true;
-  if (r.next_review_at && dia(r.next_review_at) < hoje) return true;
+  if (r.next_review_at && dia(r.next_review_at) <= hoje) return true;
   return !r.acceptance_status && !r.due_date;
 }
 

@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage, AvisoSoEquipe } from "@/components/vendors/flash";
 import { RiskMatrix } from "@/components/vendors/risk-matrix";
-import { FindingsSection, type Finding, type FindingLink } from "@/components/vendors/findings-section";
+import { FindingsSection, type Finding, type FindingEvent, type FindingExtension, type FindingLink } from "@/components/vendors/findings-section";
 import { cookies } from "next/headers";
 import { loadVendorAssessments, OpenAssessmentBanner, VendorAssessmentsCard } from "@/components/vendors/assessments-card";
 import { ContactsCard, type VendorContact } from "@/components/vendors/contacts-card";
@@ -211,7 +211,7 @@ export default async function FornecedorPage({
 
   const { data: findingData } = await supabase
     .from("findings")
-    .select("id, assessment_id, control_code, title, description, answer, review, is_blocker, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at")
+    .select("id, assessment_id, control_code, title, description, answer, review, is_blocker, severity, origin, status, due_date, due_extended, closure_note, closed_at, created_at, risk_waiver_reason")
     .eq("vendor_id", id);
   const findings = (findingData ?? []) as Finding[];
   const openFindings = findings.filter((f) => f.status !== "encerrado");
@@ -219,6 +219,13 @@ export default async function FornecedorPage({
     ? await supabase.from("finding_risks").select("finding_id, risk_id").in("finding_id", findings.map((f) => f.id))
     : { data: [] };
   const findingLinks = (linkData ?? []) as FindingLink[];
+  // 098: histórico (reabertura e exceção) e prorrogação esperando o CISO.
+  const [{ data: evData }, { data: extData }] = await Promise.all([
+    supabase.from("finding_events").select("id, finding_id, kind, before, after, note, created_by, created_at").eq("vendor_id", id).order("created_at", { ascending: false }),
+    supabase.from("finding_extension_requests").select("id, finding_id, old_due, new_due, reason, requested_by").eq("vendor_id", id).eq("status", "pendente"),
+  ]);
+  const findingEvents = (evData ?? []) as FindingEvent[];
+  const findingExtensions = (extData ?? []) as FindingExtension[];
   const { data: actionData } = await supabase
     .from("remediation_actions")
     .select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist")
@@ -692,6 +699,8 @@ export default async function FornecedorPage({
                   vendorId={id}
                   findings={findings}
                   links={findingLinks}
+                  events={findingEvents}
+                  extensions={findingExtensions}
                   risks={numbered}
                   canEdit={canEdit}
                   today={today}
@@ -700,6 +709,7 @@ export default async function FornecedorPage({
                   members={members}
                   userId={userId}
                   canException={role === "ciso" || role === "committee"}
+                  canExtend={role === "ciso"}
                 />
 
                 <ActionsSection

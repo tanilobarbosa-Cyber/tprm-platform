@@ -78,7 +78,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 ### Achados e plano de ação
 
 - Ao concluir a revisão, cada resposta "Não" ou "Parcial" vira um **achado** com severidade calculada pelo peso do controle e pelo tier.
-- **Prazo pelo SLA da severidade** (crítico 15 dias, alto 30, moderado 90, baixo 180). O prazo só muda por prorrogação com motivo.
+- **Prazo pelo SLA da severidade** (crítico 15 dias, alto 30, moderado 90, baixo 180). O prazo só muda por prorrogação com motivo, e da segunda em diante o CISO aprova. Achado fechado não muda: reabrir pede motivo e guarda o encerramento anterior.
 - **Plano de ação:** quem envia a evidência ou é dono da ação **não a valida**. A validação exige checklist e parecer, e o achado só encerra com ação validada.
 - O fornecedor vê só título, prazo e status das ações dele no portal, nunca a descrição do achado, os riscos ou as notas internas.
 

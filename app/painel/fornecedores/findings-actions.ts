@@ -65,7 +65,8 @@ export async function setFindingStatus(vendorId: string, findingId: string, fd: 
   if (!(status in FINDING_STATUS)) return back(vendorId, "erro", "Status inválido.");
   const { supabase } = await requireStaff();
   const patch: Record<string, string> = { status };
-  if (status === "encerrado") patch.closure_note = text(fd, "closure_note", 1000);
+  // Encerrar e descartar pedem o motivo (o banco recusa sem ele).
+  if (status === "encerrado" || status === "descartado") patch.closure_note = text(fd, "closure_note", 1000);
   const { error } = await supabase.from("findings").update(patch).eq("id", findingId).eq("vendor_id", vendorId);
   if (error) {
     console.error("[findings] status", error.message);
@@ -74,11 +75,59 @@ export async function setFindingStatus(vendorId: string, findingId: string, fd: 
   return done(vendorId, "achado_status");
 }
 
+/** 098: closed findings only come back through this function, which keeps the previous closing record. */
+export async function reopenFinding(vendorId: string, findingId: string, fd: FormData) {
+  check(vendorId, findingId);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("reopen_finding", { p_finding: findingId, p_reason: text(fd, "reason", 1000) });
+  if (error) {
+    console.error("[findings] reopen", error.message);
+    return back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  return done(vendorId, "achado_reaberto");
+}
+
+/** 098 (R6): written reason for a high or critical finding without a linked risk. */
+export async function waiveFindingRisk(vendorId: string, findingId: string, fd: FormData) {
+  check(vendorId, findingId);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("waive_finding_risk", { p_finding: findingId, p_reason: text(fd, "reason", 1000) });
+  if (error) {
+    console.error("[findings] waive", error.message);
+    return back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  return done(vendorId, "achado_sem_risco");
+}
+
+/** 098 (R4): the CISO decides from the second extension on. The database checks role, MFA and requester. */
+export async function decideFindingExtension(vendorId: string, requestId: string, fd: FormData) {
+  check(vendorId, requestId);
+  const approve = text(fd, "decisao", 10) === "aprovar";
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("decide_finding_extension", {
+    p_request: requestId,
+    p_approve: approve,
+    p_note: text(fd, "note", 1000) || null,
+  });
+  if (error) {
+    console.error("[findings] decide extension", error.message);
+    return back(vendorId, "erro", friendlyDbError(error.message));
+  }
+  return done(vendorId, approve ? "prorrogacao_aprovada" : "prorrogacao_recusada");
+}
+
+/** Due date now, to tell the person whether the severity change really moved it. */
+async function dueOf(supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"], findingId: string) {
+  const { data } = await supabase.from("findings").select("due_date").eq("id", findingId).maybeSingle();
+  return data?.due_date as string | undefined;
+}
+
 export async function changeFindingSeverity(vendorId: string, findingId: string, fd: FormData) {
   check(vendorId, findingId);
   const severity = text(fd, "severity", 10);
   if (!(severity in LEVEL_LABEL)) return back(vendorId, "erro", "Escolha a severidade.");
   const { supabase } = await requireStaff();
+  const antes = await dueOf(supabase, findingId);
   const { error } = await supabase
     .from("findings")
     .update({ severity, severity_reason: text(fd, "reason", 500) })
@@ -88,7 +137,7 @@ export async function changeFindingSeverity(vendorId: string, findingId: string,
     console.error("[findings] severity", error.message);
     return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  return done(vendorId, "severidade");
+  return done(vendorId, (await dueOf(supabase, findingId)) === antes ? "severidade_mesmo_prazo" : "severidade");
 }
 
 /** 060 (C2.3): CISO or committee lowers or discards a finding beyond the analyst's limits (blocker, or more than one level). */
@@ -98,6 +147,7 @@ export async function decideFindingException(vendorId: string, findingId: string
   const severity = text(fd, "severity", 10);
   if (!discard && !(severity in LEVEL_LABEL)) return back(vendorId, "erro", "Escolha a severidade.");
   const { supabase } = await requireStaff();
+  const antes = await dueOf(supabase, findingId);
   const { error } = await supabase.rpc("decide_finding_exception", {
     p_finding: findingId,
     p_severity: discard ? null : severity,
@@ -108,7 +158,8 @@ export async function decideFindingException(vendorId: string, findingId: string
     console.error("[findings] exception", error.message);
     return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  return done(vendorId, discard ? "achado_status" : "severidade");
+  if (discard) return done(vendorId, "achado_status");
+  return done(vendorId, (await dueOf(supabase, findingId)) === antes ? "severidade_mesmo_prazo" : "severidade");
 }
 
 export async function extendFinding(vendorId: string, findingId: string, fd: FormData) {
@@ -116,12 +167,13 @@ export async function extendFinding(vendorId: string, findingId: string, fd: For
   const due = text(fd, "due_date", 10);
   if (!DATE.test(due)) return back(vendorId, "erro", "Informe o novo prazo.");
   const { supabase } = await requireStaff();
-  const { error } = await supabase.rpc("extend_finding", { p_finding: findingId, p_due: due, p_reason: text(fd, "reason", 500) });
+  sendEmailsSoon();
+  const { data, error } = await supabase.rpc("extend_finding", { p_finding: findingId, p_due: due, p_reason: text(fd, "reason", 500) });
   if (error) {
     console.error("[findings] extend", error.message);
     return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  return done(vendorId, "achado_prorrogado");
+  return done(vendorId, data === "pendente" ? "prorrogacao_pedida" : "achado_prorrogado");
 }
 
 export async function promoteFinding(vendorId: string, findingId: string, fd: FormData) {

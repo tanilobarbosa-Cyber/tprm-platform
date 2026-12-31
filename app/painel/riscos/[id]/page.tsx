@@ -53,6 +53,7 @@ type Risco = {
   owner_name: string | null;
   due_date: string | null;
   next_review_at: string | null;
+  review_reason: string | null;
   created_at: string;
   created_by: string | null;
   last_reviewed_at: string | null;
@@ -86,7 +87,7 @@ export default async function FichaRiscoPage({
   const { data } = await supabase
     .from("vendor_risks")
     .select(
-      "id, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason, closure_evidence",
+      "id, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, review_reason, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason, closure_evidence",
     )
     .eq("id", id)
     .maybeSingle();
@@ -274,7 +275,11 @@ export default async function FichaRiscoPage({
                     : "Sem prazo: o prazo vem do achado ou do plano de ação do fornecedor. Abra o plano para definir."}
                 </Alert>
               )}
-              {r.next_review_at && aberto && (revisaoVencida ? (
+              {aberto && r.review_reason ? (
+                <Alert variant="warning" className="mt-3">
+                  <span className="break-words">Este risco pede nova revisão. {r.review_reason}</span>
+                </Alert>
+              ) : r.next_review_at && aberto && (revisaoVencida ? (
                 <Alert variant="warning" className="mt-3">
                   Revisão vencida desde {dia(r.next_review_at)}. Revise o risco para confirmar a nota e a resposta.
                 </Alert>
