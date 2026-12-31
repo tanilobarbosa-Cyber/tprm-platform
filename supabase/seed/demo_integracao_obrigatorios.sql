@@ -167,6 +167,10 @@ begin
   -- approving now is refused by the mandatory-control gate (shown on purpose)
   -- migração 051: só o analista decide o fornecedor
   perform pg_temp.act_as('analyst');
+  -- 106 (item 35): o papel no tratamento vem antes da decisão
+  if (select privacy_role is null from public.vendors where id = v_eta) then
+    perform public.set_vendor_privacy_role(v_eta, 'operador', null, 'Classificação inicial da demo (dado fictício)');
+  end if;
   begin
     perform public.decide_vendor(c_eta, 'aprovado', 'Tentativa de aprovar sem tratar o controle obrigatório de SSO.');
     raise exception 'ERRO NA CARGA: a trava de controle obrigatório deveria ter recusado.';

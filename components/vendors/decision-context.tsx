@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { LEVEL_CLASS, LEVEL_LABEL, RISK_CATEGORIES, ROLE_LABEL } from "@/lib/vendors/labels";
-import { conflitoTexto, situacaoDoRisco, type QuadroDecisao } from "@/lib/vendors/quadro-decisao";
+import { conflitoTexto, situacaoDoRisco, type QuadroDecisao, type RiscoPrivacidade } from "@/lib/vendors/quadro-decisao";
 import { dia } from "@/lib/datas";
+import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
 const ABERTOS_NA_TELA = 5;
@@ -44,6 +45,21 @@ export function DecisionContext({ q, vendorId, nivel = "h3", foto = false }: { q
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {q.role_missing && (
+        <section className={caixa}>
+          <H className="font-medium">Papel no tratamento de dados não definido</H>
+          <p className="mt-1 text-muted-foreground">
+            O fornecedor trata dado pessoal. <Link href={`/painel/fornecedores/${vendorId}?aba=privacidade#tratamento`} className="text-primary-text underline underline-offset-2">Defina se ele é operador ou controlador</Link> antes de decidir. Sem isso, só dá para vetar.
+          </p>
+        </section>
+      )}
+      {(q.privacy_risks?.length ?? 0) > 0 && (
+        <section className={caixa}>
+          <H className="font-medium">Risco de privacidade nas operações com este fornecedor</H>
+          <RiscosDaOperacao itens={q.privacy_risks!} />
+          <p className="mt-1 text-muted-foreground">O risco é da operação e tem dono e alçada próprios. É só um aviso: não muda quem assina esta decisão.</p>
         </section>
       )}
       {(q.exit_gaps?.length ?? 0) > 0 && (
@@ -95,6 +111,30 @@ export function DecisionContext({ q, vendorId, nivel = "h3", foto = false }: { q
         )}
       </section>
     </div>
+  );
+}
+
+/** 106: riscos das operações do fornecedor. O nome da operação fica na ficha do risco, para quem pode ver. */
+export async function RiscosDaOperacao({ itens }: { itens: RiscoPrivacidade[] }) {
+  // O dono de negócio vê o aviso, mas não a ficha do risco de outra área: sem link para não cair em "não encontrado".
+  const supabase = await createClient();
+  const { data } = await supabase.from("vendor_risks").select("id").in("id", itens.map((r) => r.id));
+  const abre = new Set((data ?? []).map((r) => r.id as string));
+  return (
+    <ul className="mt-1 space-y-1 text-sm">
+      {itens.map((r) => (
+        <li key={r.id} className="break-words">
+          {abre.has(r.id) ? (
+            <Link href={`/painel/riscos/${r.id}`} className="font-medium text-primary-text underline underline-offset-2">Risco da operação {r.activity}</Link>
+          ) : (
+            <span className="font-medium">Risco da operação {r.activity}</span>
+          )}
+          <span className="text-muted-foreground">
+            {" "}Nota {r.residual}{r.limit != null && `, ${r.above ? "acima do" : "dentro do"} limite ${r.limit}`}. {situacaoDoRisco(r, dia)}{r.due && r.status !== "aceito" ? ` Prazo ${dia(r.due)}.` : ""}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

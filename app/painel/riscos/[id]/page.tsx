@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
+import { RiskPlan, type RemediationAction } from "@/components/vendors/actions-section";
 import { FlashMessage } from "@/components/vendors/flash";
 import { reviewRiskFromSheet } from "@/app/painel/fornecedores/findings-actions";
 import { DecidirRisco, type Assinatura, type PedidoEncerramento, type PedidoQueda } from "@/components/risk/decidir-risco";
@@ -106,7 +107,7 @@ export default async function FichaRiscoPage({
     supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at, acceptance_approvals(level, approver_id, decision, decided_at), acceptance_opinions(author_id, created_at)").eq("risk_id", id),
     supabase.from("risk_review_requests").select("id, status, likelihood, impact, category, note, before_inherent, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
     supabase.rpc("list_members"),
-    supabase.from("remediation_actions").select("id, status").eq("risk_id", id),
+    supabase.from("remediation_actions").select("id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist").eq("risk_id", id),
     // Risco de privacidade nasce da triagem de RIPD (037): a ficha leva à última triagem ligada a ele (104 permite mais de uma).
     r.source === "privacidade" ? supabase.from("ripd_screenings").select("id, code").eq("risk_id", id).order("concluded_at", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     supabase
@@ -124,7 +125,7 @@ export default async function FichaRiscoPage({
   };
   const n = ((irmaos ?? []) as { id: string }[]).findIndex((x) => x.id === id) + 1;
   const fichaFornecedor = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=riscos#risco-${n}`;
-  const planoUrl = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
+  const planoUrl = semFornecedor ? "#plano" : `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
   const tri = triagem as { id: string; code: string } | null;
   const v = vendor as { name: string; status: string } | null;
   const origem = semFornecedor
@@ -242,13 +243,11 @@ export default async function FichaRiscoPage({
                 </div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                {planoUrl && (
-                  <Link href={planoUrl} className={buttonVariants()}>
-                    Ver plano de ação{acoesAbertas ? ` (${acoesAbertas})` : ""}
-                  </Link>
-                )}
+                <Link href={planoUrl} className={buttonVariants()}>
+                  Ver plano de ação{acoesAbertas ? ` (${acoesAbertas})` : ""}
+                </Link>
                 {tri && (
-                  <Link href={`/painel/privacidade/ripd/${tri.id}`} className={buttonVariants({ variant: planoUrl ? "outline" : "default" })}>
+                  <Link href={`/painel/privacidade/ripd/${tri.id}`} className={buttonVariants({ variant: "outline" })}>
                     Ver a triagem {tri.code}
                   </Link>
                 )}
@@ -274,7 +273,7 @@ export default async function FichaRiscoPage({
               {aberto && !r.due_date && r.response !== "aceitar" && (
                 <Alert variant="warning" className="mt-3">
                   {semFornecedor
-                    ? "Sem prazo: o risco de privacidade nasce da triagem sem prazo, e a revisão ainda não define prazo (fica para depois da demo). Registre o prazo combinado na nota da revisão."
+                    ? "Sem prazo: este risco foi registrado sem data. Crie uma ação com prazo no plano abaixo."
                     : "Sem prazo: o prazo vem do achado ou do plano de ação do fornecedor. Abra o plano para definir."}
                 </Alert>
               )}
@@ -324,6 +323,19 @@ export default async function FichaRiscoPage({
             </Card>
           </div>
         </div>
+
+        {semFornecedor && (
+          <RiskPlan
+            riskId={r.id}
+            actions={(acoes ?? []) as RemediationAction[]}
+            members={(members ?? []) as { user_id: string; display_name: string; is_active: boolean }[]}
+            userId={userId}
+            isStaff={equipe}
+            today={hojeISO()}
+            canAdd={equipe && aberto}
+            ownerName={dono}
+          />
+        )}
 
         {equipe && aberto && !encerramento && (
           <div className="grid items-start gap-5 lg:grid-cols-2">

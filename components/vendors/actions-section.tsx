@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { Eye, EyeOff, FileDown } from "lucide-react";
 import { formatBytes, type EvidenceFile } from "@/lib/evidence/rules";
-import { addAction, moveAction, revokeActionLink, sendActionLink, setActionVisibility } from "@/app/painel/fornecedores/findings-actions";
+import { addAction, addRiskAction, moveAction, moveRiskAction, revokeActionLink, sendActionLink, setActionVisibility } from "@/app/painel/fornecedores/findings-actions";
 import { Textarea } from "@/components/ui/field";
 import { ACTION_PARTY, ACTION_STATUS } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,10 @@ type Member = { user_id: string; display_name: string; is_active: boolean };
 const fmt = (d: string | null) => (d ? dia(d) : "–");
 const DONE = ["concluida", "cancelada"];
 
-/** One action: evidence, files with hash, validation (checklist) and the buttons the caller may use. Rules in migrations 009 and 016. */
+/**
+ * One action: evidence, files with hash, validation (checklist) and the buttons the caller may use. Rules in
+ * migrations 009 and 016. vendorId null = action of a risk without a vendor (106), shown on the risk sheet.
+ */
 export function ActionItem({
   vendorId,
   action: a,
@@ -53,7 +56,7 @@ export function ActionItem({
   today,
   context,
 }: {
-  vendorId: string;
+  vendorId: string | null;
   action: RemediationAction;
   files: EvidenceFile[];
   members: Member[];
@@ -69,6 +72,7 @@ export function ActionItem({
   const canValidate = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by && userId !== a.owner_id;
   const canReturn = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by;
   const mine = files.filter((f) => f.action_id === a.id);
+  const mover = vendorId ? moveAction.bind(null, vendorId, a.id) : moveRiskAction.bind(null, a.risk_id!, a.id);
 
   return (
     <div id={`acao-${a.id}`} className={cn("scroll-mt-6 rounded-md border bg-background/40 p-3 text-sm", closed && "opacity-70")}>
@@ -85,11 +89,11 @@ export function ActionItem({
               Prazo {fmt(a.due_date)}
               {isLate && " · vencida"}
             </span>
-            <span className="inline-flex items-center gap-1">
+            {vendorId && <span className="inline-flex items-center gap-1">
               {a.visible_to_vendor ? <Eye className="size-3" aria-hidden="true" /> : <EyeOff className="size-3" aria-hidden="true" />}
               {a.visible_to_vendor ? "no portal" : "só interno"}
-            </span>
-            {isStaff && !closed && (
+            </span>}
+            {vendorId && isStaff && !closed && (
               <ActionForm action={setActionVisibility.bind(null, vendorId, a.id, !a.visible_to_vendor)} className="inline">
                 <button type="submit" className="text-primary hover:underline">
                   {a.visible_to_vendor ? "ocultar do fornecedor" : "mostrar ao fornecedor"}
@@ -135,7 +139,7 @@ export function ActionItem({
 
       <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-1 text-xs">
         {canWork && a.status === "aberta" && (
-          <ActionForm action={moveAction.bind(null, vendorId, a.id)}>
+          <ActionForm action={mover}>
             <input type="hidden" name="status" value="em_andamento" />
             <Button type="submit" size="sm" variant="outline">Iniciar</Button>
           </ActionForm>
@@ -143,7 +147,7 @@ export function ActionItem({
         {canWork && (a.status === "aberta" || a.status === "em_andamento") && (
           <details>
             <summary className="cursor-pointer text-primary">Enviar evidência</summary>
-            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+            <ActionForm action={mover} className="mt-1 w-64 space-y-1">
               <input type="hidden" name="status" value="aguardando_validacao" />
               <Input name="evidence_note" required minLength={10} maxLength={2000} placeholder="O que prova a correção" aria-label="Evidência" className="h-8 text-xs" />
               <Button type="submit" size="sm" variant="outline">Enviar para validação</Button>
@@ -153,7 +157,7 @@ export function ActionItem({
         {canValidate && (
           <details open>
             <summary className="cursor-pointer font-medium text-primary">Validar</summary>
-            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
+            <ActionForm action={mover} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
               <input type="hidden" name="status" value="concluida" />
               <p className="font-medium">Checklist de validação</p>
               <label className="flex items-start gap-1.5">
@@ -163,7 +167,7 @@ export function ActionItem({
                 <input type="checkbox" name="chk_readable" required className="mt-0.5" /> Abri os arquivos e estão legíveis (ou a descrição basta)
               </label>
               <label className="flex items-start gap-1.5">
-                <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre o escopo do achado
+                <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre tudo o que a ação pede
               </label>
               <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
               <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
@@ -173,7 +177,7 @@ export function ActionItem({
         {canReturn && (
           <details>
             <summary className="cursor-pointer text-primary">Devolver</summary>
-            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+            <ActionForm action={mover} className="mt-1 w-64 space-y-1">
               <input type="hidden" name="status" value="em_andamento" />
               <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo da devolução" aria-label="Motivo da devolução" className="h-8 text-xs" />
               <Button type="submit" size="sm" variant="outline">Devolver</Button>
@@ -186,7 +190,7 @@ export function ActionItem({
         {isStaff && !closed && (
           <details>
             <summary className="cursor-pointer text-muted-foreground">Cancelar</summary>
-            <ActionForm action={moveAction.bind(null, vendorId, a.id)} className="mt-1 w-64 space-y-1">
+            <ActionForm action={mover} className="mt-1 w-64 space-y-1">
               <input type="hidden" name="status" value="cancelada" />
               <Input name="validation_note" required minLength={10} maxLength={1000} placeholder="Motivo do cancelamento" aria-label="Motivo do cancelamento" className="h-8 text-xs" />
               <Button type="submit" size="sm" variant="outline">Cancelar ação</Button>
@@ -250,6 +254,68 @@ export function NewActionForm({
         <Button type="submit" variant="outline" size="sm" className="w-full">Criar ação</Button>
       </div>
     </ActionForm>
+  );
+}
+
+/** 106: plan of a risk without a vendor. Only internal actions; the vendor portal has no part in it. */
+export function RiskPlan({
+  riskId,
+  actions,
+  members,
+  userId,
+  isStaff,
+  today,
+  canAdd,
+  ownerName,
+}: {
+  riskId: string;
+  actions: RemediationAction[];
+  members: Member[];
+  userId: string;
+  isStaff: boolean;
+  today: string;
+  canAdd: boolean;
+  ownerName: string;
+}) {
+  const ordered = [...actions].sort(
+    (a, b) => Number(DONE.includes(a.status)) - Number(DONE.includes(b.status)) || a.due_date.localeCompare(b.due_date),
+  );
+  return (
+    <Card id="plano" className="scroll-mt-6 space-y-3 p-5">
+      <h2 className="text-lg font-semibold">Plano de ação</h2>
+      <p className="text-sm text-muted-foreground">
+        O que a equipe vai fazer para tratar este risco. Condição do parecer do Encarregado ou do aceite entra aqui sozinha. Quem envia a evidência ou é dono da ação não valida.
+      </p>
+      {ordered.map((a) => (
+        <ActionItem key={a.id} vendorId={null} action={a} files={[]} members={members} userId={userId} isStaff={isStaff} today={today} />
+      ))}
+      {ordered.length === 0 && <p className="text-sm">Nenhuma ação ainda.</p>}
+      {canAdd && (
+        <ActionForm action={addRiskAction.bind(null, riskId)} className="grid gap-3 rounded-md border border-dashed p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="space-y-1 sm:col-span-2">
+            <Label htmlFor="risk-act-title">Nova ação</Label>
+            <Input id="risk-act-title" name="title" required minLength={3} maxLength={200} placeholder="Ex.: escrever o RIPD da operação" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="risk-act-owner">Responsável</Label>
+            <Select id="risk-act-owner" name="owner_id" defaultValue="">
+              <option value="">{`Dono do risco (${ownerName})`}</option>
+              {members.filter((m) => m.is_active).map((m) => (
+                <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+              ))}
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="risk-act-due">Prazo</Label>
+            <Input id="risk-act-due" name="due_date" type="date" min={today} aria-describedby="risk-act-due-ajuda" />
+            <p id="risk-act-due-ajuda" className="text-xs text-muted-foreground">Em branco, vale o prazo do risco.</p>
+          </div>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Button type="submit" variant="outline">Criar ação</Button>
+          </div>
+        </ActionForm>
+      )}
+    </Card>
   );
 }
 

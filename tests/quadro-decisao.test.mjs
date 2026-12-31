@@ -46,3 +46,9 @@ test("101: a decisão vale até a data que chega primeiro", () => {
   assert.deepEqual(validadePrevista({ ...v, plan: "2026-12-01", acceptance: null }, { exigePlano: true, vetado: false }, h), { ate: h, causa: "plano" }, "plano vencido: vale só hoje");
   assert.equal(validadePrevista({ cycle: null, plan: null, acceptance: null }, { exigePlano: true, vetado: false }, h), null);
 });
+
+test("106: a foto guarda o risco de privacidade; foto antiga fica sem ele", () => {
+  const r = [{ id: "a", activity: "ROPA-004", residual: 20 }];
+  assert.deepEqual(quadroDaFoto({ vendor_findings: [], privacy_risks: r }).privacy_risks, r);
+  assert.equal(quadroDaFoto({ vendor_findings: [] }).privacy_risks, undefined);
+});

@@ -135,6 +135,7 @@ export function friendlyDbError(message: string | undefined): string {
     "Evidência registrada",
     "O fornecedor do risco",
     "Risco sem fornecedor",
+    "Escolha a pessoa", // 106
     "Risco não é apagado",
     "Categoria fora do escopo",
     "Informe os controles compensatórios",

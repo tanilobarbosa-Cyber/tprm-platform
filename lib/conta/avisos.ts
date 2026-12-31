@@ -26,9 +26,9 @@ export const GRUPOS_AVISO: GrupoAviso[] = [
   },
   {
     id: "riscos",
-    titulo: "Riscos para revisar",
-    detalhe: "Plano de ação concluído: hora de revisar o risco",
-    kinds: ["revisar_risco"],
+    titulo: "Seus riscos",
+    detalhe: "Risco novo em seu nome, e plano de ação concluído: hora de revisar o risco",
+    kinds: ["risco_novo", "revisar_risco"],
   },
   {
     id: "validades",

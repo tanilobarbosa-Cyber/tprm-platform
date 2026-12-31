@@ -23,6 +23,8 @@ import { canReadAuditLog, canReadVendorContacts } from "@/lib/rbac";
 import { VENDOR_COLUMNS } from "@/lib/vendors/columns";
 import { PrivacyRoleCard } from "@/components/vendors/privacy-role-card";
 import { canSeeRopa } from "@/lib/privacy/ropa";
+import { RiscosDaOperacao } from "@/components/vendors/decision-context";
+import type { RiscoPrivacidade } from "@/lib/vendors/quadro-decisao";
 import { ActionsSection, type ActionLink, type RemediationAction } from "@/components/vendors/actions-section";
 import type { EvidenceFile } from "@/lib/evidence/rules";
 import { requireStaff } from "@/lib/vendors/session";
@@ -312,6 +314,10 @@ export default async function FornecedorPage({
     : null;
   const suboperators = refs.filter((r) => r.privacy_role_parent_id === id);
   const operators = refs.filter((r) => r.id !== id && (r.privacy_role === "operador" || r.privacy_role === "suboperador"));
+  // 106: open privacy risks of those operations. The function answers with the operation code only.
+  const { data: privRisks, error: privRisksErr } = await supabase.rpc("vendor_privacy_risks", { p_vendor: id });
+  if (privRisksErr) console.error("[vendor_privacy_risks]", privRisksErr.message);
+  const riscosPrivacidade = (privRisks ?? []) as RiscoPrivacidade[];
   // ROPA operations this vendor takes part in (036). Only for roles that read the ROPA; RLS filters
   // again (risk owner sees only own area). null = the card shows nothing about the ROPA.
   let ropaOps: { id: string; code: string; name: string; status: string }[] | null = null;
@@ -376,7 +382,7 @@ export default async function FornecedorPage({
     { id: "avaliacoes", label: "Avaliações", count: assessments.rows.length },
     { id: "achados", label: "Achados", count: openFindings.length },
     { id: "riscos", label: "Riscos", count: open.length },
-    { id: "privacidade", label: "Privacidade" },
+    { id: "privacidade", label: "Privacidade", count: riscosPrivacidade.length || undefined },
     ...(showContacts ? [{ id: "contatos", label: "Contatos", count: activeContacts.length }] : []),
     { id: "historico", label: "Histórico" },
   ];
@@ -792,6 +798,12 @@ export default async function FornecedorPage({
             ),
             riscos: (
               <>
+                {riscosPrivacidade.length > 0 && (
+                  <p className="text-sm">
+                    {riscosPrivacidade.length === 1 ? "Há também 1 risco de privacidade" : `Há também ${riscosPrivacidade.length} riscos de privacidade`} nas operações com este fornecedor.{" "}
+                    <a href="?aba=privacidade#riscos-privacidade" className="font-medium text-primary-text underline underline-offset-2">Ver em Privacidade</a>
+                  </p>
+                )}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Kpi label="Riscos abertos" value={String(open.length)} note={`${plural(high, "alto", "altos")} · ${plural(crit, "crítico", "críticos")}`} warn={crit > 0} />
                   <Kpi label="Riscos com prazo vencido" value={String(overdueRisks)} note="sem aceite formal" warn={overdueRisks > 0} />
@@ -1144,6 +1156,14 @@ export default async function FornecedorPage({
               </>
             ),
             privacidade: (
+              <>
+              {riscosPrivacidade.length > 0 && (
+                <Card id="riscos-privacidade" className="scroll-mt-6 p-5">
+                  <h2 className="font-semibold">Risco de privacidade nas operações com este fornecedor</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">O risco é da operação de tratamento (ROPA), e não entra na contagem de riscos do fornecedor. Quem decide sobre o fornecedor também vê este aviso.</p>
+                  <RiscosDaOperacao itens={riscosPrivacidade} />
+                </Card>
+              )}
               <PrivacyRoleCard
                 action={setPrivacyRole.bind(null, id)}
                 role={vendor.privacy_role}
@@ -1158,6 +1178,7 @@ export default async function FornecedorPage({
                 showError={sp.sec === "tratamento"}
                 saved={sp.ok === "papel_tratamento"}
               />
+              </>
             ),
             contatos: showContacts ? (
               <ContactsCard vendorId={id} contacts={contacts} canEdit={canEdit} isDemo={Boolean(vendor.is_demo)} />

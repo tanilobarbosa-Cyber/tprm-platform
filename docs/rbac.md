@@ -70,6 +70,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Montar questionário e enviar avaliação | ✅ | ✅ | — | — | — | — | — | — | `create_questionnaire`, `send_assessment` |
 | Responder questionário e enviar evidência | — | — | — | — | — | — | — | 👤 | `vendor_assessment_*`, `can_upload_evidence()` |
 | Revisar respostas, abrir achado, risco e plano de ação | ✅ | ✅ | — | — | — | — | — | — | `review_*`, RLS `is_staff()` |
+| Criar ação em risco sem fornecedor (106) | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` e `remediation_actions_guard`: só ação interna, com dono; o portal nunca vê. Leitura por `can_see_risk()` |
 | Reabrir achado, prorrogar pela primeira vez, registrar por que um achado grave não tem risco | ✅ | ✅ | — | — | — | — | — | — | `reopen_finding`, `extend_finding`, `waive_finding_risk` (098), com motivo |
 | Decidir prorrogação do achado a partir da segunda | — | — | — | ✅ | — | — | — | — | `decide_finding_extension` (098): MFA, nunca quem pediu, recusa com motivo |
 | Atualizar ação de correção | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | — | 👤 | RLS: equipe ou dono da ação; fornecedor pelo portal |
@@ -116,6 +117,7 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Revisar a operação, escrevendo o que foi conferido (105) | — | ✅ | — | — | — | ✅ | — | — |
 | Encerrar a operação (motivo e destino dos dados) e reabrir (105) | — | ✅ | — | — | — | ✅ | — | — |
 | Ver quantos riscos abertos a operação tem (`ropa_open_risks()`, 105) | ✅ | ✅ | 👤 | — | — | ✅ | D | — |
+| Ver no fornecedor o risco das operações dele (`vendor_privacy_risks()`, 106): código da operação, nota e prazo, sem o nome | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | — |
 | Preencher a triagem de RIPD | — | ✅ | 👤 | — | — | ✅ | — | — |
 | Concluir a triagem (parecer do Encarregado) | — | — | — | — | — | ✅ | — | — |
 | Devolver a triagem com perguntas (104) | — | — | — | — | — | ✅ | — | — |
