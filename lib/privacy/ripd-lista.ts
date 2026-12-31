@@ -22,7 +22,16 @@ export type Criterios = {
 
 /** Uma linha: triagem existente, ou operação viva sem nenhuma triagem ("Triagem não iniciada"). */
 export type LinhaRipd =
-  | ({ tipo: "triagem"; status: "rascunho" | "concluida"; result: "alto_risco" | "sem_alto_risco"; risk_id: string | null } & Criterios)
+  | ({
+      tipo: "triagem";
+      status: "rascunho" | "concluida";
+      result: "alto_risco" | "sem_alto_risco";
+      risk_id: string | null;
+      /** 104: devolvida com perguntas, ainda sem resposta. */
+      devolvida?: boolean;
+      /** 104: código da triagem concluída depois para a mesma operação. */
+      trocadaPor?: string | null;
+    } & Criterios)
   | { tipo: "sem_triagem" };
 
 const CURTO: Record<keyof Criterios, string> = {
@@ -60,7 +69,9 @@ export type Pode = { preencher: boolean; concluir: boolean };
 /** Coluna "Com quem": quem precisa agir agora. Só o Encarregado conclui (037). */
 export function comQuem(l: LinhaRipd, pode: Pode): string {
   if (l.tipo === "sem_triagem") return pode.preencher ? "Você" : "Analista, Encarregado ou gestor da área";
+  if (l.status === "rascunho" && l.devolvida) return pode.concluir || !pode.preencher ? "Quem preencheu, para responder" : "Quem preencheu, para responder ao Encarregado";
   if (l.status === "rascunho") return pode.concluir ? "Você, para concluir" : "Encarregado, para concluir";
+  if (l.trocadaPor) return `Substituída por ${l.trocadaPor}`;
   return l.result === "alto_risco" ? (l.risk_id ? "Concluída, risco aberto" : "Concluída") : "Concluída";
 }
 
@@ -68,13 +79,14 @@ export type Acao = { rotulo: string; primario: boolean };
 
 export function acao(l: LinhaRipd, pode: Pode): Acao {
   if (l.tipo === "sem_triagem") return pode.preencher ? { rotulo: "Fazer triagem", primario: true } : { rotulo: "Abrir operação", primario: false };
+  if (l.status === "rascunho" && l.devolvida && pode.preencher) return { rotulo: pode.concluir ? "Abrir" : "Responder", primario: false };
   if (l.status === "rascunho" && (pode.preencher || pode.concluir)) return { rotulo: pode.concluir ? "Concluir" : "Continuar", primario: false };
   return { rotulo: l.status === "concluida" ? "Ver parecer" : "Abrir", primario: false };
 }
 
 export function naAba(aba: AbaRipd, l: LinhaRipd): boolean {
   if (aba === "concluir") return l.tipo === "sem_triagem" || l.status === "rascunho";
-  if (aba === "alto") return l.tipo === "triagem" && l.result === "alto_risco";
+  if (aba === "alto") return l.tipo === "triagem" && l.result === "alto_risco" && !l.trocadaPor; // só a que vale (104)
   return true;
 }
 
@@ -83,20 +95,36 @@ export function altoRisco(c: Criterios): boolean {
   return GERAIS.some((k) => c[k]) && ESPECIFICOS.some((k) => c[k]);
 }
 
-/** Explicação do resultado e o que acontece depois, no quadro ao lado da triagem. */
-export function explicacao(c: Criterios): { titulo: string; texto: string; passos: string[] } {
+/** Devolvida com perguntas e ainda sem resposta (104). */
+export const esperaResposta = (s: { status: string; returned_at: string | null; answered_at: string | null }) =>
+  s.status === "rascunho" && !!s.returned_at && !s.answered_at;
+
+/** Quem preencheu por último; triagem anterior à 104 não tem esse dado, e a tela só diz quem abriu. */
+export const mesmaPessoa = (s: { filled_by: string | null; created_by: string | null; concluded_by: string | null }) =>
+  !!s.concluded_by && (s.filled_by ?? s.created_by) === s.concluded_by;
+
+/** Explicação do resultado e o que acontece depois, no quadro ao lado da triagem. `riscoAberto`: a operação já tem um (104). */
+export function explicacao(c: Criterios, riscoAberto = false): { titulo: string; texto: string; passos: string[] } {
   const g = GERAIS.some((k) => c[k]);
   const e = ESPECIFICOS.some((k) => c[k]);
   if (g && e)
     return {
       titulo: "Alto risco",
       texto: "Atende um critério geral e um específico. Pela Resolução CD/ANPD nº 2/2022, isso caracteriza alto risco e o RIPD é recomendado.",
-      passos: ["O Encarregado revisa e dá o parecer.", "Um risco de privacidade é aberto no registro, com o gestor da área como dono."],
+      passos: [
+        "O Encarregado revisa e dá o parecer.",
+        riscoAberto
+          ? "A triagem se liga ao risco que esta operação já tem aberto. A nota dele só muda na revisão do risco."
+          : "Um risco de privacidade é aberto no registro, com o gestor da área como dono.",
+      ],
     };
   const falta = !g && !e ? "Nenhum critério marcado." : g ? "Falta um critério específico." : "Falta um critério geral.";
   return {
     titulo: "Não é alto risco",
     texto: `${falta} Alto risco exige pelo menos um critério geral e um específico.`,
-    passos: ["O Encarregado revisa e dá o parecer.", "Nenhum risco é aberto; a triagem fica registrada."],
+    passos: [
+      "O Encarregado revisa e dá o parecer.",
+      riscoAberto ? "O risco que esta operação já tem continua aberto até alguém pedir o encerramento." : "Nenhum risco é aberto; a triagem fica registrada.",
+    ],
   };
 }

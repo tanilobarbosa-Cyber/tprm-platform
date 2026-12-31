@@ -43,3 +43,21 @@ test("resultado na hora igual à coluna gerada da 037", () => {
   assert.equal(explicacao({ ...base, s_new_technology: true }).texto.startsWith("Falta um critério geral."), true);
   assert.equal(explicacao(alto).passos.length, 2);
 });
+
+import { esperaResposta, mesmaPessoa } from "../lib/privacy/ripd-lista.ts";
+test("104: devolvida, substituída, mesma pessoa e risco que já existe", () => {
+  const dev = { ...rasc, devolvida: true };
+  assert.equal(comQuem(dev, dpo), "Quem preencheu, para responder");
+  assert.equal(acao(dev, analista).rotulo, "Responder");
+  assert.equal(acao(dev, dpo).rotulo, "Abrir");
+  const velha = { ...alto, risk_id: "x", trocadaPor: "RIPD-009" };
+  assert.equal(comQuem(velha, admin), "Substituída por RIPD-009");
+  assert.deepEqual([naAba("alto", velha), naAba("todas", velha)], [false, true]);
+  assert.equal(esperaResposta({ status: "rascunho", returned_at: "2026-12-30", answered_at: null }), true);
+  assert.equal(esperaResposta({ status: "rascunho", returned_at: "2026-12-30", answered_at: "2026-12-31" }), false);
+  assert.equal(mesmaPessoa({ filled_by: "a", created_by: "b", concluded_by: "a" }), true);
+  assert.equal(mesmaPessoa({ filled_by: null, created_by: "b", concluded_by: "b" }), true);
+  assert.equal(mesmaPessoa({ filled_by: "b", created_by: "a", concluded_by: "a" }), false);
+  assert.match(explicacao(alto, true).passos[1], /já tem aberto/);
+  assert.match(explicacao(base, true).passos[1], /continua aberto/);
+});

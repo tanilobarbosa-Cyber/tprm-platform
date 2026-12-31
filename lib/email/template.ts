@@ -37,6 +37,8 @@ const COPY: Record<string, Copy> = {
   veto_fornecedor: { heading: "Um fornecedor seu foi vetado", button: "Registrar o que foi feito", note: "Bloqueie acessos e pare de enviar dados, ou comece a saída. Depois registre na plataforma." },
   aceite_recusado: { heading: "Um aceite de risco foi recusado", button: "Ver o motivo", note: "O risco segue aberto. Trate o risco ou peça o aceite de novo com o que faltou." },
   decisao_recusada: { heading: "A decisão do fornecedor foi recusada", button: "Ver a avaliação", note: "Leia o motivo na plataforma e registre a decisão de novo." },
+  ripd_devolvida: { heading: "O Encarregado devolveu uma triagem com perguntas", button: "Responder", note: "A triagem só é concluída depois da sua resposta ou do parecer do Encarregado." },
+  ripd_respondida: { heading: "Uma triagem de RIPD foi respondida", button: "Ver a resposta" },
   aprovacao_pendente: { heading: "Um pedido espera sua decisão", button: "Ver o pedido", note: "Nunca aprove por e-mail ou telefone: o botão só abre a plataforma, que pede seu login." },
 };
 const DEFAULT_COPY: Copy = { heading: "Você tem um aviso novo", button: "Abrir na plataforma" };

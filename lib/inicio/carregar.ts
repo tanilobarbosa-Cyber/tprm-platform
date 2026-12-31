@@ -9,7 +9,8 @@
  * - Registrar decisão: última avaliação concluída do fornecedor sem decisão (analista, como decide_vendor).
  * - Reavaliar fornecedor: vendors.next_review_at vencido ou nos próximos 30 dias (admin e analista).
  * - Avaliar solicitação: vendor_requests enviada por outra pessoa (só analista, 102).
- * - Triagem de RIPD: rascunho de quem criou; o Encarregado vê todos para dar o parecer.
+ * - Triagem de RIPD: rascunho de quem preencheu; o Encarregado vê todos para dar o parecer, menos os que devolveu
+ *   (104). Operação viva sem nenhuma triagem também entra, como na lista de Triagens (item 27).
  * - Achado, ação do plano e risco: onde a pessoa é a dona (owner_id / risk_owner_id).
  * - Assinar aceite: my_pending_approvals (o banco já aplica papel, dono e SoD).
  * - Fornecedor vetado: vendor_veto_tasks aberta, para o dono de negócio (101, R14).
@@ -23,6 +24,7 @@ import { RISK_CATEGORIES } from "@/lib/vendors/labels";
 /** Quem assina, no meio da frase ("Com o CISO, desde ontem"). Níveis de risk_acceptances.required_levels. */
 const COM_QUEM: Record<string, string> = { owner: "o dono do risco", ciso: "o CISO", committee: "o comitê" };
 import { canSeeRipd, canFillRipd } from "@/lib/privacy/ripd";
+import { esperaResposta } from "@/lib/privacy/ripd-lista";
 import { canSeeRopa } from "@/lib/privacy/ropa";
 import { TOUR_VENDOR } from "@/lib/demo/tour";
 import { casoInicio, type CasoInicio, type LinhaCasoInicio, type NumerosVisitante } from "@/lib/inicio/visitante";
@@ -71,6 +73,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     reavaliar,
     solicitacoes,
     ripd,
+    semTriagem,
     achados,
     acoesMinhas,
     riscos,
@@ -132,9 +135,18 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       : none,
     canFillRipd(role) || role === "dpo"
       ? (() => {
-          const q = supabase.from("ripd_screenings").select("id, code, activity_name, created_by").eq("status", "rascunho").limit(50);
-          return role === "dpo" ? q : q.eq("created_by", userId);
+          const q = supabase.from("ripd_screenings").select("id, code, activity_name, status, returned_at, answered_at").eq("status", "rascunho").limit(50);
+          return role === "dpo" ? q : q.or(`created_by.eq.${userId},filled_by.eq.${userId}`);
         })()
+      : none,
+    canFillRipd(role) && canSeeRopa(role)
+      ? supabase
+          .from("processing_activities")
+          .select("id, code, name, ripd_screenings(id)")
+          .in("status", ["ativa", "em_revisao"])
+          .is("ripd_screenings", null)
+          .order("code")
+          .limit(50)
       : none,
     supabase
       .from("findings")
@@ -341,14 +353,27 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
   }
   for (const r of rows(ripd)) {
     const parecer = role === "dpo";
+    const pergunta = esperaResposta(r as { status: string; returned_at: string | null; answered_at: string | null });
+    if (parecer && pergunta) continue; // espera quem preencheu: vai para "Aguardando"
     tarefas.push({
       key: `ripd-${r.id}`,
-      titulo: parecer ? "Dar parecer na triagem de RIPD" : "Completar triagem de RIPD",
+      titulo: parecer ? "Dar parecer na triagem de RIPD" : pergunta ? "Responder ao Encarregado na triagem de RIPD" : "Completar triagem de RIPD",
       detalhe: `${r.code}, rascunho · ${r.activity_name}`,
       modulo: "privacy",
       prazo: null,
-      acao: parecer ? "Revisar" : "Continuar",
+      acao: parecer ? "Revisar" : pergunta ? "Responder" : "Continuar",
       href: `/painel/privacidade/ripd/${r.id}`,
+    });
+  }
+  for (const o of rows(semTriagem)) {
+    tarefas.push({
+      key: `semripd-${o.id}`,
+      titulo: "Fazer a triagem de RIPD",
+      detalhe: `${o.code}, sem triagem · ${o.name}`,
+      modulo: "privacy",
+      prazo: null,
+      acao: "Fazer triagem",
+      href: `/painel/privacidade/ropa/${o.id}?triagem=1#ripd`,
     });
   }
   for (const f of rows(achados)) {
@@ -573,6 +598,18 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       desde: String(a.created_at),
     });
   }
+  if (role === "dpo") {
+    for (const r of rows(ripd)) {
+      if (!esperaResposta(r as { status: string; returned_at: string | null; answered_at: string | null })) continue;
+      aguardando.push({
+        key: `w-ripd-${r.id}`,
+        titulo: `Triagem ${r.code}: ${r.activity_name}`,
+        situacao: `Com quem preencheu, ${desde(dia(String(r.returned_at)), hoje)}`,
+        href: `/painel/privacidade/ripd/${r.id}`,
+        desde: String(r.returned_at),
+      });
+    }
+  }
   for (const q of rows(minhasProrrogacoes)) {
     aguardando.push({
       key: `w-prorroga-${q.id}`,
@@ -692,12 +729,15 @@ async function carregarSituacao(supabase: Db, role: string | null): Promise<Situ
   const head = { count: "exact" as const, head: true };
   const ripd = canSeeRipd(role);
   const ropa = canSeeRopa(role);
-  const [forn, crit, aval, ativ, rasc, abertos, acima] = await Promise.all([
+  const [forn, crit, aval, ativ, rasc, sem, abertos, acima] = await Promise.all([
     supabase.from("vendors").select("id", head).neq("status", "encerrado"),
     supabase.from("vendors").select("id", head).neq("status", "encerrado").eq("is_critical", true),
     supabase.from("assessments").select("id", head).in("status", ["enviado", "em_andamento", "respondido", "em_revisao"]),
     ropa ? supabase.from("processing_activities").select("id", head) : Promise.resolve({ count: null }),
     ripd ? supabase.from("ripd_screenings").select("id", head).eq("status", "rascunho") : Promise.resolve({ count: null }),
+    ripd && ropa
+      ? supabase.from("processing_activities").select("id, ripd_screenings(id)", head).in("status", ["ativa", "em_revisao"]).is("ripd_screenings", null)
+      : Promise.resolve({ count: null }),
     supabase.from("risk_register").select("id", head).in("status", ["aberto", "em_tratamento"]),
     supabase.from("risk_register").select("id", head).in("status", ["aberto", "em_tratamento"]).eq("above_appetite", true),
   ]);
@@ -714,7 +754,7 @@ async function carregarSituacao(supabase: Db, role: string | null): Promise<Situ
   if (ropa || ripd) {
     const partes: string[] = [];
     if (ropa) partes.push(plural(n(ativ), "operação no ROPA", "operações no ROPA"));
-    if (ripd) partes.push(plural(n(rasc), "triagem de RIPD em rascunho", "triagens de RIPD em rascunho"));
+    if (ripd) partes.push(plural(n(rasc) + n(sem), "triagem de RIPD para concluir", "triagens de RIPD para concluir")); // mesma conta da aba "Para concluir"
     out.push({
       modulo: "privacy",
       titulo: "Privacidade",

@@ -54,7 +54,7 @@ type Sig = { acceptance_id: string; level: string; decision: string; note: strin
 
 type Contexto = {
   other_risks: { id: string; title: string; category: string; residual: number }[];
-  privacy_opinions: { code: string; activity: string; opinion: string; at: string }[];
+  privacy_opinions: { code: string; activity: string; opinion: string; at: string; condition: string | null; condition_due: string | null }[];
 };
 
 /** Condição opcional de quem aprova ou dá o parecer (R15, 103): com o aceite aprovado, vira ação do dono do risco. */
@@ -289,6 +289,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
               <div key={p.code}>
                 <p className="text-muted-foreground">Parecer do Encarregado, {p.code} ({p.activity}), {dia(p.at)}</p>
                 <p className="mt-0.5 whitespace-pre-line break-words font-medium">{p.opinion}</p>
+                {textoCondicao(p) && <p className="mt-0.5 break-words">{textoCondicao(p)}</p>}
               </div>
             ))}
           </section>

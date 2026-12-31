@@ -39,6 +39,8 @@ type Activity = RopaValues & {
   has_children: boolean;
   updated_at: string;
   reviewed_at: string | null;
+  created_by: string | null;
+  created_at: string;
   business_areas: { name: string } | null;
   processing_activity_vendors: {
     id: string;
@@ -57,6 +59,9 @@ type Screening = {
   created_at: string;
   concluded_at: string | null;
   risk_id: string | null;
+  created_by: string | null;
+  concluded_by: string | null;
+  superseded_by: string | null;
 };
 type Vendor = { id: string; name: string; privacy_role: keyof typeof PRIVACY_ROLES };
 type AuditRow = { id: string; at: string; action: string; entity: string };
@@ -129,11 +134,15 @@ export default async function OperacaoPage({
   const { data: scr } = canSeeRipd(role)
     ? await supabase
         .from("ripd_screenings")
-        .select("id, code, result, status, created_at, concluded_at, risk_id")
+        .select("id, code, result, status, created_at, concluded_at, risk_id, created_by, concluded_by, superseded_by")
         .eq("activity_id", id)
         .order("created_at", { ascending: false })
     : { data: [] };
   const screenings = (scr ?? []) as Screening[];
+  const { data: membros } = await supabase.rpc("list_members");
+  const nomeDe = (uid: string | null) => ((membros ?? []) as { user_id: string; display_name: string }[]).find((m) => m.user_id === uid)?.display_name ?? null;
+  // 104: a que vale vem antes; a substituída fica marcada no histórico.
+  const atual = screenings.find((s) => s.status === "rascunho") ?? screenings.find((s) => !s.superseded_by);
   const openDraft = screenings.find((s) => s.status === "rascunho");
   // Riscos abertos pelas triagens de alto risco (037). A RLS de vendor_risks decide quem lê; sem leitura, some.
   const riskIds = screenings.map((s) => s.risk_id).filter((x): x is string => !!x);
@@ -304,6 +313,10 @@ export default async function OperacaoPage({
                 </div>
               )}
               <div>
+                <dt className="text-xs text-muted-foreground">Registrada por</dt>
+                <dd className="font-medium">{nomeDe(a.created_by) ?? "Carga de demonstração"}, em {dia(a.created_at)}</dd>
+              </div>
+              <div>
                 <dt className="text-xs text-muted-foreground">Última revisão</dt>
                 <dd className="font-medium">{a.reviewed_at ? dia(a.reviewed_at) : "Nunca revisada"}</dd>
               </div>
@@ -422,11 +435,17 @@ export default async function OperacaoPage({
                   <ul className="space-y-3 text-sm">
                     {screenings.map((x) => (
                       <li key={x.id}>
-                        <p className="font-medium">{x.status === "concluida" ? "Triagem concluída" : "Triagem em rascunho"}</p>
+                        <p className="font-medium">
+                          <Link href={`/painel/privacidade/ripd/${x.id}`} className="hover:underline">
+                            {x.status === "rascunho" ? "Triagem em rascunho" : x.superseded_by ? "Triagem substituída" : "Triagem que vale"}
+                          </Link>
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {x.status === "concluida"
-                            ? `${RIPD_RESULT[x.result].label}, ${x.code}, em ${dia(x.concluded_at as string)}`
-                            : `${x.code}, aberta em ${dia(x.created_at)}`}
+                            ? `${RIPD_RESULT[x.result].label}, ${x.code}, em ${dia(x.concluded_at as string)}${nomeDe(x.concluded_by) ? `, por ${nomeDe(x.concluded_by)}` : ""}${
+                                x.superseded_by ? `. Vale a ${screenings.find((y) => y.id === x.superseded_by)?.code ?? "triagem seguinte"}` : ""
+                              }`
+                            : `${x.code}, aberta em ${dia(x.created_at)}${nomeDe(x.created_by) ? `, por ${nomeDe(x.created_by)}` : ""}`}
                         </p>
                       </li>
                     ))}
@@ -446,12 +465,12 @@ export default async function OperacaoPage({
                     ))}
                   </ul>
                 )}
-                {screenings[0] && (
+                {atual && (
                   <Link
-                    href={`/painel/privacidade/ripd/${screenings[0].id}`}
+                    href={`/painel/privacidade/ripd/${atual.id}`}
                     className={buttonVariants({ variant: "outline", className: "mt-4 w-full" })}
                   >
-                    {screenings[0].status === "concluida" ? "Ver parecer" : `Continuar ${screenings[0].code}`}
+                    {atual.status === "concluida" ? "Ver parecer" : `Continuar ${atual.code}`}
                   </Link>
                 )}
                 {canFillRipd(role) && a.status !== "encerrada" && !openDraft && (

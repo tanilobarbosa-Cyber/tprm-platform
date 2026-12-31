@@ -105,7 +105,7 @@ Responsáveis: **Enc** = Encarregado (`dpo`) · **GRC** = analista · **Gestor**
 #### PRIV-03 · Tratamento de alto risco sem RIPD
 - **Objetivo:** quantos tratamentos de alto risco seguem sem relatório de impacto, e há quanto tempo?
 - **Tipo:** impacto (no titular) · consequente.
-- **Fórmula:** triagens `concluida` com `result = 'alto_risco'` cujo `risk_id` está aberto, com a idade em dias desde `concluded_at`. Enquanto o RIPD completo não existir, conta todas.
+- **Fórmula:** triagens `concluida` com `result = 'alto_risco'` cujo `risk_id` está aberto, com a idade em dias desde `concluded_at`. Enquanto o RIPD completo não existir, conta todas. Desde a 104, só conta a triagem que abriu o risco: outra triagem da mesma operação usa o mesmo risco e não conta de novo.
 - **Meta:** **0 com mais de 90 dias**.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Enc · cliente Gestor, CISO e Com (agregado).

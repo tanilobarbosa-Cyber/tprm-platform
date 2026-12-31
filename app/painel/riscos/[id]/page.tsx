@@ -107,8 +107,8 @@ export default async function FichaRiscoPage({
     supabase.from("risk_review_requests").select("id, status, likelihood, impact, category, note, before_inherent, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
     supabase.rpc("list_members"),
     supabase.from("remediation_actions").select("id, status").eq("risk_id", id),
-    // Risco de privacidade nasce da triagem de RIPD (037): a ficha leva de volta à triagem.
-    r.source === "privacidade" ? supabase.from("ripd_screenings").select("id, code").eq("risk_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    // Risco de privacidade nasce da triagem de RIPD (037): a ficha leva à última triagem ligada a ele (104 permite mais de uma).
+    r.source === "privacidade" ? supabase.from("ripd_screenings").select("id, code").eq("risk_id", id).order("concluded_at", { ascending: false }).limit(1).maybeSingle() : Promise.resolve({ data: null }),
     supabase
       .from("risk_closure_requests")
       .select("id, status, reason, evidence, residual_score, required_levels, requested_by, requested_at, decided_by, decided_at, risk_closure_approvals(level, approver_id, decision, note, decided_at), risk_closure_files(id, file_name)")
