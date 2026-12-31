@@ -8,7 +8,6 @@ import { AlertTriangle, Globe, Scale } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { FlashMessage } from "@/components/vendors/flash";
@@ -18,11 +17,12 @@ import { fimDaValidade } from "@/lib/vendors/decision-sheet";
 import { cn } from "@/lib/utils";
 import { decisionModelLine, type DecisionModel } from "@/lib/vendors/scorecard-model";
 import { LogoutButton } from "../../../LogoutButton";
-import { approveDecision, decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
+import { decideVendor, reviewDecisionRule } from "../../risk-profile-actions";
 import { dia, hojeISO, somarMeses } from "@/lib/datas";
 import { ActionForm } from "@/components/ui/action-form";
-import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { DecisionConfirm } from "@/components/vendors/decision-confirm";
+import { DecisionContext } from "@/components/vendors/decision-context";
+import { motivosTexto, QUADRO_VAZIO, seloVeredito, type QuadroDecisao } from "@/lib/vendors/quadro-decisao";
 import { conclusao } from "@/lib/vendors/conclusao";
 import { plural } from "@/lib/plural";
 
@@ -90,6 +90,9 @@ type Decision = DecisionModel & {
   approved_by: string | null;
   approval_note: string | null;
   exception_valid_until: string | null;
+  /** 099: por que pede assinatura; null em decisão anterior à regra. */
+  approval_reasons: string[] | null;
+  approved_by_name: string | null;
   valid_until: string | null; // 059 (C2.2): vale até a próxima reavaliação
 };
 
@@ -142,7 +145,7 @@ export default async function PerfilRiscoPage({
     return shell(
       <Card className="p-5 text-sm text-muted-foreground">
         Ainda não há avaliação em revisão ou concluída para este fornecedor. Envie um questionário em{" "}
-        <Link href="/painel/questionarios" className="text-primary hover:underline">Questionários</Link>.
+        <Link href="/painel/questionarios" className="text-primary-text underline underline-offset-2">Questionários</Link>.
       </Card>,
     );
   }
@@ -151,7 +154,7 @@ export default async function PerfilRiscoPage({
     supabase.rpc("vendor_scorecard", { p_assessment: chosen.id }),
     supabase
       .from("vendor_decisions")
-      .select("id, vendor_id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until")
+      .select("id, vendor_id, assessment_id, final_score, grade, computed_verdict, verdict, is_exception, justification, status, decided_by, decided_at, approved_by, approval_note, exception_valid_until, valid_until, approval_reasons, approved_by_name")
       .eq("vendor_id", id)
       .order("decided_at", { ascending: false }),
     // Migração 057 (C1.5): decisões vigentes que a regra atual mudaria (no escopo de quem vê).
@@ -177,6 +180,10 @@ export default async function PerfilRiscoPage({
   const drift = ((driftData ?? []) as Drift[]).find((r) => active && r.decision_id === active.id);
   const expiredNow = decisions.find((d) => d.assessment_id === chosen.id && expired(d));
   const { data: vcrit } = await supabase.from("vendors").select("is_critical, tier").eq("id", id).maybeSingle();
+  // 099 (R2): o fornecedor inteiro, para quem decide ou assina.
+  const { data: ctx, error: ctxErr } = await supabase.rpc("decision_context", { p_assessment: chosen.id });
+  if (ctxErr) console.error("[decision_context]", ctxErr.message);
+  const quadro = (ctx as QuadroDecisao | null) ?? QUADRO_VAZIO;
   // Mandatory controls (migration 031): a high score never hides a failed one. Missing function = older database: nothing shown.
   const { data: ms } = await supabase.rpc("mandatory_status", { p_assessment: chosen.id });
   const mandatoryOpen = ((ms ?? []) as { code: string; title: string; effect: string; result: string }[]).filter(
@@ -184,7 +191,6 @@ export default async function PerfilRiscoPage({
   );
   const mandatoryBlock = mandatoryOpen.filter((m) => m.effect === "eliminatorio");
   const mandatoryAccept = mandatoryOpen.filter((m) => m.effect !== "eliminatorio");
-  const maxValid = somarMeses(today, 12);
   // Mesma validade que decision_activate grava (072): Tier 1 12 meses, Tier 2 24, Tier 3 36.
   const mesesValidade = vcrit?.tier === 2 ? 24 : vcrit?.tier === 3 ? 36 : 12;
   const quemAprova = vcrit?.is_critical ? "do comitê" : "do CISO ou do comitê";
@@ -299,7 +305,7 @@ export default async function PerfilRiscoPage({
           {s.external?.grade && <span className={cn("rounded-full px-3 py-0.5 text-sm font-semibold", GRADE_CLASS[s.external.grade])}>Conceito {s.external.grade}</span>}
           <p className="text-xs text-muted-foreground">
             {s.external ? `${s.external.domain} · ${fmt(s.external.scanned_at)}` : "Domínio não analisado"} ·{" "}
-            <Link href={`/painel/fornecedores/${id}/rating-externo`} className="text-primary hover:underline">abrir</Link>
+            <Link href={`/painel/fornecedores/${id}/rating-externo`} className="text-primary-text underline underline-offset-2">abrir</Link>
           </p>
         </Card>
       </div>
@@ -496,6 +502,9 @@ export default async function PerfilRiscoPage({
             A decisão venceu em {fmt(expiredNow.valid_until ?? expiredNow.exception_valid_until)}. Faça a reavaliação e registre uma nova decisão.
           </p>
         )}
+        {chosen.status === "concluido" && !ctxErr && (!active || active.status === "pendente") && (
+          <DecisionContext q={quadro} vendorId={id} />
+        )}
         {active ? (
           <>
             <DecisionCard d={active} vLabel={vLabel} modelReady={modelReady} />
@@ -545,7 +554,7 @@ export default async function PerfilRiscoPage({
                 ))}
               </Select>
               <p className="text-xs text-muted-foreground">
-                Um veredito mais brando que o calculado vira <strong>exceção</strong>: precisa da aprovação de outra pessoa ({vcrit?.is_critical ? "comitê, porque o fornecedor é crítico" : "CISO ou comitê"}), com validade de até 12 meses.
+                Mais brando que o calculado, ou com risco acima do limite, vira <strong>exceção</strong>, com validade de até 12 meses. Tier 1 e fornecedor crítico pedem assinatura. Aqui quem assina é {vcrit?.is_critical ? "o comitê" : "o CISO ou o comitê"}. Vetar vale na hora.
               </p>
             </div>
             <div className="space-y-1 md:col-span-2">
@@ -559,6 +568,9 @@ export default async function PerfilRiscoPage({
                 opcoes={verdicts.map(([k, v]) => ({ id: k, label: v.label, rank: v.rank }))}
                 valeAte={dia(somarMeses(today, mesesValidade))}
                 quemAprova={quemAprova}
+                riscosAcima={quadro.risks_above.length}
+                tier={vcrit?.tier ?? null}
+                critico={!!vcrit?.is_critical}
                 soVetado={soVetado}
               />
             </div>
@@ -567,37 +579,13 @@ export default async function PerfilRiscoPage({
           <p className="text-sm text-muted-foreground">Sem decisão para este ciclo.</p>
         )}
         {active?.status === "pendente" && approver && active.decided_by !== userId && (
-          <div className="grid gap-3 rounded-md border p-3 md:grid-cols-2">
-            <ActionForm action={approveDecision.bind(null, id, chosen.id, active.id, true)} className="space-y-1">
-              <Label htmlFor="approve-note" className="text-xs">Aprovar a exceção: justificativa</Label>
-              <Textarea id="approve-note" name="note" required minLength={10} maxLength={1000} rows={2} />
-              <Label htmlFor="valid-until" className="text-xs">Válida até (máx. 12 meses)</Label>
-              <Input id="valid-until" name="valid_until" type="date" required min={today} max={maxValid} className="w-48" />
-              <ConfirmSubmit
-                size="sm"
-                label="Aprovar exceção"
-                title="Aprovar a exceção?"
-                consequence="O fornecedor segue com a decisão aprovada até a data informada. Sua aprovação fica na trilha de auditoria e não pode ser desfeita."
-                confirmLabel="Aprovar exceção"
-              />
-            </ActionForm>
-            <ActionForm action={approveDecision.bind(null, id, chosen.id, active.id, false)} className="space-y-1">
-              <Label htmlFor="refuse-note" className="text-xs">Recusar: motivo</Label>
-              <Textarea id="refuse-note" name="note" required minLength={10} maxLength={1000} rows={2} />
-              <ConfirmSubmit
-                size="sm"
-                variant="outline"
-                label="Recusar exceção"
-                title="Recusar a exceção?"
-                consequence="A decisão pedida não entra em vigor. A recusa e o motivo ficam na trilha de auditoria e não podem ser desfeitos."
-                confirmLabel="Recusar exceção"
-                confirmVariant="destructive"
-              />
-            </ActionForm>
-          </div>
+          // UX-8: aprovar e recusar ficam num lugar só, com o pedido inteiro ao lado.
+          <Link href={`/painel/decisoes?aba=esperando&d=${active.id}`} className={buttonVariants({ size: "sm" })}>
+            {active.is_exception ? "Aprovar ou recusar a exceção" : "Assinar ou recusar a decisão"}
+          </Link>
         )}
         {active?.status === "pendente" && active.decided_by === userId && (
-          <p className="text-xs text-muted-foreground">Segregação de funções: quem decidiu não aprova a própria exceção.</p>
+          <p className="text-xs text-muted-foreground">Segregação de funções: quem decidiu não assina a própria decisão.</p>
         )}
 
         {decisions.length > 0 && (
@@ -620,7 +608,7 @@ export default async function PerfilRiscoPage({
                     <td className="py-2 pr-3 tabular-nums"><Link href={`/painel/fornecedores/${id}/decisoes/${d.id}`} className="text-primary hover:underline" aria-label={`Ficha da decisão de ${fmt(d.decided_at)}`}>{fmt(d.decided_at)}</Link></td>
                     <td className="py-2 pr-3 tabular-nums">{d.final_score ?? "–"} {d.grade && `· ${d.grade}`}</td>
                     <td className="py-2 pr-3">{vLabel(d.computed_verdict).split(" (")[0]}</td>
-                    <td className="py-2 pr-3">{vLabel(d.verdict).split(" (")[0]}{d.is_exception && " · exceção"}</td>
+                    <td className="py-2 pr-3">{seloVeredito(d.status, vLabel(d.verdict).split(" (")[0]).texto}{d.is_exception && " · exceção"}</td>
                     <td className="py-2">{DECISION_STATUS[d.status] ?? d.status}</td>
                   </tr>
                 ))}
@@ -634,15 +622,17 @@ export default async function PerfilRiscoPage({
 }
 
 function DecisionCard({ d, vLabel, modelReady = false }: { d: Decision; vLabel: (k: string) => string; modelReady?: boolean }) {
+  const selo = seloVeredito(d.status, vLabel(d.verdict));
   return (
     <div className="space-y-2 text-sm">
       <p className="flex flex-wrap items-center gap-2">
-        <span className={cn("rounded-full px-3 py-1 font-semibold", VERDICT_CLASS[d.verdict])}>{vLabel(d.verdict)}</span>
+        <span className={cn("rounded-full px-3 py-1 font-semibold", selo.neutro ? "bg-muted text-foreground" : VERDICT_CLASS[d.verdict])}>{selo.texto}</span>
         <span className="text-muted-foreground">{DECISION_STATUS[d.status]}</span>
-        {d.is_exception && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-text">Exceção ao calculado ({vLabel(d.computed_verdict).split(" (")[0]})</span>}
+        {d.is_exception && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-text">Exceção · calculado {vLabel(d.computed_verdict).split(" (")[0]}</span>}
       </p>
+      {(d.approval_reasons?.length ?? 0) > 0 && <p className="text-muted-foreground">Pede assinatura porque {motivosTexto(d.approval_reasons!)}.</p>}
       <p>{d.justification}</p>
-      {d.approval_note && <p className="text-muted-foreground">Aprovação: {d.approval_note}</p>}
+      {d.approval_note && <p className="text-muted-foreground">{d.status === "pendente" ? "Situação" : "Assinatura"}: {d.approval_note}</p>}
       {d.exception_valid_until && <p className="text-muted-foreground">Exceção válida até {dia(d.exception_valid_until)}.</p>}
       {d.valid_until && <p className="text-muted-foreground">Decisão vale até {dia(d.valid_until)} ({fimDaValidade(d)}).</p>}
       <p className="text-xs text-muted-foreground">Foto da nota no momento da decisão: {d.final_score ?? "–"} · conceito {d.grade ?? "–"}. Mudanças de pesos depois não alteram esta decisão.</p>

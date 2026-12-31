@@ -15,7 +15,8 @@
 --   3. analista dá o parecer de cada resposta e conclui (achados nascem
 --      pela regra v2 da migração 060);
 --   4. plano de ação para os achados e decisão do analista pelo veredito
---      calculado (sem exceção), que já fica vigente.
+--      calculado; Tier 1, crítico e risco acima do limite passam pela
+--      assinatura do CISO ou do comitê (099).
 -- Perfis: em um de cada três fornecedores, duas respostas Parcial e uma
 -- Não (fora de bloqueio e obrigatório); a pergunta de entrada da
 -- transferência internacional (061) alterna entre "Não" e "Sim" com países.
@@ -56,7 +57,7 @@ declare
   c_size constant int  := 924;
   v_analyst uuid; vv record; it record; v_a uuid; v_q uuid; v_k int := 0;
   v_missing int; v_med boolean; v_parcial int; v_nao int; v_ans text; v_gate text;
-  v_verdict text; v_f record; v_done int := 0; v_list text := '';
+  v_verdict text; v_dec uuid; v_status text; v_exc boolean; v_f record; v_done int := 0; v_list text := '';
 begin
   if exists (select 1 from public.vendors v where v.is_demo and v.status in ('ativo', 'em_contratacao')
               and not public.vendor_has_valid_decision(v.id)
@@ -163,8 +164,17 @@ begin
     if v_verdict not in ('aprovado', 'condicional_b', 'condicional_a') then
       raise exception 'Ciclo curto de "%" deu "%" (%): ajuste o perfil de respostas da carga.', vv.name, v_verdict, public.vendor_scorecard(v_a) -> 'inconclusive_reasons';
     end if;
-    perform public.decide_vendor(v_a, v_verdict,
-      'Reavaliação pelo ciclo curto da demo: veredito calculado pela régua vigente, sem exceção (carga sintética).');
+    v_dec := public.decide_vendor(v_a, v_verdict,
+      'Reavaliação pelo ciclo curto da demo: veredito calculado pela régua vigente (carga sintética).');
+    -- 099 (R2): Tier 1 e crítico pedem assinatura; risco acima do limite vira exceção de 6 meses.
+    select d.status, d.is_exception into v_status, v_exc from public.vendor_decisions d where d.id = v_dec;
+    if v_status = 'pendente' then
+      perform pg_temp.act_as(case when vv.is_critical then 'committee' else 'ciso' end);
+      perform public.approve_vendor_decision(v_dec, true,
+        case when v_exc then 'Exceção por 6 meses, com o risco acima do limite em acompanhamento mensal (carga sintética).'
+             else 'Avaliação e plano de ação conferidos (carga sintética).' end,
+        case when v_exc then current_date + 180 end);
+    end if;
     v_done := v_done + 1;
     v_list := v_list || format('%s%s: %s', case when v_done > 1 then '; ' end, vv.name, v_verdict);
   end loop;

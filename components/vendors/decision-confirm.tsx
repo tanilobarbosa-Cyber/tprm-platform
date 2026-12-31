@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { viraExcecao } from "@/lib/vendors/conclusao";
+import { ehExcecao, motivos, motivosTexto } from "@/lib/vendors/quadro-decisao";
 
 type Opcao = { id: string; label: string; rank: number };
 
@@ -12,8 +13,9 @@ type Opcao = { id: string; label: string; rank: number };
  * justificativa digitada. O botão diz a ação ("Registrar Condicional B"), nunca "OK".
  *
  * A validade mostrada é a mesma conta do banco (decision_activate: Tier 1 12 meses, Tier 2 24,
- * Tier 3 36). Veredito mais brando que o calculado vira exceção: fica pendente e a validade é a
- * que o aprovador escolher. A tela só avisa; a regra continua no decide_vendor.
+ * Tier 3 36). Veredito mais brando que o calculado, ou risco acima do limite, vira exceção: a
+ * validade é a que o aprovador escolher. Tier 1 e crítico esperam assinatura (099, regra R2).
+ * A tela só avisa; a regra continua no decide_vendor.
  */
 export function DecisionConfirm({
   fornecedor,
@@ -23,6 +25,9 @@ export function DecisionConfirm({
   opcoes,
   valeAte,
   quemAprova,
+  riscosAcima,
+  tier,
+  critico,
   soVetado,
 }: {
   fornecedor: string;
@@ -33,6 +38,10 @@ export function DecisionConfirm({
   /** Validade de uma decisão sem exceção, já formatada (dd/mm/aaaa). */
   valeAte: string;
   quemAprova: string;
+  /** Riscos abertos do fornecedor acima do limite aceito. */
+  riscosAcima: number;
+  tier: number | null;
+  critico: boolean;
   /** Motivo quando só cabe "vetado" (controle eliminatório, inconclusivo, tier desatualizado). */
   soVetado?: string;
 }) {
@@ -42,7 +51,8 @@ export function DecisionConfirm({
 
   const maxRank = Math.max(...opcoes.map((o) => o.rank));
   const calc = opcoes.find((o) => o.id === calculadoId);
-  const excecao = viraExcecao(escolha.op?.rank, calc?.rank, maxRank);
+  const porque = motivos({ veredito: escolha.op?.id ?? "vetado", maisBrando: viraExcecao(escolha.op?.rank, calc?.rank, maxRank), riscosAcima, tier, critico });
+  const excecao = ehExcecao(porque);
   const curto = (l: string) => l.split(" (")[0];
   const nome = escolha.op ? curto(escolha.op.label) : "";
   // O banco recusa (decide_vendor); a janela avisa antes e não deixa enviar.
@@ -76,7 +86,9 @@ export function DecisionConfirm({
           {barrado
             ? `Este veredito não pode ser registrado: ${soVetado}. Volte e escolha "Vetado", ou resolva o motivo antes.`
             : excecao
-            ? `É mais brando que o calculado, então vira exceção: fica pendente até a aprovação ${quemAprova} e fica na trilha. Depois de registrada, não pode ser editada.`
+            ? `Vira exceção porque ${motivosTexto(porque)}. Fica pendente até a aprovação ${quemAprova} e fica na trilha. Depois de registrada, não pode ser editada.`
+            : porque.length > 0
+            ? `Pede assinatura porque ${motivosTexto(porque)}. Só entra em vigor com a assinatura ${quemAprova} e fica na trilha. Depois de registrada, não pode ser editada.`
             : "A decisão entra em vigor agora e fica na trilha. Depois de registrada, ela não pode ser editada."}
         </p>
         <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
@@ -90,7 +102,7 @@ export function DecisionConfirm({
           </div>
           <div>
             <dt className="text-muted-foreground">Vale até</dt>
-            <dd className="font-semibold tabular-nums">{barrado ? "–" : excecao ? "Quem aprovar define (até 12 meses)" : valeAte}</dd>
+            <dd className="font-semibold tabular-nums">{barrado ? "–" : excecao ? "Quem aprovar define (até 12 meses)" : porque.length > 0 ? "Até a reavaliação, contada da assinatura" : valeAte}</dd>
           </div>
         </dl>
         <div className="mt-4 text-sm">

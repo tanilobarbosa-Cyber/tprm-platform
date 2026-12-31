@@ -9,6 +9,8 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ANSWER_LABEL, ANY_REVIEW, DECISION_STATUS, DOMAIN, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL } from "@/lib/vendors/labels";
 import { effectiveWeights, fimDaValidade, motivoDoVeto, personLine, sheetWarnings, type DecisionSheet } from "@/lib/vendors/decision-sheet";
 import { shortHash } from "@/lib/vendors/scorecard-model";
+import { DecisionContext } from "@/components/vendors/decision-context";
+import { motivosTexto, quadroDaFoto, seloVeredito } from "@/lib/vendors/quadro-decisao";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../../../LogoutButton";
 import { dia } from "@/lib/datas";
@@ -65,6 +67,10 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
     !k ? "–" : (snap.config?.verdicts?.[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k).split(" (")[0];
   const warnings = sheetWarnings(s);
   const answers = snap.answers ?? null;
+  const quadro = quadroDaFoto(s.snapshot);
+  const selo = seloVeredito(d.status, vLabel(d.verdict));
+  const recusada = d.status === "recusada";
+  const motivosPedido = d.approval_reasons ?? (d.is_exception ? ["veredito"] : []);
   const veto = motivoDoVeto({ ...snap, computed_verdict: d.computed_verdict }, d.final_score, DOMAIN);
 
   return (
@@ -103,23 +109,24 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
         <Card data-tour="decisao" className="p-5">
           <h2 className="font-semibold">Decisão</h2>
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className={cn("rounded-full px-3 py-1 font-semibold", VERDICT_CLASS[d.verdict])}>{vLabel(d.verdict)}</span>
+            <span className={cn("rounded-full px-3 py-1 font-semibold", selo.neutro ? "bg-muted text-foreground" : VERDICT_CLASS[d.verdict])}>{selo.texto}</span>
             <span className="text-muted-foreground">{DECISION_STATUS[d.status] ?? d.status}</span>
             {d.is_exception && (
-              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-text">Exceção ao calculado ({vLabel(d.computed_verdict)})</span>
+              <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning-text">Exceção · calculado {vLabel(d.computed_verdict)}</span>
             )}
           </p>
           <dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
             <div><dt className="text-muted-foreground">Quem decidiu</dt><dd>{personLine(s.decided_by, ROLE_LABEL)}, em {when(d.decided_at)}</dd></div>
             <div>
-              <dt className="text-muted-foreground">Quem aprovou a exceção</dt>
-              <dd>{d.is_exception ? (s.approved_by ? `${personLine(s.approved_by, ROLE_LABEL)}, em ${when(d.approved_at)}` : "Ainda sem aprovação") : "Não se aplica (seguiu o calculado)"}</dd>
+              <dt className="text-muted-foreground">{recusada ? "Quem recusou" : d.is_exception ? "Quem aprovou a exceção" : "Quem assinou"}</dt>
+              <dd>{s.approved_by ? `${personLine(s.approved_by, ROLE_LABEL)}, em ${when(d.approved_at)}` : motivosPedido.length > 0 ? "Ainda sem assinatura" : d.approval_reasons === null ? "Ninguém: a regra ainda não existia" : "Não se aplica (não pedia assinatura)"}</dd>
             </div>
             <div><dt className="text-muted-foreground">Veredito calculado</dt><dd>{vLabel(d.computed_verdict)}{veto && `: ${veto}`}</dd></div>
-            <div><dt className="text-muted-foreground">Vale até</dt><dd>{day(d.valid_until)} ({fimDaValidade(d)})</dd></div>
-            {d.is_exception && <div><dt className="text-muted-foreground">Exceção válida até</dt><dd>{day(d.exception_valid_until)}</dd></div>}
+            {motivosPedido.length > 0 && <div className="sm:col-span-2"><dt className="text-muted-foreground">Por que pede assinatura</dt><dd>Porque {motivosTexto(motivosPedido)}.</dd></div>}
+            <div><dt className="text-muted-foreground">Vale até</dt><dd>{d.valid_until ? `${day(d.valid_until)} (${fimDaValidade(d)})` : recusada ? "Não entrou em vigor" : "Só depois da assinatura"}</dd></div>
+            {d.is_exception && d.exception_valid_until && <div><dt className="text-muted-foreground">Exceção válida até</dt><dd>{day(d.exception_valid_until)}</dd></div>}
             <div className="sm:col-span-2"><dt className="text-muted-foreground">Justificativa</dt><dd className="whitespace-pre-line">{d.justification}</dd></div>
-            {d.approval_note && <div className="sm:col-span-2"><dt className="text-muted-foreground">Nota da aprovação</dt><dd className="whitespace-pre-line">{d.approval_note}</dd></div>}
+            {d.approval_note && <div className="sm:col-span-2"><dt className="text-muted-foreground">{recusada ? "Motivo da recusa" : d.status === "pendente" ? "Situação" : "Nota da assinatura"}</dt><dd className="whitespace-pre-line">{d.approval_note}</dd></div>}
           </dl>
         </Card>
 
@@ -150,8 +157,16 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
           )}
         </Card>
 
-        <Card className="rola-x relative overflow-x-auto p-5 text-sm">
-          <h2 className="font-semibold">Condições: achados abertos na data</h2>
+        {quadro && (
+          <Card className="space-y-3 p-5">
+            <h2 className="font-semibold">O fornecedor inteiro na data</h2>
+            <DecisionContext q={quadro} vendorId={id} foto />
+          </Card>
+        )}
+
+        {!quadro && <Card className="rola-x relative overflow-x-auto p-5 text-sm">
+          <h2 className="font-semibold">Condições: achados abertos desta avaliação na data</h2>
+          <p className="mt-1 text-muted-foreground">A foto desta decisão guarda só os achados da avaliação dela. Todos os do fornecedor estão em <Link className="text-primary-text underline underline-offset-2" href={`/painel/fornecedores/${id}?aba=achados`}>Achados</Link>.</p>
           {snap.findings_open ? (
             snap.findings_open.length === 0 ? (
               <p className="mt-2 text-muted-foreground">Nenhum achado aberto quando a decisão foi gravada.</p>
@@ -186,7 +201,7 @@ export default async function FichaDecisaoPage({ params }: { params: Promise<{ i
               <Link className="text-primary hover:underline" href={`/painel/fornecedores/${id}`}>cadastro do fornecedor</Link>.
             </p>
           )}
-        </Card>
+        </Card>}
 
         <Card className="rola-x relative overflow-x-auto p-5 text-sm">
           <h2 className="font-semibold">Modelo do scorecard usado</h2>

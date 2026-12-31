@@ -63,10 +63,10 @@ export function conclusao(e: EntradaConclusao): Conclusao {
   }
   if (d?.status === "pendente") {
     return {
-      rotulo: "Exceção aguardando aprovação",
+      rotulo: d.excecao ? "Exceção aguardando aprovação" : "Decisão aguardando assinatura",
       titulo: d.veredito,
-      texto: `Calculado pela regra: ${e.calculado}. ${resumo} Só entra em vigor com a aprovação ${e.quemAprova}.`,
-      acao: e.aprova && !d.minha ? { label: "Aprovar ou recusar", href: "#decisao" } : null,
+      texto: `Calculado pela regra: ${e.calculado}. ${resumo} Só entra em vigor com a assinatura ${e.quemAprova}.`,
+      acao: e.aprova && !d.minha ? { label: d.excecao ? "Aprovar ou recusar" : "Assinar ou recusar", href: "#decisao" } : null,
     };
   }
   if (!e.concluida) {

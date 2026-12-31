@@ -27,6 +27,8 @@ export type DecisionSheet = {
     approval_note: string | null;
     approved_role: string | null;
     exception_valid_until: string | null;
+    /** 099: por que pede assinatura; null em decisão anterior à regra. */
+    approval_reasons?: string[] | null;
     rule_version: string | null;
     model_version: string | null;
     config_sha256: string | null;
@@ -46,6 +48,9 @@ export type SheetWarning = { tone: "warning" | "info"; text: string };
 export function sheetWarnings(s: DecisionSheet): SheetWarning[] {
   const w: SheetWarning[] = [];
   const d = s.decision;
+  if (d.approval_reasons === null && !s.approved_by && d.verdict !== "vetado") {
+    w.push({ tone: "info", text: "Decisão anterior à regra da segunda assinatura (30/12/2026): valeu só com a decisão do analista. A próxima decisão já segue a regra." });
+  }
   if (!d.model_version) {
     w.push({ tone: "info", text: "Decisão anterior ao versionamento do modelo (migração 065): a foto não traz a versão nem o hash dos pesos usados." });
   } else if (d.model_hash_ok === false) {

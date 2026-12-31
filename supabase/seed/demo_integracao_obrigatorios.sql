@@ -210,6 +210,12 @@ begin
   select s ->> 'computed_verdict' into v_verdict from public.vendor_scorecard(c_eta) s;
   v_dec := public.decide_vendor(c_eta, coalesce(v_verdict, 'aprovado'),
     'Aprovado com o controle obrigatório de SSO aceito formalmente pela alçada, por 3 meses.');
+  -- 099 (R2): o risco aceito segue acima do limite, então a decisão é exceção e pede assinatura.
+  if (select status from public.vendor_decisions where id = v_dec) = 'pendente' then
+    perform pg_temp.act_as('committee');
+    perform public.approve_vendor_decision(v_dec, true,
+      'Exceção pelo mesmo prazo do aceite do SSO, com os controles compensatórios em vigor.', current_date + 88);
+  end if;
 
   -- 4. Rô Marketing: MFA não (eliminatório) ------------------------------
   perform pg_temp.act_as('postgres');

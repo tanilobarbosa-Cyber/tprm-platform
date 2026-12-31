@@ -23,7 +23,7 @@ select t_ok(t_err(format($q$select approve_vendor_decision(%L, true, 'ciso de no
 select t_as('0e'); select approve_vendor_decision(:'d', true, 'comite aprova a excecao do critico', current_date+90);
 select t_ok((select approved_role from vendor_decisions where id=:'d') = 'committee', 'D05: aprovação do comitê grava o papel');
 select t_ok((select valid_until from vendor_decisions where id=:'d') = current_date+90, 'D09: exceção vale até a validade dada (antes da reavaliação)');
-select t_ok((select next_review_at from vendors where name='Vend T1 Ltda') = (now() at time zone 'America/Sao_Paulo')::date + interval '12 months', 'D09: decisão em vigor recalcula a reavaliação pelo tier');
+select t_ok((select next_review_at from vendors where name='Vend T1 Ltda') = current_date+90, 'D09: exceção em vigor marca a reavaliação para o fim dela (099)');
 select t_as('0b');
 update vendors set status='ativo' where name='Vend T1 Ltda';
 select t_ok((select status from vendors where name='Vend T1 Ltda') = 'ativo', 'T04: com decisão vigente o fornecedor fica ativo');

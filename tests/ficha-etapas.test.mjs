@@ -45,7 +45,7 @@ test("concluída sem decisão: registrar a decisão; só o analista vê Decidir 
 test("exceção pendente segura a etapa de decisão", () => {
   const e = { ...base, ...av("concluido"), decididaUltima: true, excecaoPendente: true, vigente: null };
   assert.equal(etapaAtual(e), "decisao");
-  assert.equal(proximoPasso(e).titulo, "Aguardar a aprovação da exceção");
+  assert.equal(proximoPasso(e).titulo, "Aguardar a assinatura da decisão");
 });
 
 test("decisão vigente: acompanhamento, com achados abertos ou não", () => {
@@ -58,11 +58,20 @@ test("decisão vigente: acompanhamento, com achados abertos ou não", () => {
   assert.equal(f.acao.href, "/painel/fornecedores/v1?aba=achados");
 });
 
-test("decisão vencida ou vetada volta para a decisão", () => {
+test("decisão vencida volta para a decisão", () => {
   const e = { ...base, ...av("concluido"), decididaUltima: true, vigente: { verdict: "aprovado", valid_until: "2026-12-01" } };
   assert.equal(etapaAtual(e), "decisao");
-  assert.equal(proximoPasso(e).texto, "A decisão deste ciclo venceu ou foi vetada.");
-  assert.equal(etapaAtual({ ...e, vigente: { verdict: "vetado", valid_until: "2027-12-01" } }), "decisao");
+  assert.equal(proximoPasso(e).texto, "A decisão deste ciclo venceu.");
+  assert.equal(etapaAtual({ ...e, vigente: { verdict: "vetado", valid_until: "2026-12-01" } }), "decisao");
+});
+
+test("item 88: vetado e na validade já está decidido, não pede outra decisão", () => {
+  const e = { ...base, ...av("concluido"), decididaUltima: true, vigente: { verdict: "vetado", valid_until: "2027-12-01" } };
+  assert.equal(etapaAtual(e), "acompanhamento");
+  assert.equal(proximoPasso(e).titulo, "Fornecedor vetado");
+  assert.match(proximoPasso(e).texto, /até 01\/12\/2027/);
+  assert.equal(passoCurto(e).label, "Ver decisão");
+  assert.equal(proximoPasso({ ...e, decididaUltima: false }).titulo, "Registrar a decisão", "avaliação nova pede decisão");
 });
 
 test("UX-17a: próximo passo curto da lista (página 13)", () => {
