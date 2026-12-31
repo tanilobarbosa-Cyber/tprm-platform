@@ -115,6 +115,8 @@ O ROPA é um mapa de onde estão os dados pessoais e sensíveis. Por isso nasce 
 | Retirar fornecedor da operação (encerramento com motivo, sem apagar; 037) | — | ✅ | — | — | — | ✅ | — | — |
 | Preencher a triagem de RIPD | — | ✅ | 👤 | — | — | ✅ | — | — |
 | Concluir a triagem (parecer do Encarregado) | — | — | — | — | — | ✅ | — | — |
+| Devolver a triagem com perguntas (104) | — | — | — | — | — | ✅ | — | — |
+| Responder às perguntas do Encarregado (104) | — | ✅ | 👤 | — | — | ✅ (nunca as próprias) | — | — |
 | Abrir risco de privacidade no registro de riscos | — | ✅ | — | — | — | ✅ (automático ao concluir triagem de alto risco) | — | — |
 | Ver o RIPD | ✅ leitura | ✅ | 👤 | ✅ | ✅ | ✅ | D | — |
 | Aceitar risco de privacidade | mesma alçada dos riscos de hoje (dono → CISO → comitê); o Encarregado dá parecer, não assina | | | | | | | |

@@ -153,8 +153,8 @@ A coluna Desenho é a página do PDF.
 | Operações (ROPA) (UX-17g) | `app/painel/privacidade/ropa/page.tsx`, `app/painel/privacidade/ropa/csv/route.ts`, `lib/privacy/ropa-lista.ts`, `lib/privacy/ropa-carregar.ts` | 21 |
 | Nova operação (UX-17g3) | `app/painel/privacidade/ropa/nova/page.tsx`, `components/privacy/ropa-wizard.tsx`, `lib/privacy/ropa-nova.ts` | 23 |
 | Ficha da operação (UX-17g2) | `app/painel/privacidade/ropa/[id]/page.tsx`, `lib/privacy/ropa-lista.ts` | 22 |
-| Triagens de RIPD (UX-17g4) | `app/painel/privacidade/ripd/page.tsx`, `lib/privacy/ripd-lista.ts` | 24 |
-| Triagem de RIPD (UX-17g5) | `app/painel/privacidade/ripd/[id]/page.tsx`, `components/privacy/ripd-editor.tsx` | 25 |
+| Triagens de RIPD (UX-17g4) | `app/painel/privacidade/ripd/page.tsx`, `lib/privacy/ripd-lista.ts` (104: devolvida e substituída) | 24 |
+| Triagem de RIPD (UX-17g5) | `app/painel/privacidade/ripd/[id]/page.tsx`, `components/privacy/ripd-editor.tsx` (104: conclui com o que está na tela, devolução, autoria e condição) | 25 |
 | Registro de riscos | `app/painel/riscos/page.tsx` | 26 |
 | Aceites de risco | `app/painel/riscos/aceites/page.tsx` (101: aviso de prazo; 103: parecer do CISO, participantes e ata, condição, outros riscos e confirmação) | 28 |
 | Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` (103: parecer, participantes, ata e condições) | 59 |

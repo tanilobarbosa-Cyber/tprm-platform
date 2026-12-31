@@ -49,7 +49,13 @@ export async function updateScreening(id: string, fd: FormData) {
   const back = `${PATH}/${id}`;
   const { supabase, role } = await requireStaff();
   if (!canFillRipd(role)) return fail(back, "Somente analista, Encarregado ou dono de risco da área edita a triagem.");
-  const { data, error } = await supabase.from("ripd_screenings").update(readCriteria(fd)).eq("id", id).select("id");
+  // 104: a resposta ao Encarregado vai junto com o rascunho; o banco só aceita se houve devolução.
+  const resposta = String(fd.get("return_answer") ?? "").trim().slice(0, 1000);
+  const { data, error } = await supabase
+    .from("ripd_screenings")
+    .update({ ...readCriteria(fd), ...(resposta ? { return_answer: resposta } : {}) })
+    .eq("id", id)
+    .select("id");
   if (error) {
     console.error("[ripd] update", error.message);
     return fail(back, friendlyDbError(error.message));
@@ -57,10 +63,29 @@ export async function updateScreening(id: string, fd: FormData) {
   // RLS hides the row (concluded, other area, wrong role): zero rows is a refusal, not a success.
   if (!data?.length) return fail(back, "Você não tem permissão para esta ação, ou a triagem já foi concluída.");
   revalidatePath(back);
-  redirect(`${back}?ok=ripd_salva`);
+  redirect(`${back}?ok=${resposta ? "ripd_respondida" : "ripd_salva"}`);
 }
 
-/** Encarregado only (checked again by conclude_ripd_screening). High risk opens a risk in the register. */
+/** Encarregado devolve o rascunho com perguntas (104). Continua rascunho, com quem preencheu. */
+export async function returnScreening(id: string, fd: FormData) {
+  if (!UUID.test(id)) redirect(PATH);
+  const back = `${PATH}/${id}`;
+  const { supabase, role } = await requireStaff();
+  if (!canConcludeRipd(role)) return fail(back, "Só o Encarregado devolve a triagem.");
+  const { error } = await supabase.rpc("return_ripd_screening", { p_id: id, p_questions: String(fd.get("questions") ?? "").trim().slice(0, 1000) });
+  if (error) {
+    console.error("[ripd] return", error.message);
+    return fail(back, friendlyDbError(error.message));
+  }
+  revalidatePath(back);
+  revalidatePath(PATH);
+  redirect(`${back}?ok=ripd_devolvida`);
+}
+
+/**
+ * Encarregado only (checked again by conclude_ripd_screening). High risk opens a risk in the register, or uses the one
+ * the operation already has. 104: the criteria on screen go along, so what is recorded is what the person saw.
+ */
 export async function concludeScreening(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect(PATH);
   const back = `${PATH}/${id}`;
@@ -75,6 +100,10 @@ export async function concludeScreening(id: string, fd: FormData) {
     p_opinion: String(fd.get("opinion") ?? "").trim().slice(0, 3000),
     p_likelihood: num("likelihood"),
     p_impact: num("impact"),
+    p_criteria: readCriteria(fd),
+    p_seen: String(fd.get("seen") ?? "") || null,
+    p_condition: String(fd.get("condition") ?? "").trim().slice(0, 180) || null,
+    p_condition_due: String(fd.get("condition_due") ?? "").slice(0, 10) || null,
   });
   if (error) {
     console.error("[ripd] conclude", error.message);
@@ -83,5 +112,6 @@ export async function concludeScreening(id: string, fd: FormData) {
   revalidatePath(back);
   revalidatePath(PATH);
   revalidatePath("/painel/riscos");
-  redirect(`${back}?ok=${data ? "ripd_concluida_risco" : "ripd_concluida"}`);
+  const r = data as { risk_id: string | null; linked: boolean } | null;
+  redirect(`${back}?ok=${r?.linked ? "ripd_concluida_ligada" : r?.risk_id ? "ripd_concluida_risco" : "ripd_concluida"}`);
 }

@@ -603,6 +603,11 @@ export default async function FornecedorPage({
                               ? "Não classificado"
                               : "Não trata dado pessoal"}
                         </dd>
+                        {vendor.privacy_role && vendor.privacy_role_at && (
+                          <dd className="text-xs text-muted-foreground">
+                            Definido por {memberName(vendor.privacy_role_by) ?? "carga de demonstração"}, em {dia(vendor.privacy_role_at)}
+                          </dd>
+                        )}
                       </div>
                       {ropaOps && (
                         <div>

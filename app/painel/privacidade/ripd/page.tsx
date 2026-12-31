@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FlashMessage } from "@/components/vendors/flash";
 import { canConcludeRipd, canFillRipd, canSeeRipd } from "@/lib/privacy/ripd";
-import { ABAS_RIPD, acao, comQuem, motivo, naAba, resultado, type AbaRipd, type Criterios, type LinhaRipd } from "@/lib/privacy/ripd-lista";
+import { ABAS_RIPD, acao, comQuem, esperaResposta, motivo, naAba, resultado, type AbaRipd, type Criterios, type LinhaRipd } from "@/lib/privacy/ripd-lista";
 import { canSeeRopa } from "@/lib/privacy/ropa";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { requireStaff } from "@/lib/vendors/session";
@@ -27,6 +27,9 @@ type Triagem = Criterios & {
   status: "rascunho" | "concluida";
   risk_id: string | null;
   created_at: string;
+  returned_at: string | null;
+  answered_at: string | null;
+  superseded_by: string | null;
 };
 type Linha = { key: string; nome: string; codigo: string; href: string; l: LinhaRipd };
 
@@ -45,7 +48,7 @@ export default async function RipdPage({ searchParams }: { searchParams: Promise
       ? supabase
           .from("ripd_screenings")
           .select(
-            "id, code, activity_id, activity_name, result, status, risk_id, created_at, g_large_scale, g_significant_effect, s_new_technology, s_public_monitoring, s_automated_decision, s_sensitive_or_vulnerable",
+            "id, code, activity_id, activity_name, result, status, risk_id, created_at, returned_at, answered_at, superseded_by, g_large_scale, g_significant_effect, s_new_technology, s_public_monitoring, s_automated_decision, s_sensitive_or_vulnerable",
           )
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: [] }),
@@ -54,6 +57,7 @@ export default async function RipdPage({ searchParams }: { searchParams: Promise
       : Promise.resolve({ data: [] }),
   ]);
   const triagens = (tri ?? []) as Triagem[];
+  const codigoDe = new Map(triagens.map((t) => [t.id, t.code]));
   const comTriagem = new Set(triagens.map((t) => t.activity_id));
   const linhas: Linha[] = [
     ...((ops ?? []) as { id: string; code: string; name: string }[])
@@ -65,7 +69,7 @@ export default async function RipdPage({ searchParams }: { searchParams: Promise
         href: `/painel/privacidade/ropa/${o.id}${pode.preencher ? "?triagem=1#ripd" : ""}`,
         l: { tipo: "sem_triagem" } as LinhaRipd,
       })),
-    ...triagens.map((t) => ({ key: t.id, nome: t.activity_name, codigo: t.code, href: `/painel/privacidade/ripd/${t.id}`, l: { tipo: "triagem", ...t } as LinhaRipd })),
+    ...triagens.map((t) => ({ key: t.id, nome: t.activity_name, codigo: t.code, href: `/painel/privacidade/ripd/${t.id}`, l: { tipo: "triagem", ...t, devolvida: esperaResposta(t), trocadaPor: t.superseded_by ? (codigoDe.get(t.superseded_by) ?? "outra") : null } as LinhaRipd })),
   ];
   // Ordem do desenho: primeiro o que está em rascunho, depois o que nem começou, por último o concluído.
   const peso = (l: LinhaRipd) => (l.tipo === "sem_triagem" ? 1 : l.status === "rascunho" ? 0 : 2);
