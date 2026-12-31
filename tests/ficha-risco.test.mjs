@@ -64,3 +64,15 @@ test("controles: a frase automática some quando a revisão baixou a nota; texto
   assert.equal(controlesDaFicha({ existing_controls: "VPN com MFA", inherent_score: 16, residual_score: 12 }), "VPN com MFA");
   assert.equal(controlesDaFicha({ existing_controls: null, inherent_score: 16, residual_score: 12 }), null);
 });
+
+test("a assinatura do dono aparece enquanto falta a do comitê (item 66)", () => {
+  const r = { created_at: "2026-12-01T10:00:00Z", created_by: "u1", last_reviewed_at: null, last_reviewed_by: null, last_review_note: null, closed_at: null, closed_by: null, status: "aberto" };
+  const base = { created_at: "2026-12-02T10:00:00Z", decided_at: null, decided_by: null, requested_by: "u2", valid_until: "2027-01-10", closed_at: null };
+  const ev = historico(r, [{ ...base, status: "pendente",
+    acceptance_approvals: [{ level: "owner", approver_id: "u3", decision: "aprovado", decided_at: "2026-12-03T10:00:00Z" }],
+    acceptance_opinions: { author_id: "u4", created_at: "2026-12-03T11:00:00Z" } }], [], (x) => x);
+  assert.deepEqual(ev.slice(0, 2).map((e) => [e.titulo, e.quem]), [["Parecer do CISO sobre o aceite", "u4"], ["Aceite assinado pelo dono do risco", "u3"]]);
+  const recusado = historico(r, [{ ...base, status: "rejeitado", decided_at: "2026-12-04T10:00:00Z", decided_by: "u5",
+    acceptance_approvals: [{ level: "committee", approver_id: "u5", decision: "rejeitado", decided_at: "2026-12-04T10:00:00Z" }] }], [], (x) => x);
+  assert.equal(recusado.filter((e) => e.quando === "2026-12-04T10:00:00Z").length, 1, "a recusa aparece uma vez");
+});

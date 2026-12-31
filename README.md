@@ -58,6 +58,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Validade que acompanha o risco** (migração 101): a decisão vale até a reavaliação, o fim da exceção, o último prazo do plano ou o primeiro aceite a vencer, o que chegar primeiro.
 - **Veto com consequência** (migração 101): vetar abre uma tarefa para o dono de negócio restringir o uso ou sair em 15 dias, e o que foi feito fica na trilha.
 - **Pedido de contratação que já ajuda a classificar** (migração 102): quem pede diz o acesso, a dependência do negócio e o risco que a contratação ajuda a tratar. Quem pede não faz a triagem, o que foi declarado fica como foi enviado, e todo fornecedor nasce com dono de negócio.
+- **Aceite de risco com parecer e ata** (migração 103): no risco de segurança acima do limite, o comitê só aprova depois do parecer escrito do CISO, que orienta e não veta. O comitê registra participantes e ata, a condição vira ação com dono e prazo, e a recusa volta para quem pediu com o motivo.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor

@@ -387,6 +387,13 @@ export const GRADE_CLASS: Record<string, string> = {
 };
 
 /** 101 (R14): o que o dono de negócio fez com o fornecedor vetado (vendor_veto_tasks.outcome). */
+/** 103 (R10): posição do parecer do CISO no aceite. Orienta o comitê, sem veto. */
+export const PARECER_CISO: Record<string, string> = {
+  favoravel: "Favorável",
+  com_ressalvas: "Favorável com ressalvas",
+  contrario: "Contrário",
+};
+
 export const VETO_FEITO: Record<string, string> = {
   uso_restrito: "Uso restrito",
   saida: "Saída iniciada",

@@ -321,28 +321,6 @@ export async function setBusinessOwner(vendorId: string, fd: FormData) {
   redirect(`/painel/fornecedores/${vendorId}?ok=dono`);
 }
 
-/** One signature for one approval level. The database checks role, ownership and segregation of duties. */
-export async function signApproval(vendorId: string, acceptanceId: string, level: string, fd: FormData) {
-  if (!UUID.test(vendorId) || !UUID.test(acceptanceId) || !["owner", "ciso", "committee"].includes(level)) {
-    redirect("/painel/fornecedores");
-  }
-  const { supabase } = await requireStaff();
-  const decision = fd.get("decision") === "aprovado" ? "aprovado" : "rejeitado";
-  const { error } = await supabase.from("acceptance_approvals").insert({
-    acceptance_id: acceptanceId,
-    level,
-    decision,
-    note: text(fd, "note", 1000),
-  });
-  if (error) {
-    console.error("[acceptance] sign", error.message);
-    return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
-  }
-  revalidatePath(`/painel/fornecedores/${vendorId}`);
-  revalidatePath("/painel/aprovacoes");
-  redirect(`/painel/fornecedores/${vendorId}?ok=decisao#aceites`);
-}
-
 export async function purgeDemo() {
   const { supabase, role } = await requireStaff();
   if (role !== "admin") return fail("/painel/fornecedores", "Somente admin pode limpar os dados de demonstração.");

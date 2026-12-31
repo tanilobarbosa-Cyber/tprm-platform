@@ -88,6 +88,7 @@ const OK: Record<string, string> = {
   tier_pedido: "Pedido enviado ao CISO. O tier só cai se ele aprovar; o resto da edição já foi salvo.",
   tier_aprovado: "Queda de tier aprovada. O tier novo já vale, e o prazo de reavaliação muda na próxima decisão.",
   tier_recusado: "Queda de tier recusada. O tier continua o mesmo, e o motivo ficou na ficha e na trilha.",
+  parecer_ciso: "Parecer registrado. O comitê já pode decidir.",
   tier_cancelado: "Pedido de queda de tier cancelado. O tier continua o mesmo.",
   tier_desceu:
     "Alterações salvas. O tier desceu (veja no topo da ficha): o prazo de reavaliação do tier novo vale a partir da próxima decisão.",

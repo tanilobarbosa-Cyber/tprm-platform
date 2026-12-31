@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/vendors/session";
-import { APPROVAL_LEVEL, LEVEL_LABEL, RISK_CATEGORIES, RISK_SOURCES, ROLE_LABEL, type RiskLevel } from "@/lib/vendors/labels";
+import { APPROVAL_LEVEL, LEVEL_LABEL, PARECER_CISO, RISK_CATEGORIES, RISK_SOURCES, ROLE_LABEL, type RiskLevel } from "@/lib/vendors/labels";
 import { PrintButton } from "./print-button";
 import { dia } from "@/lib/datas";
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Carta de aceite de risco" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-type Sig = { level: string; name: string | null; role: string | null; decision: string; note: string | null; signed_at: string };
+type Sig = { level: string; name: string | null; role: string | null; decision: string; note: string | null; signed_at: string; participants?: string | null; minutes_ref?: string | null; condition?: string | null; condition_due?: string | null };
 type Snapshot = {
   generated_at: string;
   backfill?: boolean;
@@ -36,6 +36,8 @@ type Snapshot = {
     requested_by: string | null;
     requested_at: string;
   };
+  /** Desde a 103 (letter_version 2). */
+  ciso_opinion?: { name: string | null; stance: string; opinion: string; at: string; condition: string | null; condition_due: string | null } | null;
   signatures: Sig[];
 };
 
@@ -104,6 +106,15 @@ export default async function CartaPage({ params }: { params: Promise<{ id: stri
         <p><span className="text-muted-foreground">Alçada exigida:</span> {s.acceptance.required_levels.map((l) => APPROVAL_LEVEL[l]).join(" + ")}</p>
       </section>
 
+      {s.ciso_opinion && (
+        <section className="space-y-1">
+          <h2 className="font-semibold">Parecer do CISO</h2>
+          <p><strong>{PARECER_CISO[s.ciso_opinion.stance] ?? s.ciso_opinion.stance}.</strong> {s.ciso_opinion.opinion}</p>
+          {s.ciso_opinion.condition && <p>Condição: {s.ciso_opinion.condition}, até {d(s.ciso_opinion.condition_due!)}</p>}
+          <p className="text-muted-foreground">{s.ciso_opinion.name ?? "CISO"}, em {dt(s.ciso_opinion.at)}. O parecer orienta o comitê e não é veto.</p>
+        </section>
+      )}
+
       <section className="space-y-2">
         <h2 className="font-semibold">Assinaturas</h2>
         <table className="w-full border text-left">
@@ -122,10 +133,13 @@ export default async function CartaPage({ params }: { params: Promise<{ id: stri
                 <td className="p-2">
                   {g.name ?? "–"}
                   <span className="block text-xs text-muted-foreground">{g.role ? ROLE_LABEL[g.role] ?? g.role : ""}</span>
+                  {g.participants && <span className="block text-xs text-muted-foreground">Participaram: {g.participants}</span>}
+                  {g.minutes_ref && <span className="block text-xs text-muted-foreground">Referência: {g.minutes_ref}</span>}
                 </td>
                 <td className="p-2">
                   {g.decision === "aprovado" ? "Aprovado" : "Rejeitado"}
                   {g.note && <span className="block text-xs text-muted-foreground">{g.note}</span>}
+                  {g.condition && <span className="block text-xs">Condição: {g.condition}, até {d(g.condition_due!)}</span>}
                 </td>
                 <td className="p-2 tabular-nums">{dt(g.signed_at)}</td>
               </tr>

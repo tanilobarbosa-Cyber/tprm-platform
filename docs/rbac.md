@@ -79,6 +79,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Encerrar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` + gatilho 041: ativo passa por "Em offboarding" e não pode haver risco aberto ou em tratamento |
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
+| Dar parecer no aceite de segurança acima do limite | — | — | — | ✅ | — | — | — | — | `give_acceptance_opinion` (103): MFA, uma vez, nunca quem pediu ou registrou; sem ele o comitê não aprova |
+| Ver os outros riscos do fornecedor e o parecer do Encarregado ao decidir um aceite | ✅ | ✅ | 👤 | ✅ | ✅ | ✅ | D | — | `acceptance_context` (103): só quem vê o aceite; o parecer do Encarregado, só quem lê as triagens ou o dono **deste** risco |
 | Registrar decisão do fornecedor | — | ✅ | — | — | — | — | — | — | `decide_vendor` (só analista desde a migração 051) |
 | Assinar decisão do fornecedor (Tier 1, crítico, risco acima do limite ou veredito mais brando) | — | — | — | ✅ | ✅ | — | — | — | `approve_vendor_decision` (099): fornecedor crítico, hoje ou quando pediram (100), só o comitê; nunca quem decidiu; exceção com validade de até 12 meses |
 | Ver o quadro da decisão (riscos, achados, contradições, recusas) | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | — | `decision_context` (099): membro da equipe, com o escopo de fornecedor de quem lê; `anon` e contato de fornecedor não |

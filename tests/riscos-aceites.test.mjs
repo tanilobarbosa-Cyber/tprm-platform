@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abasDoAceite, contar, venceLogo, vigente, passaDoPrazo } from "../lib/riscos/aceites.ts";
+import { abasDoAceite, contar, venceLogo, vigente, passaDoPrazo, esperaParecer, recusaParada } from "../lib/riscos/aceites.ts";
 
 const hoje = "2026-12-23";
 const a = (id, status, valid_until) => ({ id, status, valid_until });
@@ -26,4 +26,23 @@ test("101: aceite que passa do prazo de tratamento avisa", () => {
   assert.equal(passaDoPrazo("2027-03-01", "2027-03-01"), false);
   assert.equal(passaDoPrazo("", "2027-03-01"), false);
   assert.equal(passaDoPrazo("2027-03-02", null), false);
+});
+
+test("parecer do CISO: só no pedido pendente que pede parecer e ainda não tem (103)", () => {
+  const a = { status: "pendente", valid_until: "2027-01-10", needs_ciso_opinion: true };
+  assert.equal(esperaParecer(a, false, "2026-12-30"), true);
+  assert.equal(esperaParecer(a, true, "2026-12-30"), false);
+  assert.equal(esperaParecer({ ...a, needs_ciso_opinion: false }, false, "2026-12-30"), false);
+  assert.equal(esperaParecer({ ...a, status: "rejeitado" }, false, "2026-12-30"), false);
+  assert.equal(esperaParecer(a, false, "2027-01-11"), false);
+});
+
+test("aceite recusado fica na Início até alguém agir sobre o risco (item 73)", () => {
+  const risco = { status: "aberto", last_reviewed_at: "2026-12-01T10:00:00Z", acoes: [], aceites: ["2026-12-02T10:00:00Z"] };
+  const r = { decided_at: "2026-12-03T10:00:00Z", risco };
+  assert.equal(recusaParada(r), true);
+  assert.equal(recusaParada({ ...r, risco: { ...risco, acoes: ["2026-12-04T10:00:00Z"] } }), false);
+  assert.equal(recusaParada({ ...r, risco: { ...risco, aceites: [...risco.aceites, "2026-12-04T10:00:00Z"] } }), false);
+  assert.equal(recusaParada({ ...r, risco: { ...risco, last_reviewed_at: "2026-12-04T10:00:00Z" } }), false);
+  assert.equal(recusaParada({ ...r, risco: { ...risco, status: "encerrado" } }), false);
 });
