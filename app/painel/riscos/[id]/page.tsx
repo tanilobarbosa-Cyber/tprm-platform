@@ -20,6 +20,7 @@ import { Select, Textarea } from "@/components/ui/field";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 import { FlashMessage } from "@/components/vendors/flash";
 import { reviewRiskFromSheet } from "@/app/painel/fornecedores/findings-actions";
+import { DecidirRisco, type Assinatura, type PedidoEncerramento, type PedidoQueda } from "@/components/risk/decidir-risco";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
 
@@ -60,13 +61,15 @@ type Risco = {
   closed_at: string | null;
   closed_by: string | null;
   closure_reason: string | null;
+  closure_evidence: string | null;
 };
 
 /**
  * Ficha do risco (UX-11, item 39; página 27 do desenho): um risco inteiro numa página, vindo do
  * Registro de riscos, com a sessão da pessoa (RLS de vendor_risks, escopo 040). UX-17g7: revisar e
  * encerrar ficam aqui também, para qualquer origem (o risco de privacidade não tem fornecedor);
- * o banco (review_risk 072, close_vendor_risk 073) confere papel, escopo e trilha.
+ * o banco (review_risk e close_vendor_risk, 097) confere papel, escopo e trilha. A queda da nota e o
+ * encerramento esperam a segunda pessoa no quadro "decidir", no alto da ficha.
  */
 export default async function FichaRiscoPage({
   params,
@@ -78,12 +81,12 @@ export default async function FichaRiscoPage({
   const { id } = await params;
   const sp = await searchParams;
   if (!UUID.test(id)) notFound();
-  const { supabase, name, role } = await requireStaff();
+  const { supabase, name, role, userId } = await requireStaff();
 
   const { data } = await supabase
     .from("vendor_risks")
     .select(
-      "id, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason",
+      "id, vendor_id, source_ref, title, category, source, likelihood, impact, inherent_score, residual_likelihood, residual_impact, residual_score, target_likelihood, target_impact, target_score, target_date, existing_controls, response, status, risk_owner_id, owner_name, due_date, next_review_at, created_at, created_by, last_reviewed_at, last_reviewed_by, last_review_note, closed_at, closed_by, closure_reason, closure_evidence",
     )
     .eq("id", id)
     .maybeSingle();
@@ -91,7 +94,7 @@ export default async function FichaRiscoPage({
   const r = data as Risco;
 
   const semFornecedor = !r.vendor_id;
-  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }] = await Promise.all([
+  const [{ data: reg }, { data: vendor }, { data: irmaos }, { data: aceites }, { data: revisoes }, { data: members }, { data: acoes }, { data: triagem }, { data: encerramentos }, { data: minhasAssinaturas }] = await Promise.all([
     supabase.from("risk_register").select("appetite, above_appetite").eq("id", id).maybeSingle(),
     semFornecedor ? Promise.resolve({ data: null }) : supabase.from("vendors").select("name, status").eq("id", r.vendor_id!).maybeSingle(),
     // Mesma ordem da aba Riscos da ficha do fornecedor, para o link cair no risco certo (#risco-N).
@@ -99,11 +102,17 @@ export default async function FichaRiscoPage({
       ? Promise.resolve({ data: [] })
       : supabase.from("vendor_risks").select("id").eq("vendor_id", r.vendor_id!).order("residual_score", { ascending: false }).order("created_at"),
     supabase.from("risk_acceptances").select("status, created_at, decided_at, decided_by, requested_by, valid_until, closed_at").eq("risk_id", id),
-    supabase.from("risk_review_requests").select("status, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
+    supabase.from("risk_review_requests").select("id, status, likelihood, impact, category, note, before_inherent, requested_at, requested_by, decided_at, decided_by, before_residual, res_likelihood, res_impact").eq("risk_id", id),
     supabase.rpc("list_members"),
     supabase.from("remediation_actions").select("id, status").eq("risk_id", id),
     // Risco de privacidade nasce da triagem de RIPD (037): a ficha leva de volta à triagem.
     r.source === "privacidade" ? supabase.from("ripd_screenings").select("id, code").eq("risk_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase
+      .from("risk_closure_requests")
+      .select("id, status, reason, evidence, residual_score, required_levels, requested_by, requested_at, decided_by, decided_at, risk_closure_approvals(level, approver_id, decision, note, decided_at), risk_closure_files(id, file_name)")
+      .eq("risk_id", id)
+      .order("requested_at", { ascending: false }),
+    supabase.rpc("my_pending_risk_closures"),
   ]);
   const nomes = new Map(((members ?? []) as { user_id: string; display_name: string; role: string }[]).map((m) => [m.user_id, m]));
   const quem = (uid: string | null) => {
@@ -115,7 +124,6 @@ export default async function FichaRiscoPage({
   const planoUrl = semFornecedor ? null : `/painel/fornecedores/${r.vendor_id}?aba=achados#plano`;
   const tri = triagem as { id: string; code: string } | null;
   const v = vendor as { name: string; status: string } | null;
-  const offboarding = v?.status === "em_offboarding" || v?.status === "encerrado";
   const origem = semFornecedor
     ? `${RISK_SOURCES[r.source] ?? r.source}, ${tri?.code ?? r.source_ref ?? "sem referência"}`
     : `${RISK_SOURCES[r.source] ?? r.source}, ${v?.name ?? "fornecedor"}`;
@@ -126,7 +134,18 @@ export default async function FichaRiscoPage({
   const limite = (reg as { appetite: number | null } | null)?.appetite ?? null;
   const nivel = riskLevel(r.residual_score);
   const dono = quem(r.risk_owner_id)?.split(",")[0] ?? r.owner_name ?? "sem dono";
-  const eventos = historico(r, (aceites ?? []) as never[], (revisoes ?? []) as never[], dia);
+  const pedidos = (encerramentos ?? []) as unknown as (PedidoEncerramento & {
+    status: string;
+    decided_by: string | null;
+    decided_at: string | null;
+    risk_closure_approvals: Assinatura[];
+    risk_closure_files: { id: string; file_name: string }[];
+  })[];
+  const encerramento = pedidos.find((p) => p.status === "pendente");
+  const queda = ((revisoes ?? []) as (PedidoQueda & { status: string })[]).find((q) => q.status === "pendente");
+  const minhaVez = ((minhasAssinaturas ?? []) as { request_id: string; level: string }[]).find((p) => p.request_id === encerramento?.id)?.level;
+  const provaFinal = pedidos.find((p) => p.status === "aprovado")?.risk_closure_files ?? [];
+  const eventos = historico(r, (aceites ?? []) as never[], (revisoes ?? []) as never[], dia, pedidos);
   const acoesAbertas = ((acoes ?? []) as { status: string }[]).filter((a) => a.status !== "concluida" && a.status !== "cancelada").length;
 
   return (
@@ -145,17 +164,35 @@ export default async function FichaRiscoPage({
           {equipe && aberto && (
             <div className="flex flex-wrap gap-2">
               {/* UX-17g7: revisar e encerrar ficam na própria ficha, venha o risco de onde vier. <a> para reabrir o details. */}
-              <a href="?revisar=1#revisar" className={buttonVariants({ variant: "outline" })}>
-                Editar
-              </a>
-              <a href="?encerrar=1#encerrar" className={buttonVariants({ variant: "outline" })}>
+              {!encerramento && (
+                <a href="?revisar=1#revisar" className={buttonVariants({ variant: "outline" })}>
+                  Editar
+                </a>
+              )}
+              {!encerramento && !queda && <a href="?encerrar=1#encerrar" className={buttonVariants({ variant: "outline" })}>
                 Encerrar risco
-              </a>
+              </a>}
             </div>
           )}
         </div>
 
         <FlashMessage ok={sp.ok} />
+
+        {aberto && (
+          <DecidirRisco
+            riskId={r.id}
+            categoria={r.category}
+            dono={dono}
+            queda={queda}
+            podeDecidirQueda={(role === "ciso" || role === "committee") && queda?.requested_by !== userId}
+            encerramento={encerramento}
+            assinaturas={encerramento?.risk_closure_approvals ?? []}
+            arquivos={encerramento?.risk_closure_files ?? []}
+            minhaVez={minhaVez}
+            equipe={equipe}
+            nome={(uid) => quem(uid)}
+          />
+        )}
 
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <Card data-tour="matriz" className="p-5">
@@ -211,7 +248,7 @@ export default async function FichaRiscoPage({
                     Ver a triagem {tri.code}
                   </Link>
                 )}
-                {equipe && aberto && (
+                {equipe && aberto && !encerramento && (
                   <a href="?revisar=1#revisar" className={buttonVariants({ variant: "outline" })}>
                     Mudar resposta
                   </a>
@@ -259,7 +296,15 @@ export default async function FichaRiscoPage({
                   </li>
                 ))}
               </ol>
-              {r.closure_reason && <p className="mt-3 text-sm text-muted-foreground">Motivo do encerramento: {r.closure_reason}</p>}
+              {r.closure_reason && (
+                <p className="mt-3 break-words text-sm text-muted-foreground">
+                  Motivo do encerramento: {r.closure_reason}
+                  {r.closure_evidence && <span className="block">Prova: {r.closure_evidence}</span>}
+                  {provaFinal.map((f) => (
+                    <a key={f.id} href={`/evidencia/${f.id}`} className="block text-primary-text underline underline-offset-2">{f.file_name}</a>
+                  ))}
+                </p>
+              )}
               {(canReadAuditLog(role) || r.vendor_id) && (
                 <Link
                   href={canReadAuditLog(role) ? `/painel/trilha?registro=${r.id}&periodo=tudo` : `/painel/fornecedores/${r.vendor_id}?aba=historico`}
@@ -272,13 +317,13 @@ export default async function FichaRiscoPage({
           </div>
         </div>
 
-        {equipe && aberto && (
+        {equipe && aberto && !encerramento && (
           <div className="grid items-start gap-5 lg:grid-cols-2">
             <Card id="revisar" className="scroll-mt-6 p-5">
               <details open={sp.revisar === "1"}>
                 <summary className="cursor-pointer text-lg font-semibold">Revisar o risco</summary>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Notas antes e depois dos controles, alvo, categoria e resposta. Queda grande (dois níveis ou mais de 8 pontos) vira pedido para o CISO ou o comitê aprovar. Para aceitar o risco, use o aceite com alçada.
+                  Notas antes e depois dos controles, alvo, categoria e resposta. Queda de dois níveis, de mais de 8 pontos ou que põe o risco dentro do limite aceito vira pedido para o CISO ou o comitê aprovar. Para aceitar o risco, use o aceite com alçada.
                 </p>
                 <ActionForm action={reviewRiskFromSheet.bind(null, r.id)} className="mt-4 space-y-4">
                   <fieldset className="grid grid-cols-2 gap-3">
@@ -334,10 +379,13 @@ export default async function FichaRiscoPage({
               <details open={sp.encerrar === "1"}>
                 <summary className="cursor-pointer text-lg font-semibold">Encerrar o risco</summary>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Quando o risco deixou de existir. Motivo obrigatório; o arquivo de evidência, se houver, fica com o hash e não pode ser trocado.
+                  Quando o risco deixou de existir. Precisa de motivo e de prova, e só vale depois das mesmas assinaturas do aceite: o dono do risco e, conforme a nota, o CISO ou o comitê.
                 </p>
-                {/* 041 + 046: o banco exige motivo e, em offboarding, o arquivo ou a referência da evidência. */}
-                <CloseRiskForm vendorId={r.vendor_id} riskId={r.id} offboarding={offboarding} fromSheet wide />
+                {queda ? (
+                  <Alert variant="warning" className="mt-3">Há um pedido para baixar a nota. Ele precisa ser decidido antes do encerramento.</Alert>
+                ) : (
+                  <CloseRiskForm vendorId={r.vendor_id} riskId={r.id} fromSheet wide />
+                )}
               </details>
             </Card>
           </div>

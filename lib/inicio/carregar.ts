@@ -79,6 +79,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     meuModelo,
     minhasExcecoes,
     comFornecedor,
+    encerramentos,
+    meusEncerramentos,
   ] = await Promise.all([
     staff
       ? supabase
@@ -140,7 +142,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     approver
       ? supabase
           .from("risk_review_requests")
-          .select("id, requested_by, vendor_risks(title, vendor_id)")
+          .select("id, risk_id, requested_by, vendor_risks(title, vendor_id)")
           .eq("status", "pendente")
           .neq("requested_by", userId)
           .limit(50)
@@ -167,7 +169,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       .limit(20),
     supabase
       .from("risk_review_requests")
-      .select("id, requested_at, vendor_risks(title, vendor_id)")
+      .select("id, risk_id, requested_at, vendor_risks(title, vendor_id)")
       .eq("status", "pendente")
       .eq("requested_by", userId)
       .limit(20),
@@ -187,6 +189,13 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
           .order("due_date")
           .limit(20)
       : none,
+    supabase.rpc("my_pending_risk_closures"),
+    supabase
+      .from("risk_closure_requests")
+      .select("id, risk_id, requested_at, required_levels, vendor_risks(title, vendor_id)")
+      .eq("status", "pendente")
+      .eq("requested_by", userId)
+      .limit(20),
   ]);
 
   type Row = Record<string, unknown>;
@@ -310,7 +319,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
   // my_pending_approvals devolve uma linha por nível; uma tarefa por aceite basta.
   const aceiteVisto = new Set<string>();
   const aceiteRows = rows(aceites);
-  const riscoIds = [...new Set(aceiteRows.map((a) => String(a.risk_id)))];
+  const encerrarRows = rows(encerramentos);
+  const riscoIds = [...new Set([...aceiteRows, ...encerrarRows].map((a) => String(a.risk_id)))];
   const { data: riscosAceite } = riscoIds.length
     ? await supabase.from("vendor_risks").select("id, title").in("id", riscoIds)
     : { data: [] };
@@ -329,6 +339,17 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       href: "/painel/riscos/aceites",
     });
   }
+  for (const e of encerrarRows) {
+    tarefas.push({
+      key: `encerrar-${e.request_id}`,
+      titulo: "Assinar encerramento de risco",
+      detalhe: tituloRisco.get(String(e.risk_id)) ?? "Risco",
+      modulo: "risk",
+      prazo: null,
+      acao: "Assinar",
+      href: `/painel/riscos/${e.risk_id}#decidir`,
+    });
+  }
   for (const q of rows(quedas)) {
     const r = tituloDe(q.vendor_risks);
     tarefas.push({
@@ -338,7 +359,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       modulo: "risk",
       prazo: null,
       acao: "Decidir",
-      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#quedas` : "/painel/riscos/aceites",
+      href: `/painel/riscos/${q.risk_id}#decidir`,
     });
   }
   for (const d of rows(excecoes)) {
@@ -395,8 +416,18 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       key: `w-queda-${q.id}`,
       titulo: `Queda do risco ${r.title}`,
       situacao: `Com o CISO ou o comitê, ${desde(dia(String(q.requested_at)), hoje)}`,
-      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#quedas` : "/painel/riscos/aceites",
+      href: `/painel/riscos/${q.risk_id}#decidir`,
       desde: String(q.requested_at),
+    });
+  }
+  for (const e of rows(meusEncerramentos)) {
+    const quem = ((e.required_levels ?? []) as string[]).map((l) => COM_QUEM[l] ?? l).join(" e ");
+    aguardando.push({
+      key: `w-encerrar-${e.id}`,
+      titulo: `Encerramento do risco ${tituloDe(e.vendor_risks).title}`,
+      situacao: `Com ${quem || "quem aprova"}, ${desde(dia(String(e.requested_at)), hoje)}`,
+      href: `/painel/riscos/${e.risk_id}#decidir`,
+      desde: String(e.requested_at),
     });
   }
   for (const a of rows(meuApetite)) {

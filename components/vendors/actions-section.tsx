@@ -274,7 +274,8 @@ export function ActionsSection({
   actions: RemediationAction[];
   files: EvidenceFile[];
   findings: Ref[];
-  risks: Ref[];
+  /** Risco encerrado só dá nome às ações antigas dele; não recebe ação nova (097). */
+  risks: (Ref & { closed?: boolean })[];
   members: Member[];
   userId: string;
   isStaff: boolean;
@@ -383,7 +384,7 @@ export function ActionsSection({
             />
           ))}
           {riskActions.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma. Ações de achados ficam dentro de cada achado.</p>}
-          {isStaff && risks.length > 0 && <NewActionForm vendorId={vendorId} targets={risks} members={members} idPrefix="act-risk" />}
+          {isStaff && risks.some((r) => !r.closed) && <NewActionForm vendorId={vendorId} targets={risks.filter((r) => !r.closed)} members={members} idPrefix="act-risk" />}
         </div>
       </Card>
     </section>

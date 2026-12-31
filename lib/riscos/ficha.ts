@@ -56,6 +56,7 @@ export function controlesDaFicha(r: { existing_controls: string | null; inherent
 export type Evento = { quando: string; titulo: string; quem: string | null };
 
 type Aceite = { status: string; created_at: string; decided_at: string | null; decided_by: string | null; requested_by: string | null; valid_until: string; closed_at: string | null };
+type Encerramento = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null };
 type Revisao = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null; before_residual: number; res_likelihood: number; res_impact: number };
 
 /**
@@ -68,6 +69,7 @@ export function historico(
   aceites: Aceite[],
   revisoes: Revisao[],
   fmtDia: (iso: string) => string,
+  encerramentos: Encerramento[] = [],
 ): Evento[] {
   const ev: Evento[] = [{ quando: r.created_at, titulo: "Risco registrado", quem: r.created_by }];
   if (r.last_reviewed_at) ev.push({ quando: r.last_reviewed_at, titulo: r.last_review_note ? `Revisão: ${r.last_review_note}` : "Risco revisado", quem: r.last_reviewed_by });
@@ -84,6 +86,13 @@ export function historico(
     if (a.closed_at && (a.status === "vencido" || a.status === "invalidado"))
       ev.push({ quando: a.closed_at, titulo: a.status === "vencido" ? "Aceite venceu" : "Aceite invalidado (o risco piorou)", quem: null });
   }
-  if (r.closed_at) ev.push({ quando: r.closed_at, titulo: "Risco encerrado", quem: r.closed_by });
+  for (const e of encerramentos) {
+    ev.push({ quando: e.requested_at, titulo: "Encerramento pedido", quem: e.requested_by });
+    if (e.decided_at && (e.status === "recusado" || e.status === "cancelado"))
+      ev.push({ quando: e.decided_at, titulo: e.status === "recusado" ? "Encerramento recusado" : "Pedido de encerramento cancelado", quem: e.decided_by });
+  }
+  // 097: quem fecha é a última assinatura; closed_by guarda quem pediu.
+  const ultima = encerramentos.find((e) => e.status === "aprovado");
+  if (r.closed_at) ev.push({ quando: r.closed_at, titulo: "Risco encerrado", quem: ultima?.decided_by ?? r.closed_by });
   return ev.sort((a, b) => b.quando.localeCompare(a.quando));
 }

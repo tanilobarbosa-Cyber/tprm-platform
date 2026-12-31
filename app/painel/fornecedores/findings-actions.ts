@@ -129,17 +129,20 @@ export async function promoteFinding(vendorId: string, findingId: string, fd: Fo
   const category = text(fd, "category", 20);
   if (!category || !(category in ACTIVE_RISK_CATEGORIES)) return back(vendorId, "erro", "Escolha a categoria do risco.");
   const { supabase } = await requireStaff();
-  const { error } = await supabase.rpc("promote_finding", {
+  const { data: riskId, error } = await supabase.rpc("promote_finding", {
     p_finding: findingId,
     p_category: category,
     p_likelihood: int15(fd, "likelihood"),
     p_impact: int15(fd, "impact"),
+    p_note: text(fd, "note", 900) || null,
   });
   if (error) {
     console.error("[findings] promote", error.message);
     return back(vendorId, "erro", friendlyDbError(error.message));
   }
-  return done(vendorId, "promovido");
+  // 097: abaixo da gravidade do achado, o risco nasce na faixa do achado e a nota menor espera decisão.
+  const { data: pedido } = await supabase.from("risk_review_requests").select("id").eq("risk_id", riskId).eq("status", "pendente").maybeSingle();
+  return done(vendorId, pedido ? "promovido_pendente" : "promovido");
 }
 
 export async function linkFindingRisk(vendorId: string, findingId: string, fd: FormData) {
@@ -328,8 +331,9 @@ export async function setActionVisibility(vendorId: string, actionId: string, vi
   return done(vendorId, "acao_status");
 }
 
-// 041 + 046: closes a risk with reason and evidence (text reference and/or one file). Only
-// the database function writes status "encerrado", the closing record and the file row, so
+// 041 + 046 + 097: asks to close a risk, with reason and proof (text reference and/or one file).
+// The risk only closes when every required level signs (decide_risk_closure). Only the database
+// functions write status "encerrado", the closing record and the file row, so
 // the trail always has who, when, why and the file hash. The browser uploads the file to the
 // private bucket with the analyst's own session (Storage policy: staff, open risk, r/<risk>/);
 // here the server reads it back, checks the real type from its first bytes and computes SHA-256.
@@ -343,6 +347,7 @@ export async function closeRisk(
   if (vendorId === null) {
     if (!UUID.test(riskId)) redirect("/painel/riscos");
   } else check(vendorId, riskId);
+  sendEmailsSoon();
   const { supabase } = await requireStaff();
   let sha256: string | null = null;
   let receipt: string | null = null;
@@ -373,6 +378,6 @@ export async function closeRisk(
   }
   revalidatePath(`/painel/riscos/${riskId}`);
   if (vendorId) revalidatePath(`/painel/fornecedores/${vendorId}`);
-  if (fromSheet || !vendorId) redirect(`/painel/riscos/${riskId}?ok=risco_encerrado`);
-  redirect(`/painel/fornecedores/${vendorId}?ok=risco_encerrado#riscos`);
+  if (fromSheet || !vendorId) redirect(`/painel/riscos/${riskId}?ok=encerramento_pedido#decidir`);
+  redirect(`/painel/fornecedores/${vendorId}?ok=encerramento_pedido#riscos`);
 }

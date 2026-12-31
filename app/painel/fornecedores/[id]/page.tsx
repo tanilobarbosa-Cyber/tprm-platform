@@ -169,9 +169,16 @@ export default async function FornecedorPage({
   // 046: files attached when closing a risk (download through /evidencia/<id>, 60-second signed link).
   const closedIds = risks.filter((r) => r.status === "encerrado").map((r) => r.id);
   const { data: closureFileData } = closedIds.length
-    ? await supabase.from("risk_closure_files").select("id, risk_id, file_name, sha256").in("risk_id", closedIds).order("created_at")
+    ? await supabase.from("risk_closure_files").select("id, risk_id, file_name, sha256, risk_closure_requests(status)").in("risk_id", closedIds).order("created_at")
     : { data: [] };
-  const closureFiles = (closureFileData ?? []) as { id: string; risk_id: string; file_name: string; sha256: string }[];
+  // 097: o arquivo de um pedido recusado ou cancelado não é a prova do encerramento (sem pedido = anterior à 097).
+  const closureFiles = (
+    (closureFileData ?? []) as unknown as { id: string; risk_id: string; file_name: string; sha256: string; risk_closure_requests: { status: string } | null }[]
+  ).filter((f) => !f.risk_closure_requests || f.risk_closure_requests.status === "aprovado");
+  const { data: closingData } = risks.length
+    ? await supabase.from("risk_closure_requests").select("risk_id").in("risk_id", risks.map((r) => r.id)).eq("status", "pendente")
+    : { data: [] };
+  const closing = new Set(((closingData ?? []) as { risk_id: string }[]).map((c) => c.risk_id));
 
   const { data: accData } = risks.length
     ? await supabase
@@ -702,7 +709,9 @@ export default async function FornecedorPage({
                   findings={findings
                     .filter((f) => f.status !== "encerrado" || actions.some((x) => x.finding_id === f.id))
                     .map((f) => ({ id: f.id, label: `Achado: ${f.title}` }))}
-                  risks={numbered.map((r) => ({ id: r.id, label: `Risco #${r.n}: ${r.title}` }))}
+                  risks={numbered
+                    .filter((r) => r.status !== "encerrado" || actions.some((x) => x.risk_id === r.id)) // só para dar nome às ações antigas
+                    .map((r) => ({ id: r.id, label: `Risco #${r.n}: ${r.title}`, closed: r.status === "encerrado" }))}
                   members={members}
                   userId={userId}
                   isStaff={canEdit}
@@ -763,7 +772,7 @@ export default async function FornecedorPage({
                                     ))}
                                   </span>
                                 )}
-                                {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && (() => {
+                                {canEdit && r.status !== "aceito" && r.status !== "encerrado" && !acc && !closing.has(r.id) && (() => {
                                   const rule = approvalRule(r.residual_score, vendor.is_critical);
                                   return r.risk_owner_id ? (
                                     <details className="mt-1 text-xs">
@@ -819,7 +828,12 @@ export default async function FornecedorPage({
                                     </a>
                                   ) : null;
                                 })()}
-                                {canEdit && r.status !== "encerrado" && (
+                                {closing.has(r.id) && (
+                                  <Link href={`/painel/riscos/${r.id}#decidir`} className="block max-w-56 text-xs font-medium text-warning">
+                                    encerramento pedido, esperando assinatura
+                                  </Link>
+                                )}
+                                {canEdit && r.status !== "encerrado" && !closing.has(r.id) && (
                                   <details className="mt-1 text-xs">
                                     <summary className="cursor-pointer text-primary">Revisar risco</summary>
                                     <ActionForm action={reviewRisk.bind(null, id, r.id)} className="mt-1 w-56 space-y-1">
@@ -847,16 +861,16 @@ export default async function FornecedorPage({
                                       </div>
                                       <Input name="target_date" type="date" defaultValue={r.target_date ?? ""} aria-label="Data alvo" className="h-8 text-xs" />
                                       <Input name="note" required minLength={10} maxLength={1000} placeholder="O que mudou (vai para a auditoria)" aria-label="Nota da revisão" className="h-8 text-xs" />
-                                      <p className="text-muted-foreground">Queda grande (dois níveis ou mais de 8 pontos) vai para CISO ou comitê aprovar.</p>
+                                      <p className="text-muted-foreground">Queda de dois níveis, de mais de 8 pontos ou que entra no limite aceito vai para CISO ou comitê aprovar.</p>
                                       <Button type="submit" size="sm" variant="outline">Registrar revisão</Button>
                                     </ActionForm>
                                   </details>
                                 )}
-                                {canEdit && r.status !== "encerrado" && (
+                                {canEdit && r.status !== "encerrado" && !closing.has(r.id) && !riskReviews.some((q) => q.risk_id === r.id) && (
                                   <details className="mt-1 text-xs">
                                     <summary className="cursor-pointer text-primary">Encerrar risco</summary>
-                                    {/* 041 + 046: o banco exige motivo e, em offboarding, o arquivo ou a referência da evidência. */}
-                                    <CloseRiskForm vendorId={id} riskId={r.id} offboarding={offboarding} />
+                                    {/* 097: o banco exige motivo e prova, e só fecha com as assinaturas do aceite. */}
+                                    <CloseRiskForm vendorId={id} riskId={r.id} />
                                   </details>
                                 )}
                               </td>
@@ -918,7 +932,7 @@ export default async function FornecedorPage({
                     <div>
                       <h2 className="font-semibold">Quedas de risco aguardando aprovação</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Queda de dois níveis ou mais de 8 pontos só vale com CISO ou comitê. Até lá o risco não muda. Quem pediu não aprova.
+                        Queda de dois níveis, de mais de 8 pontos ou que põe o risco dentro do limite aceito só vale com CISO ou comitê. Até lá o risco não muda. Quem pediu não aprova.
                       </p>
                     </div>
                     {riskReviews.map((q) => {
@@ -1039,7 +1053,10 @@ export default async function FornecedorPage({
                     <Scale id="residual_impact" label="Impacto residual" />
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="existing_controls">Controles existentes</Label>
-                      <Textarea id="existing_controls" name="existing_controls" maxLength={2000} />
+                      <Textarea id="existing_controls" name="existing_controls" maxLength={2000} aria-describedby="controles-ajuda" />
+                      <p id="controles-ajuda" className="text-xs text-muted-foreground">
+                        Obrigatório quando o residual é menor que o inerente. Se o residual entrar no limite aceito ou cair muito, o risco nasce com a nota do inerente e o CISO ou o comitê decide a nota menor.
+                      </p>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="risk_owner_id">Dono do risco</Label>

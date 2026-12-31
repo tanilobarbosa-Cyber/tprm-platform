@@ -4,8 +4,8 @@
 set role authenticated; select t_as('0b');
 insert into vendors(name, service_category, solution_type, t_data_type,t_access_level,t_business_crit,t_volume, integration_answer_analyst, business_owner_id, created_by)
 values ('Vend Sensivel Ltda','SaaS','saas','sensivel','nenhum','baixa','alto','nao','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
-insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,created_by)
-select id,'Vazamento de dado sensivel (sint)','privacidade',5,5,5,4,'00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b' from vendors where name='Vend Sensivel Ltda'
+insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,existing_controls,created_by)
+select id,'Vazamento de dado sensivel (sint)','privacidade',5,5,5,4,'00000000-0000-0000-0000-00000000000f','Controle sintético descrito','00000000-0000-0000-0000-00000000000b' from vendors where name='Vend Sensivel Ltda'
 returning id as r \gset
 
 -- R02: nada de UPDATE direto na avaliação do risco

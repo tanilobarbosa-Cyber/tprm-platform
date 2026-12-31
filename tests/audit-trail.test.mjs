@@ -170,7 +170,7 @@ import { TRAIL_ROLE, trailActor } from "../lib/audit/trail.ts";
 const AUDITADAS = `acceptance_approvals answer_evidence_files assessments business_areas control_mappings controls
 decision_rule_reviews evidence_files external_scans finding_risks findings indicator_targets mandatory_controls
 org_settings processing_activities processing_activity_vendors profiles questionnaires ripd_screenings
-risk_acceptance_letters risk_acceptances risk_appetite risk_closure_files risk_review_requests score_blockers
+risk_acceptance_letters risk_acceptances risk_appetite risk_closure_files risk_closure_requests risk_closure_approvals risk_review_requests score_blockers
 score_domains score_grades score_verdicts scorecard_model_proposals scorecard_model_reviews scorecard_models
 signup_allowlist trail_exports vendor_action_links vendor_contacts vendor_decisions vendor_requests vendor_risks
 vendors visitor_invites evidence_receipt_keys email_preferences mfa_resets saved_views`.split(/\s+/);

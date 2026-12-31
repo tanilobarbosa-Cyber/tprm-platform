@@ -67,7 +67,8 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Revisar respostas, abrir achado, risco e plano de ação | ✅ | ✅ | — | — | — | — | — | — | `review_*`, RLS `is_staff()` |
 | Atualizar ação de correção | ✅ | ✅ | 👤 | 👤 | 👤 | 👤 | — | 👤 | RLS: equipe ou dono da ação; fornecedor pelo portal |
 | Pedir aceite de risco | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
-| Encerrar risco (motivo; em offboarding, também evidência: arquivo ou referência) | ✅ | ✅ | — | — | — | — | — | — | `close_vendor_risk` (041, arquivo na 046); `UPDATE` direto para "encerrado" é recusado; arquivo só em `r/<risco>/` pela política `evidencias_insert_risk`, lido por quem vê o risco |
+| Pedir encerramento de risco (motivo e prova: arquivo ou referência) | ✅ | ✅ | — | — | — | — | — | — | `close_vendor_risk` (041, arquivo na 046, pedido desde a 097); `UPDATE` direto para "encerrado" é recusado; arquivo só em `r/<risco>/` pela política `evidencias_insert_risk`, lido por quem vê o risco |
+| Assinar encerramento de risco (mesma alçada do aceite) | — | — | 👤 | ✅ | ✅ | — | — | — | `decide_risk_closure` (097): dono **deste** risco, CISO no alto, comitê no crítico, fornecedor crítico ou acima do apetite; nunca quem registrou ou pediu |
 | Encerrar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` + gatilho 041: ativo passa por "Em offboarding" e não pode haver risco aberto ou em tratamento |
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
