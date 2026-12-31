@@ -112,6 +112,6 @@ export function entregues(d: Painel, dia: (v: string) => string): Entregue[] {
     .map((x) => ({ em: x.validated_at ?? x.submitted_at ?? "", key: `a-${x.id}`, titulo: tituloAcao(x.title), href: `/fornecedor/acao/${x.id}`, acao: "Ver correção",
       detalhe: x.status === "concluida"
         ? `Plano de ação, aprovado${x.validated_at ? ` em ${dia(x.validated_at)}` : ""}`
-        : `Plano de ação, evidência enviada${x.submitted_at ? ` em ${dia(x.submitted_at)}` : ""}, em análise` }));
+        : `Plano de ação, evidência enviada${x.submitted_at ? ` em ${dia(x.submitted_at)}` : ""}, em análise. Prazo: ${br(x.due_date)}` }));
   return [...q, ...a].sort((x, y) => y.em.localeCompare(x.em)).map(({ em: _em, ...r }) => r);
 }

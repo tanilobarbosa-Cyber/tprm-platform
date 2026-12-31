@@ -183,6 +183,7 @@ begin
   update public.remediation_actions
      set status = 'concluida',
          validation_checklist = '{"matches": true, "readable": true, "scope": true}',
+         no_file_reason = 'A lista foi conferida com o contrato assinado, que a empresa já guarda.',
          validation_note = 'Lista de regiões confere com o contrato e com a nota externa; controle atendido.'
    where id = v_action;
 

@@ -60,7 +60,7 @@ insert into findings(vendor_id,title,description,severity) values (:'v','Achado 
 insert into remediation_actions(finding_id, title, owner_party) values (:'fb','Corrigir sintético','interno') returning id as a \gset
 update remediation_actions set status = 'aguardando_validacao', evidence_note = 'Evidência sintética da correção' where id = :'a';
 select t_as('0c');
-update remediation_actions set status = 'concluida', validation_note = 'Conferido no teste sintético', validation_checklist = '{"matches":true,"readable":true,"scope":true}' where id = :'a';
+update remediation_actions set status = 'concluida', validation_note = 'Conferido no teste sintético', no_file_reason = 'Conferido na tela do sistema', validation_checklist = '{"matches":true,"readable":true,"scope":true}' where id = :'a';
 select t_ok((select status from findings where id = :'fb') = 'encerrado', 'Ação validada encerra o achado');
 select t_ok(t_errmsg(format($$update findings set title = 'Outro título' where id = %L$$, :'fb')) like '%Achado encerrado não muda%', 'Título não muda depois de fechado');
 select t_ok(t_errmsg(format($$update findings set closure_note = 'Outra nota de encerramento' where id = %L$$, :'fb')) like '%Achado encerrado não muda%', 'Nota de encerramento não muda');

@@ -107,7 +107,7 @@ select t_ok(t_errmsg(format($$select vendor_action_submit(%L,'Política revisada
 select vendor_action_submit(:'pa','Política revisada e aprovada',null,'Falta conferir a lista de acessos');
 select t_ok(vendor_action_open(:'pa')->>'remaining_note' = 'Falta conferir a lista de acessos', 'O portal guarda o que falta');
 select t_as('0b');
-select validate_action_partial(:'pa','{"matches":true,"readable":true,"scope":true}','Política conferida, sintético','Conferir a lista de acessos',null) as pr \gset
+select validate_action_partial(:'pa','{"matches":true,"readable":true,"scope":true}','Política conferida, sintético','Conferir a lista de acessos',null,'Vi a política na reunião') as pr \gset
 select t_ok((select status not in ('encerrado','descartado') from findings where id = :'f'), 'O achado segue aberto');
 select t_ok((select visible_to_vendor and owner_party = 'fornecedor' and finding_id = :'f' from remediation_actions where id = :'pr'), 'O fornecedor recebe a ação do que falta');
 select t_ok(not can_upload_evidence(:'pr' || '/' || gen_random_uuid() || '.pdf'), 'A equipe não põe arquivo em ação que o fornecedor vê');

@@ -3,12 +3,24 @@ import type { EvidenceFile } from "../evidence/rules";
 import type { Acao } from "./inicio";
 
 export type Historico = { kind: "pedida" | "enviada" | "devolvida" | "validada" | "prazo"; at: string; by: string | null; due_date: string | null };
+/** 108: uma entrega da correção, com a resposta do analista. */
+export type Entrega = {
+  n: number;
+  evidence_note: string;
+  remaining_note: string | null;
+  submitted_at: string;
+  outcome: "devolvida" | "aceita" | "aceita_parcial" | "cancelada" | null;
+  decided_at: string | null;
+  return_note: string | null;
+  file_ids: string[];
+};
 export type AcaoAberta = Acao & {
   vendor: string;
   contact: string;
   origin: { question: string; answer: string | null; evidence_hint: string | null } | null;
   files: EvidenceFile[];
   history: Historico[];
+  submissions: Entrega[];
   /** 107: o que o fornecedor disse que ainda falta, na entrega parcial. */
   remaining_note: string | null;
 };
@@ -18,6 +30,18 @@ export const ETAPAS = ["Correção pedida", "Enviar evidência", "Análise", "Co
 /** Etapa atual, de 0 a 3. Devolvida volta para "Enviar evidência". */
 export function etapa(status: Acao["status"]): number {
   return status === "concluida" ? 3 : status === "aguardando_validacao" ? 2 : 1;
+}
+
+/** O que aparece em cada parte da tela: a entrega que está com o analista (ou a que valeu), as anteriores e os arquivos ainda não enviados. */
+export function separarEntregas(a: Pick<AcaoAberta, "status" | "submissions" | "files">) {
+  const aberta = etapa(a.status) === 1;
+  const [ultima, ...resto] = a.submissions;
+  const enviados = new Set(a.submissions.flatMap((s) => s.file_ids));
+  return {
+    atual: aberta ? null : (ultima ?? null),
+    anteriores: aberta ? a.submissions : resto,
+    soltos: a.files.filter((f) => !enviados.has(f.id)),
+  };
 }
 
 const br = (iso: string) => iso.split("-").reverse().join("/");

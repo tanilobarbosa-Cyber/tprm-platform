@@ -259,6 +259,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Entrega parcial",
     "Descreva o que falta",
     "Ação com arquivo interno",
+    // 108 (R8): envio da correção
+    "Correção sem arquivo",
+    "Este texto é igual",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   // 082 (UX-14c): nota curta ou longa no pedido de complemento ("Pergunta 3: diga o que falta...").

@@ -39,9 +39,24 @@ export type RemediationAction = {
   parent_id: string | null;
   acceptance_id: string | null;
   screening_id: string | null;
+  /** 108: por que a correção valeu sem arquivo (R8), e cada entrega com a resposta. */
+  no_file_reason: string | null;
+  action_submissions: {
+    n: number;
+    evidence_note: string;
+    remaining_note: string | null;
+    submitted_by: string | null;
+    submitted_via: string | null;
+    submitted_at: string;
+    file_ids: string[];
+    outcome: string | null;
+    decision_note: string | null;
+    decided_by: string | null;
+    decided_at: string | null;
+  }[];
 };
 export const ACTION_COLUMNS =
-  "id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist, remaining_note, parent_id, acceptance_id, screening_id";
+  "id, finding_id, risk_id, title, owner_party, owner_id, due_date, status, evidence_note, submitted_by, submitted_at, validation_note, validated_by, validated_at, visible_to_vendor, submitted_via, evidence_comment, validation_checklist, remaining_note, parent_id, acceptance_id, screening_id, no_file_reason, action_submissions(n, evidence_note, remaining_note, submitted_by, submitted_via, submitted_at, file_ids, outcome, decision_note, decided_by, decided_at)";
 
 export type ActionLink = { expires_at: string; last_used_at: string | null; created_at: string } | null;
 
@@ -86,6 +101,10 @@ export function ActionItem({
   const canValidate = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by && userId !== a.owner_id;
   const canReturn = a.status === "aguardando_validacao" && isStaff && userId !== a.submitted_by;
   const mine = files.filter((f) => f.action_id === a.id);
+  const entregas = [...(a.action_submissions ?? [])].sort((x, y) => y.n - x.n);
+  // A última entrega já aparece no corpo da ação; as devolvidas antes dela ficam na lista.
+  const anteriores = entregas.filter((e) => e.outcome === "devolvida" && e.evidence_note !== a.evidence_note);
+  const semArquivoNovo = a.status === "aguardando_validacao" && mine.length > 0 && entregas[0]?.file_ids.length === 0;
   const condicao = Boolean(a.acceptance_id || a.screening_id); // o prazo é de quem escreveu a condição
   const volta: Volta = { vendorId, riskId: a.risk_id, anchor: "plano" };
   const prazos = proposals.filter((p) => p.kind === "prazo" && p.action_id === a.id);
@@ -151,6 +170,27 @@ export function ActionItem({
           ))}
         </ul>
       )}
+      {a.status === "aguardando_validacao" && mine.length === 0 && (
+        <p className="mt-1 text-xs font-medium text-warning-text">Sem arquivo: só o texto acima. Para validar assim, é preciso escrever o motivo.</p>
+      )}
+      {semArquivoNovo && <p className="mt-1 text-xs font-medium text-warning-text">Nenhum arquivo novo nesta entrega. Os arquivos acima são de um envio anterior.</p>}
+      {a.no_file_reason && <p className="mt-1 break-words text-xs text-muted-foreground">Validada sem arquivo. Motivo: {a.no_file_reason}</p>}
+      {anteriores.length > 0 && (
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer text-primary">Envios devolvidos antes ({anteriores.length})</summary>
+          <ul className="mt-1 space-y-2 border-l-2 pl-3">
+            {anteriores.map((e) => (
+              <li key={e.n} className="break-words">
+                <p className="text-muted-foreground">
+                  Envio {e.n}, {e.submitted_via === "portal" ? "fornecedor, pelo portal" : name(e.submitted_by) ?? "–"}, {fmt(e.submitted_at)} · {e.file_ids.length === 0 ? "sem arquivo" : e.file_ids.length === 1 ? "1 arquivo" : `${e.file_ids.length} arquivos`}
+                </p>
+                <p>{e.evidence_note}</p>
+                {e.decision_note && <p className="text-muted-foreground">Devolvido por {name(e.decided_by) ?? "–"} em {fmt(e.decided_at)}: {e.decision_note}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {a.validation_note && (
         <p className="mt-1 text-xs text-muted-foreground">
           {a.status === "concluida" ? "Parecer" : a.status === "cancelada" ? "Motivo do cancelamento" : "Última devolução"}: {a.validation_note}
@@ -179,7 +219,6 @@ export function ActionItem({
               actionId={a.id}
               canAttach={!a.visible_to_vendor}
               alreadySent={mine.length}
-              defaultEvidence={a.evidence_note ?? ""}
             />
           </details>
         )}
@@ -192,16 +231,17 @@ export function ActionItem({
             <ActionForm action={mover} className="mt-1 w-72 space-y-1.5 rounded-md border p-2">
               <input type="hidden" name="status" value="concluida" />
               <p className="font-medium">Checklist de validação</p>
-              <label className="flex items-start gap-1.5">
+              <label className="flex min-h-6 items-start gap-1.5">
                 <input type="checkbox" name="chk_matches" required className="mt-0.5" /> A evidência corresponde à ação
               </label>
-              <label className="flex items-start gap-1.5">
+              <label className="flex min-h-6 items-start gap-1.5">
                 <input type="checkbox" name="chk_readable" required className="mt-0.5" /> Abri os arquivos e estão legíveis (ou a descrição basta)
               </label>
-              <label className="flex items-start gap-1.5">
+              <label className="flex min-h-6 items-start gap-1.5">
                 <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre tudo o que a ação pede
               </label>
               <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer (o que foi verificado)" aria-label="Parecer da validação" className="text-xs" />
+              {mine.length === 0 && <MotivoSemArquivo id={`nf-${a.id}`} />}
               <Button type="submit" size="sm" className="w-full">Confirmar validação</Button>
             </ActionForm>
           </details>
@@ -221,6 +261,7 @@ export function ActionItem({
                 <input type="checkbox" name="chk_scope" required className="mt-0.5" /> A evidência cobre tudo o que foi declarado como entregue
               </label>
               <Textarea name="validation_note" required minLength={10} maxLength={1000} rows={2} placeholder="Parecer da parte entregue" aria-label="Parecer da parte entregue" className="text-xs" />
+              {mine.length === 0 && <MotivoSemArquivo id={`nfp-${a.id}`} />}
               <Label htmlFor={`rest-${a.id}`} className="text-xs">O que falta (vira outra ação)</Label>
               <Textarea id={`rest-${a.id}`} name="rest" required minLength={10} maxLength={180} rows={2} defaultValue={a.remaining_note ?? ""} className="text-xs" />
               {condicao ? (
@@ -270,6 +311,16 @@ export function ActionItem({
           </p>
         )
       )}
+    </div>
+  );
+}
+
+/** R8: sem arquivo, quem valida escreve por que a descrição basta. O banco confere. */
+function MotivoSemArquivo({ id }: { id: string }) {
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={id} className="text-xs">Por que aceitar sem arquivo</Label>
+      <Textarea id={id} name="no_file_reason" required minLength={10} maxLength={500} rows={2} placeholder="Ex.: conferi a configuração na tela do fornecedor" className="text-xs" />
     </div>
   );
 }
