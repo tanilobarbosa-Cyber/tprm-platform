@@ -155,7 +155,7 @@ A coluna Desenho é a página do PDF.
 | Ficha da operação (UX-17g2) | `app/painel/privacidade/ropa/[id]/page.tsx`, `components/privacy/ropa-form.tsx`, `lib/privacy/ropa-lista.ts` (105: o que foi conferido, encerrar e reabrir) | 22 |
 | Triagens de RIPD (UX-17g4) | `app/painel/privacidade/ripd/page.tsx`, `lib/privacy/ripd-lista.ts` (104: devolvida e substituída) | 24 |
 | Triagem de RIPD (UX-17g5) | `app/painel/privacidade/ripd/[id]/page.tsx`, `components/privacy/ripd-editor.tsx` (104: conclui com o que está na tela, devolução, autoria e condição) | 25 |
-| Registro de riscos | `app/painel/riscos/page.tsx` | 26 |
+| Registro de riscos | `app/painel/riscos/page.tsx`, `lib/riscos/lista.ts`, `lib/riscos/filtro.ts` (111: número fixo, busca, filtros e "Criar plano") | 26 |
 | Aceites de risco | `app/painel/riscos/aceites/page.tsx` (101: aviso de prazo; 103: parecer do CISO, participantes e ata, condição, outros riscos e confirmação) | 28 |
 | Carta de aceite | `app/painel/riscos/aceites/[id]/carta/page.tsx` (103: parecer, participantes, ata e condições) | 59 |
 | Apetite de risco | `app/painel/riscos/apetite/page.tsx` | 29 |

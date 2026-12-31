@@ -39,6 +39,7 @@ type Row = AceiteLista & {
   needs_ciso_opinion: boolean;
   acceptance_opinions: Parecer | Parecer[] | null;
   vendor_risks: {
+    code: string;
     title: string;
     residual_score: number;
     due_date: string | null;
@@ -94,7 +95,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     supabase
       .from("risk_acceptances")
       .select(
-        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, needs_ciso_opinion, acceptance_opinions(author_id, stance, opinion, condition, condition_due, created_at), vendor_risks(title, residual_score, due_date, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
+        "id, risk_id, status, valid_until, justification, compensating_controls, requested_by, created_at, decided_at, decision_note, required_levels, above_appetite, needs_ciso_opinion, acceptance_opinions(author_id, stance, opinion, condition, condition_due, created_at), vendor_risks(code, title, residual_score, due_date, vendor_id, source_ref, risk_owner_id, vendors(name)), risk_acceptance_letters(id)",
       )
       .order("created_at", { ascending: false })
       .limit(200),
@@ -139,7 +140,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     role === "ciso" || role === "committee"
       ? await supabase
           .from("risk_review_requests")
-          .select("id, risk_id, before_residual, res_likelihood, res_impact, requested_at, vendor_risks(title, vendor_id)")
+          .select("id, risk_id, before_residual, res_likelihood, res_impact, requested_at, vendor_risks(code, title, vendor_id)")
           .eq("status", "pendente")
           .order("requested_at")
       : { data: [] };
@@ -150,16 +151,16 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     res_likelihood: number;
     res_impact: number;
     requested_at: string;
-    vendor_risks: { title: string; vendor_id: string | null } | null;
+    vendor_risks: { code: string; title: string; vendor_id: string | null } | null;
   }[];
 
   // 097 (R1): encerramentos que esperam a assinatura desta pessoa (dono, CISO ou comitê).
   const { data: closingQueue } = await supabase.rpc("my_pending_risk_closures");
   const closingIds = [...new Set(((closingQueue ?? []) as { request_id: string }[]).map((c) => c.request_id))];
   const { data: closingData } = closingIds.length
-    ? await supabase.from("risk_closure_requests").select("id, risk_id, residual_score, requested_at, vendor_risks(title)").in("id", closingIds).order("requested_at")
+    ? await supabase.from("risk_closure_requests").select("id, risk_id, residual_score, requested_at, vendor_risks(code, title)").in("id", closingIds).order("requested_at")
     : { data: [] };
-  const closings = (closingData ?? []) as unknown as { id: string; risk_id: string; residual_score: number; requested_at: string; vendor_risks: { title: string } | null }[];
+  const closings = (closingData ?? []) as unknown as { id: string; risk_id: string; residual_score: number; requested_at: string; vendor_risks: { code: string; title: string } | null }[];
 
   // Sem ponto final no nome ("S.A."), para a frase seguinte não sair com "..".
   const origem = (a: Row) =>
@@ -196,7 +197,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
                   {naFila.has(a.id) && <Badge variant="warning">Falta você</Badge>}
                 </span>
                 <span className="mt-0.5 block text-xs text-muted-foreground">
-                  {origem(a)}.{" "}
+                  {a.vendor_risks?.code ?? "Risco"}, {origem(a)}.{" "}
                   {a.status === "pendente"
                     ? `Pedido em ${dia(a.created_at)}`
                     : a.status === "aprovado"
@@ -472,7 +473,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
                     {d.vendor_risks?.title ?? "Risco"}
                   </Link>{" "}
                   <span className="text-muted-foreground">
-                    residual {d.before_residual} para {d.res_likelihood * d.res_impact}, pedido em {dia(d.requested_at)}
+                    {d.vendor_risks?.code}, residual {d.before_residual} para {d.res_likelihood * d.res_impact}, pedido em {dia(d.requested_at)}
                   </span>
                 </li>
               ))}
@@ -490,7 +491,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
                   <Link href={`/painel/riscos/${c.risk_id}#decidir`} className="font-medium hover:underline">
                     {c.vendor_risks?.title ?? "Risco"}
                   </Link>{" "}
-                  <span className="text-muted-foreground">nota {c.residual_score}, pedido em {dia(c.requested_at)}</span>
+                  <span className="text-muted-foreground">{c.vendor_risks?.code}, nota {c.residual_score}, pedido em {dia(c.requested_at)}</span>
                 </li>
               ))}
             </ul>

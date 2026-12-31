@@ -1,3 +1,4 @@
+import { ancoraRisco } from "@/lib/riscos/filtro";
 import { Fragment } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +64,7 @@ export type FindingEvent = {
 export type FindingExtension = { id: string; finding_id: string; old_due: string; new_due: string; reason: string; requested_by: string };
 
 export type FindingLink = { finding_id: string; risk_id: string };
-type RiskRef = { id: string; n: number; title: string; status: string };
+type RiskRef = { id: string; code: string; title: string; status: string };
 type Member = { user_id: string; display_name: string; is_active: boolean };
 const ACTION_DONE = ["concluida", "cancelada"];
 
@@ -295,7 +296,7 @@ export function FindingsSection({
                   <td className="py-2.5 pr-2">
                     {linked.length ? (
                       linked.map((r) => (
-                        <a key={r.id} href={`#risco-${r.n}`} className="block text-xs hover:underline">#{r.n} {r.title}</a>
+                        <a key={r.id} href={`#${ancoraRisco(r.code)}`} className="block text-xs hover:underline">{r.code} {r.title}</a>
                       ))
                     ) : (
                       <span className="text-xs text-muted-foreground">Nenhum</span>
@@ -337,7 +338,7 @@ export function FindingsSection({
                           <Select id={`lr-${f.id}`} name="risk_id" className="h-8 py-0 text-xs" required defaultValue="">
                             <option value="" disabled>Escolha</option>
                             {linkable.map((r) => (
-                              <option key={r.id} value={r.id}>#{r.n} {r.title.slice(0, 40)}</option>
+                              <option key={r.id} value={r.id}>{r.code} {r.title.slice(0, 40)}</option>
                             ))}
                           </Select>
                           <Button type="submit" size="sm" variant="outline">Ligar</Button>

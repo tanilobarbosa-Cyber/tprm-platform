@@ -53,17 +53,22 @@ export function controlesDaFicha(r: { existing_controls: string | null; inherent
   return t.startsWith("Residual igual ao inerente") && r.residual_score < r.inherent_score ? null : t;
 }
 
-export type Evento = { quando: string; titulo: string; quem: string | null };
+/** `nota`: o motivo escrito por quem recusou ou cancelou (item 59). */
+export type Evento = { quando: string; titulo: string; quem: string | null; nota?: string };
 
-type Aceite = { status: string; created_at: string; decided_at: string | null; decided_by: string | null; requested_by: string | null; valid_until: string; closed_at: string | null;
+type Aceite = { status: string; created_at: string; decided_at: string | null; decided_by: string | null; requested_by: string | null; valid_until: string; closed_at: string | null; decision_note?: string | null;
   /** 103 (item 66): cada assinatura aparece, mesmo enquanto falta outra. */
-  acceptance_approvals?: { level: string; approver_id: string | null; decision: string; decided_at: string }[] | null;
+  acceptance_approvals?: { level: string; approver_id: string | null; decision: string; decided_at: string; note?: string | null }[] | null;
   acceptance_opinions?: ParecerNoHistorico | ParecerNoHistorico[] | null;
 };
 type ParecerNoHistorico = { author_id: string | null; created_at: string };
 const QUEM_ASSINOU: Record<string, string> = { owner: "pelo dono do risco", ciso: "pelo CISO", committee: "pelo comitê" };
-type Encerramento = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null };
-type Revisao = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null; before_residual: number; res_likelihood: number; res_impact: number };
+type Encerramento = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null; decision_note?: string | null; risk_closure_approvals?: { decision: string; note: string | null }[] | null };
+type Revisao = { status: string; requested_at: string; requested_by: string | null; decided_at: string | null; decided_by: string | null; before_residual: number; res_likelihood: number; res_impact: number; decision_note?: string | null };
+
+const nota = (t: string | null | undefined) => (t?.trim() ? { nota: t.trim() } : {});
+/** A nota da assinatura que recusou. Aprovação não leva nota para o histórico. */
+const notaDaRecusa = (l: { decision: string; note?: string | null }[] | null | undefined) => l?.find((x) => x.decision !== "aprovado" && x.note?.trim())?.note;
 
 /**
  * Histórico montado dos próprios registros do risco (criação, última revisão, pedidos de queda,
@@ -83,12 +88,12 @@ export function historico(
     const novo = q.res_likelihood * q.res_impact;
     ev.push({ quando: q.requested_at, titulo: `Pedida a queda do residual de ${q.before_residual} para ${novo}`, quem: q.requested_by });
     if (q.decided_at && q.status !== "pendente")
-      ev.push({ quando: q.decided_at, titulo: q.status === "aprovada" ? `Risco caiu de ${q.before_residual} para ${novo}` : `Queda de ${q.before_residual} para ${novo} recusada`, quem: q.decided_by });
+      ev.push({ quando: q.decided_at, titulo: q.status === "aprovada" ? `Risco caiu de ${q.before_residual} para ${novo}` : `Queda de ${q.before_residual} para ${novo} recusada`, quem: q.decided_by, ...(q.status === "aprovada" ? {} : nota(q.decision_note)) });
   }
   for (const a of aceites) {
     ev.push({ quando: a.created_at, titulo: `Aceite pedido até ${fmtDia(a.valid_until)}`, quem: a.requested_by });
     if (a.decided_at && a.status !== "pendente")
-      ev.push({ quando: a.decided_at, titulo: a.status === "rejeitado" ? "Aceite recusado" : "Aceite aprovado", quem: a.decided_by });
+      ev.push({ quando: a.decided_at, titulo: a.status === "rejeitado" ? "Aceite recusado" : "Aceite aprovado", quem: a.decided_by, ...(a.status === "rejeitado" ? nota(a.decision_note ?? notaDaRecusa(a.acceptance_approvals)) : {}) });
     // A recusa já aparece acima, com quem recusou.
     for (const s of a.acceptance_approvals ?? [])
       if (s.decision === "aprovado") ev.push({ quando: s.decided_at, titulo: `Aceite assinado ${QUEM_ASSINOU[s.level] ?? ""}`.trim(), quem: s.approver_id });
@@ -99,7 +104,7 @@ export function historico(
   for (const e of encerramentos) {
     ev.push({ quando: e.requested_at, titulo: "Encerramento pedido", quem: e.requested_by });
     if (e.decided_at && (e.status === "recusado" || e.status === "cancelado"))
-      ev.push({ quando: e.decided_at, titulo: e.status === "recusado" ? "Encerramento recusado" : "Pedido de encerramento cancelado", quem: e.decided_by });
+      ev.push({ quando: e.decided_at, titulo: e.status === "recusado" ? "Encerramento recusado" : "Pedido de encerramento cancelado", quem: e.decided_by, ...nota(e.decision_note ?? notaDaRecusa(e.risk_closure_approvals)) });
   }
   // 097: quem fecha é a última assinatura; closed_by guarda quem pediu.
   const ultima = encerramentos.find((e) => e.status === "aprovado");

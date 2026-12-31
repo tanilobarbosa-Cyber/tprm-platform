@@ -30,6 +30,8 @@ export type RiscoLista = {
   next_review_at?: string | null;
   /** Quantas vezes o risco foi aceito com carta (aprovado alguma vez). */
   vezes_aceito?: number;
+  /** 111: há ação não cancelada no risco ou num achado ligado. Nulo: a pessoa não pode saber. */
+  has_plan?: boolean | null;
 };
 
 const dia = (iso: string) => iso.slice(0, 10);
@@ -66,11 +68,17 @@ export function semPrazoOuVencido(r: RiscoLista, hoje: string): boolean {
   return !r.acceptance_status && (!r.due_date || dia(r.due_date) < hoje);
 }
 
-/** Pede ação de alguém: sem dono, revisão vencida, aceite vencido ou invalidado, tratamento sem prazo ou vencido. */
+/** A resposta é tratar e não existe ação nenhuma (item 91). Com aceite pedido ou valendo, não se aplica. */
+export function semPlano(r: RiscoLista): boolean {
+  return r.status !== "encerrado" && r.response === "tratar" && !r.acceptance_status && r.has_plan === false;
+}
+
+/** Pede ação de alguém: sem dono, sem plano, revisão vencida, aceite vencido ou invalidado, tratamento sem prazo ou vencido. */
 export function pedeAcao(r: RiscoLista, hoje: string): boolean {
   if (r.status === "encerrado") return false;
   if (!r.risk_owner_id || aceiteCaducou(r, hoje)) return true;
   if (r.next_review_at && dia(r.next_review_at) <= hoje) return true;
+  if (semPlano(r)) return true;
   return semPrazoOuVencido(r, hoje);
 }
 
@@ -129,6 +137,7 @@ export function proximoPasso(r: RiscoLista, hoje: string): { label: string; dest
   if (!r.risk_owner_id) return { label: "Definir dono", destaque: true };
   if (aceiteCaducou(r, hoje)) return { label: "Revisar aceite", destaque: true };
   if (r.acceptance_status) return { label: "Ver aceite", destaque: false };
+  if (semPlano(r)) return { label: "Criar plano", destaque: true };
   // Prazo do risco nasce do achado ou do plano; a revisão não muda o prazo (review_risk, 072). Sem promessa de "Definir".
   if (semPrazoOuVencido(r, hoje)) return { label: "Ver o que falta", destaque: true };
   if (r.response === "tratar") return { label: "Ver plano", destaque: false };

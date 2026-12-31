@@ -19,6 +19,10 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { dia, hojeISO } from "@/lib/datas";
+import { filtrarRiscos, filtroDaUrl, filtroNaUrl, temFiltro } from "@/lib/riscos/filtro";
+import { FiltrosAuto } from "@/components/vendors/filtros-auto";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/field";
 import { ABAS_RISCOS, cartoes, naAba, proximoPasso, seloRenovado, textoResposta, type AbaRiscos } from "@/lib/riscos/lista";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +30,7 @@ export const metadata: Metadata = { title: "Registro de riscos" };
 
 type Row = {
   id: string;
+  code: string;
   source: keyof typeof RISK_SOURCES;
   source_ref: string | null;
   vendor_id: string | null;
@@ -48,6 +53,8 @@ type Row = {
   appetite: number | null;
   above_appetite: boolean;
   vezes_aceito?: number;
+  has_plan: boolean | null;
+  vendor_area_id: string | null;
 };
 
 export default async function RiscosPage({
@@ -62,14 +69,14 @@ export default async function RiscosPage({
   const query = supabase
     .from("risk_register")
     .select(
-      "id, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, response, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite",
+      "id, code, source, source_ref, vendor_id, vendor_name, vendor_is_critical, title, category, inherent_score, residual_score, residual_level, response, status, risk_owner_id, due_date, next_review_at, is_demo, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite, vendor_area_id, has_plan",
     )
     .order("residual_score", { ascending: false })
     .order("title");
 
   const { data, error } = await query;
   if (error) console.error("[risks] register", error.message);
-  const rows = (data ?? []) as Row[];
+  const todos = (data ?? []) as Row[];
 
   // "Aceito N vezes" (UX-17g7): aceites aprovados alguma vez, contados no histórico (mesma RLS).
   const { data: aceitesData } = await supabase
@@ -80,11 +87,23 @@ export default async function RiscosPage({
     .limit(5000);
   const vezes = new Map<string, number>();
   for (const a of (aceitesData ?? []) as { risk_id: string }[]) vezes.set(a.risk_id, (vezes.get(a.risk_id) ?? 0) + 1);
-  for (const r of rows) r.vezes_aceito = vezes.get(r.id) ?? 0;
+  for (const r of todos) r.vezes_aceito = vezes.get(r.id) ?? 0;
 
-  const { data: memberData } = await supabase.rpc("list_members");
-  const members = (memberData ?? []) as { user_id: string; display_name: string }[];
+  const [{ data: memberData }, { data: areaData }] = await Promise.all([
+    supabase.rpc("list_members"),
+    supabase.from("business_areas").select("id, name").order("name"),
+  ]);
+  const members = (memberData ?? []) as { user_id: string; display_name: string; area_id: string | null }[];
+  const areas = (areaData ?? []) as { id: string; name: string }[];
   const ownerName = (uid: string | null) => members.find((m) => m.user_id === uid)?.display_name;
+
+  // Item 105: os filtros valem para os cartões, as abas e o CSV ao mesmo tempo.
+  const filtro = filtroDaUrl(sp, Object.keys(RISK_CATEGORIES));
+  const rows = filtrarRiscos(todos, filtro, new Map(members.map((m) => [m.user_id, m.area_id])));
+  const filtrando = temFiltro(filtro);
+  const donos = members.filter((m) => todos.some((r) => r.risk_owner_id === m.user_id));
+  const assuntos = Object.entries(RISK_CATEGORIES).filter(([k]) => todos.some((r) => r.category === k));
+  const cartao = (aba: AbaRiscos) => filtroNaUrl(filtro, { aba });
 
   const hoje = hojeISO();
   const c = cartoes(rows, hoje);
@@ -94,7 +113,7 @@ export default async function RiscosPage({
     abertos: "Nenhum risco aberto.",
     acima: "Nenhum risco acima do apetite.",
     aceitos: "Nenhum risco aceito com carta valendo hoje.",
-    acao: "Nenhum risco pedindo ação: todos têm dono, prazo e revisão em dia.",
+    acao: "Nenhum risco pedindo ação: todos têm dono, plano, prazo e revisão em dia.",
     encerrados: "Nenhum risco encerrado.",
   };
 
@@ -122,10 +141,11 @@ export default async function RiscosPage({
               <tr key={r.id} className="border-b align-top last:border-0">
                 <td className="py-3 pr-3">
                   {/* UX-11: o título abre a ficha do risco; o fornecedor, a ficha dele. */}
-                  <Link href={`/painel/riscos/${r.id}`} className="font-medium hover:underline">
+                  <Link href={`/painel/riscos/${r.id}`} className="inline-block min-h-6 font-medium hover:underline">
                     {r.title}
                   </Link>
                   <p className="mt-0.5 text-xs text-muted-foreground">
+                    <span className="whitespace-nowrap font-medium">{r.code}</span> ·{" "}
                     {r.vendor_id && r.vendor_name ? (
                       <Link href={`/painel/fornecedores/${r.vendor_id}?aba=riscos`} className="underline-offset-2 hover:underline">
                         {r.vendor_name}
@@ -161,7 +181,7 @@ export default async function RiscosPage({
                   <Link
                     href={`/painel/riscos/${r.id}`}
                     className={buttonVariants({ variant: passo.destaque ? "default" : "outline", size: "sm" })}
-                    aria-label={`${passo.label}: ${r.title}`}
+                    aria-label={`${passo.label}: ${r.code}, ${r.title}`}
                   >
                     {passo.label}
                   </Link>
@@ -182,24 +202,73 @@ export default async function RiscosPage({
             <h1 className="text-2xl font-semibold tracking-tight">Registro de riscos</h1>
             <p className="mt-1 text-sm text-muted-foreground">Riscos vindos de Terceiros e de Privacidade, em um só lugar.</p>
           </div>
-          <a href="/painel/riscos/csv" className={buttonVariants({ variant: "outline" })}>
+          <a href={`/painel/riscos/csv${filtroNaUrl(filtro)}`} className={buttonVariants({ variant: "outline" })}>
             Exportar CSV
           </a>
+        </div>
+
+        <div className="space-y-2">
+          <FiltrosAuto label="Filtrar riscos" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr] [&>*]:min-w-0">
+            <input type="hidden" name="aba" defaultValue={sp.aba ?? ""} />
+            <div>
+              <label htmlFor="q" className="text-sm font-medium">Buscar</label>
+              <Input id="q" name="q" type="search" placeholder="Número, risco ou fornecedor" defaultValue={filtro.q} />
+            </div>
+            <div>
+              <label htmlFor="dono" className="text-sm font-medium">Dono</label>
+              <Select id="dono" name="dono" defaultValue={filtro.dono}>
+                <option value="">Todos</option>
+                {donos.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
+                ))}
+                <option value="sem">Sem dono</option>
+              </Select>
+            </div>
+            <div>
+              <label htmlFor="area" className="text-sm font-medium">Área</label>
+              <Select id="area" name="area" defaultValue={filtro.area}>
+                <option value="">Todas</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>{a.name}</option>
+                ))}
+                <option value="sem">Sem área</option>
+              </Select>
+            </div>
+            <div>
+              <label htmlFor="assunto" className="text-sm font-medium">Assunto</label>
+              <Select id="assunto" name="assunto" defaultValue={filtro.assunto}>
+                <option value="">Todos</option>
+                {assuntos.map(([k, v]) => (
+                  <option key={k} value={k}>{v}</option>
+                ))}
+              </Select>
+            </div>
+          </FiltrosAuto>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p role="status" className="text-sm text-muted-foreground">
+            {filtrando && `Filtrando: ${rows.length} de ${todos.length} riscos.`}
+          </p>
+          {filtrando && (
+            <Link href={sp.aba ? `/painel/riscos?aba=${inicial}` : "/painel/riscos"} className="inline-block text-sm font-medium text-primary-text underline underline-offset-2">
+              Limpar filtros
+            </Link>
+          )}
+          </div>
         </div>
 
         {/* Pedido do Tanilo (22/12) e card de 23/12/2026: os números grandes ao abrir; cada cartão abre a aba. */}
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
-            <Cartao href="?aba=abertos" label="Abertos" valor={c.abertos} nota={c.aceitos ? `${c.aceitos} com aceite valendo` : undefined} />
-            <Cartao href="?aba=acima" label="Acima do apetite" valor={c.acima} destaque={c.acima > 0} nota="Sem aceite valendo: pedem tratamento ou aceite" />
+            <Cartao href={cartao("abertos")} label="Abertos" valor={c.abertos} nota={c.aceitos ? `${c.aceitos} com aceite valendo` : undefined} />
+            <Cartao href={cartao("acima")} label="Acima do apetite" valor={c.acima} destaque={c.acima > 0} nota="Sem aceite valendo: pedem tratamento ou aceite" />
             <Cartao
-              href="?aba=aceitos"
+              href={cartao("aceitos")}
               label="Aceitos com carta"
               valor={c.aceitos}
               nota={`${c.renovados} ${c.renovados === 1 ? "aceito" : "aceitos"} 2 vezes ou mais${c.vencemLogo ? `, ${c.vencemLogo} vence${c.vencemLogo === 1 ? "" : "m"} em 30 dias` : ""}`}
               alerta={c.renovados > 0}
             />
-            <Cartao href="?aba=acao" label="Pedem ação" valor={c.acao} alerta={c.acao > 0} nota="Sem dono, sem prazo ou com prazo, revisão ou aceite vencido" />
+            <Cartao href={cartao("acao")} label="Pedem ação" valor={c.acao} alerta={c.acao > 0} nota="Sem dono, sem plano, sem prazo ou com prazo, revisão ou aceite vencido" />
           </div>
         <Abas
           label="Riscos"
@@ -209,7 +278,7 @@ export default async function RiscosPage({
             ABAS_RISCOS.map((a) => [
               a.id,
               <Card key={a.id} className="rola-x relative overflow-x-auto p-5">
-                {tabela(daAba(a.id), vazio[a.id])}
+                {tabela(daAba(a.id), filtrando ? "Nenhum risco com estes filtros nesta aba." : vazio[a.id])}
               </Card>,
             ]),
           )}

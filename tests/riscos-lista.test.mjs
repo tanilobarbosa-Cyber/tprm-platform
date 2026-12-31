@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aceiteVenceLogo, cartoes, naAba, pedeAcao, proximoPasso, seloRenovado, textoResposta } from "../lib/riscos/lista.ts";
+import { semPlano, aceiteVenceLogo, cartoes, naAba, pedeAcao, proximoPasso, seloRenovado, textoResposta } from "../lib/riscos/lista.ts";
 
 const hoje = "2026-12-23";
 const fmt = (iso) => iso.split("-").reverse().join("/");
@@ -58,4 +58,13 @@ test("item 9: tratamento com prazo vencido pede ação; com aceite pedido ou val
   assert.equal(proximoPasso(vencido, hoje).label, "Ver o que falta");
   assert.ok(!pedeAcao({ ...vencido, acceptance_status: "pendente" }, hoje));
   assert.ok(!pedeAcao({ ...base, due_date: hoje }, hoje), "vence hoje ainda está no prazo");
+});
+
+test("item 91: tratar sem nenhuma ação pede ação e o passo é criar o plano", () => {
+  const sem = { ...base, has_plan: false };
+  assert.ok(semPlano(sem) && pedeAcao(sem, hoje));
+  assert.equal(proximoPasso(sem, hoje).label, "Criar plano");
+  assert.equal(proximoPasso({ ...sem, has_plan: true }, hoje).label, "Ver plano");
+  // Outra resposta, aceite em curso, encerrado, ou quem não pode saber (nulo): não se aplica.
+  for (const r of [{ ...sem, response: "transferir" }, { ...sem, acceptance_status: "pendente" }, { ...sem, status: "encerrado" }, { ...sem, has_plan: null }]) assert.ok(!semPlano(r));
 });

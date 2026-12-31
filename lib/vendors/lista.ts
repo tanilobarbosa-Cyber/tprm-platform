@@ -1,6 +1,8 @@
 // Lista de fornecedores (UX-16b): os filtros valem igual na tela e no CSV, para o arquivo
 // trazer exatamente o que a pessoa está vendo. A RLS continua limitando ao escopo dela.
 
+import { padraoSemAcento } from "../texto.ts";
+
 /** Data limite da visão "Reavaliar em 60 dias" (inclui as vencidas). */
 export function limiteReavaliacao(hojeISO: string, dias = 60): string {
   const d = new Date(`${hojeISO}T12:00:00Z`);
@@ -12,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** O mínimo do construtor de consulta do Supabase que os filtros usam. */
 interface Filtravel {
-  ilike(col: string, pattern: string): Filtravel;
+  filter(col: string, op: string, v: string): Filtravel;
   eq(col: string, v: unknown): Filtravel;
   is(col: string, v: null): Filtravel;
   or(f: string): Filtravel;
@@ -27,7 +29,7 @@ export const VENDOR_SELECT =
 export function aplicarFiltros<T>(query: T, sp: Record<string, string | undefined>, status: readonly string[], hoje: string): T {
   let q = query as unknown as Filtravel;
   const busca = (sp.q ?? "").trim().slice(0, 100);
-  if (busca) q = q.ilike("name", `%${busca.replace(/[%_\\]/g, "")}%`);
+  if (busca) q = q.filter("name", "imatch", padraoSemAcento(busca)); // sem acento (item 105)
   if (sp.tier && ["1", "2", "3"].includes(sp.tier)) q = q.eq("tier", Number(sp.tier));
   if (sp.status && status.includes(sp.status)) q = q.eq("status", sp.status);
   if (sp.critico === "1") q = q.eq("is_critical", true);

@@ -66,6 +66,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Cada entrega da correção fica guardada** (migração 108): texto, arquivos e resposta do analista. O texto devolvido não volta igual, e correção sem arquivo só vale com o motivo escrito de quem valida.
 - **O fornecedor vê o resultado e pode contestar** (migração 109): o portal mostra o resultado, a validade e o que falta corrigir, sem a nota nem o parecer interno. A contestação tem motivo, resposta do analista e registro na trilha.
 - **Indicadores que contam o que falta** (migração 110): tratamento vencido e aceite sem alçada entram na conta, e a medida do dia é gravada sozinha. Quando uma fórmula muda, a evolução recomeça, para não parecer melhora ou piora.
+- **Todo risco tem um número que não muda** (migração 111): `RISCO-012` é o mesmo risco na lista, na matriz, na carta de aceite e no CSV. O registro tem busca e filtros por dono, área e assunto, e aponta o risco que diz "tratar" sem ter nenhuma ação.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor

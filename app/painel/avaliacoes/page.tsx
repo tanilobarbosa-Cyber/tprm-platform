@@ -189,7 +189,7 @@ export default async function AvaliacoesPage({
 
         <FlashMessage ok={sp.ok} />
 
-        <FiltrosAuto className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+        <FiltrosAuto label="Filtrar avaliações" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
           <input type="hidden" name="aba" defaultValue={sp.aba ?? ""} />
           <div>
             <label htmlFor="q" className="text-sm font-medium">Buscar</label>

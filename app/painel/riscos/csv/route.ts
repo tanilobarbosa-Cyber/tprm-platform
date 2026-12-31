@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { csvDe } from "@/lib/avaliacoes/lista";
+import { filtrarRiscos, filtroDaUrl, type RiscoFiltravel } from "@/lib/riscos/filtro";
 import { textoResposta } from "@/lib/riscos/lista";
 import { LEVEL_LABEL, RISK_CATEGORIES, RISK_SOURCES, RISK_STATUS, type RiskLevel } from "@/lib/vendors/labels";
 import { dia, hojeISO } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
+
+type Membro = { user_id: string; display_name: string; area_id: string | null };
 
 const text = (body: string, status: number) =>
   new NextResponse(body, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
@@ -15,7 +18,7 @@ const text = (body: string, status: number) =>
  * security_invoker, então a RLS de vendor_risks limita ao que a pessoa já vê na tela.
  * Visitante e auditor registram o acesso (064), como na tela.
  */
-export async function GET() {
+export async function GET(request: Request) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub as string | undefined;
@@ -28,20 +31,24 @@ export async function GET() {
   const { data, error } = await supabase
     .from("risk_register")
     .select(
-      "title, source, source_ref, vendor_name, category, inherent_score, residual_score, residual_level, response, status, risk_owner_id, due_date, next_review_at, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite, vendor_id",
+      "code, title, source, source_ref, vendor_name, category, inherent_score, residual_score, residual_level, response, status, risk_owner_id, due_date, next_review_at, acceptance_status, acceptance_valid_until, last_closed_acceptance_status, appetite, above_appetite, vendor_id, vendor_area_id, has_plan",
     )
     .order("residual_score", { ascending: false })
     .order("title")
     .limit(5000);
   if (error) return text("Não foi possível exportar agora.", 500);
   const { data: memberData } = await supabase.rpc("list_members");
-  const nomes = new Map(((memberData ?? []) as { user_id: string; display_name: string }[]).map((m) => [m.user_id, m.display_name]));
+  const nomes = new Map(((memberData ?? []) as Membro[]).map((m) => [m.user_id, m.display_name]));
+  const areaDaPessoa = new Map(((memberData ?? []) as Membro[]).map((m) => [m.user_id, m.area_id]));
+  // Item 105: os mesmos filtros da tela, para o arquivo trazer o que a pessoa está vendo.
+  const filtro = filtroDaUrl(Object.fromEntries(new URL(request.url).searchParams), Object.keys(RISK_CATEGORIES));
 
   const hoje = hojeISO();
-  type R = Record<string, unknown> & Parameters<typeof textoResposta>[0];
+  type R = Record<string, unknown> & Parameters<typeof textoResposta>[0] & RiscoFiltravel;
   const corpo = csvDe(
-    ["risco", "origem", "referencia", "categoria", "inerente", "residual", "nivel", "apetite", "acima_do_apetite", "resposta", "status", "dono", "proxima_revisao"],
-    ((data ?? []) as unknown as R[]).map((r) => [
+    ["numero", "risco", "origem", "referencia", "categoria", "inerente", "residual", "nivel", "apetite", "acima_do_apetite", "resposta", "tem_plano", "status", "dono", "proxima_revisao"],
+    filtrarRiscos((data ?? []) as unknown as R[], filtro, areaDaPessoa).map((r) => [
+      r.code,
       r.title,
       RISK_SOURCES[r.source as keyof typeof RISK_SOURCES] ?? r.source,
       r.vendor_name ?? r.source_ref ?? "",
@@ -52,6 +59,7 @@ export async function GET() {
       r.appetite ?? "",
       r.above_appetite ? "sim" : "não",
       textoResposta(r, hoje, dia).texto,
+      r.has_plan == null ? "" : r.has_plan ? "sim" : "não",
       RISK_STATUS[r.status] ?? r.status,
       r.risk_owner_id ? (nomes.get(r.risk_owner_id) ?? "") : "sem dono",
       r.next_review_at ? dia(String(r.next_review_at)) : "",
