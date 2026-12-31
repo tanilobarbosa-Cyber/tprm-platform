@@ -113,6 +113,14 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
     vendor_risks: { title: string; vendor_id: string | null } | null;
   }[];
 
+  // 097 (R1): encerramentos que esperam a assinatura desta pessoa (dono, CISO ou comitê).
+  const { data: closingQueue } = await supabase.rpc("my_pending_risk_closures");
+  const closingIds = [...new Set(((closingQueue ?? []) as { request_id: string }[]).map((c) => c.request_id))];
+  const { data: closingData } = closingIds.length
+    ? await supabase.from("risk_closure_requests").select("id, risk_id, residual_score, requested_at, vendor_risks(title)").in("id", closingIds).order("requested_at")
+    : { data: [] };
+  const closings = (closingData ?? []) as unknown as { id: string; risk_id: string; residual_score: number; requested_at: string; vendor_risks: { title: string } | null }[];
+
   // Sem ponto final no nome ("S.A."), para a frase seguinte não sair com "..".
   const origem = (a: Row) =>
     (a.vendor_risks?.vendors?.name ?? (a.vendor_risks?.source_ref ? `Privacidade, ${a.vendor_risks.source_ref}` : "Sem fornecedor")).replace(/\.$/, "");
@@ -304,17 +312,34 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
         {drops.length > 0 && (
           <Card className="space-y-2 p-5">
             <h2 className="font-semibold">Quedas de risco esperando você</h2>
-            <p className="text-sm text-muted-foreground">Revisões que baixam o risco dois níveis ou mais de 8 pontos. O risco só muda depois da sua aprovação.</p>
+            <p className="text-sm text-muted-foreground">Notas que caem dois níveis, mais de 8 pontos ou para dentro do limite aceito. O risco só muda depois da sua aprovação.</p>
             <ul className="space-y-1 text-sm">
               {drops.map((d) => (
                 <li key={d.id}>
-                  {/* A aprovação da queda fica na ficha do fornecedor (aba Quedas); sem fornecedor, abre a ficha do risco. */}
-                  <Link href={d.vendor_risks?.vendor_id ? `/painel/fornecedores/${d.vendor_risks.vendor_id}#quedas` : `/painel/riscos/${d.risk_id}`} className="font-medium hover:underline">
+                  {/* 097: a decisão fica na ficha do risco, que existe também para risco sem fornecedor. */}
+                  <Link href={`/painel/riscos/${d.risk_id}#decidir`} className="font-medium hover:underline">
                     {d.vendor_risks?.title ?? "Risco"}
                   </Link>{" "}
                   <span className="text-muted-foreground">
                     residual {d.before_residual} para {d.res_likelihood * d.res_impact}, pedido em {dia(d.requested_at)}
                   </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+
+        {closings.length > 0 && (
+          <Card className="space-y-2 p-5">
+            <h2 className="font-semibold">Encerramentos esperando você</h2>
+            <p className="text-sm text-muted-foreground">O risco segue aberto até todas as assinaturas. Confira a prova antes de assinar.</p>
+            <ul className="space-y-1 text-sm">
+              {closings.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/painel/riscos/${c.risk_id}#decidir`} className="font-medium hover:underline">
+                    {c.vendor_risks?.title ?? "Risco"}
+                  </Link>{" "}
+                  <span className="text-muted-foreground">nota {c.residual_score}, pedido em {dia(c.requested_at)}</span>
                 </li>
               ))}
             </ul>

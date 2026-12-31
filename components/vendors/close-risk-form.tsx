@@ -9,22 +9,20 @@ import { closeRisk } from "@/app/painel/fornecedores/findings-actions";
 import { EVIDENCE_BUCKET, EVIDENCE_MAX_BYTES, EVIDENCE_TYPES, formatBytes } from "@/lib/evidence/rules";
 
 /**
- * "Encerrar risco" (migrations 041 and 046): reason, evidence reference and one optional
- * file (PDF, PNG or JPG up to 5 MB). The file goes straight to the private bucket with the
+ * "Pedir encerramento" (migrations 041, 046 and 097): reason and proof, as a written reference or
+ * one file (PDF, PNG or JPG up to 5 MB). The file goes straight to the private bucket with the
  * analyst's own session; the server checks its real type, computes SHA-256 and the database
- * closes the risk and registers the file in one step. In offboarding the database requires
- * the file or the reference.
+ * registers the request and the file in one step. The risk closes only after the same signatures
+ * an acceptance needs (decide_risk_closure).
  */
 export function CloseRiskForm({
   vendorId,
   riskId,
-  offboarding,
   fromSheet = false,
   wide = false,
 }: {
   vendorId: string | null;
   riskId: string;
-  offboarding: boolean;
   /** UX-17g7: na ficha do risco, volta para a ficha depois de encerrar. */
   fromSheet?: boolean;
   wide?: boolean;
@@ -43,13 +41,13 @@ export function CloseRiskForm({
 
     // Same rule as reason_ok() in the database, checked here first so a file is never uploaded
     // for a closing the database would refuse (an orphan file would stay in the bucket).
-    const words = new Set(reason.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2));
-    if (reason.trim().length < 10 || words.size < 2) return setError("Motivo: pelo menos 10 caracteres e duas palavras diferentes.");
+    const ok = (t: string) => t.trim().length >= 10 && new Set(t.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2)).size >= 2;
+    if (!ok(reason)) return setError("Motivo: pelo menos 10 caracteres e duas palavras diferentes.");
     if (file) {
       if (!EVIDENCE_TYPES[file.type]) return setError("Só PDF, PNG ou JPG.");
       if (file.size < 1 || file.size > EVIDENCE_MAX_BYTES) return setError(`Máximo ${formatBytes(EVIDENCE_MAX_BYTES)}.`);
-    } else if (offboarding && evidence.trim().length < 3) {
-      return setError("Em offboarding, anexe o arquivo ou escreva a referência da evidência.");
+    } else if (!ok(evidence)) {
+      return setError("Anexe o arquivo ou escreva a referência da prova, com pelo menos 10 caracteres e duas palavras.");
     }
 
     startTransition(async () => {
@@ -69,9 +67,9 @@ export function CloseRiskForm({
   return (
     <form onSubmit={onSubmit} className={wide ? "mt-3 max-w-md space-y-2" : "mt-1 w-60 space-y-1"}>
       <Input name="reason" required minLength={10} maxLength={1000} placeholder="Por que o risco deixou de existir" aria-label="Motivo do encerramento" className="h-8 text-xs" />
-      <Input name="evidence" maxLength={500} placeholder={offboarding ? "Referência (ex.: certificado nº)" : "Referência (opcional)"} aria-label="Referência da evidência" className="h-8 text-xs" />
+      <Input name="evidence" maxLength={500} placeholder="Referência da prova (ex.: certificado nº 123)" aria-label="Referência da evidência" className="h-8 text-xs" />
       <label className="flex items-center gap-1 text-[11px] text-muted-foreground">
-        <Paperclip className="size-3" aria-hidden="true" /> Arquivo {offboarding ? "(ou a referência acima)" : "(opcional)"} · PDF, PNG ou JPG até {formatBytes(EVIDENCE_MAX_BYTES)}
+        <Paperclip className="size-3" aria-hidden="true" /> Arquivo (ou a referência acima) · PDF, PNG ou JPG até {formatBytes(EVIDENCE_MAX_BYTES)}
       </label>
       <input
         ref={fileRef}
@@ -87,7 +85,7 @@ export function CloseRiskForm({
         </p>
       )}
       <Button type="submit" size="sm" variant="outline" disabled={pending}>
-        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Encerrar risco
+        {pending && <Loader2 className="animate-spin" aria-hidden="true" />} Pedir encerramento
       </Button>
     </form>
   );

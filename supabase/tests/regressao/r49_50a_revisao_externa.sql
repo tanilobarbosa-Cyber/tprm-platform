@@ -35,8 +35,8 @@ select t_ok(not exists (select 1 from findings where assessment_id = :'a' and ti
 -- G-04: queda do residual em degraus pede CISO ou comitê (linha de base)
 -- ======================================================================================================
 set role authenticated; select t_as('0b');
-insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,created_by)
-select id,'Vazamento em degraus (sint)','privacidade',5,5,4,5,'00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b'
+insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,existing_controls,created_by)
+select id,'Vazamento em degraus (sint)','privacidade',5,5,4,5,'00000000-0000-0000-0000-00000000000f','Controle sintético descrito','00000000-0000-0000-0000-00000000000b'
   from vendors where name='Vend Sens Pouco Ltda' returning id as r \gset
 reset role;
 select t_ok((select residual_baseline from vendor_risks where id = :'r') = 20, 'G-04: linha de base nasce com o residual');
@@ -51,7 +51,7 @@ select approve_risk_review(:'q', true, 'queda conferida pelo CISO sintetico');
 reset role;
 select t_ok((select row(residual_score::int, residual_baseline::int) = row(9, 9) from vendor_risks where id = :'r'), 'G-04: aprovada, a queda vira a nova linha de base');
 set role authenticated; select t_as('0c');
-select t_ok(review_risk(:'r',2,3,null,null,null,'degrau pequeno depois da aprovacao') is not null, 'G-04: 9 para 6 depois da aprovação aplica direto');
+select t_ok(review_risk(:'r',4,2,null,null,null,'degrau pequeno depois da aprovacao') is not null, 'G-04: 9 para 8 depois da aprovação aplica direto (acima do apetite 6)');
 -- sobe e desce: o pico vira a base
 select t_ok(review_risk(:'r',4,4,null,null,null,'piorou no teste sintetico') is not null, 'G-04: subir aplica direto');
 select t_ok(review_risk(:'r',3,3,null,null,null,'voltou ao que era antes') is not null, 'G-04: 16 para 9, um nível e 7 pontos desde o pico, aplica');
@@ -59,8 +59,8 @@ select t_ok(review_risk(:'r',2,2,null,null,null,'mais um degrau sintetico') is n
 
 -- G-04: troca de categoria com residual acima do apetite pede CISO ou comitê
 set role authenticated; select t_as('0b');
-insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,created_by)
-select id,'Categoria trocada (sint)','privacidade',5,5,4,4,'00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b'
+insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,existing_controls,created_by)
+select id,'Categoria trocada (sint)','privacidade',5,4,4,4,'00000000-0000-0000-0000-00000000000f','Controle sintético descrito','00000000-0000-0000-0000-00000000000b'
   from vendors where name='Vend Sens Pouco Ltda' returning id as r2 \gset
 select t_as('0c');
 select t_ok(review_risk(:'r2',4,4,null,null,null,'troca de categoria sintetica',null,null,'continuidade') is null,

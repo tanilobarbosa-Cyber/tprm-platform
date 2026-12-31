@@ -158,7 +158,7 @@ export async function addRisk(vendorId: string, fd: FormData) {
   if (!UUID.test(vendorId)) redirect("/painel/fornecedores");
   const { supabase, userId } = await requireStaff();
   const response = String(fd.get("response") ?? "tratar");
-  const { error } = await supabase.from("vendor_risks").insert({
+  const { data: novo, error } = await supabase.from("vendor_risks").insert({
     vendor_id: vendorId,
     title: text(fd, "title"),
     category: String(fd.get("category") ?? ""),
@@ -173,13 +173,15 @@ export async function addRisk(vendorId: string, fd: FormData) {
     risk_owner_id: UUID.test(String(fd.get("risk_owner_id") ?? "")) ? String(fd.get("risk_owner_id")) : null,
     due_date: text(fd, "due_date", 10),
     created_by: userId,
-  });
+  }).select("id").single();
   if (error) {
     console.error("[risks] add", error.message);
     return fail(`/painel/fornecedores/${vendorId}`, friendlyDbError(error.message));
   }
   revalidatePath(`/painel/fornecedores/${vendorId}`);
-  redirect(`/painel/fornecedores/${vendorId}?ok=risco#riscos`);
+  // 097: o residual baixo demais para uma pessoa só vira pedido, criado pelo banco junto com o risco.
+  const { data: pedido } = await supabase.from("risk_review_requests").select("id").eq("risk_id", novo.id).eq("status", "pendente").maybeSingle();
+  redirect(`/painel/fornecedores/${vendorId}?ok=${pedido ? "risco_nota_pendente" : "risco"}#riscos`);
 }
 
 export async function requestAcceptance(vendorId: string, riskId: string, fd: FormData) {

@@ -10,8 +10,8 @@ select t_ok(encode(private.hmac_sha256(convert_to('Jefe', 'UTF8'), convert_to('w
 set role authenticated; select t_as('0b');
 insert into vendors(name, service_category, solution_type, t_data_type,t_access_level,t_business_crit,t_volume, integration_answer_analyst, business_owner_id, created_by)
 values ('Vend Recibo Ltda','SaaS','saas','pessoal','dados','media','medio','nao','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
-insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,created_by)
-select id,'Risco para encerrar (sint)','seguranca',3,3,2,2,'00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b'
+insert into vendor_risks(vendor_id,title,category,likelihood,impact,residual_likelihood,residual_impact,risk_owner_id,existing_controls,created_by)
+select id,'Risco para encerrar (sint)','seguranca',3,3,2,2,'00000000-0000-0000-0000-00000000000f','Controle sintético descrito','00000000-0000-0000-0000-00000000000b'
   from vendors where name='Vend Recibo Ltda' returning id as r \gset
 reset role;
 select 'r/' || :'r' || '/' || gen_random_uuid() || '.pdf' as p \gset
@@ -60,8 +60,12 @@ update storage.objects set metadata = '{"mimetype":"application/pdf","size":1200
 -- Recibo certo: encerra e grava o SHA conferido
 set role authenticated; select t_as('0b');
 select close_vendor_risk(:'r', 'Dados devolvidos e apagados pelo operador', null, :'p', 'cert.pdf', :'sha', :'rc');
+-- 097 (R1): encerra quando o dono assina; o arquivo fica preso ao pedido
+select id as q from risk_closure_requests where risk_id = :'r' and status = 'pendente' \gset
+select t_as('0f');
+select decide_risk_closure(:'q', 'owner', true, 'Certificado sintético conferido');
 reset role;
-select t_ok((select r.status = 'encerrado' and f.sha256 = :'sha' and f.mime = 'application/pdf'
+select t_ok((select r.status = 'encerrado' and f.request_id = :'q' and f.sha256 = :'sha' and f.mime = 'application/pdf'
                from vendor_risks r join risk_closure_files f on f.risk_id = r.id where r.id = :'r'), 'G-05: com recibo válido encerra com o SHA do servidor');
 
 -- G-11: link de notificação não sai do site

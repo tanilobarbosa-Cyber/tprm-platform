@@ -47,6 +47,8 @@ type RiskRef = { id: string; n: number; title: string; status: string };
 type Member = { user_id: string; display_name: string; is_active: boolean };
 const ACTION_DONE = ["concluida", "cancelada"];
 
+/** Menor nota (P × I) de cada gravidade: o mesmo piso de promote_finding (097) e de riskLevel. */
+const FAIXA: Record<RiskLevel, number> = { critico: 20, alto: 10, medio: 5, baixo: 1 };
 const SEV_ORDER: Record<RiskLevel, number> = { critico: 0, alto: 1, medio: 2, baixo: 3 };
 // Module level: the sort below calls it, so it must exist before the component body runs.
 const isClosed = (f: Finding) => f.status === "encerrado" || f.status === "descartado";
@@ -232,6 +234,12 @@ export function FindingsSection({
                             <Input name="likelihood" type="number" min={1} max={5} required placeholder="P" aria-label="Probabilidade (1 a 5)" className="h-8 text-xs" />
                             <Input name="impact" type="number" min={1} max={5} required placeholder="I" aria-label="Impacto (1 a 5)" className="h-8 text-xs" />
                           </div>
+                          {FAIXA[f.severity] > 1 && (
+                            <>
+                              <Input name="note" maxLength={900} placeholder={`Motivo, se P × I ficar abaixo de ${FAIXA[f.severity]}`} aria-label={`Motivo, obrigatório se probabilidade vezes impacto ficar abaixo de ${FAIXA[f.severity]}`} className="h-8 text-xs" />
+                              <p className="text-[11px] text-muted-foreground">Abaixo de {FAIXA[f.severity]}, a gravidade do achado, o CISO ou o comitê decide a nota.</p>
+                            </>
+                          )}
                           <Button type="submit" size="sm" variant="outline">Criar risco</Button>
                         </ActionForm>
                       </details>

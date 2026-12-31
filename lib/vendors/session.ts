@@ -213,6 +213,20 @@ export function friendlyDbError(message: string | undefined): string {
     // 065 (D1 2.2): versão do modelo e decisão imutável
     "Modelo do scorecard:",
     "Decisão registrada não muda",
+    // 097 (R1 e R5): encerramento e nota do risco com segunda pessoa
+    "Este risco tem pedido",
+    "Este risco já tem pedido",
+    "Risco encerrado não recebe",
+    "Defina o dono do risco antes",
+    "O dono deste risco é quem",
+    "Encerramento de risco",
+    "Assinatura de encerramento",
+    "Segregação de funções",
+    "O prazo do risco",
+    "Descreva o controle existente",
+    "Somente analista ou admin cria risco",
+    "Informe probabilidade e impacto do risco",
+    "A nota ficou abaixo",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   // 082 (UX-14c): nota curta ou longa no pedido de complemento ("Pergunta 3: diga o que falta...").
