@@ -108,3 +108,9 @@ test("R6: achado alto ou crítico pede risco aberto ligado ou motivo", () => {
   assert.deepEqual(filtrar(linhas, "sem_risco").map((l) => l.id), ["a"]);
   assert.equal(contar(linhas).semRisco, 1);
 });
+
+test("sem ação: 'Criar plano' abre o achado, não o fim da página (item 129)", () => {
+  const l = situacao(f("f1"), [], analista);
+  assert.equal(l.passo, "criar_plano");
+  assert.equal(l.ancora, "achado-f1");
+});

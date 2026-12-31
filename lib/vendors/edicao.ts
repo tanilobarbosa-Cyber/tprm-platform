@@ -67,7 +67,14 @@ export type TierEdicao = {
   novo: 1 | 2 | 3 | null;
   /** A edição muda o tier: o motivo é obrigatório. */
   muda: boolean;
+  /** O tier cai (número maior = menos exigente): vira pedido ao CISO (R3, migração 100). */
+  desce: boolean;
 };
+
+/** Item 5: "sensível em escala" marcado com tipo de dado que não é sensível. O banco recusa (100). */
+export function seContradiz(r: { t_data_type?: string | null; c_sensitive_at_scale?: boolean }): boolean {
+  return r.c_sensitive_at_scale === true && r.t_data_type !== "sensivel";
+}
 
 /**
  * Compara a prévia (tierPrevia) das respostas novas com a prévia das respostas de hoje. Usar a prévia dos dois
@@ -77,5 +84,5 @@ export type TierEdicao = {
 export function tierDaEdicao(tierGravado: number | null, pa: Tier, pd: Tier): TierEdicao {
   const atual = tierGravado === 1 || tierGravado === 2 || tierGravado === 3 ? tierGravado : null;
   const muda = atual !== null && pd !== null && pa !== pd;
-  return { atual, novo: muda ? pd : atual, muda };
+  return { atual, novo: muda ? pd : atual, muda, desce: muda && pa !== null && pd > pa };
 }

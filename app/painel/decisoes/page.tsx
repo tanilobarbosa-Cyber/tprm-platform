@@ -15,7 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { DECISION_STATUS, DOMAIN, LEVEL_LABEL, ROLE_LABEL, VERDICT_CLASS, VERDICT_EXTRA_LABEL, type RiskLevel } from "@/lib/vendors/labels";
-import { agrupar, comQuem, haQuanto, podeAprovar, prazoVencimento, venceEm, type LinhaDecisao } from "@/lib/vendors/decisoes";
+import { agrupar, comQuem, haQuanto, podeAprovar, prazoVencimento, soComite, venceEm, type LinhaDecisao } from "@/lib/vendors/decisoes";
 import { dia, diaHora, hojeISO, somarMeses } from "@/lib/datas";
 import { isReadOnlyRole } from "@/lib/rbac";
 import { DecisionContext } from "@/components/vendors/decision-context";
@@ -265,7 +265,7 @@ export default async function DecisoesPage({ searchParams }: { searchParams: Pro
               </ActionForm>
             ) : (
               <p className="text-sm text-muted-foreground">
-                {comQuem(sel, userId)}. {sel.decided_by === userId ? "Segregação de funções: quem decidiu não assina a própria decisão." : sel.is_critical && role === "ciso" ? "Fornecedor crítico: só o comitê assina." : ""}
+                {comQuem(sel, userId)}. {sel.decided_by === userId ? "Segregação de funções: quem decidiu não assina a própria decisão." : soComite(sel) && role === "ciso" ? "Fornecedor crítico, hoje ou quando a decisão foi pedida: só o comitê assina." : ""}
               </p>
             )}
           </div>

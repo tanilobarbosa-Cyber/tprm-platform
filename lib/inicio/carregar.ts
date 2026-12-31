@@ -14,6 +14,7 @@
  * - Assinar aceite: my_pending_approvals (o banco já aplica papel, dono e SoD).
  * - Quedas de risco, exceções, apetite e modelo: pedidos pendentes de outra pessoa (CISO e comitê).
  */
+import { soComite } from "@/lib/vendors/decisoes";
 import type { createClient } from "@/lib/supabase/server";
 import { RISK_CATEGORIES } from "@/lib/vendors/labels";
 
@@ -84,6 +85,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     meusEncerramentos,
     prorrogacoes,
     minhasProrrogacoes,
+    quedasDeTier,
+    minhasQuedasDeTier,
     graves,
   ] = await Promise.all([
     staff
@@ -154,7 +157,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     approver
       ? supabase
           .from("vendor_decisions")
-          .select("id, vendor_id, decided_by, is_exception, vendors(name, is_critical)")
+          .select("id, vendor_id, decided_by, is_exception, approval_reasons, vendors(name, is_critical)")
           .eq("status", "pendente")
           .neq("decided_by", userId)
           .limit(50)
@@ -181,7 +184,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     supabase.from("scorecard_model_proposals").select("id, base_version, proposed_at").eq("status", "pendente").eq("proposed_by", userId).limit(5),
     supabase
       .from("vendor_decisions")
-      .select("id, vendor_id, decided_at, is_exception, vendors(name, is_critical)")
+      .select("id, vendor_id, decided_at, is_exception, approval_reasons, vendors(name, is_critical)")
       .eq("status", "pendente")
       .eq("decided_by", userId)
       .limit(20),
@@ -207,6 +210,16 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     supabase
       .from("finding_extension_requests")
       .select("id, finding_id, vendor_id, requested_at, findings(title)")
+      .eq("status", "pendente")
+      .eq("requested_by", userId)
+      .limit(20),
+    // 100 (R3): o CISO decide a queda de tier.
+    role === "ciso"
+      ? supabase.from("vendor_tier_requests").select("id, vendor_id, from_tier, to_tier, vendors(name)").eq("status", "pendente").neq("requested_by", userId).limit(50)
+      : none,
+    supabase
+      .from("vendor_tier_requests")
+      .select("id, vendor_id, requested_at, vendors(name)")
       .eq("status", "pendente")
       .eq("requested_by", userId)
       .limit(20),
@@ -397,6 +410,17 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       href: `/painel/fornecedores/${q.vendor_id}?aba=achados#achado-${q.finding_id}`,
     });
   }
+  for (const q of rows(quedasDeTier)) {
+    tarefas.push({
+      key: `tier-${q.id}`,
+      titulo: "Decidir queda de tier",
+      detalhe: `${nomeDe(q.vendors)} · Tier ${q.from_tier} para Tier ${q.to_tier}`,
+      modulo: "vendors",
+      prazo: null,
+      acao: "Decidir",
+      href: `/painel/fornecedores/${q.vendor_id}#queda-de-tier`,
+    });
+  }
   const semRisco = rows(graves).filter((f) =>
     faltaRisco({
       severity: f.severity as Severidade,
@@ -419,7 +443,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
   }
   for (const d of rows(excecoes)) {
     const v = (Array.isArray(d.vendors) ? d.vendors[0] : d.vendors) as { name?: string; is_critical?: boolean } | null;
-    if (v?.is_critical && role !== "committee") continue; // só o comitê assina a decisão de crítico
+    if (soComite({ is_critical: v?.is_critical, approval_reasons: d.approval_reasons as string[] | null }) && role !== "committee") continue; // só o comitê assina a decisão de crítico
     tarefas.push({
       key: `exc-${d.id}`,
       titulo: d.is_exception ? "Aprovar exceção" : "Assinar decisão",
@@ -474,6 +498,15 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       desde: String(q.requested_at),
     });
   }
+  for (const q of rows(minhasQuedasDeTier)) {
+    aguardando.push({
+      key: `w-tier-${q.id}`,
+      titulo: `Queda de tier: ${nomeDe(q.vendors)}`,
+      situacao: `Com o CISO, ${desde(dia(String(q.requested_at)), hoje)}`,
+      href: `/painel/fornecedores/${q.vendor_id}#queda-de-tier`,
+      desde: String(q.requested_at),
+    });
+  }
   for (const q of rows(minhasQuedas)) {
     const r = tituloDe(q.vendor_risks);
     aguardando.push({
@@ -517,7 +550,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     aguardando.push({
       key: `w-exc-${d.id}`,
       titulo: `${d.is_exception ? "Exceção" : "Decisão"}: ${v?.name ?? "fornecedor"}`,
-      situacao: `Com ${v?.is_critical ? "o comitê" : "o CISO ou o comitê"}, ${desde(dia(String(d.decided_at)), hoje)}`,
+      situacao: `Com ${soComite({ is_critical: v?.is_critical, approval_reasons: d.approval_reasons as string[] | null }) ? "o comitê" : "o CISO ou o comitê"}, ${desde(dia(String(d.decided_at)), hoje)}`,
       href: `/painel/decisoes?aba=esperando&d=${d.id}`,
       desde: String(d.decided_at),
     });

@@ -237,6 +237,9 @@ export function friendlyDbError(message: string | undefined): string {
     "Só achado aberto se liga",
     "Histórico do achado",
     "A nota deste risco está abaixo",
+    // 100 (R3): tier e fornecedor crítico
+    "Queda de tier",
+    "Respostas que se contradizem",
   ];
   if (ours.some((p) => message.startsWith(p))) return message;
   // 082 (UX-14c): nota curta ou longa no pedido de complemento ("Pergunta 3: diga o que falta...").

@@ -59,6 +59,9 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Pedir contratação | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | RLS `is_member()`; visitante barrado por gatilho |
 | Triar solicitação | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
 | Cadastrar, editar e classificar fornecedor | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
+| Pedir queda de tier (as respostas novas só valem se aprovadas) | ✅ | ✅ | — | — | — | — | — | — | `request_tier_drop` (100), com motivo; quem pediu pode cancelar (`cancel_tier_drop`) |
+| Aprovar ou recusar queda de tier | — | — | — | ✅ | — | — | — | — | `decide_tier_drop` (100): MFA, nunca quem pediu, recusa com motivo |
+| Tirar a marca de fornecedor crítico | — | — | — | — | ✅ | — | — | — | `uncheck_vendor_critical` (059; só o comitê desde a 100): MFA e justificativa |
 | Excluir fornecedor | ✅ | — | — | — | — | — | — | — | RLS `is_admin()` |
 | Definir o papel do fornecedor no tratamento | ✅ | ✅ | — | — | — | ✅ | — | — | `set_vendor_privacy_role` (migração 035); o Encarregado não ganha UPDATE em `vendors` |
 | Dar acesso ao portal (contatos) | ✅ | ✅ | — | — | — | — | — | — | RLS `is_staff()` |
@@ -75,7 +78,7 @@ Coluna "Onde" diz o que aplica a regra no banco.
 | Assinar aceite, nível dono | — | — | 👤 | — | — | — | — | — | gatilho: só o dono **deste** risco |
 | Assinar aceite, nível CISO / comitê | — | — | — | ✅ | ✅ | — | — | — | gatilho: papel do nível; quem pediu ou registrou não assina |
 | Registrar decisão do fornecedor | — | ✅ | — | — | — | — | — | — | `decide_vendor` (só analista desde a migração 051) |
-| Assinar decisão do fornecedor (Tier 1, crítico, risco acima do limite ou veredito mais brando) | — | — | — | ✅ | ✅ | — | — | — | `approve_vendor_decision` (099): fornecedor crítico só o comitê; nunca quem decidiu; exceção com validade de até 12 meses |
+| Assinar decisão do fornecedor (Tier 1, crítico, risco acima do limite ou veredito mais brando) | — | — | — | ✅ | ✅ | — | — | — | `approve_vendor_decision` (099): fornecedor crítico, hoje ou quando pediram (100), só o comitê; nunca quem decidiu; exceção com validade de até 12 meses |
 | Ver o quadro da decisão (riscos, achados, contradições, recusas) | ✅ | ✅ | 👤 área | ✅ | ✅ | ✅ | D | — | `decision_context` (099): membro da equipe, com o escopo de fornecedor de quem lê; `anon` e contato de fornecedor não |
 | Propor apetite de risco | — | — | — | ✅ | — | — | — | — | `propose_risk_appetite` |
 | Aprovar apetite de risco | — | — | — | — | ✅ | — | — | — | `decide_risk_appetite` |

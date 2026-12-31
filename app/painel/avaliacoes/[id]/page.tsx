@@ -110,7 +110,7 @@ export default async function AvaliacaoPage({
   const delivery = (dl ?? []) as { contact_name: string; contact_email: string; notified_at: string; email_status: string; emailed_at: string | null; read_at: string | null }[];
   // Mandatory controls (migration 031). Missing function = older database: section hidden.
   const { data: ms } = await supabase.rpc("mandatory_status", { p_assessment: id });
-  const mandatory = (ms ?? []) as { item_position: number; code: string; title: string; effect: keyof typeof MANDATORY_EFFECTS; answer: string | null; review_verdict: string | null; result: keyof typeof MANDATORY_RESULTS; risk_id: string | null; risk_status: string | null }[];
+  const mandatory = (ms ?? []) as { item_position: number | null; code: string; title: string; effect: keyof typeof MANDATORY_EFFECTS; answer: string | null; review_verdict: string | null; result: keyof typeof MANDATORY_RESULTS; risk_id: string | null; risk_status: string | null }[];
   const integrationOpen = v?.integration_effective === "nao_sei";
   const reviews = (rv ?? []) as Review[];
   const canReview = staff && a.status === "em_revisao";
@@ -390,7 +390,7 @@ export default async function AvaliacaoPage({
               </thead>
               <tbody>
                 {mandatory.map((m) => (
-                  <tr key={m.item_position} className="border-b last:border-0">
+                  <tr key={m.code} className="border-b last:border-0">
                     <td className="py-2 pr-3"><span className="font-mono text-xs">{m.code}</span> {m.title}</td>
                     <td className="py-2 pr-3">{MANDATORY_EFFECTS[m.effect]}</td>
                     <td className={cn("py-2 pr-3 font-medium", m.result === "atende" || m.result === "aceito" ? "text-success-text" : m.result === "nao_atende" ? "text-destructive" : "text-warning-text")}>
@@ -398,7 +398,7 @@ export default async function AvaliacaoPage({
                     </td>
                     <td className="py-2 text-xs text-muted-foreground">
                       {m.result === "nao_atende" && m.effect === "eliminatorio" && "Só aprova com correção pelo fornecedor (ou veredito vetado)."}
-                      {m.result === "nao_atende" && m.effect === "exige_aceite" && !m.risk_id && staff && a.status === "concluido" && (
+                      {m.result === "nao_atende" && m.effect === "exige_aceite" && !m.risk_id && m.item_position !== null && staff && a.status === "concluido" && (
                         <ActionForm action={openMandatoryRisk.bind(null, id, m.item_position)}>
                           <Button type="submit" size="sm" variant="outline">Abrir risco para aceite</Button>
                         </ActionForm>
@@ -406,6 +406,7 @@ export default async function AvaliacaoPage({
                       {m.result === "nao_atende" && m.effect === "exige_aceite" && m.risk_id && (
                         <Link href={`/painel/fornecedores/${a.vendor_id}#riscos`} className="text-primary hover:underline">Pedir o aceite no risco</Link>
                       )}
+                      {m.result === "nao_perguntado" && "Aprovado depois deste questionário, que não tem a pergunta. Envie um questionário novo."}
                       {m.result === "pendente" && "Aguardando resposta ou parecer da evidência."}
                     </td>
                   </tr>

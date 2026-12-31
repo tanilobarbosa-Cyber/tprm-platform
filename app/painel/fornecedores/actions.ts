@@ -86,6 +86,9 @@ export async function updateVendor(id: string, fd: FormData) {
   // UX-2, item 12: o tier é recalculado pelo banco; se mudar, a tela avisa o que isso muda.
   const { data: before } = await supabase.from("vendors").select("updated_at, tier").eq("id", id).maybeSingle();
   const { data: after, error } = await supabase.from("vendors").update(fields).eq("id", id).select("updated_at, tier").maybeSingle();
+  // R3 (100): quem decide se a edição reduz o tier é o banco. Se reduz, as respostas que definem o
+  // tier viram pedido ao CISO e o resto da edição é salvo agora.
+  if (error?.message.startsWith("Queda de tier espera o CISO")) return requestTierDrop(supabase, id, fields, reason);
   if (error) {
     console.error("[vendors] update", error.message);
     return fail(`/painel/fornecedores/${id}/editar`, friendlyDbError(error.message));
@@ -96,6 +99,71 @@ export async function updateVendor(id: string, fd: FormData) {
   // Tier 1 é o mais exigente: número menor = tier subiu.
   const ok = unchanged ? "sem_mudanca" : tierMoved ? (after.tier < before.tier ? "tier_subiu" : "tier_desceu") : "salvo";
   redirect(`/painel/fornecedores/${id}?ok=${ok}`);
+}
+
+/** Respostas que definem o tier: as mesmas chaves de private.vendor_tier_fields (100). */
+const TIER_FIELDS = [
+  "t_data_type",
+  "t_access_level",
+  "t_business_crit",
+  "t_volume",
+  "integration_answer_analyst",
+  "integration_scenarios",
+  "integration_essential",
+  "integration_override_reason",
+  "c_sensitive_at_scale",
+];
+
+async function requestTierDrop(
+  supabase: Awaited<ReturnType<typeof requireStaff>>["supabase"],
+  id: string,
+  fields: Record<string, unknown>,
+  reason: string | null,
+) {
+  const editar = `/painel/fornecedores/${id}/editar`;
+  const doTier = Object.fromEntries(TIER_FIELDS.filter((k) => k in fields).map((k) => [k, fields[k]]));
+  const resto = Object.fromEntries(Object.entries(fields).filter(([k]) => !TIER_FIELDS.includes(k) && k !== "change_reason"));
+  const { data: request, error } = await supabase.rpc("request_tier_drop", { p_vendor: id, p_fields: doTier, p_reason: reason });
+  if (error) {
+    console.error("[vendors] tier drop", error.message);
+    return fail(editar, friendlyDbError(error.message));
+  }
+  const { error: restError } = await supabase.from("vendors").update(resto).eq("id", id);
+  if (restError) {
+    // Tudo ou nada para quem edita: sem o resto salvo, o pedido também sai da fila do CISO.
+    console.error("[vendors] tier drop, rest", restError.message);
+    const { error: cancelError } = await supabase.rpc("cancel_tier_drop", { p_request: request });
+    if (cancelError) console.error("[vendors] tier drop, cancel", cancelError.message);
+    return fail(editar, friendlyDbError(restError.message));
+  }
+  revalidatePath(`/painel/fornecedores/${id}`);
+  redirect(`/painel/fornecedores/${id}?ok=tier_pedido#queda-de-tier`);
+}
+
+/** R3 (100): só o CISO decide a queda de tier. O banco confere papel, MFA e quem pediu. */
+export async function decideTierDrop(id: string, requestId: string, fd: FormData) {
+  if (!UUID.test(id) || !UUID.test(requestId)) redirect("/painel/fornecedores");
+  const { supabase } = await requireStaff();
+  const approve = fd.get("decisao") === "aprovar";
+  const { error } = await supabase.rpc("decide_tier_drop", { p_request: requestId, p_approve: approve, p_note: text(fd, "note", 1000) });
+  if (error) {
+    console.error("[vendors] decide tier drop", error.message);
+    return fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${id}`);
+  redirect(`/painel/fornecedores/${id}?ok=${approve ? "tier_aprovado" : "tier_recusado"}`);
+}
+
+export async function cancelTierDrop(id: string, requestId: string) {
+  if (!UUID.test(id) || !UUID.test(requestId)) redirect("/painel/fornecedores");
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.rpc("cancel_tier_drop", { p_request: requestId });
+  if (error) {
+    console.error("[vendors] cancel tier drop", error.message);
+    return fail(`/painel/fornecedores/${id}`, friendlyDbError(error.message));
+  }
+  revalidatePath(`/painel/fornecedores/${id}`);
+  redirect(`/painel/fornecedores/${id}?ok=tier_cancelado`);
 }
 
 export async function setCritical(id: string, fd: FormData) {
@@ -118,7 +186,7 @@ export async function setCritical(id: string, fd: FormData) {
   redirect(`/painel/fornecedores/${id}?ok=criticidade`);
 }
 
-/** 059 (C2.2): only CISO or committee removes the critical flag. The database checks role, MFA and scope. */
+/** R3 (100): only the committee removes the critical flag. The database checks role, MFA and scope. */
 export async function uncheckCritical(id: string, fd: FormData) {
   if (!UUID.test(id)) redirect("/painel/fornecedores");
   const { supabase } = await requireStaff();
