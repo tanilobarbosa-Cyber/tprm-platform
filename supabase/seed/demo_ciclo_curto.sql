@@ -164,6 +164,11 @@ begin
     if v_verdict not in ('aprovado', 'condicional_b', 'condicional_a') then
       raise exception 'Ciclo curto de "%" deu "%" (%): ajuste o perfil de respostas da carga.', vv.name, v_verdict, public.vendor_scorecard(v_a) -> 'inconclusive_reasons';
     end if;
+    -- 106 (item 35): o papel no tratamento vem antes da decisão, só para quem recebe dado pessoal
+    if exists (select 1 from public.vendors x where x.id = (select y.vendor_id from public.assessments y where y.id = v_a)
+                and x.privacy_role is null and x.t_data_type in ('pessoal', 'sensivel')) then
+      perform public.set_vendor_privacy_role((select y.vendor_id from public.assessments y where y.id = v_a), 'operador', null, 'Classificação inicial da demo (dado fictício)');
+    end if;
     v_dec := public.decide_vendor(v_a, v_verdict,
       'Reavaliação pelo ciclo curto da demo: veredito calculado pela régua vigente (carga sintética).');
     -- 099 (R2): Tier 1 e crítico pedem assinatura; risco acima do limite vira exceção de 6 meses.

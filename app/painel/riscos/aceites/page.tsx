@@ -58,7 +58,7 @@ type Contexto = {
 };
 
 /** Condição opcional de quem aprova ou dá o parecer (R15, 103): com o aceite aprovado, vira ação do dono do risco. */
-function Condicao({ min, max, temFornecedor }: { min: string; max: string; temFornecedor: boolean }) {
+function Condicao({ min, max }: { min: string; max: string }) {
   return (
     <fieldset className="grid gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
       <legend className="px-1 text-sm font-medium">Condição (opcional)</legend>
@@ -71,9 +71,7 @@ function Condicao({ min, max, temFornecedor }: { min: string; max: string; temFo
         <Input id="condition_due" name="condition_due" type="date" min={min} max={max} />
       </div>
       <p id="condition-ajuda" className="text-xs text-muted-foreground sm:col-span-2">
-        {temFornecedor
-          ? `Quando o aceite for aprovado, vira ação do dono do risco. Prazo até ${dia(max)}, a validade do aceite.`
-          : `Fica registrada na assinatura e na carta, com prazo até ${dia(max)}. Risco sem fornecedor ainda não recebe ação: acompanhe pela revisão do risco.`}
+        Quando o aceite for aprovado, vira ação do dono do risco. Prazo até {dia(max)}, a validade do aceite.
       </p>
     </fieldset>
   );
@@ -323,7 +321,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
                   <Label htmlFor="opinion">Parecer (mínimo 20 caracteres)</Label>
                   <Textarea id="opinion" name="opinion" rows={4} required minLength={20} maxLength={2000} />
                 </div>
-                <Condicao min={hoje} max={aberto.valid_until} temFornecedor={!!r?.vendor_id} />
+                <Condicao min={hoje} max={aberto.valid_until} />
                 <ConfirmSubmit
                   label="Registrar o parecer"
                   title="Registrar o parecer do CISO?"
@@ -391,7 +389,7 @@ export default async function AceitesPage({ searchParams }: { searchParams: Prom
                 <Textarea id="note" name="note" rows={3} maxLength={1000} aria-describedby="note-ajuda" />
                 <p id="note-ajuda" className="text-xs text-muted-foreground">Opcional para assinar; para recusar, escreva o motivo (mínimo 10 caracteres). Vai para a trilha de auditoria.</p>
               </div>
-              {!travado && <Condicao min={hoje} max={aberto.valid_until} temFornecedor={!!r?.vendor_id} />}
+              {!travado && <Condicao min={hoje} max={aberto.valid_until} />}
               {travado && <p className="text-sm font-medium">Falta o parecer do CISO. Até lá, você só pode recusar.</p>}
               <div className="flex flex-wrap gap-2">
                 {!travado && (

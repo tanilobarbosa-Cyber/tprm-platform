@@ -142,7 +142,7 @@ export function RipdEditor({
                 <Input id="condition_due" name="condition_due" type="date" min={conclusao.hoje} />
               </div>
               <p id="condition-ajuda" className="text-xs text-muted-foreground sm:col-span-2">
-                Aparece na triagem e para quem decide o aceite do risco. Ainda não vira ação no plano.
+                Aparece na triagem e para quem decide o aceite do risco. Com alto risco, vira ação do dono do risco, com este prazo.
               </p>
             </fieldset>
             <fieldset disabled={!abreRisco} hidden={!abreRisco}>

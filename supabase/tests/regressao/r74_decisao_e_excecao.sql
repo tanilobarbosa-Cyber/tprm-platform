@@ -84,8 +84,8 @@ select t_ok((select status = 'vigente' and not is_exception and approval_reasons
 
 -- 6. Risco que passou do limite entre o pedido e a assinatura: a assinatura simples não cobre.
 select t_as('0b');
-insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, business_owner_id, created_by) values
- ('Vend Corrida Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
+insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, privacy_role, business_owner_id, created_by) values
+ ('Vend Corrida Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','operador','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
 select id as x from vendors where name = 'Vend Corrida Ltda' \gset
 reset role;
 select t_mk('Vend Corrida Ltda',1,array['ISO27001','LGPD']) as c \gset

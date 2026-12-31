@@ -1,8 +1,8 @@
 -- Testes positivos: o caminho certo continua funcionando (base: casos S00, S11, D02, D04, D07, A01 a A03).
 \set ON_ERROR_STOP 1
 select t_as('0b');
-insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, business_owner_id, created_by)
-values ('Vend T1 Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
+insert into vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, privacy_role, business_owner_id, created_by)
+values ('Vend T1 Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','operador','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b');
 select t_ok((select tier from vendors where name='Vend T1 Ltda') = 1, 'fornecedor sintético é Tier 1');
 
 -- S00: tudo Sim e comprovado -> aprovado

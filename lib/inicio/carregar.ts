@@ -103,7 +103,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     staff
       ? supabase
           .from("remediation_actions")
-          .select("id, vendor_id, title, due_date, submitted_by, owner_id, vendors(name)")
+          .select("id, vendor_id, risk_id, title, due_date, submitted_by, owner_id, vendors(name)")
           .eq("status", "aguardando_validacao")
           .limit(50)
       : none,
@@ -157,7 +157,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       .limit(50),
     supabase
       .from("remediation_actions")
-      .select("id, vendor_id, title, due_date, vendors(name)")
+      .select("id, vendor_id, risk_id, title, due_date, vendors(name)")
       .eq("owner_id", userId)
       .eq("owner_party", "interno")
       .in("status", ["aberta", "em_andamento"])
@@ -282,6 +282,8 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
   type Row = Record<string, unknown>;
   const rows = (r: { data: unknown }) => ((r.data ?? []) as Row[]);
   const s = (v: unknown) => (v == null ? null : String(v));
+  // 106: ação de risco sem fornecedor fica na ficha do risco.
+  const linkDoPlano = (a: Row) => (a.vendor_id ? `/painel/fornecedores/${a.vendor_id}#plano` : `/painel/riscos/${a.risk_id}#plano`);
   const tarefas: Tarefa[] = [];
 
   for (const a of rows(acoes)) {
@@ -289,11 +291,11 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     tarefas.push({
       key: `acao-${a.id}`,
       titulo: "Validar correção",
-      detalhe: `${nomeDe(a.vendors)} · ${a.title}`,
-      modulo: "vendors",
+      detalhe: a.vendor_id ? `${nomeDe(a.vendors)} · ${a.title}` : String(a.title),
+      modulo: a.vendor_id ? "vendors" : "risk",
       prazo: s(a.due_date),
       acao: "Validar",
-      href: `/painel/fornecedores/${a.vendor_id}#plano`,
+      href: linkDoPlano(a),
     });
   }
   for (const a of rows(revisoes)) {
@@ -406,11 +408,11 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     tarefas.push({
       key: `minha-${a.id}`,
       titulo: "Concluir ação do plano",
-      detalhe: `${nomeDe(a.vendors)} · ${a.title}`,
-      modulo: "vendors",
+      detalhe: a.vendor_id ? `${nomeDe(a.vendors)} · ${a.title}` : String(a.title),
+      modulo: a.vendor_id ? "vendors" : "risk",
       prazo: s(a.due_date),
       acao: "Abrir",
-      href: `/painel/fornecedores/${a.vendor_id}#plano`,
+      href: linkDoPlano(a),
     });
   }
   for (const r of rows(riscos)) {
@@ -421,7 +423,7 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
       modulo: "risk",
       prazo: s(r.due_date),
       acao: "Abrir",
-      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#riscos` : "/painel/riscos",
+      href: r.vendor_id ? `/painel/fornecedores/${r.vendor_id}#riscos` : `/painel/riscos/${r.id}`,
     });
   }
 

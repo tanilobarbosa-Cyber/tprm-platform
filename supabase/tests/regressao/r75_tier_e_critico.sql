@@ -3,6 +3,7 @@
 select t_vendor_t1();
 reset role;
 select id as v from vendors where name = 'Vend T1 Ltda' \gset
+update vendors set privacy_role = null, privacy_role_note = 'Preparo do teste sintético' where id = :'v';  -- 106: a fixture já nasce com papel, e aqui o dado muda para "nenhum"
 -- 1. Queda de tier: gravação direta recusada, pedido ao CISO (5).
 set role authenticated; select t_as('0b');
 select tier as t0 from vendors where id = :'v' \gset

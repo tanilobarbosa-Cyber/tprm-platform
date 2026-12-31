@@ -216,6 +216,41 @@ export async function linkFindingRisk(vendorId: string, findingId: string, fd: F
 // ---------------------------------------------------------------------
 const ACTION_NEXT = ["em_andamento", "aguardando_validacao", "concluida", "cancelada"] as const;
 
+/** Where an action lives on screen: the vendor's plan or, for a risk without a vendor (106), the risk sheet. */
+async function planBack(vendorId: string | null, riskId: string | null, kind: "erro" | "ok", msg: string): Promise<never> {
+  if (vendorId) return kind === "ok" ? done(vendorId, msg) : back(vendorId, kind, msg);
+  const path = `/painel/riscos/${riskId}`;
+  if (kind === "erro") return redirectWithError(`${path}#plano`, msg);
+  revalidatePath(path);
+  redirect(`${path}?ok=${encodeURIComponent(msg)}#plano`);
+}
+
+/** 106: internal action on a risk without a vendor (e.g. privacy). Empty owner or date: the database uses the risk's. */
+export async function addRiskAction(riskId: string, fd: FormData) {
+  sendEmailsSoon();
+  if (!UUID.test(riskId)) redirect("/painel/riscos");
+  const owner = text(fd, "owner_id", 36);
+  const due = text(fd, "due_date", 10);
+  const { supabase } = await requireStaff();
+  const { error } = await supabase.from("remediation_actions").insert({
+    risk_id: riskId,
+    title: text(fd, "title"),
+    owner_party: "interno",
+    owner_id: UUID.test(owner) ? owner : null,
+    due_date: DATE.test(due) ? due : null,
+  });
+  if (error) {
+    console.error("[actions] add risk", error.message);
+    return planBack(null, riskId, "erro", friendlyDbError(error.message));
+  }
+  return planBack(null, riskId, "ok", "acao_risco");
+}
+
+export async function moveRiskAction(riskId: string, actionId: string, fd: FormData) {
+  if (!UUID.test(riskId) || !UUID.test(actionId)) redirect("/painel/riscos");
+  return changeAction(null, riskId, actionId, fd);
+}
+
 export async function addAction(vendorId: string, fd: FormData) {
   sendEmailsSoon();
   check(vendorId);
@@ -243,10 +278,14 @@ export async function addAction(vendorId: string, fd: FormData) {
 }
 
 export async function moveAction(vendorId: string, actionId: string, fd: FormData) {
-  sendEmailsSoon();
   check(vendorId, actionId);
+  return changeAction(vendorId, null, actionId, fd);
+}
+
+async function changeAction(vendorId: string | null, riskId: string | null, actionId: string, fd: FormData): Promise<never> {
+  sendEmailsSoon();
   const status = text(fd, "status", 25) as (typeof ACTION_NEXT)[number];
-  if (!ACTION_NEXT.includes(status)) return back(vendorId, "erro", "Status inválido.");
+  if (!ACTION_NEXT.includes(status)) return planBack(vendorId, riskId, "erro", "Status inválido.");
   const patch: Record<string, unknown> = { status };
   if (fd.has("evidence_note")) patch.evidence_note = text(fd, "evidence_note", 2000);
   if (fd.has("validation_note")) patch.validation_note = text(fd, "validation_note", 1000);
@@ -259,12 +298,13 @@ export async function moveAction(vendorId: string, actionId: string, fd: FormDat
     };
   }
   const { supabase } = await requireStaff();
-  const { error } = await supabase.from("remediation_actions").update(patch).eq("id", actionId).eq("vendor_id", vendorId);
+  const change = supabase.from("remediation_actions").update(patch).eq("id", actionId);
+  const { error } = await (vendorId ? change.eq("vendor_id", vendorId) : change.eq("risk_id", riskId!).is("vendor_id", null));
   if (error) {
     console.error("[actions] move", error.message);
-    return back(vendorId, "erro", friendlyDbError(error.message));
+    return planBack(vendorId, riskId, "erro", friendlyDbError(error.message));
   }
-  return done(vendorId, "acao_status");
+  return planBack(vendorId, riskId, "ok", "acao_status");
 }
 
 export async function reviewRisk(vendorId: string, riskId: string, fd: FormData) {

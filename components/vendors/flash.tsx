@@ -69,6 +69,7 @@ const OK: Record<string, string> = {
   promovido: "Risco criado a partir do achado, já ligado a ele. Ajuste o residual quando houver controle.",
   vinculado: "Achado ligado ao risco.",
   acao: "Ação criada. O achado passou para \"em tratamento\".",
+  acao_risco: "Ação criada no plano deste risco. O responsável recebe o aviso.",
   acao_status: "Ação atualizada e registrada na trilha de auditoria.",
   revisao_risco: "Risco revisado. A próxima revisão foi recalculada pelo nível residual.",
   revisao_risco_pendente: "Queda da nota: o pedido foi registrado e o risco não mudou. CISO ou comitê precisa aprovar.",

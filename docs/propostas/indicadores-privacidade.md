@@ -315,7 +315,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 #### RISK-02 · Tratamentos entregues no prazo (%) (KPI)
 - **Objetivo:** o que se planeja para tratar risco e achado é entregue no prazo?
 - **Tipo:** eficácia · consequente.
-- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ ações concluídas no período; corte por origem do risco.
+- **Fórmula:** `remediation_actions` com `status = 'concluida'` e `validated_at` até o `due_date` ÷ ações concluídas no período; corte por origem do risco. Desde a 106, conta também a ação de risco sem fornecedor.
 - **Meta:** ≥ 85%.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Gestor · cliente CISO e Com.
@@ -381,7 +381,7 @@ Cada ficha diz se dá para **calcular hoje**, se precisa de **aproximação** (p
 #### RISK-08 · Exposição sem controle registrado
 - **Objetivo:** há risco alto ou crítico sem nenhum controle conhecido?
 - **Tipo:** impacto · antecedente.
-- **Fórmula (aproximação, hoje):** riscos abertos com `inherent_score >= 10`, `existing_controls` vazio e `residual_score = inherent_score`.
+- **Fórmula (aproximação, hoje):** riscos abertos com `inherent_score >= 10`, `existing_controls` vazio e `residual_score = inherent_score`. Desde a 106, o risco que vem da triagem de RIPD nasce com esse campo vazio, então entra aqui até alguém descrever o controle.
 - **Meta:** **0**.
 - **Frequência:** coleta diária · relato mensal.
 - **Responsáveis:** dono Gestor · cliente CISO.

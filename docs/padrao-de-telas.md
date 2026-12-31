@@ -141,8 +141,8 @@ A coluna Desenho é a página do PDF.
 | Perfil de risco | `app/painel/fornecedores/[id]/perfil-risco/page.tsx` | 9, 15 |
 | Nota externa | `app/painel/fornecedores/[id]/rating-externo/page.tsx` | 16 |
 | Ficha da decisão | `app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx` | 59 |
-| Decisões (UX-8) | `app/painel/decisoes/page.tsx`, `lib/vendors/decisoes.ts`, `components/vendors/decision-context.tsx` (099: quadro do fornecedor) | 4 |
-| Ficha do risco (UX-11) | `app/painel/riscos/[id]/page.tsx`, `lib/riscos/ficha.ts`, `components/risk/decidir-risco.tsx` (097: queda e encerramento) | 27 |
+| Decisões (UX-8) | `app/painel/decisoes/page.tsx`, `lib/vendors/decisoes.ts`, `components/vendors/decision-context.tsx` (099: quadro do fornecedor; 106: papel no tratamento e risco de privacidade) | 4 |
+| Ficha do risco (UX-11) | `app/painel/riscos/[id]/page.tsx`, `lib/riscos/ficha.ts`, `components/risk/decidir-risco.tsx` (097: queda e encerramento), `components/vendors/actions-section.tsx` (106: plano de ação do risco sem fornecedor) | 27 |
 | Achados e planos (UX-9) | `app/painel/achados/page.tsx`, `app/painel/achados/csv/route.ts`, `lib/vendors/achados.ts` | 5 |
 | Novo achado (UX-9) | `app/painel/achados/novo/page.tsx` | 5 (botão "Novo achado") |
 | Avaliações | `app/painel/avaliacoes/page.tsx` | 17 |

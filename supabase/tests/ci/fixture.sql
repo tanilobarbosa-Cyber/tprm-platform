@@ -88,8 +88,8 @@ grant execute on function public.t_ok(boolean, text), public.t_err(text), public
 create or replace function public.t_vendor_t1() returns void language plpgsql as $$
 begin
   perform public.t_as('0b');
-  insert into public.vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, business_owner_id, created_by)
-  values ('Vend T1 Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b')
+  insert into public.vendors(name, service_category, solution_type, t_data_type, t_access_level, t_business_crit, t_volume, integration_answer_analyst, privacy_role, business_owner_id, created_by)
+  values ('Vend T1 Ltda','SaaS','saas','sensivel','logico','alta','alto','nao','operador','00000000-0000-0000-0000-00000000000f','00000000-0000-0000-0000-00000000000b')
   on conflict do nothing;
 end $$;
 -- D1 2.5 (068): simula mudança do modelo por fora do fluxo, como o dono do banco faria de propósito

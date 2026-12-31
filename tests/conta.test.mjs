@@ -31,3 +31,10 @@ test("segurança: senha atual na troca, código do app atual antes de outro app,
   assert.match(src, /signOut\(\{ scope: "others" \}\)/);
   assert.doesNotMatch(src + readFileSync("app/painel/conta/page.tsx", "utf8"), /SERVICE_ROLE|service_role|admin\./);
 });
+
+test("todo aviso do banco que vai por e-mail para a equipe tem texto próprio (106: risco_novo)", async () => {
+  const { KINDS_EQUIPE } = await import("../lib/conta/avisos.ts");
+  assert.ok(KINDS_EQUIPE.includes("risco_novo"));
+  const texto = readFileSync("lib/email/template.ts", "utf8");
+  for (const k of KINDS_EQUIPE) assert.match(texto, new RegExp(`\\b${k}: \\{`), k);
+});

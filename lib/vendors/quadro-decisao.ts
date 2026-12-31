@@ -16,7 +16,13 @@ export type QuadroDecisao = {
   validity?: Validade;
   /** 101: risco de concentração dentro do limite, mas sem o plano de saída que o limite pede. */
   exit_gaps?: { id: string; title: string; residual: number; limit: number }[];
+  /** 106: riscos abertos das operações (ROPA) em que o fornecedor participa. Só avisa; a alçada não muda. */
+  privacy_risks?: RiscoPrivacidade[];
+  /** 106: fornecedor com dado pessoal e sem papel no tratamento: o decide_vendor recusa. Só no quadro de agora. */
+  role_missing?: boolean;
 };
+
+export type RiscoPrivacidade = { id: string; activity: string; category: string; residual: number; limit: number | null; above: boolean; status: string; due: string | null; accepted_until: string | null };
 
 export type Validade = { cycle: string | null; plan: string | null; acceptance: string | null };
 /** Mesma conta do decision_activate (101): vale a data que chega primeiro; no empate, a causa mais específica. */
@@ -46,6 +52,7 @@ export function quadroDaFoto(s: Record<string, unknown>): QuadroDecisao | null {
     refusals: (s.previous_refusals ?? []) as QuadroDecisao["refusals"],
     validity: s.validity as QuadroDecisao["validity"],
     exit_gaps: s.exit_gaps as QuadroDecisao["exit_gaps"],
+    privacy_risks: s.privacy_risks as QuadroDecisao["privacy_risks"],
   };
 }
 
