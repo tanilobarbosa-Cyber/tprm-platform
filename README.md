@@ -57,6 +57,7 @@ Esta plataforma mostra como seria um ciclo de TPRM em que:
 - **Fornecedor crítico** é separado do tier: o sistema sugere e uma pessoa confirma com justificativa. É reavaliado todo ano, e só o comitê tira a marca (migração 100).
 - **Validade que acompanha o risco** (migração 101): a decisão vale até a reavaliação, o fim da exceção, o último prazo do plano ou o primeiro aceite a vencer, o que chegar primeiro.
 - **Veto com consequência** (migração 101): vetar abre uma tarefa para o dono de negócio restringir o uso ou sair em 15 dias, e o que foi feito fica na trilha.
+- **Pedido de contratação que já ajuda a classificar** (migração 102): quem pede diz o acesso, a dependência do negócio e o risco que a contratação ajuda a tratar. Quem pede não faz a triagem, o que foi declarado fica como foi enviado, e todo fornecedor nasce com dono de negócio.
 - **Desligamento:** ao desativar uma pessoa, o acesso cai na hora e os fornecedores e riscos dela vão para o gestor da área, com alerta "dono transferido" até alguém confirmar.
 
 ### Avaliações: biblioteca, questionário e portal do fornecedor

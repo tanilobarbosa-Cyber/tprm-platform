@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AppShell } from "@/components/app/app-shell";
 import { Abas } from "@/components/ui/abas";
 import { Button } from "@/components/ui/button";
+import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/field";
@@ -14,7 +15,7 @@ import { FlashMessage } from "@/components/vendors/flash";
 import { requireStaff } from "@/lib/vendors/session";
 import { REQUEST_STATUS, REQUEST_STATUS_CLASS, ROLE_LABEL, SOLUTION_TYPES } from "@/lib/vendors/labels";
 import { parecidos } from "@/lib/vendors/cadastro";
-import { ABA_LABEL, abaInicial, abasDe, aberta, dadosPessoais, daAba, type AbaSolicitacao } from "@/lib/solicitacoes/lista";
+import { abaInicial, abaLabel, abasDe, aberta, ACESSO, dadosPessoais, daAba, DEPENDENCIA, motivoSemTriagem, sinaisDeDadoPessoal, type AbaSolicitacao } from "@/lib/solicitacoes/lista";
 import { cn } from "@/lib/utils";
 import { isReadOnlyRole } from "@/lib/rbac";
 import { LogoutButton } from "../LogoutButton";
@@ -35,6 +36,11 @@ type Req = {
   solution_type: keyof typeof SOLUTION_TYPES | null;
   handles_personal_data: boolean | null;
   expected_start: string | null;
+  access_need: string | null;
+  business_crit: string | null;
+  risk_help: string | null;
+  decided_by: string | null;
+  decided_at: string | null;
   status: string;
   decision_note: string | null;
   vendor_id: string | null;
@@ -87,14 +93,14 @@ export default async function SolicitacoesPage({
     return gestor ? `${nomeDe(gestor)} (gestor da área)` : "Gestor da área, ainda sem nome";
   };
 
-  const abas = abasDe(staff);
-  const inicial = abaInicial(sp.aba, staff);
+  const abas = abasDe(staff, readOnly);
+  const inicial = abaInicial(sp.aba, staff, readOnly);
   const linhas = Object.fromEntries(abas.map((a) => [a, daAba(requests, a, userId)])) as Record<AbaSolicitacao, Req[]>;
 
   const tabela = (aba: AbaSolicitacao, sel: Req | undefined) => (
     <Card className="rola-x relative overflow-x-auto p-4">
       <table className="w-full text-sm">
-        <caption className="sr-only">Solicitações: {ABA_LABEL[aba]}</caption>
+        <caption className="sr-only">Solicitações: {abaLabel(aba, readOnly)}</caption>
         <thead className="border-b text-left text-xs text-muted-foreground">
           <tr>
             <th scope="col" className="py-2 pr-3 font-medium">Fornecedor</th>
@@ -139,7 +145,7 @@ export default async function SolicitacoesPage({
                 as="td"
                 colSpan={5}
                 icon={FilePlus2}
-                title={aba === "triar" ? "Nada para triar" : "Nenhuma solicitação nesta aba"}
+                title={aba === "triar" ? (readOnly ? "Nenhuma sem resposta" : "Nada para triar") : "Nenhuma solicitação nesta aba"}
                 description={
                   aba === "minhas"
                     ? "Quando você pedir a contratação de um fornecedor, o pedido aparece aqui com a situação."
@@ -155,6 +161,10 @@ export default async function SolicitacoesPage({
 
   const detalhe = (r: Req) => {
     const iguais = staff && r.status === "enviada" ? parecidos(r.vendor_name, vendors, 1) : [];
+    const repetidas = staff && r.status === "enviada" ? parecidos(r.vendor_name, requests.filter((x) => x.id !== r.id && x.status === "enviada").map((x) => ({ id: x.id, name: x.vendor_name }))) : [];
+    const sinais = r.handles_personal_data === false ? sinaisDeDadoPessoal(r.service_description, r.business_need) : [];
+    const semTriagem = motivoSemTriagem(role, r.requester_id, userId);
+    const semDono = pessoa(r.requester_id)?.role !== "risk_owner" && !areaDe(r.area_id)?.manager_id;
     return (
       <Card className="h-fit space-y-4 p-5">
         <div>
@@ -183,6 +193,24 @@ export default async function SolicitacoesPage({
               <dt className="text-xs text-muted-foreground">Dono de negócio</dt>
               <dd className="mt-0.5 font-medium">{donoDe(r)}</dd>
             </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Acesso</dt>
+              <dd className="mt-0.5 font-medium">{r.access_need ? ACESSO[r.access_need] : "Não sei"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Quanto o negócio depende</dt>
+              <dd className="mt-0.5 font-medium">{r.business_crit ? DEPENDENCIA[r.business_crit] : "Não sei"}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-muted-foreground">Risco que ajuda a tratar</dt>
+              <dd className="mt-0.5 font-medium">{r.risk_help ?? "Não informado"}</dd>
+            </div>
+          {r.decided_at && (
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-muted-foreground">Triagem</dt>
+              <dd className="mt-0.5 font-medium">{nomeDe(r.decided_by)}, em {dia(r.decided_at)}</dd>
+            </div>
+          )}
           {r.status === "recusada" && r.decision_note && (
             <div className="sm:col-span-2">
               <dt className="text-xs text-muted-foreground">Motivo da recusa</dt>
@@ -190,6 +218,17 @@ export default async function SolicitacoesPage({
             </div>
           )}
         </dl>
+
+        {sinais.length > 0 && (
+          <Alert variant="warning">
+            O pedido diz que não trata dados pessoais, mas o texto cita {sinais.join(", ")}. {staff ? "Confira ao classificar o fornecedor." : ""}
+          </Alert>
+        )}
+        {repetidas.length > 0 && (
+          <Alert variant="warning">
+            {repetidas.length === 1 ? "Há outro pedido aberto com nome parecido" : "Há outros pedidos abertos com nome parecido"}: {repetidas.map((x) => x.name).join(", ")}.
+          </Alert>
+        )}
 
         {iguais.map((v) => (
           <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm">
@@ -211,9 +250,18 @@ export default async function SolicitacoesPage({
           </Link>
         )}
         {r.status === "enviada" && !staff && (
-          <p className="text-sm text-muted-foreground">A equipe de risco de terceiros vai conferir o pedido. Você recebe um aviso se ele for recusado.</p>
+          <p className="text-sm text-muted-foreground">
+            {readOnly ? "Ainda sem resposta da equipe de risco de terceiros." : "A equipe de risco de terceiros vai conferir o pedido. Você recebe um aviso se ele for recusado."}
+          </p>
         )}
-        {r.status === "enviada" && staff && !readOnly && (
+        {r.status === "enviada" && staff && semTriagem && <p className="text-sm text-muted-foreground">{semTriagem}</p>}
+        {r.status === "enviada" && staff && semDono && (
+          <Alert variant="warning">
+            A área {areaDe(r.area_id)?.name ?? "escolhida"} está sem gestor, então o fornecedor nasceria sem dono de negócio. Defina o gestor em{" "}
+            <Link href="/painel/areas" className="underline underline-offset-2">Áreas e pessoas</Link> antes de aceitar.
+          </Alert>
+        )}
+        {r.status === "enviada" && staff && !semTriagem && (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <ActionForm action={startAssessment.bind(null, r.id)}>
@@ -233,7 +281,7 @@ export default async function SolicitacoesPage({
                 </ActionForm>
               </details>
             </div>
-            <p className="text-xs text-muted-foreground">Aceitar cria o fornecedor, que começa em due diligence com o dono de negócio acima.</p>
+            <p className="text-xs text-muted-foreground">Aceitar cria o fornecedor em due diligence, com o dono de negócio acima. O próximo passo é classificar o fornecedor.</p>
           </div>
         )}
       </Card>
@@ -281,7 +329,7 @@ export default async function SolicitacoesPage({
           key={`${sp.aba ?? ""}-${sp.id ?? ""}`}
           label="Solicitações"
           inicial={inicial}
-          abas={abas.map((a) => ({ id: a, label: ABA_LABEL[a], count: a === "triar" ? linhas.triar.length : undefined }))}
+          abas={abas.map((a) => ({ id: a, label: abaLabel(a, readOnly), count: a === "triar" ? linhas.triar.length : undefined }))}
           paineis={paineis}
         />
       </div>

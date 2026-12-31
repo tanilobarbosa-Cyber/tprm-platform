@@ -355,6 +355,7 @@ export default async function FornecedorPage({
     decididaUltima: !!ultimaConcluida && decisoesCiclo.some((d) => d.assessment_id === ultimaConcluida.id),
     vigente: decision ? { verdict: decision.verdict, valid_until: decision.valid_until } : null,
     excecaoPendente: decisoesCiclo.some((d) => d.status === "pendente"),
+    semTier: vendor.tier == null,
     achadosAbertos: openFindings.length,
     proximaReavaliacao: vendor.next_review_at,
     hoje: today,
@@ -516,7 +517,7 @@ export default async function FornecedorPage({
                       </div>
                       <div>
                         <dt className="text-xs text-muted-foreground">Crítico</dt>
-                        <dd className="font-semibold">{vendor.is_critical ? "Sim" : vendor.critical_suggested ? "Sugerido, falta confirmar" : "Não"}</dd>
+                        <dd className="font-semibold">{vendor.is_critical ? "Sim" : vendor.critical_suggested ? "Sugerido, falta confirmar" : vendor.tier == null ? "Falta classificar" : "Não"}</dd>
                       </div>
                       <div>
                         <dt className="text-xs text-muted-foreground">Reavaliação</dt>

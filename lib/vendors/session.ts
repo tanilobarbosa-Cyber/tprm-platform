@@ -82,6 +82,8 @@ export function friendlyDbError(message: string | undefined): string {
     "Dono de negócio precisa",
     "Gestor da área precisa",
     "A solicitação não pode",
+    "Solicitação:", // 102
+    "Escolha o dono de negócio", // 102
     "Esta solicitação já foi",
     "Informe o motivo",
     "Use \"Iniciar avaliação\"",

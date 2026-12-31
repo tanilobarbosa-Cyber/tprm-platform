@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { CRITICALITY, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS } from "@/lib/vendors/labels";
-import { TIER_EXIGE, tierPrevia } from "@/lib/vendors/cadastro";
+import { mesmoCnpj, TIER_EXIGE, tierPrevia } from "@/lib/vendors/cadastro";
 import { mudancas, OPCOES_EDICAO, seContradiz, tierDaEdicao, type RespostasTier } from "@/lib/vendors/edicao";
 import type { VendorValues } from "@/components/vendors/vendor-form";
 
@@ -47,11 +47,13 @@ export function VendorEditor({
   action,
   values,
   areas,
+  existentes,
   vendorId,
 }: {
   action: (fd: FormData) => Promise<void>;
   values: VendorValues;
   areas: { id: string; name: string }[];
+  existentes: { id: string; name: string; synthetic_tax_id: string | null }[];
   vendorId: string;
 }) {
   const v = (k: string) => (values[k] as string | null | undefined) ?? "";
@@ -64,6 +66,8 @@ export function VendorEditor({
 
   const caixa = useRef<HTMLDivElement>(null);
   const [agora, setAgora] = useState<RespostasTier>(antes);
+  const [cnpj, setCnpj] = useState(v("synthetic_tax_id"));
+  const cnpjs = mesmoCnpj(cnpj, existentes, vendorId);
   const [escala, setEscala] = useState(values.c_sensitive_at_scale === true);
   const atualizar = useCallback(() => {
     const form = caixa.current?.querySelector("form") ?? null;
@@ -184,7 +188,11 @@ export function VendorEditor({
         placeholder="00.000.000/0001-00"
         pattern="[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}"
         defaultValue={v("synthetic_tax_id")}
+        onChange={(e) => setCnpj(e.target.value)}
       />
+      <p role="status" className={cnpjs.length > 0 ? "text-sm sm:col-span-2" : "sr-only"}>
+        {cnpjs.length > 0 && `CNPJ já usado por ${cnpjs.map((e) => e.name).join(", ")}. Confira se não é o mesmo fornecedor.`}
+      </p>
       <Campo id="service_category" label="Categoria do serviço" required defaultValue={v("service_category")} maxLength={100} />
       <div className="space-y-2">
         <Label htmlFor="solution_type">Tipo de solução</Label>

@@ -8,7 +8,7 @@
  * - Revisar respostas: assessments respondido ou em_revisao (admin e analista).
  * - Registrar decisão: última avaliação concluída do fornecedor sem decisão (analista, como decide_vendor).
  * - Reavaliar fornecedor: vendors.next_review_at vencido ou nos próximos 30 dias (admin e analista).
- * - Avaliar solicitação: vendor_requests enviada (admin e analista).
+ * - Avaliar solicitação: vendor_requests enviada por outra pessoa (só analista, 102).
  * - Triagem de RIPD: rascunho de quem criou; o Encarregado vê todos para dar o parecer.
  * - Achado, ação do plano e risco: onde a pessoa é a dona (owner_id / risk_owner_id).
  * - Assinar aceite: my_pending_approvals (o banco já aplica papel, dono e SoD).
@@ -46,6 +46,8 @@ const tituloDe = (v: unknown): { title: string; vendor_id: string | null } => {
   return { title: r?.title ?? "Risco", vendor_id: r?.vendor_id ?? null };
 };
 const dia = (ts: string) => ts.slice(0, 10);
+/** Data de calendário (aaaa-mm-dd) como dd/mm/aaaa, sem fuso. */
+const brData = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 
 /** Soma 30 dias a uma data do calendário. */
 function mais30(hoje: string): string {
@@ -121,7 +123,10 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
           .lte("next_review_at", mais30(hoje))
           .limit(50)
       : none,
-    staff ? supabase.from("vendor_requests").select("id, vendor_name, expected_start").eq("status", "enviada").limit(50) : none,
+    // 102 (R3 e R9): só o analista tria, e nunca o próprio pedido.
+    role === "analyst"
+      ? supabase.from("vendor_requests").select("id, vendor_name, expected_start").eq("status", "enviada").neq("requester_id", userId).limit(50)
+      : none,
     canFillRipd(role) || role === "dpo"
       ? (() => {
           const q = supabase.from("ripd_screenings").select("id, code, activity_name, created_by").eq("status", "rascunho").limit(50);
@@ -304,11 +309,12 @@ export async function carregarInicio(supabase: Db, userId: string, role: string 
     tarefas.push({
       key: `sol-${r.id}`,
       titulo: "Avaliar solicitação de contratação",
-      detalhe: String(r.vendor_name),
+      // Item 83: a data de início é de quem pede, não é prazo da triagem.
+      detalhe: `${r.vendor_name}${r.expected_start ? `, quer começar em ${brData(String(r.expected_start))}` : ""}`,
       modulo: "vendors",
-      prazo: s(r.expected_start),
+      prazo: null,
       acao: "Avaliar",
-      href: "/painel/solicitacoes",
+      href: `/painel/solicitacoes?aba=triar&id=${r.id}`,
     });
   }
   for (const r of rows(ripd)) {

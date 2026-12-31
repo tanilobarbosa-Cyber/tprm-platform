@@ -9,7 +9,8 @@ import { requireStaff } from "@/lib/vendors/session";
 import { ROLE_LABEL } from "@/lib/vendors/labels";
 import { isReadOnlyRole } from "@/lib/rbac";
 import { LogoutButton } from "../../LogoutButton";
-import { createRequest } from "../actions";
+import { createRequest, nomeJaExiste } from "../actions";
+import { hojeISO } from "@/lib/datas";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Nova solicitação" };
@@ -33,7 +34,7 @@ export default async function NovaSolicitacaoPage() {
           <p className="mt-1 text-sm text-muted-foreground">Conte o que você precisa. A análise de risco é com a gente. Use apenas dados fictícios.</p>
         </div>
         <FlashMessage />
-        <NovaSolicitacao action={createRequest} areas={areas ?? []} minhaArea={eu?.area_id ?? null} souDono={eu?.role === "risk_owner"} />
+        <NovaSolicitacao action={createRequest} nomeJaExiste={nomeJaExiste} hoje={hojeISO()} areas={areas ?? []} minhaArea={eu?.area_id ?? null} souDono={eu?.role === "risk_owner"} />
       </div>
     </AppShell>
   );

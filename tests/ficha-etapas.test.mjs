@@ -88,3 +88,13 @@ test("UX-17a: próximo passo curto da lista (página 13)", () => {
   assert.equal(passoCurto({ ...base, ...vig, achadosAbertos: 2, proximaReavaliacao: "2028-01-01" }).label, "Ver achados");
   assert.equal(passoCurto({ ...base, staff: false }).label, "Ver ficha");
 });
+
+test("102: fornecedor sem tier pede a classificação antes do questionário", () => {
+  const e = { ...base, semTier: true };
+  assert.equal(etapaAtual(e), "cadastro");
+  assert.equal(proximoPasso(e).titulo, "Classificar o fornecedor");
+  assert.equal(proximoPasso(e).acao.href, "/painel/fornecedores/v1/editar");
+  assert.equal(proximoPasso({ ...e, staff: false }).acao, undefined);
+  assert.equal(passoCurto(e).label, "Classificar");
+  assert.equal(proximoPasso({ ...e, ...av("enviado") }).titulo, "Aguardar o fornecedor", "com questionário em curso, segue o ciclo");
+});

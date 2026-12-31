@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, Textarea } from "@/components/ui/field";
 import { SOLUTION_TYPES } from "@/lib/vendors/labels";
+import { ACESSO, DEPENDENCIA, sinaisDeDadoPessoal } from "@/lib/solicitacoes/lista";
 
 /**
- * Nova solicitação (UX-17b, página 12 do desenho): seis perguntas curtas, "Não sei" vale como
+ * Nova solicitação (UX-17b, página 12 do desenho): perguntas curtas, "Não sei" vale como
  * resposta, e o rascunho fica salvo.
  *
  * Rascunho: sessionStorage desta aba (mesma regra do cadastro em etapas, UX-10). Salva sozinho
@@ -23,11 +24,16 @@ type Area = { id: string; name: string; manager_id: string | null };
 
 export function NovaSolicitacao({
   action,
+  nomeJaExiste,
+  hoje,
   areas,
   minhaArea,
   souDono,
 }: {
   action: (fd: FormData) => Promise<void>;
+  nomeJaExiste: (nome: string) => Promise<boolean>;
+  /** Hoje em São Paulo (aaaa-mm-dd): a data de início não fica no passado; o banco também recusa. */
+  hoje: string;
   areas: Area[];
   minhaArea: string | null;
   souDono: boolean;
@@ -36,6 +42,22 @@ export function NovaSolicitacao({
   const caixa = useRef<HTMLDivElement>(null);
   const pegarForm = () => caixa.current?.querySelector("form") ?? null;
   const [aviso, setAviso] = useState("");
+  const [repetido, setRepetido] = useState("");
+  const [sinais, setSinais] = useState<string[]>([]);
+
+  /** "Não" para dados pessoais com texto que cita CPF, holerite etc.: avisa, sem travar (item 52). */
+  function conferirDados() {
+    const f = pegarForm();
+    if (!f) return;
+    const fd = new FormData(f);
+    const s = (k: string) => String(fd.get(k) ?? "");
+    setSinais(s("dados_pessoais") === "nao" ? sinaisDeDadoPessoal(s("service_description"), s("business_need")) : []);
+  }
+
+  async function conferirNome(nome: string) {
+    const n = nome.trim();
+    setRepetido(n.length >= 3 && (await nomeJaExiste(n).catch(() => false)) ? n : "");
+  }
 
   function salvar(manual = false) {
     const f = pegarForm();
@@ -64,6 +86,7 @@ export function NovaSolicitacao({
         else if (by.has(el.name)) el.value = by.get(el.name) ?? "";
       }
       setAviso("Rascunho recuperado desta aba.");
+      conferirDados();
     } catch {
       /* rascunho ilegível: começa vazio */
     }
@@ -76,7 +99,10 @@ export function NovaSolicitacao({
         <ActionForm
           action={action}
           onInput={() => salvar()}
-          onChange={() => salvar()}
+          onChange={() => {
+            salvar();
+            conferirDados();
+          }}
           onSubmit={() => {
             try {
               sessionStorage.removeItem(RASCUNHO);
@@ -89,7 +115,10 @@ export function NovaSolicitacao({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="vendor_name">Nome do fornecedor</Label>
-              <Input id="vendor_name" name="vendor_name" required minLength={2} maxLength={200} autoComplete="off" />
+              <Input id="vendor_name" name="vendor_name" required minLength={2} maxLength={200} autoComplete="off" onBlur={(e) => conferirNome(e.target.value)} aria-describedby="nome-aviso" />
+              <p id="nome-aviso" role="status" className="text-xs">
+                {repetido && `Já existe fornecedor ou pedido com o nome "${repetido}". Confira com a equipe de risco antes de pedir de novo.`}
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="area_id">Área que vai usar</Label>
@@ -124,8 +153,33 @@ export function NovaSolicitacao({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="expected_start">Quando precisa começar</Label>
-              <Input id="expected_start" name="expected_start" type="date" />
+              <Input id="expected_start" name="expected_start" type="date" min={hoje} />
             </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="access_need">Que acesso ele vai ter?</Label>
+              <Select id="access_need" name="access_need" defaultValue="">
+                <option value="">Não sei</option>
+                {Object.entries(ACESSO).map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="business_crit">Quanto o negócio vai depender dele?</Label>
+              <Select id="business_crit" name="business_crit" defaultValue="">
+                <option value="">Não sei</option>
+                {Object.entries(DEPENDENCIA).map(([k, l]) => (
+                  <option key={k} value={k}>{l}</option>
+                ))}
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="risk_help">Qual risco esta contratação ajuda a tratar? (opcional)</Label>
+            <Input id="risk_help" name="risk_help" maxLength={500} aria-describedby="risco-dica" autoComplete="off" />
+            <p id="risco-dica" className="text-xs text-muted-foreground">Exemplo: um cofre de senhas reduz o risco de senha guardada em planilha.</p>
           </div>
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold">Vai tratar dados pessoais?</legend>
@@ -145,6 +199,9 @@ export function NovaSolicitacao({
               ))}
             </div>
             <p className="text-xs text-muted-foreground">Na dúvida, marque Não sei: a equipe de risco confirma depois.</p>
+            <p role="status" className="text-sm">
+              {sinais.length > 0 && `Você marcou "Não", mas o texto cita ${sinais.join(", ")}. Confira a resposta. Na dúvida, marque Não sei.`}
+            </p>
           </fieldset>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <p role="status" className="mr-auto text-xs text-muted-foreground">{aviso}</p>

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { redirectWithError } from "@/lib/flash";
 import { friendlyDbError, requireStaff } from "@/lib/vendors/session";
 import { SOLUTION_TYPES } from "@/lib/vendors/labels";
-import { dadosPessoaisDoForm } from "@/lib/solicitacoes/lista";
+import { ACESSO, DEPENDENCIA, dadosPessoaisDoForm, daLista } from "@/lib/solicitacoes/lista";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PATH = "/painel/solicitacoes";
@@ -36,6 +36,10 @@ export async function createRequest(fd: FormData) {
     solution_type: solution in SOLUTION_TYPES ? solution : null,
     // UX-17b: "Não sei" grava nulo (migração 088); a triagem trata como "Sim".
     handles_personal_data: dadosPessoaisDoForm(fd.get("dados_pessoais")),
+    // 102: ponto de partida da classificação; "Não sei" grava nulo.
+    access_need: daLista(fd.get("access_need"), ACESSO),
+    business_crit: daLista(fd.get("business_crit"), DEPENDENCIA),
+    risk_help: text(fd, "risk_help", 500),
     expected_start: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
   });
   if (error) {
@@ -44,6 +48,16 @@ export async function createRequest(fd: FormData) {
   }
   revalidatePath(PATH);
   redirect(`${PATH}?aba=minhas&ok=solicitacao`);
+}
+
+/**
+ * Aviso de nome repetido para quem pede (item 52). O banco responde só sim ou não: quem não é da
+ * equipe não vê a lista de fornecedores, então a tela também não mostra qual é.
+ */
+export async function nomeJaExiste(nome: string): Promise<boolean> {
+  const { supabase } = await requireStaff();
+  const { data } = await supabase.rpc("vendor_name_exists", { p_name: String(nome ?? "").slice(0, 200) });
+  return data === true;
 }
 
 /** Staff: one audited step creates the vendor (status "em due diligence") with the inherited owner. */

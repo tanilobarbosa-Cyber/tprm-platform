@@ -126,6 +126,7 @@ export default async function FornecedoresPage({
       decididaUltima: !!concluida && ciclo.some((d) => d.assessment_id === concluida.id),
       vigente: vigente ? { verdict: vigente.verdict, valid_until: vigente.valid_until } : null,
       excecaoPendente: ciclo.some((d) => d.status === "pendente"),
+      semTier: r.tier == null,
       achadosAbertos: achados.get(r.id) ?? 0,
       proximaReavaliacao: r.next_review_at,
       hoje,
