@@ -45,7 +45,8 @@ import {
 } from "@/lib/vendors/labels";
 import { cn } from "@/lib/utils";
 import { LogoutButton } from "../../LogoutButton";
-import { addRisk, requestAcceptance, setBusinessOwner, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
+import { addRisk, requestAcceptance, setBusinessOwner, cancelTierDrop, decideTierDrop, setCritical, setPrivacyRole, setRiskOwner, signApproval, uncheckCritical } from "../actions";
+import { TierDrop, type TierRequest } from "@/components/vendors/tier-drop";
 import { approveRiskReview, reviewRisk } from "../findings-actions";
 import { CloseRiskForm } from "@/components/vendors/close-risk-form";
 import { dia, diaHora } from "@/lib/datas";
@@ -224,6 +225,15 @@ export default async function FornecedorPage({
     supabase.from("finding_events").select("id, finding_id, kind, before, after, note, created_by, created_at").eq("vendor_id", id).order("created_at", { ascending: false }),
     supabase.from("finding_extension_requests").select("id, finding_id, old_due, new_due, reason, requested_by").eq("vendor_id", id).eq("status", "pendente"),
   ]);
+  // R3 (100): queda de tier esperando o CISO, ou a última recusa (some quando houver outro pedido).
+  const { data: tierData } = await supabase
+    .from("vendor_tier_requests")
+    .select("id, from_tier, to_tier, before, after, reason, status, requested_by, requested_at, decided_by, decided_at, decision_note")
+    .eq("vendor_id", id)
+    .order("requested_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const tierRequest = tierData as TierRequest | null;
   const findingEvents = (evData ?? []) as FindingEvent[];
   const findingExtensions = (extData ?? []) as FindingExtension[];
   const { data: actionData } = await supabase
@@ -454,6 +464,15 @@ export default async function FornecedorPage({
           </p>
         )}
 
+        {tierRequest && (tierRequest.status === "pendente" || (tierRequest.status === "recusado" && tierRequest.from_tier === vendor.tier)) && (
+          <TierDrop
+            pedido={tierRequest}
+            quem={memberName}
+            decide={role === "ciso" && tierRequest.requested_by !== userId ? decideTierDrop.bind(null, id, tierRequest.id) : undefined}
+            cancela={tierRequest.requested_by === userId ? cancelTierDrop.bind(null, id, tierRequest.id) : undefined}
+          />
+        )}
+
         <Abas
           abas={abas}
           inicial={sp.aba ?? "resumo"}
@@ -476,7 +495,7 @@ export default async function FornecedorPage({
                       </div>
                       <div>
                         <dt className="text-xs text-muted-foreground">Reavaliação</dt>
-                        <dd className="font-semibold">{vendor.tier ? ({ 1: "Anual", 2: "A cada 2 anos", 3: "A cada 3 anos" } as Record<number, string>)[vendor.tier] : "–"}</dd>
+                        <dd className="font-semibold">{vendor.is_critical ? "Anual (crítico)" : vendor.tier ? ({ 1: "Anual", 2: "A cada 2 anos", 3: "A cada 3 anos" } as Record<number, string>)[vendor.tier] : "–"}</dd>
                       </div>
                       <div>
                         <dt className="text-xs text-muted-foreground">Próxima</dt>
@@ -637,10 +656,10 @@ export default async function FornecedorPage({
                   <ActionForm action={setCritical.bind(null, id)} className={cn("mt-4 space-y-3 border-t pt-4", !canEdit && "hidden")}>
                     {vendor.is_critical ? (
                       <>
-                        {/* 059 (C2.2): desmarcar crítico é só de CISO ou comitê; aqui a marca segue. */}
+                        {/* R3 (100): desmarcar crítico é só do comitê; aqui a marca segue. */}
                         <input type="hidden" name="is_critical" value="on" />
                         <p className="text-sm font-medium">Fornecedor crítico</p>
-                        <p className="text-xs text-muted-foreground">Só CISO ou comitê desmarca: crítico define a alçada do comitê no aceite e na exceção.</p>
+                        <p className="text-xs text-muted-foreground">Só o comitê desmarca. Enquanto a marca valer, o comitê assina a decisão, a reavaliação é a cada 12 meses e os bloqueios de Tier 1 valem para ele.</p>
                       </>
                     ) : (
                       <label className="flex items-center gap-2 text-sm font-medium">
@@ -662,10 +681,11 @@ export default async function FornecedorPage({
                     </div>
                     <Button type="submit" variant="outline">Salvar criticidade</Button>
                   </ActionForm>
-                  {vendor.is_critical && (role === "ciso" || role === "committee") && (
+                  {vendor.is_critical && role === "committee" && (
                     <ActionForm action={uncheckCritical.bind(null, id)} className="mt-4 space-y-2 border-t pt-4">
-                      <Label htmlFor="uncheck_justification">Desmarcar crítico (CISO ou comitê)</Label>
-                      <Textarea id="uncheck_justification" name="justification" required minLength={10} maxLength={1000} placeholder="Por que deixou de ser crítico (vai para a auditoria)" />
+                      <Label htmlFor="uncheck_justification">Desmarcar crítico (só o comitê)</Label>
+                      <p id="uncheck-dica" className="text-xs text-muted-foreground">Pedido de decisão que já espera assinatura continua com o comitê.</p>
+                      <Textarea id="uncheck_justification" aria-describedby="uncheck-dica" name="justification" required minLength={10} maxLength={1000} placeholder="Por que deixou de ser crítico (vai para a auditoria)" />
                       <Button type="submit" variant="outline">Desmarcar crítico</Button>
                     </ActionForm>
                   )}

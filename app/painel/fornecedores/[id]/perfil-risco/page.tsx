@@ -1,4 +1,5 @@
 import { Breadcrumbs } from "@/components/app/breadcrumbs";
+import { soComite } from "@/lib/vendors/decisoes";
 import { BackLink } from "@/components/app/back-link";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -191,8 +192,8 @@ export default async function PerfilRiscoPage({
   );
   const mandatoryBlock = mandatoryOpen.filter((m) => m.effect === "eliminatorio");
   const mandatoryAccept = mandatoryOpen.filter((m) => m.effect !== "eliminatorio");
-  // Mesma validade que decision_activate grava (072): Tier 1 12 meses, Tier 2 24, Tier 3 36.
-  const mesesValidade = vcrit?.tier === 2 ? 24 : vcrit?.tier === 3 ? 36 : 12;
+  // Mesma validade que decision_activate grava (100): crítico e Tier 1 12 meses, Tier 2 24, Tier 3 36.
+  const mesesValidade = vcrit?.is_critical ? 12 : vcrit?.tier === 2 ? 24 : vcrit?.tier === 3 ? 36 : 12;
   const quemAprova = vcrit?.is_critical ? "do comitê" : "do CISO ou do comitê";
   const verdicts = Object.entries(s.config.verdicts).sort((a, b) => a[1].rank - b[1].rank);
   const vLabel = (k: string) => s.config.verdicts[k]?.label ?? VERDICT_EXTRA_LABEL[k] ?? k;
@@ -234,7 +235,7 @@ export default async function PerfilRiscoPage({
           minha: active.decided_by === userId,
         }
       : null,
-    quemAprova,
+    quemAprova: active?.status === "pendente" && soComite({ is_critical: vcrit?.is_critical, approval_reasons: active.approval_reasons }) ? "do comitê" : quemAprova,
     decide: canDecide,
     aprova: approver,
     revisa: role === "analyst" || role === "admin",
@@ -379,10 +380,10 @@ export default async function PerfilRiscoPage({
               </p>
               <ul className="mt-1 list-disc pl-5">
                 {mandatoryBlock.map((m) => (
-                  <li key={m.code}>{m.title} <span className="text-muted-foreground">({m.code}, eliminatório: só aprova com correção pelo fornecedor, ou veredito vetado)</span></li>
+                  <li key={m.code}>{m.title} <span className="text-muted-foreground">({m.code}, eliminatório: {m.result === "nao_perguntado" ? "aprovado depois deste questionário, que não tem a pergunta; envie um questionário novo" : "só aprova com correção pelo fornecedor, ou veredito vetado"})</span></li>
                 ))}
                 {mandatoryAccept.map((m) => (
-                  <li key={m.code}>{m.title} <span className="text-muted-foreground">({m.code}, exige aceite formal de risco pela alçada)</span></li>
+                  <li key={m.code}>{m.title} <span className="text-muted-foreground">({m.code}, exige aceite formal de risco pela alçada{m.result === "nao_perguntado" ? "; aprovado depois deste questionário, que não tem a pergunta: envie um questionário novo" : ""})</span></li>
                 ))}
               </ul>
               <Link href={`/painel/avaliacoes/${chosen.id}#obrigatorios`} className="mt-1 inline-block text-xs text-primary hover:underline">Ver na avaliação</Link>

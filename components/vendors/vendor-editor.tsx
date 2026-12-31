@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/field";
 import { CRITICALITY, INTEGRATION_ANSWERS, INTEGRATION_SCENARIOS, REG_FLAGS, SOLUTION_TYPES, STATUS } from "@/lib/vendors/labels";
 import { TIER_EXIGE, tierPrevia } from "@/lib/vendors/cadastro";
-import { mudancas, OPCOES_EDICAO, tierDaEdicao, type RespostasTier } from "@/lib/vendors/edicao";
+import { mudancas, OPCOES_EDICAO, seContradiz, tierDaEdicao, type RespostasTier } from "@/lib/vendors/edicao";
 import type { VendorValues } from "@/components/vendors/vendor-form";
 
 /**
@@ -22,6 +22,7 @@ import type { VendorValues } from "@/components/vendors/vendor-form";
  * - Só o que mudou na classificação aparece no quadro, com o tier de antes e o de depois.
  * - Se o tier muda, o quadro diz o que o tier novo exige e o motivo vira obrigatório. O banco
  *   confere de novo (migração 090) e o motivo fica na trilha junto com o tier antigo e o novo.
+ * - Se o tier cai, o botão vira "Pedir ao CISO" (R3, migração 100): o tier só muda com a aprovação.
  * - As abas fechadas continuam no formulário (hidden): o envio leva tudo. Campo obrigatório vazio
  *   numa aba fechada abre a aba dele antes do aviso do navegador.
  */
@@ -63,11 +64,17 @@ export function VendorEditor({
 
   const caixa = useRef<HTMLDivElement>(null);
   const [agora, setAgora] = useState<RespostasTier>(antes);
-  const atualizar = useCallback(() => setAgora(ler(caixa.current?.querySelector("form") ?? null)), []);
+  const [escala, setEscala] = useState(values.c_sensitive_at_scale === true);
+  const atualizar = useCallback(() => {
+    const form = caixa.current?.querySelector("form") ?? null;
+    setAgora(ler(form));
+    setEscala(!!form?.querySelector<HTMLInputElement>('[name="c_sensitive_at_scale"]')?.checked);
+  }, []);
   useEffect(atualizar, [atualizar]);
 
   const lista = mudancas(antes, agora);
   const tier = tierDaEdicao(tierGravado, tierPrevia(antes).tier, tierPrevia(agora).tier);
+  const contradiz = seContradiz({ t_data_type: agora.t_data_type, c_sensitive_at_scale: escala });
 
   // Campo obrigatório numa aba fechada: abre a aba antes do aviso do navegador.
   const abrirAbaDoCampo = (e: FormEvent<HTMLDivElement>) => {
@@ -286,10 +293,20 @@ export function VendorEditor({
                 <h3 className="text-sm font-semibold">O Tier {novo} exige</h3>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                   {TIER_EXIGE[novo].map((x) => (
-                    <li key={x}>{x}</li>
+                    <li key={x}>{values.is_critical === true && x.startsWith("Reavaliação") ? "Reavaliação todo ano, porque o fornecedor é crítico" : x}</li>
                   ))}
                 </ul>
               </div>
+            )}
+            {tier.desce && (
+              <Alert variant="warning">
+                O tier cai, então o CISO decide. As respostas que definem o tier ficam como estão até ele aprovar; o resto da edição é salvo agora.
+              </Alert>
+            )}
+            {contradiz && (
+              <Alert variant="warning">
+                As respostas se contradizem: &quot;{CRITICALITY.c_sensitive_at_scale}&quot; está marcado em Dependência do negócio, mas o tipo de dado não é Sensível. Corrija uma das duas para salvar.
+              </Alert>
             )}
           </div>
           <div className="space-y-2">
@@ -301,7 +318,7 @@ export function VendorEditor({
               name="change_reason"
               required={tier.muda}
               minLength={tier.muda ? 10 : undefined}
-              maxLength={500}
+              maxLength={tier.desce ? 450 : 500}
               rows={3}
               aria-describedby="change_reason-dica"
               // Aviso próprio em português (components/app/validacao-pt.tsx lê o data-aviso).
@@ -313,7 +330,7 @@ export function VendorEditor({
             </p>
           </div>
           <Button type="submit" className="w-full">
-            {tier.muda && novo ? `Salvar e mudar para Tier ${novo}` : "Salvar alterações"}
+            {tier.desce ? "Salvar e pedir ao CISO" : tier.muda && novo ? `Salvar e mudar para Tier ${novo}` : "Salvar alterações"}
           </Button>
           <Link href={`/painel/fornecedores/${vendorId}`} className={buttonVariants({ variant: "outline", className: "w-full" })}>
             Cancelar

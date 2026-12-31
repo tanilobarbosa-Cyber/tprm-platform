@@ -52,6 +52,7 @@ export const MANDATORY_RESULTS = {
   pendente: "Pendente",
   aceito: "Aceito formalmente",
   nao_atende: "Não atende",
+  nao_perguntado: "Não perguntado", // 100: obrigatório aprovado depois do questionário
 } as const;
 
 export const TIERING = {

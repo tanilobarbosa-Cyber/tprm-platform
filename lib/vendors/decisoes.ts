@@ -3,8 +3,8 @@
  * e o que espera aprovação, num lugar só.
  *
  * Regra pura, sem banco, para o teste (tests/decisoes.test.mjs) ler direto no Node. O espelho de
- * quem aprova segue o approve_vendor_decision (072): só CISO ou comitê, comitê quando o fornecedor
- * é crítico, nunca quem decidiu. A tela só escolhe o que mostrar; quem barra é o banco.
+ * quem aprova segue o approve_vendor_decision (100): só CISO ou comitê, comitê quando o fornecedor
+ * é crítico (hoje ou quando pediram), nunca quem decidiu. A tela só escolhe o que mostrar; quem barra é o banco.
  */
 
 export type LinhaDecisao = {
@@ -22,22 +22,28 @@ export type LinhaDecisao = {
   decided_at: string;
   valid_until: string | null;
   exception_valid_until: string | null;
+  approval_reasons?: string[] | null;
 };
+
+/** Só o comitê assina: fornecedor crítico hoje ou quando a decisão foi pedida (R3, migração 100). */
+export function soComite(d: { is_critical?: boolean | null; approval_reasons?: string[] | null }): boolean {
+  return !!d.is_critical || !!d.approval_reasons?.includes("critico");
+}
 
 export const JANELA_VENCIMENTO = 60;
 
 /** Quem pode aprovar esta exceção agora (o banco confere de novo). */
-export function podeAprovar(d: Pick<LinhaDecisao, "status" | "decided_by" | "is_critical">, role: string | null, userId: string): boolean {
+export function podeAprovar(d: Pick<LinhaDecisao, "status" | "decided_by" | "is_critical" | "approval_reasons">, role: string | null, userId: string): boolean {
   if (d.status !== "pendente") return false;
   if (role !== "ciso" && role !== "committee") return false;
   if (d.decided_by === userId) return false;
-  return !d.is_critical || role === "committee";
+  return !soComite(d) || role === "committee";
 }
 
 /** Com quem a exceção está, para quem não pode aprovar. */
-export function comQuem(d: Pick<LinhaDecisao, "decided_by" | "is_critical">, userId: string): string {
-  if (d.decided_by === userId) return "Você pediu; com " + (d.is_critical ? "o comitê" : "o CISO ou o comitê");
-  return "Com " + (d.is_critical ? "o comitê" : "o CISO ou o comitê");
+export function comQuem(d: Pick<LinhaDecisao, "decided_by" | "is_critical" | "approval_reasons">, userId: string): string {
+  if (d.decided_by === userId) return "Você pediu; com " + (soComite(d) ? "o comitê" : "o CISO ou o comitê");
+  return "Com " + (soComite(d) ? "o comitê" : "o CISO ou o comitê");
 }
 
 /** Validade que vale: a menor entre a da decisão e a da exceção. */

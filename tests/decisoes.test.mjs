@@ -66,3 +66,10 @@ test("validade que vale é a menor; textos de tempo", () => {
   assert.equal(prazoVencimento("2027-01-21", "2026-12-22"), "Vence em 30 dias");
   assert.equal(prazoVencimento("2026-12-20", "2026-12-22"), "Venceu há 2 dias");
 });
+
+test("marca de crítico tirada depois do pedido: continua com o comitê (R3, item 57)", () => {
+  const p = d("p", { status: "pendente", approval_reasons: ["veredito", "critico"] });
+  assert.equal(podeAprovar(p, "ciso", "eu"), false);
+  assert.equal(podeAprovar(p, "committee", "eu"), true);
+  assert.equal(comQuem(p, "eu"), "Com o comitê");
+});

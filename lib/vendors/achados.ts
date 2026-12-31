@@ -106,7 +106,8 @@ export function situacao(
   } else {
     comQuem = "sem_plano";
     passo = equipe ? "criar_plano" : "ver_plano";
-    ancora = equipe ? "plano" : `achado-${f.id}`;
+    // Item 129: a ação nasce dentro do achado; "#plano" levava ao fim da página, longe dele.
+    ancora = `achado-${f.id}`;
   }
 
   const meu = f.owner_id === ctx.userId || minhas.some((a) => a.owner_id === ctx.userId && (ABERTA.has(a.status) || a.status === "aguardando_validacao")) || passo === "validar";

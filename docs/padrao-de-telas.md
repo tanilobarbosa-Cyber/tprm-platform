@@ -136,8 +136,8 @@ A coluna Desenho é a página do PDF.
 | Nova solicitação | `app/painel/solicitacoes/nova/page.tsx` | 12 |
 | Fornecedores (UX-16b: visões, filtros sem botão, ações em lote) | `app/painel/fornecedores/page.tsx`, `components/vendors/filtros-auto.tsx`, `components/vendors/lote.tsx`, `lib/vendors/visoes.ts`, `lib/vendors/lista.ts` | 13 |
 | Novo fornecedor (UX-10, em etapas) | `app/painel/fornecedores/novo/page.tsx`, `components/vendors/vendor-wizard.tsx`, `lib/vendors/cadastro.ts` | 7 |
-| Editar fornecedor | `app/painel/fornecedores/[id]/editar/page.tsx` | 14 |
-| Ficha do fornecedor | `app/painel/fornecedores/[id]/page.tsx` | 6 |
+| Editar fornecedor | `app/painel/fornecedores/[id]/editar/page.tsx`, `components/vendors/vendor-editor.tsx` (100: queda de tier vira pedido) | 14 |
+| Ficha do fornecedor | `app/painel/fornecedores/[id]/page.tsx`, `components/vendors/tier-drop.tsx` (100: queda de tier) | 6 |
 | Perfil de risco | `app/painel/fornecedores/[id]/perfil-risco/page.tsx` | 9, 15 |
 | Nota externa | `app/painel/fornecedores/[id]/rating-externo/page.tsx` | 16 |
 | Ficha da decisão | `app/painel/fornecedores/[id]/decisoes/[decisaoId]/page.tsx` | 59 |
